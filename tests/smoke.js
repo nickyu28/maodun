@@ -13718,6 +13718,9 @@ async function enterExit(tab, key) {
                     if (r.bag || r.chests || r.box) bad.push('开局不是空手没有仓库 ' + JSON.stringify(r));
                     if (!r.home || r.rule !== 'hard') bad.push('基地数据没留好 ' + JSON.stringify(r));
                     if (!(r.dead && r.bagAfter === 0 && r.ground === 5)) bad.push('死了东西没散落在原地 ' + JSON.stringify(r));
+                    r = await J(`(function(){ indHudUpdate(); let h = document.getElementById('ind-hud').innerText, d = document.getElementById('ind-dead').innerText; return { h: h, d: d }; })()`);
+                    if (!/荒野/.test(r.h) || /硬核/.test(r.h) || /撤离点\s*\d/.test(r.h) || !/没有撤离点/.test(r.h)) bad.push('荒野 HUD 写错了 ' + r.h.slice(0, 80));
+                    if (!/重生后走回去/.test(r.d)) bad.push('荒野死亡画面写错了 ' + r.d.slice(0, 80));
                     r = await J(`(function(){ indRespawn(); return { dead: !!ind.dead, x: ind.p.x, z: ind.p.z, wild: ind.wildMode, ground: ind.tripGround.length }; })()`);
                     if (r.dead || r.x !== 0 || r.z !== 0 || !r.wild || r.ground !== 5) bad.push('重生不在出生点或地上的东西没了 ' + JSON.stringify(r));
                     await T.eval(`ind.base.clock += 500; wlSave(); true;`);

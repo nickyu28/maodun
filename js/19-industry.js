@@ -1697,7 +1697,7 @@
             let d = document.createElement('div'); d.id = 'ind-dead';
             d.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.85);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Microsoft YaHei",sans-serif;text-align:center;padding:20px;';
             d.innerHTML = '<div style="font-size:44px;font-weight:bold;color:#ff5252;">' + cause + '</div>' + (detail ? '<div style="font-size:22px;margin-top:12px;">' + detail + '</div>' : '') +
-                '<div style="font-size:18px;margin-top:14px;color:#ccc;">' + (!lost ? '身上没带东西' : scattered ? (ind.wildMode ? '身上的东西散落在你倒下的地方，回去点全捡一次拿完' : '身上的东西散落在你倒下的地方，点回基地后就在脚下，点全捡一次拿完') : '身上的东西都没了') + '</div>' +
+                '<div style="font-size:18px;margin-top:14px;color:#ccc;">' + (!lost ? '身上没带东西' : scattered ? (ind.wildMode ? '身上的东西散落在你倒下的地方，重生后走回去，点全捡一次拿完' : '身上的东西散落在你倒下的地方，点回基地后就在脚下，点全捡一次拿完') : '身上的东西都没了') + '</div>' +
                 '<button onclick="indRespawn()" style="margin-top:26px;padding:12px 34px;font-size:20px;border:none;border-radius:8px;background:#fff;color:#222;cursor:pointer;">' + (ind.wildMode ? '重生' : '回基地') + '</button>';
             document.body.appendChild(d);
             indSave();
@@ -4089,7 +4089,7 @@
             if (R.panel === 'bench') { let sig = JSON.stringify(R.bag); if (sig !== R.benchSig) { R.benchSig = sig; indPanelBench(); } }   // 任务 103：背包变了，工作台的排序跟着变
             { let uw = document.getElementById('ind-btn-unwire'); if (uw) uw.style.display = R.wirePend || R.sigPend ? '' : 'none'; }
             let upb = document.getElementById('ind-btn-up'); if (upb) upb.style.display = R.base.rule === 'casual' ? '' : 'none';
-            let S = R.base.surv, rule = R.base.rule === 'hard' ? '硬核' : R.base.rule === 'casual' ? '悠闲' : '未选';
+            let S = R.base.surv, rule = R.wildMode ? '荒野' : R.base.rule === 'hard' ? '硬核' : R.base.rule === 'casual' ? '悠闲' : '未选';
             let st = indClockTxt() + (indIsNight() ? '，夜里' : '') + '　' + indSeasonTxt() + '　' + rule + '<br>';
             st += (indHard() ? (S.hp < 30 ? '<span class="ind-low">' + indBar('血', S.hp, '#e53935') + '</span>' : indBar('血', S.hp, '#e53935')) : '') + indBar('饱食', S.food, '#fb8c00') + indBar('口渴', S.water, '#039be5') + '<br>' + indBar('精力', S.energy, '#8e24aa') + indBar('体力', R.stam, '#43a047') + (R.where === 'trip' && R.deepSt && !R.onRaft ? '<b style="color:#0277bd">游泳中</b>' : '');
             let tc = S.temp < indChillT() ? '#1565c0' : S.temp > indSweatT() ? '#c62828' : '#2e7d32';
@@ -4108,7 +4108,7 @@
             else {
                 let bm = IND_BIOMES[indBiome(R.map, R.p.x, R.p.z)].name;
                 let near = R.exits.reduce(function (a, e) { let dd = Math.hypot(R.p.x - e.x, R.p.z - e.z); return dd < a ? dd : a; }, 1e9);
-                st += '<br>' + (R.map && R.map.moon ? '月球　' + bm + '　没有撤离点' : '远征　' + bm + '　最近的撤离点 ' + Math.round(near) + ' 米') + (R.exitT > 0 ? '　<b style="color:#2e7d32">撤离中 ' + Math.ceil(IND_T.extract - R.exitT) + '</b>' : '');
+                st += '<br>' + (R.wildMode ? '荒野　' + bm + '　没有撤离点' : R.map && R.map.moon ? '月球　' + bm + '　没有撤离点' : '远征　' + bm + '　最近的撤离点 ' + Math.round(near) + ' 米') + (R.exitT > 0 ? '　<b style="color:#2e7d32">撤离中 ' + Math.ceil(IND_T.extract - R.exitT) + '</b>' : '');
             }
             if (R.cave) st += '<br>' + cvHint();   // 矿洞（任务 66）
             { let mh = mbHud(); if (mh) st += '<br>' + mh; }   // 刀盾耐久（任务 70）
