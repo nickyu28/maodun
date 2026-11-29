@@ -13696,6 +13696,43 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND242')) {
+            // IND242 荒野 W5b：河（到处有、出生点没有、不淹全图）、动物按块出现、打死的记住、养熟的跟着人不丢、远处动物照样会动
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                for (const sd of [4242, 91, 7]) {
+                    await T.eval(`indWildGo(${sd}); true;`);
+                    if (!(await until(T, `ind.wildMode && ind.wl && ind.wl.seed === ${sd} && wlCellCount() > 4`, 15000))) { bad.push('种子 ' + sd + ' 进不去'); continue; }
+                    let r = await J(`(function(){ let M = ind.map, wet = 0, tot = 0, near = 0; for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) { let x = i * 10, z = j * 10; tot++; if (indHeight(M, x, z) < IND_WATER_Y - 0.1) { wet++; } if (Math.hypot(x, z) < 30 && indHeight(M, x, z) < IND_WATER_Y) near++; }
+                        let rv = 0; for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) { let x = i * 10, z = j * 10, e = indElev(M, x, z); if (e > -0.12 && e < 0.3 && indHeight(M, x, z) < IND_WATER_Y - 0.1) rv++; }
+                        return { wet: wet / tot, rv: rv, near: near }; })()`);
+                    if (!(r.rv >= 15 && r.wet < 0.6 && r.near === 0)) bad.push('种子 ' + sd + ' 河不对 ' + JSON.stringify(r));
+                }
+                await T.eval(`indWildGo(4242); true;`);
+                await until(T, `ind.wl && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000);
+                let q = await J(`(function(){ let o = {}; wlSync(true); o.n = ind.wild.length; if (!o.n) return o; let a = ind.wild.filter(function (x) { return x.wk; })[0]; if (!a) return o; let key = a.wk, id = a.id, ij = key.split(',');
+                    ind.wild.splice(ind.wild.indexOf(a), 1); wlAnimalsDrop(key); wlAnimalsAdd(key, +ij[0], +ij[1]); o.killedStays = !ind.wild.some(function (x) { return x.wk === key && x.id === id; });
+                    let b = ind.wild.filter(function (x) { return x.wk; })[0]; if (b) { b.follow = true; let k2 = b.wk; wlAnimalsDrop(k2); o.petKept = ind.wild.indexOf(b) >= 0; o.pets = wlPets().length; }
+                    ind.p.x = 3000; ind.p.z = -2000; ind.p.y = indHeight(ind.map, 3000, -2000); wlSync(true); for (let i = 0; i < 20; i++) indAnimalTick(0.5, true);
+                    o.far = ind.wild.filter(function (x) { return x.wk && Math.hypot(x.x - 3000, x.z + 2000) < 200; }).length; o.farX = ind.wild.filter(function (x) { return x.wk && !x.follow; }).every(function (x) { return Math.abs(x.x) > 1000; });
+                    return o; })()`);
+                if (!(q.n >= 3)) bad.push('出生点周围没有动物 ' + JSON.stringify(q));
+                if (!q.killedStays) bad.push('打死的动物又出现了 ' + JSON.stringify(q));
+                if (!q.petKept || q.pets < 1) bad.push('养熟的动物丢了 ' + JSON.stringify(q));
+                if (!(q.far >= 3 && q.farX)) bad.push('远处没有动物或被拉回 2 千米内了 ' + JSON.stringify(q));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND242 荒野有河有动物：河到处有出生点没有、动物按块出现、打死的记住、养熟的不丢、远处动物会动', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND241')) {
             // IND241 荒野 W5a：地上有第一把刀斧的料、矿离得不远（不会卡死）、捡走的记住、存档不重复存撒的东西
             const bad = [];

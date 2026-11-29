@@ -18,8 +18,8 @@
         }
         function wlSave(cb) {
             if (!ind || !ind.wl || window.__saveportReload) { if (cb) cb(false); return; }
-            wlFlushNodes(); wlFlushGround();
-            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
+            wlFlushNodes(); wlFlushGround(); wlFlushAnimals();
+            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
             wlDb(function (db) {
                 if (!db) { if (cb) cb(false); return; }
                 try { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).put(d, wlKey()); tx.oncomplete = function () { db.close(); if (cb) cb(true); }; tx.onerror = function () { db.close(); if (cb) cb(false); }; } catch (e) { if (cb) cb(false); }
@@ -44,7 +44,7 @@
             indClearWorld(); mbReset();
             ind.where = 'trip'; ind.wildMode = true; ind.speed = 1; ind.exitT = 0; ind.tripFires = []; ind.rafts = []; ind.onRaft = null; ind.tripGround = (sv && Array.isArray(sv.ground)) ? sv.ground : []; ind.tripBench = []; ind.tripBombs = []; ind.tripRad = []; ind.mush = null; ind.seen = null; ind.nodeView = null;
             let M = ind.map = { seed: seed, volc: [], riv: null, rivers: [], wild: true, test: seed === WL_TEST };
-            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, cn: {}, cg: {}, sv: sv, cells: {}, saveT: 0 };
+            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, cn: {}, cg: {}, ca: {}, sv: sv, cells: {}, saveT: 0 };
             scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 30, IND_VIEW.day);
             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
@@ -52,9 +52,10 @@
             ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), WL.cap); ind.nodeDirty = true; wdMakeMeshes(WL.cap);
             ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;   // 地上的东西（丢出去的、死了散落的）要有网格才看得见
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
-            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
+            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 400);
             let x = sv ? sv.x : 0, z = sv ? sv.z : 0;
             wlHousesLoad();   // 房子和整平的地先回来，地形块才画对
+            ind.wild = ((sv && sv.pets) || []).map(function (a) { return Object.assign({}, a, { x: x + 1, z: z + 1, follow: true }); });
             ind.p.x = x; ind.p.z = z; ind.p.y = indHeight(M, x, z); ind.p.vy = 0;
             wlSync(true);
             wlTestPanel(M.test && wlDevOn());
@@ -70,7 +71,7 @@
                 let v = b * n + a, k = (b + 1) * (n + 2) + a + 1, x = x0 + a * st, z = z0 + b * st, h = H[k];
                 let hx = (H[k + 1] - H[k - 1]) / (2 * st), hz = (H[k + n + 2] - H[k - n - 2]) / (2 * st), l = Math.hypot(hx, 1, hz);
                 pos[v * 3] = x; pos[v * 3 + 1] = h; pos[v * 3 + 2] = z; nor[v * 3] = -hx / l; nor[v * 3 + 1] = 1 / l; nor[v * 3 + 2] = -hz / l;
-                c.setHex(IND_BIOMES[indBiome(M, x, z)].col); let sh = 0.92 + indHash(Math.round(x), Math.round(z), M.seed) * 0.12;
+                let bmk = indBiome(M, x, z); c.setHex(h < IND_WATER_Y + 0.05 && bmk !== 'beach' ? 0x8d7b5f : IND_BIOMES[bmk].col); let sh = 0.92 + indHash(Math.round(x), Math.round(z), M.seed) * 0.12;
                 col[v * 3] = c.r * sh; col[v * 3 + 1] = c.g * sh; col[v * 3 + 2] = c.b * sh;
             }
             for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { let v00 = b * n + a, v10 = v00 + 1, v01 = v00 + n, v11 = v01 + 1; idx.push(v00, v01, v10, v10, v01, v11); }
@@ -91,13 +92,13 @@
             want.sort(function (a, b) { return a[0] - b[0]; });
             for (let q = 0; q < want.length; q++) {
                 let key = want[q][1] + ',' + want[q][2], m = W.cells[key];
-                if (!m) { if (!all && made >= 1) continue; m = W.cells[key] = wlBuild(want[q][1], want[q][2]); made++; wlNodesAdd(key, want[q][1], want[q][2]); wlGroundAdd(key, want[q][1], want[q][2]); }
+                if (!m) { if (!all && made >= 1) continue; m = W.cells[key] = wlBuild(want[q][1], want[q][2]); made++; wlNodesAdd(key, want[q][1], want[q][2]); wlGroundAdd(key, want[q][1], want[q][2]); wlAnimalsAdd(key, want[q][1], want[q][2]); }
                 m.visible = true;
             }
             Object.keys(W.cells).forEach(function (key) {
                 let ij = key.split(','), d = dist(+ij[0], +ij[1]), m = W.cells[key];
                 if (d > vr) m.visible = false;
-                if (d > WL.keep + vr) { wlNodesDrop(key); wlGroundDrop(key); scene.remove(m); m.geometry.dispose(); delete W.cells[key]; }
+                if (d > WL.keep + vr) { wlNodesDrop(key); wlGroundDrop(key); wlAnimalsDrop(key); scene.remove(m); m.geometry.dispose(); delete W.cells[key]; }
             });
             W.water.position.x = ind.p.x; W.water.position.z = ind.p.z;
         }
@@ -208,7 +209,7 @@
             Object.keys(ind.wl.cells).forEach(function (key) {
                 let ij = key.split(','), x0 = ij[0] * WL.C, z0 = ij[1] * WL.C;
                 if (x0 > b.x1 + 8 || x0 + WL.C < b.x0 - 8 || z0 > b.z1 + 8 || z0 + WL.C < b.z0 - 8) return;
-                let m = ind.wl.cells[key]; wlNodesDrop(key); wlGroundDrop(key); scene.remove(m); m.geometry.dispose(); delete ind.wl.cells[key];
+                let m = ind.wl.cells[key]; wlNodesDrop(key); wlGroundDrop(key); wlAnimalsDrop(key); scene.remove(m); m.geometry.dispose(); delete ind.wl.cells[key];
             });
             wlSync(true);
         }
@@ -242,7 +243,7 @@
         }
 
         // ══ 荒野 W1b：每块地的树、石头、黏土、盐、仙人掌。种子 + 块号定死，同一块永远一样；只存动过的（砍了、挖了、剩多少）══
-        const WL_RES = { wood: 1, stone: 1, clay: 1, salt: 1, cactus: 1, ore_cu: 1, ore_zn: 1, ore_sn: 1, ore_fe: 1, coal: 1, magnet: 1 };
+        const WL_RES = { seeds: 1, wood: 1, stone: 1, clay: 1, salt: 1, cactus: 1, ore_cu: 1, ore_zn: 1, ore_sn: 1, ore_fe: 1, coal: 1, magnet: 1 };
         function wlNodesOf(ci, cj) {
             let M = ind.map, r = indRng(((M.seed * 31 + ci * 73856093) ^ (cj * 19349663) ^ 0x5bd1e995) >>> 0), C = WL.C, out = [];
             for (let t = 0; t < WL.tries; t++) {
@@ -352,3 +353,47 @@
             let set = W.cg[key]; ind.tripGround = ind.tripGround.filter(function (o) { return set.indexOf(o) < 0; });
             delete W.cg[key]; ind.itemDirty = true;
         }
+
+        // ══ 荒野 W5b：河、动物 ══
+        // 河：噪声等于 0 的那条线（零等值线），到处弯弯曲曲、能分叉，没有头没有尾；只在低处，山上没有，出生点 30 米内没有
+        function wlRiverMix(M, x, z, h, e0) {
+            let r = Math.hypot(x, z); if (r < 30 || e0 > 0.3 || e0 < -0.12) return h;
+            let a = Math.abs(indNoise(x / 240, z / 240, M.seed + 909)), core = 0.03, bank = 0.1; if (a >= bank) return h;
+            let fade = Math.min(1, (r - 30) / 40), edge = IND_WATER_Y - 0.25, tgt;
+            if (a <= core) tgt = edge - 0.5 * (1 - a / core);
+            else { let u = (a - core) / (bank - core); u = u * u * (3 - 2 * u); tgt = edge + (h - edge) * u; }
+            return h + (Math.min(h, tgt) - h) * fade;
+        }
+        // 动物：每块 0～3 只，按种子定死，打死的记 amods；养熟跟着你的（follow）不随块丢掉，存进 pets
+        function wlAnimalsOf(ci, cj) {
+            let M = ind.map, r = indRng(((M.seed * 29 + ci * 73856093) ^ (cj * 19349663) ^ 0x2545f491) >>> 0), C = WL.C, out = [];
+            for (let t = 0; t < 3; t++) {
+                let x = ci * C + r() * C, z = cj * C + r() * C, pk = r(), wildPick = r(), dom = r() < 0.3;
+                if (Math.hypot(x, z) < 15 || indHeight(M, x, z) < IND_WATER_Y + 0.4) continue;
+                let bm = indBiome(M, x, z), ks;
+                if (dom) ks = Object.keys(IND_ANIMALS).filter(function (k) { return !IND_ANIMALS[k].wildOnly && IND_ANIMALS[k].biome.indexOf(bm) >= 0; });
+                else ks = ['rabbit', 'rabbit', 'deer'].filter(function (k) { return IND_ANIMALS[k].spawn.indexOf(bm) >= 0; });
+                if (!ks.length) continue;
+                let k = ks[Math.floor(wildPick * ks.length)];
+                out.push({ k: k, x: x, z: z, fed: 0, follow: false, hp: IND_ANIMALS[k].hp, id: t });
+            }
+            return out;
+        }
+        function wlAnimalsAdd(key, ci, cj) {
+            let W = ind.wl, dead = W.amods[key] || [], L = wlAnimalsOf(ci, cj).filter(function (a) { return dead.indexOf(a.id) < 0; });
+            L.forEach(function (a) { a.wk = key; ind.wild.push(a); }); W.ca[key] = L;
+        }
+        function wlAnimalsRecord(key) {
+            let W = ind.wl, L = W.ca[key]; if (!L) return;
+            let dead = W.amods[key] || [];
+            L.forEach(function (a) { if (a.follow) return; if (ind.wild.indexOf(a) < 0 && dead.indexOf(a.id) < 0) dead.push(a.id); });
+            if (dead.length) W.amods[key] = dead;
+        }
+        function wlFlushAnimals() { if (ind.wl && ind.wl.ca) Object.keys(ind.wl.ca).forEach(wlAnimalsRecord); }
+        function wlAnimalsDrop(key) {
+            let W = ind.wl; if (!W.ca[key]) return;
+            wlAnimalsRecord(key);
+            let set = W.ca[key]; ind.wild = ind.wild.filter(function (a) { return set.indexOf(a) < 0 || a.follow; });
+            delete W.ca[key];
+        }
+        function wlPets() { return (ind.wild || []).filter(function (a) { return a.follow; }).map(function (a) { return { k: a.k, fed: a.fed || 0 }; }); }

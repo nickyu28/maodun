@@ -491,6 +491,7 @@
             let e0 = indElev(M, x, z), h = e0 * 9 + Math.max(0, e0 - 0.32) * 26;   // 山地更陡
             if (M.test) { let w = wlTestW(x, z); if (w > 0) { let hn = Math.max(-3, wlNormalH(M, e0)); h = hn + (wlTestH(x, z) - hn) * w; } }   // 荒野测试种子 67
             if (M.riv) h = wdRiverCarve(M, x, z, h);   // 河（19-industry-world.js）
+            if (M.wild) h = wlRiverMix(M, x, z, h, e0);   // 荒野无限图的河（19-industry-wild.js）
             if (M.pads) h = wlPadMix(M, x, z, h);   // 荒野：房子底下整平的地（19-industry-wild.js）
             for (let i = 0; i < M.volc.length; i++) {
                 let v = M.volc[i], d = Math.hypot(x - v.x, z - v.z);
@@ -973,7 +974,7 @@
                 let dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
                 if (d > 0.1) { let st = Math.min(d, sp * dt); a.x += dx / d * st; a.z += dz / d * st; a.ry = Math.atan2(dx, dz); }
                 if (base) { a.x = Math.max(IND_BASE.x0 + 1, Math.min(IND_BASE.x1 - 1, a.x)); a.z = Math.max(IND_BASE.z0 + 1, Math.min(IND_BASE.z1 - 1, a.z)); }
-                else { a.x = Math.max(-IND_MAP + 2, Math.min(IND_MAP - 2, a.x)); a.z = Math.max(-IND_MAP + 2, Math.min(IND_MAP - 2, a.z)); }
+                else if (!ind.wildMode) { a.x = Math.max(-IND_MAP + 2, Math.min(IND_MAP - 2, a.x)); a.z = Math.max(-IND_MAP + 2, Math.min(IND_MAP - 2, a.z)); }
             });
         }
         function indSyncAnimals() {
