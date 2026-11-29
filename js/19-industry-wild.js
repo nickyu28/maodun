@@ -49,6 +49,7 @@
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
             wat.rotation.x = -Math.PI / 2; wat.position.y = IND_WATER_Y; indAdd(wat); ind.wl.water = wat;
             ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), 1); ind.nodeDirty = true; wdMakeMeshes();
+            ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;   // 地上的东西（丢出去的、死了散落的）要有网格才看得见
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
             let x = sv ? sv.x : 0, z = sv ? sv.z : 0;
@@ -98,13 +99,19 @@
             });
             W.water.position.x = ind.p.x; W.water.position.z = ind.p.z;
         }
+        // 荒野还没有床（W3 才有）：精神掉得慢一半，站着不动 3 秒后慢慢回。精神到 0 就不能跑、还走得慢，不然玩半小时就卡死
+        function wlEnergy(dt) {
+            let S = ind.base.surv, W = ind.wl, moved = W.px === undefined || Math.hypot(ind.p.x - W.px, ind.p.z - W.pz) > 0.02;
+            W.px = ind.p.x; W.pz = ind.p.z; W.still = moved ? 0 : (W.still || 0) + dt;
+            S.energy = Math.min(100, S.energy + IND_SURV.energy * dt * 0.5 + (W.still > 3 ? dt : 0));
+        }
         function wlCellCount() { return ind && ind.wl ? Object.keys(ind.wl.cells).filter(function (k) { return ind.wl.cells[k].visible; }).length : 0; }
         (function () {
             let t0 = indTick;
             indTick = function (dt) {
                 let r = t0.apply(this, arguments);
                 if (ind && ind.wildMode && ind.wl && !ind.over && !ind.paused) {
-                    wlSync(false);
+                    wlSync(false); wlEnergy(dt);
                     ind.wl.saveT += dt; if (ind.wl.saveT >= WL.saveT) { ind.wl.saveT = 0; wlSave(); }
                 }
                 return r;

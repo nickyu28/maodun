@@ -13696,6 +13696,34 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND237')) {
+            // IND237 荒野两个 bug（作者 11-29）：丢出去和死了散落的东西要画得出来（没有网格就看不见）；精神掉光不能跑，荒野里精神掉得慢、站着能回
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`indWildGo(4242); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; ind.bag = { wood: 5 }; ind.selIdx = 0; indDrop(); indSyncItems(); o.ground = ind.tripGround.length; o.mesh = ind.itemMesh ? ind.itemMesh.count : -1;
+                        ind.bag = { stone: 2 }; ind.p.x = 20; ind.p.z = 20; indDie('测试', ''); indSyncItems(); o.scatter = ind.itemMesh ? ind.itemMesh.count : -1; indRespawn();
+                        let S = ind.base.surv; S.energy = 50; ind.wl.px = ind.p.x + 5; ind.wl.still = 0; let e0 = S.energy; wlEnergy(10); o.moving = S.energy - e0; ind.wl.still = 5; e0 = S.energy; wlEnergy(10); o.still = S.energy - e0;
+                        S.energy = 0; ind.runLock = true; ind.k = { w: true }; indMove(0.1); o.runAt0 = ind.running; S.energy = 80; indMove(0.1); o.runAt80 = ind.running; ind.k = {}; ind.runLock = false;
+                        return o; })()`);
+                    if (!(r.ground === 6 - 5 || r.ground >= 1) || r.mesh !== 1) bad.push('丢出去的东西没画出来 ' + JSON.stringify(r));
+                    if (r.scatter < 2) bad.push('死了散落的东西没画出来 ' + JSON.stringify(r));
+                    if (!(r.moving > 0 && r.moving < 1 && r.still > 10)) bad.push('荒野精神没慢掉或站着不回 ' + JSON.stringify(r));
+                    if (r.runAt0 || !r.runAt80) bad.push('精神 0 不能跑、有精神能跑 ' + JSON.stringify(r));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND237 荒野丢出去和散落的东西画得出来、精神掉得慢站着能回、精神 0 不能跑', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND236')) {
             // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
             const bad = [];
