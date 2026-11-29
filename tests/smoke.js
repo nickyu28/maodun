@@ -13696,6 +13696,45 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND239')) {
+            // IND239 荒野有树（作者 11-29）：出生点周围一定有树和石头，同一个种子同一块永远一样，砍了的记下来、走远再回来还是没了、存档读回来也没
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                for (const sd of [4242, 91, 7]) {
+                    await T.eval(`indWildGo(${sd}); true;`);
+                    if (!(await until(T, `ind.wildMode && ind.wl && ind.wl.seed === ${sd} && wlCellCount() > 4`, 15000))) { bad.push('种子 ' + sd + ' 进不去'); continue; }
+                    let r = await J(`(function(){ wlSync(true); let n = 0, st = 0; ind.nodes.forEach(function (o) { if (Math.hypot(o.x - ind.p.x, o.z - ind.p.z) < 120) { if (o.tree) n++; if (o.rock) st++; } }); return { trees: n, rocks: st, all: ind.nodes.length }; })()`);
+                    if (!(r.trees >= 8)) bad.push('种子 ' + sd + ' 出生点 120 米内树太少 ' + JSON.stringify(r));
+                }
+                await T.eval(`indWildGo(4242); true;`);
+                await until(T, `ind.wl && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000);
+                let r = await J(`(function(){ let o = {}; wlSync(true); let t = ind.nodes.filter(function (q) { return q.tree; })[0]; o.has = !!t; if (!t) return o;
+                    let key = t.wk, id = t.id, x = t.x, z = t.z; o.again = wlNodesOf(+key.split(',')[0], +key.split(',')[1]).some(function (q) { return q.id === id && q.x === x && q.z === z && q.key === 'wood'; });
+                    t.n = 0; t.dead = true; wdNodeGone(t); wlNodesDrop(key); o.gone = !ind.nodes.some(function (q) { return q.wk === key; });
+                    wlNodesAdd(key, +key.split(',')[0], +key.split(',')[1]); o.deadStays = !ind.nodes.some(function (q) { return q.wk === key && q.id === id; }); o.stump = ind.stumps.some(function (q) { return q.x === x && q.z === z; });
+                    let s = ind.nodes.filter(function (q) { return q.wk === key && q.key !== 'wood'; })[0]; if (s) { s.n = s.n0 - 1; wlNodesDrop(key); wlNodesAdd(key, +key.split(',')[0], +key.split(',')[1]); o.partial = ind.nodes.some(function (q) { return q.wk === key && q.id === s.id && q.n === s.n0 - 1; }); } else o.partial = true;
+                    o.key = key; o.id = id; return o; })()`);
+                if (!r.has || !r.again) bad.push('树不是同一个种子同一个位置 ' + JSON.stringify(r));
+                if (!r.gone || !r.deadStays || !r.stump || !r.partial) bad.push('砍了的没记住 ' + JSON.stringify(r));
+                await T.eval(`wlSave(); true;`);
+                await new Promise(function (f) { setTimeout(f, 800); });
+                await T.eval(`indWildGo(); true;`);
+                await until(T, `ind.wl && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000);
+                let q = await J(`(function(){ wlSync(true); let k = '${r.key}'; return { loaded: !!ind.wl.cn[k], dead: !ind.nodes.some(function (o) { return o.wk === k && o.id === ${r.id}; }) }; })()`);
+                if (!(q.loaded && q.dead)) bad.push('读档后砍了的树又长回来了 ' + JSON.stringify(q));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND239 荒野有树：出生点周围树多、同种子同位置、砍了的记住、存档读回来还是没了', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND238')) {
             // IND238 荒野 W3a：房子盖在哪儿都行，地整平，墙挡人，屋里暖，水里和叠着放不了，存档读回来房子还在
             const bad = [];

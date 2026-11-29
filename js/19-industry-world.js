@@ -314,8 +314,8 @@
 
         // ── 画：视野内的树、石头、露头、仙人掌、树桩、坑（InstancedMesh，一类一个）──
         const WD_TREE = { oak: { th: 2.2, tw: 0.55, cy: 3.2, cs: [1.7, 1.5, 1.7], col: 0x43a047 }, pine: { th: 1.8, tw: 0.45, cy: 3.4, cs: [1.1, 2.3, 1.1], col: 0x1b5e20 }, palm: { th: 3.8, tw: 0.4, cy: 4.1, cs: [1.9, 0.55, 1.9], col: 0x9ccc65 } };
-        function wdMakeMeshes() {
-            let n = Math.max(1, ind.nodes.length);
+        function wdMakeMeshes(cap) {
+            let n = cap || Math.max(1, ind.nodes.length);   // 荒野按块生成，数量不定：传一个上限
             ind.wd = {
                 trunk: indInst(new THREE.CylinderGeometry(0.22, 0.32, 1, 6), n), crown: indInst(new THREE.DodecahedronGeometry(1, 0), n),
                 rock: indInst(new THREE.DodecahedronGeometry(1, 0), n), ore: indInst(new THREE.DodecahedronGeometry(0.6, 0), n),

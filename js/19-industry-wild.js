@@ -1,6 +1,6 @@
         // ══ 荒野（第三种玩法）W1：无限地形，走到哪生成到哪（设计页 docs/wilderness.md）══
         // 地形是 种子 + 坐标 的函数：同一个种子同一个位置永远一样。世界切成 64 米的块，只留视野内的块；存档只存种子和玩家位置（以后加改动表）
-        const WL = { C: 64, SEG: 16, keep: 150, saveT: 8, ver: 1, gen: 1 };   // ver：存档格式版本；gen：地形生成规则版本（以后改规则，老世界按存的 gen 走老规则，已有的世界不变）
+        const WL = { C: 64, SEG: 16, keep: 150, saveT: 8, ver: 1, gen: 1, tries: 34, cap: 1800 };   // ver：存档格式版本；gen：地形生成规则版本（以后改规则，老世界按存的 gen 走老规则，已有的世界不变）
         // 存档升级：每改一次格式就在这里加一步，老存档只升不丢。字段不认识的原样留着（作者 11-28：不许清存档）
         function wlMigrate(sv) {
             if (!sv || typeof sv !== 'object') return null;
@@ -18,7 +18,8 @@
         }
         function wlSave(cb) {
             if (!ind || !ind.wl || window.__saveportReload) { if (cb) cb(false); return; }
-            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), ground: JSON.parse(JSON.stringify(ind.tripGround || [])) });
+            wlFlushNodes();
+            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), ground: JSON.parse(JSON.stringify(ind.tripGround || [])) });
             wlDb(function (db) {
                 if (!db) { if (cb) cb(false); return; }
                 try { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).put(d, wlKey()); tx.oncomplete = function () { db.close(); if (cb) cb(true); }; tx.onerror = function () { db.close(); if (cb) cb(false); }; } catch (e) { if (cb) cb(false); }
@@ -43,12 +44,12 @@
             indClearWorld(); mbReset();
             ind.where = 'trip'; ind.wildMode = true; ind.speed = 1; ind.exitT = 0; ind.tripFires = []; ind.rafts = []; ind.onRaft = null; ind.tripGround = (sv && Array.isArray(sv.ground)) ? sv.ground : []; ind.tripBench = []; ind.tripBombs = []; ind.tripRad = []; ind.mush = null; ind.seen = null; ind.nodeView = null;
             let M = ind.map = { seed: seed, volc: [], riv: null, rivers: [], wild: true, test: seed === WL_TEST };
-            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], sv: sv, cells: {}, saveT: 0 };
+            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, cn: {}, sv: sv, cells: {}, saveT: 0 };
             scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 30, IND_VIEW.day);
             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
             wat.rotation.x = -Math.PI / 2; wat.position.y = IND_WATER_Y; indAdd(wat); ind.wl.water = wat;
-            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), 1); ind.nodeDirty = true; wdMakeMeshes();
+            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), WL.cap); ind.nodeDirty = true; wdMakeMeshes(WL.cap);
             ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;   // 地上的东西（丢出去的、死了散落的）要有网格才看得见
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
@@ -90,13 +91,13 @@
             want.sort(function (a, b) { return a[0] - b[0]; });
             for (let q = 0; q < want.length; q++) {
                 let key = want[q][1] + ',' + want[q][2], m = W.cells[key];
-                if (!m) { if (!all && made >= 1) continue; m = W.cells[key] = wlBuild(want[q][1], want[q][2]); made++; }
+                if (!m) { if (!all && made >= 1) continue; m = W.cells[key] = wlBuild(want[q][1], want[q][2]); made++; wlNodesAdd(key, want[q][1], want[q][2]); }
                 m.visible = true;
             }
             Object.keys(W.cells).forEach(function (key) {
                 let ij = key.split(','), d = dist(+ij[0], +ij[1]), m = W.cells[key];
                 if (d > vr) m.visible = false;
-                if (d > WL.keep + vr) { scene.remove(m); m.geometry.dispose(); delete W.cells[key]; }
+                if (d > WL.keep + vr) { wlNodesDrop(key); scene.remove(m); m.geometry.dispose(); delete W.cells[key]; }
             });
             W.water.position.x = ind.p.x; W.water.position.z = ind.p.z;
         }
@@ -207,7 +208,7 @@
             Object.keys(ind.wl.cells).forEach(function (key) {
                 let ij = key.split(','), x0 = ij[0] * WL.C, z0 = ij[1] * WL.C;
                 if (x0 > b.x1 + 8 || x0 + WL.C < b.x0 - 8 || z0 > b.z1 + 8 || z0 + WL.C < b.z0 - 8) return;
-                let m = ind.wl.cells[key]; scene.remove(m); m.geometry.dispose(); delete ind.wl.cells[key];
+                let m = ind.wl.cells[key]; wlNodesDrop(key); scene.remove(m); m.geometry.dispose(); delete ind.wl.cells[key];
             });
             wlSync(true);
         }
@@ -238,4 +239,57 @@
             ind.base.houses = H; ind.map.pads = H.map(function (h) { let b = indHouseBox(h); return { id: h.id, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y: h.y }; });
             ind.base.off = { stove: true, bed: true, bench: true, pool: true };
             ind.furnDirty = true;
+        }
+
+        // ══ 荒野 W1b：每块地的树、石头、黏土、盐、仙人掌。种子 + 块号定死，同一块永远一样；只存动过的（砍了、挖了、剩多少）══
+        const WL_RES = { wood: 1, stone: 1, clay: 1, salt: 1, cactus: 1 };
+        function wlNodesOf(ci, cj) {
+            let M = ind.map, r = indRng(((M.seed * 31 + ci * 73856093) ^ (cj * 19349663) ^ 0x5bd1e995) >>> 0), C = WL.C, out = [];
+            for (let t = 0; t < WL.tries; t++) {
+                let x = ci * C + r() * C, z = cj * C + r() * C, pk = r(), roll = r(), sk = Math.floor(r() * IND_SEED_KINDS.length);   // 先把随机数抽完，后面怎么跳过都不影响别的点
+                if (Math.hypot(x, z) < 5) continue;
+                let h = indHeight(M, x, z); if (h < IND_WATER_Y + 0.35) continue;
+                let bm = indBiome(M, x, z), res = {}, tot = 0;
+                Object.keys(IND_BIOMES[bm].res).forEach(function (k) { if (WL_RES[k]) res[k] = IND_BIOMES[bm].res[k]; });
+                if (bm === 'plain' || bm === 'forest' || bm === 'mountain' || bm === 'ancient') res.wood = (res.wood || 0) + 4;   // 荒野的木头是开局主要来源，树要多
+                else if (Math.hypot(x, z) < 150) res.wood = (res.wood || 0) + 3;   // 出生点周围就算是沙漠也有树
+                Object.keys(res).forEach(function (k) { tot += res[k]; });
+                if (!tot) continue;
+                let pick = pk * tot, key = null;
+                Object.keys(res).some(function (k) { pick -= res[k]; if (pick <= 0) { key = k; return true; } return false; });
+                if (!key) continue;
+                let nd = IND_NODES[key], n = nd.give[0] + Math.floor(roll * (nd.give[1] - nd.give[0] + 1));
+                let o = { key: key, x: x, z: z, y: h, n: n, n0: n, seed: IND_SEED_KINDS[sk], dead: false, wl: true, id: t };
+                if (key === 'wood') o.tree = trKind(M, x, z, bm === 'mountain' ? 'pine' : bm === 'beach' ? 'palm' : 'oak');
+                else if (key === 'stone') o.rock = true;
+                out.push(o);
+            }
+            return out;
+        }
+        function wlNodesAdd(key, ci, cj) {
+            let W = ind.wl, mods = W.nmods[key] || {}, L = wlNodesOf(ci, cj), keep = [];
+            L.forEach(function (o) {
+                o.wk = key;
+                if (mods[o.id] !== undefined) { if (mods[o.id] <= 0) { o.dead = true; if (o.tree) ind.stumps.push({ x: o.x, z: o.z, y: o.y }); return; } o.n = mods[o.id]; }
+                if (wlNearHouse(o.x, o.z)) return;
+                keep.push(o); ind.nodes.push(o);
+            });
+            W.cn[key] = keep; ind.nodeDirty = true;
+        }
+        function wlNearHouse(x, z) { return ind.base.houses.some(function (h) { let b = indHouseBox(h); return x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2; }); }
+        // 动过的记下来：砍光的记 0，没挖完的记剩多少
+        function wlNodesRecord(key) {
+            let W = ind.wl, L = W.cn[key]; if (!L) return;
+            let mods = W.nmods[key] || {};
+            L.forEach(function (o) { if (o.dead || o.n <= 0) mods[o.id] = 0; else if (o.n !== o.n0) mods[o.id] = o.n; });
+            if (Object.keys(mods).length) W.nmods[key] = mods;
+        }
+        function wlFlushNodes() { if (ind.wl && ind.wl.cn) Object.keys(ind.wl.cn).forEach(wlNodesRecord); }
+        function wlNodesDrop(key) {
+            let W = ind.wl; if (!W.cn[key]) return;
+            wlNodesRecord(key);
+            let ij = key.split(','), x0 = ij[0] * WL.C, z0 = ij[1] * WL.C, inb = function (o) { return o.x >= x0 && o.x < x0 + WL.C && o.z >= z0 && o.z < z0 + WL.C; };
+            ind.nodes = ind.nodes.filter(function (o) { return o.wk !== key; });
+            ind.stumps = ind.stumps.filter(function (o) { return !inb(o); });
+            delete W.cn[key]; ind.nodeDirty = true;
         }
