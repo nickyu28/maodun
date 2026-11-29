@@ -13696,6 +13696,48 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND241')) {
+            // IND241 荒野 W5a：地上有第一把刀斧的料、矿离得不远（不会卡死）、捡走的记住、存档不重复存撒的东西
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                for (const sd of [4242, 91, 7, 123]) {
+                    await T.eval(`indWildGo(${sd}); true;`);
+                    if (!(await until(T, `ind.wildMode && ind.wl && ind.wl.seed === ${sd} && wlCellCount() > 4`, 15000))) { bad.push('种子 ' + sd + ' 进不去'); continue; }
+                    let r = await J(`(function(){ wlSync(true); let g = {}; ind.tripGround.forEach(function (o) { if (Math.hypot(o.x, o.z) < 25) g[o.k] = (g[o.k] || 0) + 1; });
+                        let best = {}; for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) wlNodesOf(i, j).forEach(function (o) { if (!o.out) return; let d = Math.hypot(o.x, o.z); if (!best[o.key] || d < best[o.key]) best[o.key] = d; });
+                        return { g: g, cu: best.ore_cu || 9999, sn: best.ore_sn || 9999, fe: best.ore_fe || 9999, coal: best.coal || 9999 }; })()`);
+                    if (!(r.g.sharp_flint >= 4 && r.g.grass >= 8 && r.g.twig >= 5 && r.g.stone >= 4)) bad.push('种子 ' + sd + ' 出生点周围做第一把刀斧的料不够 ' + JSON.stringify(r.g));
+                    if (!(r.cu < 500 && r.sn < 500 && r.fe < 500 && r.coal < 500)) bad.push('种子 ' + sd + ' 500 米内缺铜锡铁煤 ' + JSON.stringify(r));
+                }
+                await T.eval(`indWildGo(4242); true;`);
+                await until(T, `ind.wl && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000);
+                let q = await J(`(function(){ let o = {}; ind.bag = { sharp_flint: 1, twig: 1, grass: 2 }; let ir = IND_CRAFT.findIndex(function (c) { return c.out === 'rope' && c.in.grass; }), ik = IND_CRAFT.findIndex(function (c) { return c.out === 'knife' && c.in.sharp_flint; });
+                    indCraft(ir); o.rope = ind.bag.rope || 0; indCraft(ik); o.knife = ind.bag.knife || 0;
+                    let it = ind.tripGround.filter(function (g) { return g.wk && g.k === 'grass'; })[0]; if (!it) return o; let key = it.wk, id = it.id;
+                    ind.tripGround.splice(ind.tripGround.indexOf(it), 1); wlGroundDrop(key); o.gone = !ind.tripGround.some(function (g) { return g.wk === key; });
+                    let ij = key.split(','); wlGroundAdd(key, +ij[0], +ij[1]); o.stays = !ind.tripGround.some(function (g) { return g.wk === key && g.id === id; }); o.again = ind.tripGround.some(function (g) { return g.wk === key; });
+                    o.key = key; o.id = id; ind.itemDirty = true; return o; })()`);
+                if (q.rope !== 1 || q.knife !== 1) bad.push('草绳和刀做不出来 ' + JSON.stringify(q));
+                if (!q.gone || !q.stays) bad.push('捡走的又长回来了 ' + JSON.stringify(q));
+                await T.eval(`wlSave(); true;`);
+                await new Promise(function (f) { setTimeout(f, 800); });
+                await T.eval(`window.__r = undefined; wlLoad(function (v) { window.__r = v ? { n: (v.ground || []).filter(function (o) { return o.wk; }).length, picked: (v.gmods || {})['${q.key}'] } : null; }); true;`);
+                await until(T, `window.__r !== undefined`, 8000);
+                let sv = await J(`window.__r`);
+                if (!sv || sv.n !== 0 || !sv.picked || sv.picked.indexOf(q.id) < 0) bad.push('存档里撒的东西存重了或没记捡走的 ' + JSON.stringify(sv));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND241 荒野地上有第一把刀斧的料、500 米内有铜锡铁煤、捡走的记住、存档不重复存撒的东西', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND240')) {
             // IND240 三个存档位（作者 11-29）：悠闲、硬核、荒野各开各的存档；老的 p_ 存档规则对得上就当这个位的存档、老的留着；荒野不碰基地存档
             const bad = [];
@@ -13841,13 +13883,13 @@ async function enterExit(tab, key) {
                 await T.eval(`indWildGo(4242); true;`);
                 if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
                 else {
-                    let r = await J(`(function(){ let o = {}; ind.bag = { wood: 5 }; ind.selIdx = 0; indDrop(); indSyncItems(); o.ground = ind.tripGround.length; o.mesh = ind.itemMesh ? ind.itemMesh.count : -1;
+                    let r = await J(`(function(){ let o = {}; ind.bag = { wood: 5 }; ind.selIdx = 0; indDrop(); indSyncItems(); o.ground = ind.tripGround.filter(function (g) { return !g.wk; }).length; o.mesh = ind.itemMesh ? ind.itemMesh.count : -1; o.base0 = ind.tripGround.length;
                         ind.bag = { stone: 2 }; ind.p.x = 20; ind.p.z = 20; indDie('测试', ''); indSyncItems(); o.scatter = ind.itemMesh ? ind.itemMesh.count : -1; indRespawn();
                         let S = ind.base.surv; S.energy = 50; ind.p.x = 0; ind.p.z = 0; ind.wl.px = 5; ind.wl.pz = undefined; ind.wl.still = 0; let e0 = S.energy; wlEnergy(10); o.moving = S.energy - e0; ind.wl.still = 5; e0 = S.energy; wlEnergy(10); o.still = S.energy - e0;
                         S.energy = 0; ind.runLock = true; ind.k = { w: true }; indMove(0.1); o.runAt0 = ind.running; S.energy = 80; indMove(0.1); o.runAt80 = ind.running; ind.k = {}; ind.runLock = false;
                         return o; })()`);
-                    if (!(r.ground === 6 - 5 || r.ground >= 1) || r.mesh !== 1) bad.push('丢出去的东西没画出来 ' + JSON.stringify(r));
-                    if (r.scatter < 2) bad.push('死了散落的东西没画出来 ' + JSON.stringify(r));
+                    if (!(r.ground === 6 - 5 || r.ground >= 1) || r.mesh !== r.base0) bad.push('丢出去的东西没画出来 ' + JSON.stringify(r));
+                    if (r.scatter !== r.base0 + 2) bad.push('死了散落的东西没画出来 ' + JSON.stringify(r));
                     if (!(r.moving > 0 && r.moving < 1 && r.still > 10)) bad.push('荒野精神没慢掉或站着不回 ' + JSON.stringify(r));
                     if (r.runAt0 || !r.runAt80) bad.push('精神 0 不能跑、有精神能跑 ' + JSON.stringify(r));
                 }
@@ -13899,21 +13941,21 @@ async function enterExit(tab, key) {
                 if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不了荒野');
                 else {
                     r = await J(`(function(){ let o = {}; o.bag = Object.keys(ind.bag).length; o.chests = (ind.base.chests || []).length; o.box = Object.keys(ind.base.box || {}).length; o.home = ind.homeBase && ind.homeBase.tag === 'home'; o.rule = ind.base.rule; o.where = ind.where;
-                        o.fence = ind.objs.length < 60; ind.bag = { wood: 3, stone: 2 }; o.seed = ind.wl.seed; ind.p.x = 40; ind.p.z = 25; indDie('测试', ''); o.dead = !!ind.dead; o.bagAfter = Object.keys(ind.bag).length; o.ground = (ind.tripGround || []).length; return o; })()`);
+                        o.fence = ind.objs.length < 60; ind.bag = { wood: 3, stone: 2 }; o.seed = ind.wl.seed; ind.p.x = 40; ind.p.z = 25; indDie('测试', ''); o.dead = !!ind.dead; o.bagAfter = Object.keys(ind.bag).length; o.ground = (ind.tripGround || []).filter(function (g) { return !g.wk; }).length; return o; })()`);
                     if (r.bag || r.chests || r.box) bad.push('开局不是空手没有仓库 ' + JSON.stringify(r));
                     if (!r.home || r.rule !== 'hard') bad.push('基地数据没留好 ' + JSON.stringify(r));
                     if (!(r.dead && r.bagAfter === 0 && r.ground === 5)) bad.push('死了东西没散落在原地 ' + JSON.stringify(r));
                     r = await J(`(function(){ indHudUpdate(); let h = document.getElementById('ind-hud').innerText, d = document.getElementById('ind-dead').innerText; return { h: h, d: d }; })()`);
                     if (!/荒野/.test(r.h) || /硬核/.test(r.h) || /撤离点\s*\d/.test(r.h) || !/没有撤离点/.test(r.h)) bad.push('荒野 HUD 写错了 ' + r.h.slice(0, 80));
                     if (!/重生后走回去/.test(r.d)) bad.push('荒野死亡画面写错了 ' + r.d.slice(0, 80));
-                    r = await J(`(function(){ indRespawn(); return { dead: !!ind.dead, x: ind.p.x, z: ind.p.z, wild: ind.wildMode, ground: ind.tripGround.length }; })()`);
+                    r = await J(`(function(){ indRespawn(); return { dead: !!ind.dead, x: ind.p.x, z: ind.p.z, wild: ind.wildMode, ground: ind.tripGround.filter(function (g) { return !g.wk; }).length }; })()`);
                     if (r.dead || r.x !== 0 || r.z !== 0 || !r.wild || r.ground !== 5) bad.push('重生不在出生点或地上的东西没了 ' + JSON.stringify(r));
                     await T.eval(`ind.base.clock += 500; wlSave(); true;`);
                     await new Promise(function (f) { setTimeout(f, 800); });
                     r = await J(`(function(){ let c = ind.base.clock, s = ind.wl.seed; wlLeave(); return { c: c, s: s, home: ind.base.tag, bag: ind.bag.stone, wild: !!ind.wildMode, where: ind.where }; })()`);
                     if (!(r.home === 'home' && r.bag === 5 && !r.wild && r.where === 'base')) bad.push('出来后基地和背包没换回 ' + JSON.stringify(r));
                     await T.eval(`indWildGo(); true;`);
-                    if (!(await until(T, `ind.wildMode && ind.wl && ind.tripGround.length === 5`, 10000))) bad.push('再进荒野地上的东西没读回来');
+                    if (!(await until(T, `ind.wildMode && ind.wl && ind.tripGround.filter(function (g) { return !g.wk; }).length === 5`, 10000))) bad.push('再进荒野地上的东西没读回来');
                     else if (!(await J(`ind.wl.seed === ${r.s} && ind.base.clock >= ${r.c}`))) bad.push('再进荒野不是同一个世界或时间没存');
                 }
             } catch (e) { bad.push('异常 ' + e.message); } }
