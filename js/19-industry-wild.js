@@ -102,7 +102,7 @@
         }
         // 荒野还没有床（W3 才有）：精神掉得慢一半，站着不动 3 秒后慢慢回。精神到 0 就不能跑、还走得慢，不然玩半小时就卡死
         function wlEnergy(dt) {
-            let S = ind.base.surv, W = ind.wl, moved = W.px === undefined || Math.hypot(ind.p.x - W.px, ind.p.z - W.pz) > 0.02;
+            let S = ind.base.surv, W = ind.wl, moved = W.px === undefined || W.pz === undefined || !(Math.hypot(ind.p.x - W.px, ind.p.z - W.pz) <= 0.02);
             W.px = ind.p.x; W.pz = ind.p.z; W.still = moved ? 0 : (W.still || 0) + dt;
             S.energy = Math.min(100, S.energy + IND_SURV.energy * dt * 0.5 + (W.still > 3 ? dt : 0));
         }

@@ -13757,7 +13757,7 @@ async function enterExit(tab, key) {
                 else {
                     let r = await J(`(function(){ let o = {}; ind.bag = { wood: 5 }; ind.selIdx = 0; indDrop(); indSyncItems(); o.ground = ind.tripGround.length; o.mesh = ind.itemMesh ? ind.itemMesh.count : -1;
                         ind.bag = { stone: 2 }; ind.p.x = 20; ind.p.z = 20; indDie('测试', ''); indSyncItems(); o.scatter = ind.itemMesh ? ind.itemMesh.count : -1; indRespawn();
-                        let S = ind.base.surv; S.energy = 50; ind.p.x = 0; ind.p.z = 0; ind.wl.px = 5; ind.wl.still = 0; let e0 = S.energy; wlEnergy(10); o.moving = S.energy - e0; ind.wl.still = 5; e0 = S.energy; wlEnergy(10); o.still = S.energy - e0;
+                        let S = ind.base.surv; S.energy = 50; ind.p.x = 0; ind.p.z = 0; ind.wl.px = 5; ind.wl.pz = undefined; ind.wl.still = 0; let e0 = S.energy; wlEnergy(10); o.moving = S.energy - e0; ind.wl.still = 5; e0 = S.energy; wlEnergy(10); o.still = S.energy - e0;
                         S.energy = 0; ind.runLock = true; ind.k = { w: true }; indMove(0.1); o.runAt0 = ind.running; S.energy = 80; indMove(0.1); o.runAt80 = ind.running; ind.k = {}; ind.runLock = false;
                         return o; })()`);
                     if (!(r.ground === 6 - 5 || r.ground >= 1) || r.mesh !== 1) bad.push('丢出去的东西没画出来 ' + JSON.stringify(r));
