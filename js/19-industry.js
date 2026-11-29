@@ -18,6 +18,8 @@
         //  气瓶放下就是放气：氢气碰到火（灶台开着、篝火 3 米内）就炸，氯气是毒气（45 秒，3 米内每秒扣 8 血）；元素表（拿到一种元素就点亮一格）。
         //  还没有：猫狗带到大厅当装饰（要改主游戏的宠物，以后和 Code 一起做）。
         // ══════════════════════════════════════════════════════════
+        // 缩短通关时间（作者 11-29）：等的时间缩短。冒烟网址带 notut=1 时默认关，旧检查的秒数照旧；检查缩短时手动打开
+        const IND_PACE = { on: !/[?&]notut\b/.test(location.search), cook: 2, el: 0.5, cap: 4 };
         const IND_ENABLED = true;   // 任务 163：按钮对所有人显示，?hcdebug=1 只开调试函数
         const IND_DBG_KEY = 'TH_hcdebug';
         function indDebugRead() {
@@ -427,7 +429,7 @@
             { name: '电解熔融盐', in: { salt: 2, bottle: 1 }, out: { sodium: 1, b_cl2: 1 }, minV: 4, molten: 801 }
         ];
         const IND_COMP_TIME = 2, IND_PRESS_TIME = 20, IND_PRESS_T = 1200, IND_PRESS_MAXP = 50000, IND_CARBON = ['charcoal', 'coal', 'char'];
-        const IND_EL_TIME = 20, IND_ASH_PER = 2, IND_GAS = { cloud: 45, dps: 8, r: 3, fireR: 3 };
+        const IND_EL_TIME = IND_PACE.on ? 20 * IND_PACE.el : 20, IND_ASH_PER = 2, IND_GAS = { cloud: 45, dps: 8, r: 3, fireR: 3 };
         // 元素表：拿到这些东西就点亮对应的元素（原子序数）
         const IND_ELEM_OF = { b_h2: 1, charcoal: 6, coal: 6, char: 6, b_o2: 8, sodium: 11, sulfur: 16, b_cl2: 17, diamond: 6, ingot_fe: 26, ingot_cu: 29, ingot_zn: 30, ingot_sn: 50 };
         const IND_ELEM_NAME = ['', '氢', '氦', '锂', '铍', '硼', '碳', '氮', '氧', '氟', '氖', '钠', '镁', '铝', '硅', '磷', '硫', '氯', '氩', '钾', '钙', '钪', '钛', '钒', '铬', '锰', '铁', '钴', '镍', '铜', '锌', '镓', '锗', '砷', '硒', '溴', '氪'];
@@ -3291,7 +3293,7 @@
         }
         // 炉温比配方要的最低温度高，做得更快：1 + 高出来的度数 / 200，最多 ×3。烧焦的算法不变（作者 11-19）
         let IND_HEAT_FAST = !/[?&]notut\b/.test(location.search);   // 冒烟网址带 notut=1 时默认关，旧检查的秒数照旧；检查炉温加速时手动打开
-        function indHeatMul(T, r) { if (!IND_HEAT_FAST) return 1; return Math.min(3, 1 + Math.max(0, T - (r.minT || 0)) / 200); }
+        function indHeatMul(T, r) { let m = IND_PACE.on ? IND_PACE.cook : 1; if (!IND_HEAT_FAST) return m; return Math.min(IND_PACE.on ? IND_PACE.cap : 3, m * Math.min(3, 1 + Math.max(0, T - (r.minT || 0)) / 200)); }
         function indCookTick(c, dt) {
             indSpoutTick(c, dt * (typeof fnCoolMul === 'function' ? fnCoolMul(indSpoutPos(c).x, indSpoutPos(c).z) : 1)); ckTick(c, dt); rlCookWaterTick(c);   // 接了水管：空桶自动装生水（任务 58）
             let S = c.C, K = indCookK(c.ty, c.C), F = fmFireEff(c, dt);   // 鼓风要有人拉风箱（任务 44），扇子扇到 1400

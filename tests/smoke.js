@@ -13696,6 +13696,30 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND236')) {
+            // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                let r = await J(`(function(){ let o = { offEl: IND_EL_TIME, offMul: indHeatMul(1000, { minT: 0 }), on: IND_PACE.on }; IND_PACE.on = true; o.onMul = indHeatMul(1000, { minT: 0 }); IND_PACE.on = false; return o; })()`);
+                if (r.on || r.offEl !== 20 || r.offMul !== 1 || r.onMul !== 2) bad.push('冒烟默认关、打开后 ×2 ' + JSON.stringify(r));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            T = await openTab(chrome, url, { query: 'hcdebug=1', tut: true }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading`, 15000))) bad.push('玩家版进不去');
+            else { try {
+                let r = await T.eval(`JSON.stringify({ on: IND_PACE.on, el: IND_EL_TIME, mul: indHeatMul(1000, { minT: 1000 }) })`);
+                r = JSON.parse(r);
+                if (!(r.on && r.el === 10 && r.mul === 2)) bad.push('玩家版没缩短 ' + JSON.stringify(r));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('IND236 缩短通关时间第 1 批：玩家版烧制 ×2、电解 10 秒，冒烟里默认不变', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND235')) {
             // IND235 荒野 W2：选玩法卡片有荒野、空手开局没有基地和仓库、死了东西散落在原地、重生回出生点、出来换回基地数据
             const bad = [];
