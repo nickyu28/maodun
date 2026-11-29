@@ -489,8 +489,9 @@
         function indHeight(M, x, z) {
             if (M.moon) return moonHeight(M.moon, x, z);   // 月球（19-industry-moon.js）
             let e0 = indElev(M, x, z), h = e0 * 9 + Math.max(0, e0 - 0.32) * 26;   // 山地更陡
-            if (M.test) { let w = wlTestW(x, z); if (w > 0) { let hn = Math.max(-3, wlNormalH(M, e0)); return hn + (wlTestH(x, z) - hn) * w; } }   // 荒野测试种子 67
+            if (M.test) { let w = wlTestW(x, z); if (w > 0) { let hn = Math.max(-3, wlNormalH(M, e0)); h = hn + (wlTestH(x, z) - hn) * w; } }   // 荒野测试种子 67
             if (M.riv) h = wdRiverCarve(M, x, z, h);   // 河（19-industry-world.js）
+            if (M.pads) h = wlPadMix(M, x, z, h);   // 荒野：房子底下整平的地（19-industry-wild.js）
             for (let i = 0; i < M.volc.length; i++) {
                 let v = M.volc[i], d = Math.hypot(x - v.x, z - v.z);
                 if (d < v.r * 1.6) { let t = 1 - d / (v.r * 1.6); h += t * t * 22 - (d < v.r * 0.3 ? (1 - d / (v.r * 0.3)) * 8 : 0); }
@@ -837,9 +838,9 @@
                 if (typeof shShadeAt === 'function' && !indIsNight() && shShadeAt(ind.p.x, ind.p.z)) t -= 3;   // 站在树荫里体感低 3 度
             }
             if (indFires().some(function (f) { return f.fuel > 0 && Math.hypot(ind.p.x - f.x, ind.p.z - f.z) < IND_BODY.fireR; })) t += IND_BODY.fireHeat;
-            if (ind.where === 'base') {   // 屋里比外面暖；屋里 4 米内有火在烧，至少 18°C
+            if (ind.where === 'base' || ind.wildMode) {   // 屋里比外面暖；屋里 4 米内有火在烧，至少 18°C
                 let h = indHouseAt(ind.p.x, ind.p.z);
-                if (h) { t += IND_HOUSE[h.ty].warm; if (indHouseFireIn(h)) t = Math.max(t, IND_HOUSE_MIN); }
+                if (h) { t += (ind.wildMode && WL_WARM[h.ty]) || IND_HOUSE[h.ty].warm; if (indHouseFireIn(h)) t = Math.max(t, IND_HOUSE_MIN); }
             }
             return t;
         }
@@ -1745,7 +1746,7 @@
             if (R.ride) sp = rdMoveSpeed(dt, moving);   // 载具速度固定，鞋药不乘（19-industry-ride.js）
             if (moving) {
                 let n = Math.hypot(mx, mz), run = Math.min(1, n); mx /= n; mz /= n;
-                let len = sp * run * dt, hs = R.where === 'base' && R.base.houses.length, steps = hs ? Math.max(1, Math.ceil(len / 0.2)) : 1;   // 有房子时一小步一小步走，不穿墙
+                let len = sp * run * dt, hs = (R.where === 'base' || R.wildMode) && R.base.houses.length, steps = hs ? Math.max(1, Math.ceil(len / 0.2)) : 1;   // 有房子时一小步一小步走，不穿墙
                 let ox = R.p.x, oz = R.p.z;
                 for (let i = 0; i < steps; i++) { R.p.x += mx * len / steps; R.p.z += mz * len / steps; if (hs) indHouseCollide(R.p); }
                 if (R.ride && rdBlocked(R.p.x, R.p.z)) { R.p.x = ox; R.p.z = oz; }   // 撞树、石头、水就停
@@ -1764,7 +1765,7 @@
                 let zMin = R.where === 'base' && Math.abs(R.p.x) < IND_T.gateR ? IND_BASE.z0 - 1 : lim.z0;
                 R.p.z = Math.max(zMin, Math.min(lim.z1, R.p.z));
             }
-            if (R.where === 'base' && R.base.houses.length) indHouseCollide(R.p);
+            if ((R.where === 'base' || R.wildMode) && R.base.houses.length) indHouseCollide(R.p);
             if (R.where === 'base') hmCollide(R.p);   // 石墙挡路（19-industry-home.js）
             let gy = R.cave ? cvFloorY(R.cave, R.p.z - R.cave.z) : indGround(R.p.x, R.p.z);   // 洞里走洞底（19-industry-cave.js）
             if (R.jumpQ > 0) R.jumpQ -= dt;
@@ -1829,7 +1830,7 @@
             let R = ind, f = indFace(), cand = [];
             let consider = function (o, x, z, kind, hit, edge) {
                 if (noAnimal && kind === 'animal') return;
-                if (kind !== 'door' && R.where === 'base' && R.base.houses.length && indWallBlocked(R.p.x, R.p.z, x, z)) return;   // 隔着墙的不算
+                if (kind !== 'door' && (R.where === 'base' || R.wildMode) && R.base.houses.length && indWallBlocked(R.p.x, R.p.z, x, z)) return;   // 隔着墙的不算
                 let dx = x - R.p.x, dz = z - R.p.z, dist = Math.hypot(dx, dz), fd = dx * f.x + dz * f.z, lat = Math.abs(dx * f.z - dz * f.x);
                 edge = edge || 0;   // 大东西（水池）从边上算距离
                 cand.push({ kind: kind, o: o, dist: dist - edge, fd: fd - edge, lat: lat, hit: hit || 0.6 });
@@ -1856,7 +1857,7 @@
                 if (!off.pool) consider(S.pool, S.pool.x, S.pool.z, 'pool', S.pool.r + 0.3, S.pool.r);
                 if (!off.bench) consider(S.bench, S.bench.x, S.bench.z + 0.8, 'bench', 1.2);
             }
-            if (R.where === 'base') R.base.houses.forEach(function (h) {
+            if (R.where === 'base' || R.wildMode) R.base.houses.forEach(function (h) {
                 let dr = indHouseDoor(h), L = IND_T.pickR + 0.5, hitT = -1;
                 consider(h, dr.x, dr.z, 'door', 0.95);
                 indHouseRects(h).forEach(function (rc) { if (rc.door) return; let t = indSegRect(R.p.x, R.p.z, R.p.x + f.x * L, R.p.z + f.z * L, rc); if (t >= 0 && (hitT < 0 || t < hitT)) hitT = t; });
@@ -2465,6 +2466,7 @@
         }
         // 放房子：门朝着你，房子放在面前；整块地方要是空的（不压家具、农田、出发门，不贴着人）
         function indHouseFree(h) {
+            if (ind.wildMode) return wlHouseFree(h);
             let b = indHouseBox(h), B = ind.base, S = IND_BASE_ST, ok = true, m = 0.5;
             if (b.x0 < IND_BASE.x0 + 0.5 || b.x1 > IND_BASE.x1 - 0.5 || b.z0 < IND_BASE.z0 + 0.5 || b.z1 > IND_BASE.z1 - 0.5) return false;
             let box = { x0: b.x0 - m, x1: b.x1 + m, z0: b.z0 - m, z1: b.z1 + m };
@@ -2485,7 +2487,7 @@
             return ok;
         }
         function indPlaceHouse(k) {
-            if (ind.where !== 'base') { indFlash('只能放在基地里'); return false; }
+            if (ind.where !== 'base' && !ind.wildMode) { indFlash('只能放在基地里'); return false; }
             let B = ind.base, ty = IND_ITEMS[k].house;
             if (B.houses.length >= indHouseCap()) { indFlash('房子太多了'); return false; }
             let f = indFace(), alongZ = Math.abs(f.z) >= Math.abs(f.x), sx = alongZ ? 0 : (f.x > 0 ? 1 : -1), sz = alongZ ? (f.z > 0 ? 1 : -1) : 0;
@@ -2494,7 +2496,7 @@
             h.x = ind.p.x + sx * ext; h.z = ind.p.z + sz * ext;
             h.x = Math.round(h.x * 2) / 2; h.z = Math.round(h.z * 2) / 2;
             if (!indHouseFree(h)) { indFlash('这里放不下，换个空地'); return false; }
-            h.id = ++B.cid; indBagDel(k, 1); B.houses.push(h);
+            h.id = ++B.cid; indBagDel(k, 1); B.houses.push(h); if (ind.wildMode) wlPad(h);   // 荒野：房子底下的地整平
             ind.furnDirty = true; indSave(); indFlash('放好了' + IND_HOUSE[ty].name + '：左键开关门');
             return true;
         }
@@ -2616,7 +2618,7 @@
         // 家具（可搬的）一起画：位置变了、被收起来、新放下，都在这里重画
         function indFurnList() {
             let L = [], S = IND_BASE_ST, B = ind.base;
-            ['stove', 'bed', 'bench', 'pool'].forEach(function (k) { if (!B.off[k]) L.push({ key: k, ty: k, x: S[k].x, z: S[k].z, C: k === 'stove' ? B.stove : undefined, sig: k === 'stove' ? ckSig(B.stove) : undefined }); });
+            ['stove', 'bed', 'bench', 'pool'].forEach(function (k) { if (!B.off[k] && !ind.wildMode) L.push({ key: k, ty: k, x: S[k].x, z: S[k].z, C: k === 'stove' ? B.stove : undefined, sig: k === 'stove' ? ckSig(B.stove) : undefined }); });
             B.chests.forEach(function (c) { L.push({ key: 'chest' + c.id, ty: 'chest', big: c.big, lead: c.lead, cold: c.cold, x: c.x, z: c.z }); });
             B.cookers.forEach(function (c) { L.push({ key: 'cook' + c.id, ty: c.ty, x: c.x, z: c.z, C: c, sig: ckSig(c) }); });
             B.houses.forEach(function (h) { L.push({ key: 'house' + h.id, ty: 'house', h: h, x: h.x, z: h.z, sig: h.ty + h.side + (h.open ? 'o' : 'c') }); });
@@ -2666,7 +2668,7 @@
         }
         // 人在屋里：屋顶和墙变半透明，镜头看得到里面
         function indHouseFadeTick(dt) {
-            if (!ind.houseFx || ind.where !== 'base') return;
+            if (!ind.houseFx || (ind.where !== 'base' && !ind.wildMode)) return;
             let k = Math.min(1, dt * 8);
             ind.base.houses.forEach(function (h) {
                 let fx = ind.houseFx['house' + h.id]; if (!fx || !ind.furnMesh['house' + h.id]) return;
@@ -2676,7 +2678,7 @@
             });
         }
         function indSyncFurn() {
-            if (!ind.furnDirty || ind.where !== 'base') return;
+            if (!ind.furnDirty || (ind.where !== 'base' && !ind.wildMode)) return;
             ind.furnDirty = false; ind.furnMesh = ind.furnMesh || {};
             let want = {};
             indFurnList().forEach(function (f) { want[f.key] = f; });
@@ -2687,7 +2689,7 @@
                 delete ind.furnMesh[key];
                 if (ind.badges) { if (ind.badges[key]) ind.badges[key].mesh.visible = false; if (ind.badges['cook' + key]) ind.badges['cook' + key].mesh.visible = false; let sid = key.indexOf('cook') === 0 ? key.slice(4) : key; if (ind.badges['spout' + sid]) ind.badges['spout' + sid].mesh.visible = false; }
             });
-            Object.keys(want).forEach(function (key) { if (!ind.furnMesh[key]) ind.furnMesh[key] = { x: want[key].x, z: want[key].z, sig: want[key].sig, m: indFurnBuild(want[key]) }; });
+            Object.keys(want).forEach(function (key) { if (!ind.furnMesh[key]) { let mm = indFurnBuild(want[key]); if (ind.wildMode) { let dy = indGround(want[key].x, want[key].z); mm.forEach(function (o) { o.position.y += dy; }); } ind.furnMesh[key] = { x: want[key].x, z: want[key].z, sig: want[key].sig, m: mm }; } });
         }
         function indPickDev(d) {
             if (stkN(d) > 1 || (d.grp && d.grp.length)) { indFlash('叠在一起的，左键点它选一台收'); return false; }   // 任务 68
@@ -3140,7 +3142,7 @@
             indFlash('加了 1 个' + indName(k) + '，还能烧 ' + Math.ceil(f.fuel) + ' 秒');
             return true;
         }
-        function indCraftShow(r) { return !r.off && (!r.hard || indHard()) && !(r.casual && indHard()); }   // off：换成别的做法了，留着下标   // casual：只在悠闲出现的简单配方
+        function indCraftShow(r) { return !r.off && (!r.wild || !!ind.wildMode) && (!r.hard || indHard()) && !(r.casual && indHard()); }   // off：换成别的做法了，留着下标   // casual：只在悠闲出现的简单配方
         function indHasNeed(n) { return (ind.bag[n] || 0) > 0 || (n === 'hammer' && typeof hmHave === 'function' && hmHave()); }   // 任务 158：锤子类，铁锤石锤都行
         function indCraftCan(r) { return indCraftShow(r) && (!r.need || indHasNeed(r.need)) && Object.keys(r.in).every(function (k) { return (ind.bag[k] || 0) >= r.in[k]; }) && !(r.gh && ind.base.gh) && !(r.glass && (!ind.base.gh || ind.base.glass)) && !(r.pot && ind.base.pot); }
         function indCraft(i) {

@@ -13696,6 +13696,53 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND238')) {
+            // IND238 荒野 W3a：房子盖在哪儿都行，地整平，墙挡人，屋里暖，水里和叠着放不了，存档读回来房子还在
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.p.y = indHeight(ind.map, 0, 9); o.show = indCraftShow(IND_CRAFT.find(function (q) { return q.out === 'house_shack'; }));
+                        let sl = null; for (let a = 0; a < 360 && !sl; a += 2) for (let d = 36; d < 60 && !sl; d += 2) { let x = Math.cos(a / 57.3) * d, z = Math.sin(a / 57.3) * d; if ([[-4, -4], [4, -4], [-4, 7], [4, 7], [0, 0]].every(function (c) { return indBiome(ind.map, x + c[0], z + c[1]) === 'mountain'; }) && Math.abs(indHeight(ind.map, x + 1.8, z) - indHeight(ind.map, x - 1.8, z)) > 0.5 && Math.abs(indHeight(ind.map, x, z + 1.8) - indHeight(ind.map, x, z - 1.8)) < 2.5) sl = [x, z]; }
+                        o.slope = !!sl; if (sl) { ind.p.x = sl[0]; ind.p.z = sl[1] + 4.5; ind.p.y = indHeight(ind.map, ind.p.x, ind.p.z); }
+                        ind.bag = { house_shack: 3 }; o.placed = indPlaceHouse('house_shack'); let h = ind.base.houses[0]; o.n = ind.base.houses.length; if (!h) return o;
+                        let b = indHouseBox(h); o.flat = [[b.x0, b.z0], [b.x1, b.z1], [h.x, h.z]].map(function (c) { return Math.abs(indHeight(ind.map, c[0], c[1]) - h.y) < 0.01; }).every(Boolean);
+                        ind.furnDirty = true; indSyncFurn(); o.mesh = !!ind.furnMesh['house' + h.id];
+                        o.again = (ind.p.x = h.x + 1, ind.p.z = h.z + 6, indPlaceHouse('house_shack')); o.nAfter = ind.base.houses.length;
+                        ind.p.x = h.x; ind.p.z = h.z; o.inside = indHouseAt(h.x, h.z) === h; let tIn = indAirTemp(); ind.p.x = h.x + 8; o.warm = tIn - indAirTemp();
+                        ind.p.x = b.x0 - 1.5; ind.p.z = h.z + 0.8; camera.rotation.y = -Math.PI / 2; ind.k = { w: true }; for (let i = 0; i < 12; i++) indMove(0.1); ind.k = {}; o.blocked = ind.p.x < b.x0 + 0.1; o.px = ind.p.x - b.x0;
+                        o.door0 = h.open; indDoorToggle(h); o.door1 = h.open;
+                        ind.p.x = 0; ind.p.z = 120; ind.bag = { house_shack: 1 }; camera.rotation.y = 0; let lake = (function () { for (let a = 0; a < 360; a += 4) { let x = Math.cos(a / 57.3) * 50, z = Math.sin(a / 57.3) * 50; if (indHeight(ind.map, x, z) < IND_WATER_Y - 1.5 && indHeight(ind.map, x + 3, z) < IND_WATER_Y - 1.5) return [x, z]; } return null; })();
+                        o.lake = !!lake; if (lake) { ind.p.x = lake[0]; ind.p.z = lake[1] + 3.2; o.water = indPlaceHouse('house_shack'); }
+                        return o; })()`);
+                    if (!r.show || !r.slope || !r.placed || r.n !== 1) bad.push('窝棚放不下 ' + JSON.stringify(r));
+                    if (!r.flat || !r.mesh) bad.push('地没整平或房子没画出来 ' + JSON.stringify(r));
+                    if (r.again || r.nAfter !== 1) bad.push('房子叠着放了 ' + JSON.stringify(r));
+                    if (!r.inside || !(r.warm >= 5.5)) bad.push('屋里没比外面暖 6 度 ' + JSON.stringify(r));
+                    if (!r.blocked) bad.push('墙没挡住人 ' + JSON.stringify(r));
+                    if (r.door0 || !r.door1) bad.push('门开不了 ' + JSON.stringify(r));
+                    if (r.lake && r.water) bad.push('水里放了房子 ' + JSON.stringify(r));
+                    await T.eval(`wlSave(); true;`);
+                    await new Promise(function (f) { setTimeout(f, 800); });
+                    await T.eval(`indWildGo(); true;`);
+                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.base.houses.length === 1 && wlCellCount() > 4`, 10000);
+                    let q = await J(`(function(){ let h = ind.base.houses[0]; if (!h) return { n: 0 }; let b = indHouseBox(h); return { n: ind.base.houses.length, flat: Math.abs(indHeight(ind.map, h.x, h.z) - h.y) < 0.01 && Math.abs(indHeight(ind.map, b.x1, b.z1) - h.y) < 0.01, open: h.open }; })()`);
+                    if (!(q.n === 1 && q.flat && q.open)) bad.push('读档后房子没回来或地没整平 ' + JSON.stringify(q));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND238 荒野房子：盖在哪儿都行、地整平、墙挡人、屋里暖 6 度、水里和叠着放不了、读档房子还在', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND237')) {
             // IND237 荒野两个 bug（作者 11-29）：丢出去和死了散落的东西要画得出来（没有网格就看不见）；精神掉光不能跑，荒野里精神掉得慢、站着能回
             const bad = [];
@@ -13710,7 +13757,7 @@ async function enterExit(tab, key) {
                 else {
                     let r = await J(`(function(){ let o = {}; ind.bag = { wood: 5 }; ind.selIdx = 0; indDrop(); indSyncItems(); o.ground = ind.tripGround.length; o.mesh = ind.itemMesh ? ind.itemMesh.count : -1;
                         ind.bag = { stone: 2 }; ind.p.x = 20; ind.p.z = 20; indDie('测试', ''); indSyncItems(); o.scatter = ind.itemMesh ? ind.itemMesh.count : -1; indRespawn();
-                        let S = ind.base.surv; S.energy = 50; ind.wl.px = ind.p.x + 5; ind.wl.still = 0; let e0 = S.energy; wlEnergy(10); o.moving = S.energy - e0; ind.wl.still = 5; e0 = S.energy; wlEnergy(10); o.still = S.energy - e0;
+                        let S = ind.base.surv; S.energy = 50; ind.p.x = 0; ind.p.z = 0; ind.wl.px = 5; ind.wl.still = 0; let e0 = S.energy; wlEnergy(10); o.moving = S.energy - e0; ind.wl.still = 5; e0 = S.energy; wlEnergy(10); o.still = S.energy - e0;
                         S.energy = 0; ind.runLock = true; ind.k = { w: true }; indMove(0.1); o.runAt0 = ind.running; S.energy = 80; indMove(0.1); o.runAt80 = ind.running; ind.k = {}; ind.runLock = false;
                         return o; })()`);
                     if (!(r.ground === 6 - 5 || r.ground >= 1) || r.mesh !== 1) bad.push('丢出去的东西没画出来 ' + JSON.stringify(r));

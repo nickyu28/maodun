@@ -53,6 +53,7 @@
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
             let x = sv ? sv.x : 0, z = sv ? sv.z : 0;
+            wlHousesLoad();   // 房子和整平的地先回来，地形块才画对
             ind.p.x = x; ind.p.z = z; ind.p.y = indHeight(M, x, z); ind.p.vy = 0;
             wlSync(true);
             wlTestPanel(M.test && wlDevOn());
@@ -135,7 +136,7 @@
             else if (sc === 'mountain') t = 1 + Math.max(0, r - 20) * 0.22;
             return 1 + (t - 1) * k;
         }
-        const WL_TEST_BAG = { wood: 40, stone: 40, clay: 20, rope: 10, coal: 20, ore_cu: 10, ore_sn: 10, ore_fe: 10, salt: 10, wool: 5, leather: 5, pick_stone: 1, shears: 1, bucket: 2, seeds: 5 };
+        const WL_TEST_BAG = { wood: 40, stone: 40, clay: 20, rope: 10, coal: 20, ore_cu: 10, ore_sn: 10, ore_fe: 10, salt: 10, wool: 5, leather: 5, pick_stone: 1, shears: 1, bucket: 2, seeds: 5, house_shack: 2, house_hut: 1, house_stone: 1 };
         function wlTestGive() { Object.keys(WL_TEST_BAG).forEach(function (k) { if (IND_ITEMS[k]) indGive(k, WL_TEST_BAG[k]); }); indFlash('给了一套材料和工具'); }
         function wlTestHome() { ind.p.x = 0; ind.p.z = 0; ind.p.y = indHeight(ind.map, 0, 0); ind.p.vy = 0; wlSync(true); }
         function wlTestTime(t) { let c = ind.base.clock; ind.base.clock = c - (c % IND_DAY) + t; indFlash(indClockTxt()); }
@@ -186,3 +187,55 @@
                 return r;
             };
         })();
+
+        // ══ 荒野 W3a：房子盖在哪儿都行（窝棚、木屋、石屋），底下的地整平，墙挡人，屋里暖 ══
+        // 沿用基地的房子（墙、门、碰撞、半透明、收起）。荒野的保暖按设计页：窝棚 +6、木屋 +14、石屋 +18
+        const WL_WARM = { shack: 6, hut: 14, brick: 16, big: 16, stone: 18 };
+        IND_HOUSE.shack = { name: '窝棚', w: 3.6, d: 3.6, warm: 6, wall: 0x8d7b4f, roof: 0x6b8e3a };
+        IND_ITEMS_RAW.house_shack = { name: '窝棚', col: 0x8d7b4f, house: 'shack', use: '放下就是一间小棚子，能躲雨挡风', later: '荒野里才能做' };
+        IND_CRAFT.push({ out: 'house_shack', in: { wood: 12, rope: 4 }, hard: true, wild: true, hand: true });
+        // 整平：房子外面 1 米到 3 米之间慢慢接回原来的地形，房子里面一样高
+        function wlPads() { return ind.map.pads || (ind.map.pads = []); }
+        function wlPad(h) {
+            let b = indHouseBox(h), y = indHeight(ind.map, h.x, h.z);
+            h.y = Math.round(y * 100) / 100;
+            wlPads().push({ id: h.id, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y: h.y });
+            wlPadRebuild(b);
+        }
+        function wlPadRebuild(b) {
+            if (!ind.wl) return;
+            Object.keys(ind.wl.cells).forEach(function (key) {
+                let ij = key.split(','), x0 = ij[0] * WL.C, z0 = ij[1] * WL.C;
+                if (x0 > b.x1 + 8 || x0 + WL.C < b.x0 - 8 || z0 > b.z1 + 8 || z0 + WL.C < b.z0 - 8) return;
+                let m = ind.wl.cells[key]; scene.remove(m); m.geometry.dispose(); delete ind.wl.cells[key];
+            });
+            wlSync(true);
+        }
+        function wlPadMix(M, x, z, h) {
+            let P = M.pads;
+            for (let i = 0; i < P.length; i++) {
+                let p = P[i], dx = Math.max(p.x0 - x, 0, x - p.x1), dz = Math.max(p.z0 - z, 0, z - p.z1), d = Math.hypot(dx, dz);
+                if (d >= 3) continue;
+                let t = d <= 1 ? 1 : 1 - (d - 1) / 2; t = t * t * (3 - 2 * t);
+                h = h + (p.y - h) * t;
+            }
+            return h;
+        }
+        // 能不能盖：整块在陆地上、不在水里、坡不能太陡（四个角和中心差 2.5 米以内）、不压别的房子
+        function wlHouseFree(h) {
+            let b = indHouseBox(h), M = ind.map, ys = [];
+            [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1], [h.x, h.z]].forEach(function (c) { ys.push(indHeight(M, c[0], c[1])); });
+            if (Math.min.apply(null, ys) < IND_WATER_Y + 0.3) return false;
+            if (Math.max.apply(null, ys) - Math.min.apply(null, ys) > 2.5) return false;
+            let m = 1.0;
+            if (Math.hypot(ind.p.x - h.x, ind.p.z - h.z) < 0.5) return false;
+            return !ind.base.houses.some(function (o) { let c = indHouseBox(o); return !(b.x1 + m < c.x0 || b.x0 - m > c.x1 || b.z1 + m < c.z0 || b.z0 - m > c.z1); });
+        }
+        // 读档：房子按存的位置放回来，整平的地也跟着回来
+        function wlHousesLoad() {
+            let H = ind.wl.houses = (ind.wl.houses || []).filter(function (h) { return h && IND_HOUSE[h.ty] && isFinite(h.x) && isFinite(h.z); });
+            H.forEach(function (h) { h.side = (h.side | 0) & 3; h.open = !!h.open; h.id = h.id | 0; if (!isFinite(h.y)) h.y = indHeight(ind.map, h.x, h.z); ind.base.cid = Math.max(ind.base.cid || 1, h.id + 1); });
+            ind.base.houses = H; ind.map.pads = H.map(function (h) { let b = indHouseBox(h); return { id: h.id, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y: h.y }; });
+            ind.base.off = { stove: true, bed: true, bench: true, pool: true };
+            ind.furnDirty = true;
+        }
