@@ -32,7 +32,7 @@
         function cvFloorY(c, d) { return d <= 0 ? c.y : d >= CV.ramp ? c.F : c.y + (c.F - c.y) * d / CV.ramp; }
         function cvHW(d) { return Math.min(CV.w - 0.6, 2.4 + 1.1 * Math.max(0, d)); }   // 洞口窄，往里渐渐宽到 30 米
         function cvPlan(M, x, z, y) {
-            if (x - CV.w < -IND_MAP + 2 || x + CV.w > IND_MAP - 2 || z < -IND_MAP + 2 || z + CV.len > IND_MAP - 2) return null;
+            if (!ind.wildMode && (x - CV.w < -IND_MAP + 2 || x + CV.w > IND_MAP - 2 || z < -IND_MAP + 2 || z + CV.len > IND_MAP - 2)) return null;   // 荒野没有边
             for (let dep = 7; dep <= 13; dep++) {
                 let c = { y: y, F: y - dep }, ok = true;
                 for (let d = 6; d <= CV.len && ok; d += 4) for (let u = -12; u <= 12 && ok; u += 12) { let h = indHeight(M, x + u, z + d); if (h < cvFloorY(c, d) + CV.head || h < IND_WATER_Y + 0.5) ok = false; }

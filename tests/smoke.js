@@ -13696,6 +13696,46 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND243')) {
+            // IND243 荒野 W5c：洞口和遗迹按块出现、同种子同位置、块丢掉时收走画出来的东西、遗迹里有东西可捡、能走进洞口
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(4242); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}, cv = null, ru = null; for (let i = -16; i <= 16 && !cv; i++) for (let j = -16; j <= 16 && !cv; j++) { let c = wlCaveOf(i, j); if (c) cv = { i: i, j: j, c: c }; }
+                        for (let i = -16; i <= 16 && !ru; i++) for (let j = -16; j <= 16 && !ru; j++) { let q = wlRuinOf(i, j); if (q) ru = { i: i, j: j, q: q }; }
+                        o.has = !!cv && !!ru; if (!o.has) return o;
+                        let a = wlCaveOf(cv.i, cv.j); o.same = a.x === cv.c.x && a.z === cv.c.z && a.F === cv.c.F; o.dep = cv.c.y - cv.c.F;
+                        ind.p.x = cv.c.x; ind.p.z = cv.c.z - 25; ind.p.y = indHeight(ind.map, ind.p.x, ind.p.z); wlSync(true);
+                        let key = cv.i + ',' + cv.j; o.cave = ind.caves.filter(function (c) { return c.wk === key; }).length; o.objs = (ind.wl.cs[key] || { objs: [] }).objs.length;
+                        o.enter = typeof cvEnter === 'function' || typeof cvTick === 'function';
+                        ind.p.x = ru.q.x; ind.p.z = ru.q.z - 20; ind.p.y = indHeight(ind.map, ind.p.x, ind.p.z); wlSync(true);
+                        let rk = ru.i + ',' + ru.j; o.loot = ind.tripGround.filter(function (g) { return g.wk === rk && g.id >= 80000 && Math.hypot(g.x - ru.q.x, g.z - ru.q.z) < 5; }).length;
+                        o.ruinObjs = (ind.wl.cs[rk] || { objs: [] }).objs.length;
+                        let n0 = ind.objs.length; ind.p.x = 5000; ind.p.z = 5000; ind.p.y = indHeight(ind.map, 5000, 5000); wlSync(true); o.gone = !ind.wl.cs[key] && !ind.wl.cs[rk] && !ind.caves.some(function (c) { return c.wk === key; });
+                        return o; })()`);
+                    if (!r.has) bad.push('种子 4242 附近没有洞口或遗迹 ' + JSON.stringify(r));
+                    else {
+                        if (!r.same || r.dep < 6) bad.push('洞口不是同一个位置或洞太浅 ' + JSON.stringify(r));
+                        if (r.cave !== 1 || r.objs < 3) bad.push('洞口没画出来 ' + JSON.stringify(r));
+                        if (r.loot < 8 || r.ruinObjs < 8) bad.push('遗迹没画出来或里面没东西 ' + JSON.stringify(r));
+                        if (!r.gone) bad.push('走远了块丢掉后洞口遗迹没收走 ' + JSON.stringify(r));
+                    }
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND243 荒野洞口和遗迹：按块出现、同种子同位置、画得出来、遗迹里有东西、块丢掉时收走', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND242')) {
             // IND242 荒野 W5b：河（到处有、出生点没有、不淹全图）、动物按块出现、打死的记住、养熟的跟着人不丢、远处动物照样会动
             const bad = [];

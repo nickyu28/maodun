@@ -44,7 +44,7 @@
             indClearWorld(); mbReset();
             ind.where = 'trip'; ind.wildMode = true; ind.speed = 1; ind.exitT = 0; ind.tripFires = []; ind.rafts = []; ind.onRaft = null; ind.tripGround = (sv && Array.isArray(sv.ground)) ? sv.ground : []; ind.tripBench = []; ind.tripBombs = []; ind.tripRad = []; ind.mush = null; ind.seen = null; ind.nodeView = null;
             let M = ind.map = { seed: seed, volc: [], riv: null, rivers: [], wild: true, test: seed === WL_TEST };
-            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, cn: {}, cg: {}, ca: {}, sv: sv, cells: {}, saveT: 0 };
+            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, cn: {}, cg: {}, ca: {}, cs: {}, sv: sv, cells: {}, saveT: 0 };
             scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 30, IND_VIEW.day);
             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
@@ -92,13 +92,13 @@
             want.sort(function (a, b) { return a[0] - b[0]; });
             for (let q = 0; q < want.length; q++) {
                 let key = want[q][1] + ',' + want[q][2], m = W.cells[key];
-                if (!m) { if (!all && made >= 1) continue; m = W.cells[key] = wlBuild(want[q][1], want[q][2]); made++; wlNodesAdd(key, want[q][1], want[q][2]); wlGroundAdd(key, want[q][1], want[q][2]); wlAnimalsAdd(key, want[q][1], want[q][2]); }
+                if (!m) { if (!all && made >= 1) continue; m = W.cells[key] = wlBuild(want[q][1], want[q][2]); made++; wlNodesAdd(key, want[q][1], want[q][2]); wlGroundAdd(key, want[q][1], want[q][2]); wlAnimalsAdd(key, want[q][1], want[q][2]); wlStructAdd(key, want[q][1], want[q][2]); }
                 m.visible = true;
             }
             Object.keys(W.cells).forEach(function (key) {
                 let ij = key.split(','), d = dist(+ij[0], +ij[1]), m = W.cells[key];
                 if (d > vr) m.visible = false;
-                if (d > WL.keep + vr) { wlNodesDrop(key); wlGroundDrop(key); wlAnimalsDrop(key); scene.remove(m); m.geometry.dispose(); delete W.cells[key]; }
+                if (d > WL.keep + vr) { wlNodesDrop(key); wlGroundDrop(key); wlAnimalsDrop(key); wlStructDrop(key); scene.remove(m); m.geometry.dispose(); delete W.cells[key]; }
             });
             W.water.position.x = ind.p.x; W.water.position.z = ind.p.z;
         }
@@ -209,7 +209,7 @@
             Object.keys(ind.wl.cells).forEach(function (key) {
                 let ij = key.split(','), x0 = ij[0] * WL.C, z0 = ij[1] * WL.C;
                 if (x0 > b.x1 + 8 || x0 + WL.C < b.x0 - 8 || z0 > b.z1 + 8 || z0 + WL.C < b.z0 - 8) return;
-                let m = ind.wl.cells[key]; wlNodesDrop(key); wlGroundDrop(key); wlAnimalsDrop(key); scene.remove(m); m.geometry.dispose(); delete ind.wl.cells[key];
+                let m = ind.wl.cells[key]; wlNodesDrop(key); wlGroundDrop(key); wlAnimalsDrop(key); wlStructDrop(key); scene.remove(m); m.geometry.dispose(); delete ind.wl.cells[key];
             });
             wlSync(true);
         }
@@ -319,6 +319,7 @@
                     out.push({ k: k, x: x, z: z, id: ki * 1000 + t });
                 }
             });
+            wlRuinLoot(ci, cj).forEach(function (o) { out.push(o); });
             kit.forEach(function (o, i) { if (o.x >= ci * C && o.x < ci * C + C && o.z >= cj * C && o.z < cj * C + C) out.push({ k: o.k, x: o.x, z: o.z, id: 90000 + i }); });
             return out;
         }
@@ -397,3 +398,49 @@
             delete W.ca[key];
         }
         function wlPets() { return (ind.wild || []).filter(function (a) { return a.follow; }).map(function (a) { return { k: a.k, fed: a.fed || 0 }; }); }
+
+        // ══ 荒野 W5c：洞口和遗迹。每 128 米见方一个格子，按种子定有没有、在哪；洞口只在山地和古老岩层，遗迹哪儿都可能 ══
+        function wlCellRng(ci, cj, salt) { let M = ind.map; return indRng(((M.seed * 37 + Math.floor(ci / 2) * 73856093) ^ (Math.floor(cj / 2) * 19349663) ^ salt) >>> 0); }
+        function wlInChunk(x, z, ci, cj) { return x >= ci * WL.C && x < ci * WL.C + WL.C && z >= cj * WL.C && z < cj * WL.C + WL.C; }
+        function wlCaveOf(ci, cj) {
+            let M = ind.map, r = wlCellRng(ci, cj, 0x2c1b3c6d), go = r(), x = Math.floor(ci / 2) * 128 + r() * 128, z = Math.floor(cj / 2) * 128 + r() * 128;
+            if (go > 0.6 || !wlInChunk(x, z, ci, cj)) return null;
+            let bm = indBiome(M, x, z); if (bm !== 'mountain' && bm !== 'ancient') return null;
+            let y = indHeight(M, x, z); if (y < IND_WATER_Y + 0.5 || wlNearHouse(x, z)) return null;
+            let F = cvPlan(M, x, z, y); if (F === null) return null;
+            return { x: x, z: z, y: y, bm: bm, cx: x, cz: z, F: F, built: false, gas: false };
+        }
+        function wlRuinOf(ci, cj) {
+            let M = ind.map, r = wlCellRng(ci, cj, 0x7a1b), go = r(), x = Math.floor(ci / 2) * 128 + r() * 128, z = Math.floor(cj / 2) * 128 + r() * 128;
+            if (go > 0.5 || !wlInChunk(x, z, ci, cj) || Math.hypot(x, z) < 40) return null;
+            let y = indHeight(M, x, z); if (y < IND_WATER_Y + 0.6 || wlNearHouse(x, z)) return null;
+            let g = Math.max(Math.abs(indHeight(M, x + 5, z) - y), Math.abs(indHeight(M, x - 5, z) - y), Math.abs(indHeight(M, x, z + 5) - y), Math.abs(indHeight(M, x, z - 5) - y)); if (g > 2.2) return null;
+            return { x: x, z: z, y: y };
+        }
+        function wlRuinLoot(ci, cj) {
+            let R = wlRuinOf(ci, cj); if (!R) return [];
+            let r = indRng(((ind.map.seed ^ 0x5eed) + ci * 31 + cj * 17) >>> 0), L = [], kinds = ['rope', 'rope', 'sharp_flint', 'sharp_flint', 'torch', 'torch', 'coal', 'coal', 'coal', 'brick', 'brick', 'brick', 'brick'];
+            kinds.forEach(function (k, i) { let a = r() * Math.PI * 2, d = 0.8 + r() * 3; L.push({ k: k, x: R.x + Math.cos(a) * d, z: R.z + Math.sin(a) * d, id: 80000 + i }); });
+            return L;
+        }
+        // 把画出来的东西记在块上，块丢掉时一起收走
+        function wlStructAdd(key, ci, cj) {
+            let W = ind.wl, n0 = ind.objs.length, made = [];
+            let c = wlCaveOf(ci, cj);
+            if (c) { c.i = W.cseq = (W.cseq || 0) + 1; c.wk = key; ind.caves.push(c); cvDrawMouth(c); made.push(c); }
+            let R = wlRuinOf(ci, cj);
+            if (R) {
+                let rr = indRng(((ind.map.seed ^ 0x11) + ci * 13 + cj * 7) >>> 0), G = 0x8d8d8d;
+                for (let i = 0; i < 6; i++) { let a = i / 6 * Math.PI * 2 + rr() * 0.4, h = 1.2 + rr() * 2.2, px = R.x + Math.cos(a) * 5, pz = R.z + Math.sin(a) * 5; indBox(0.9, h, 0.9, G, px, indHeight(ind.map, px, pz) + h / 2, pz); }
+                for (let i = 0; i < 3; i++) { let a = rr() * Math.PI * 2, px = R.x + Math.cos(a) * 5.2, pz = R.z + Math.sin(a) * 5.2; indBox(3, 0.7, 0.5, 0x7a7a7a, px, indHeight(ind.map, px, pz) + 0.35, pz); }
+                indBox(2.2, 0.35, 2.2, 0x6d6d6d, R.x, R.y + 0.18, R.z); indSign('遗迹', R.x, R.y + 4, R.z, 2, 0.6);
+            }
+            W.cs[key] = { objs: ind.objs.slice(n0), caves: made };
+        }
+        function wlStructDrop(key) {
+            let W = ind.wl, S = W.cs[key]; if (!S) return;
+            if (S.caves.some(function (c) { return ind.cave === c || c.built; })) return;   // 人在洞里或洞已经建过：先留着
+            S.objs.forEach(function (o) { scene.remove(o); let i = ind.objs.indexOf(o); if (i >= 0) ind.objs.splice(i, 1); });
+            ind.caves = ind.caves.filter(function (c) { return S.caves.indexOf(c) < 0; });
+            delete W.cs[key];
+        }
