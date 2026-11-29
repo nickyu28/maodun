@@ -35,7 +35,7 @@
         function indTutMaybe(base) {
             if (base.rule || base.trips > 0) { tutMark('industry'); return false; }
             if (!tutShouldPlay('industry')) return false;
-            indTutPlay(function () { if (ind && ind.base && !ind.base.rule) indAskRule(); });
+            indTutPlay(function () { if (ind && ind.base && !ind.base.rule) indRuleAsk(); });
             return true;
         }
         tutRegister('industry', function () { indTutPlay(); });

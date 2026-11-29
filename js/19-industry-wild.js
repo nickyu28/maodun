@@ -8,7 +8,7 @@
             if (v < 1) { d.bag = d.bag || d.items || {}; d.houses = d.houses || []; d.mods = d.mods || {}; d.gen = d.gen || 1; d.x = +d.x || 0; d.z = +d.z || 0; d.v = 1; v = 1; }
             return d;
         }
-        function wlKey() { return 'w_' + indKey().slice(2); }
+        function wlKey() { return 'w_' + (gState.id || 'guest'); }
         function wlDb(fn) { indDb(function (db) { fn(db); }); }
         function wlLoad(cb) {
             wlDb(function (db) {
@@ -172,7 +172,7 @@
         }
         (function () {
             let s0 = indSave, x0 = indExit, r0 = indRespawn, p0 = indPause;
-            indSave = function (cb) { if (ind && ind.wildMode && ind.wl) { wlSave(cb); return; } return s0.apply(this, arguments); };
+            indSave = function (cb) { if (ind && ind.wildMode && ind.wl) { wlSave(cb); return; } if (IND_SLOT === 'wild') { if (cb) cb(true); return; } return s0.apply(this, arguments); };   // 荒野存档位里的空基地不写盘
             indExit = function () { wlLeave(); return x0.apply(this, arguments); };
             indRespawn = function () {
                 if (!(ind && ind.wildMode && ind.dead)) return r0.apply(this, arguments);
@@ -181,7 +181,7 @@
             };
             indPause = function () {
                 let r = p0.apply(this, arguments), ex = document.getElementById('ind-pause-exit');
-                if (ex && ind && !ind.wildMode && ind.where === 'base') {
+                if (ex && ind && !ind.wildMode && ind.where === 'base' && !IND_SLOT) {
                     let b = document.createElement('button'); b.id = 'ind-pause-wild'; b.style.cssText = ex.style.cssText + 'background:#37474f;'; b.textContent = '去荒野';
                     b.addEventListener('click', function () { indResume(); wlEnter(); }); ex.parentNode.insertBefore(b, ex);
                 }

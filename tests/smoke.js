@@ -13696,6 +13696,53 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND240')) {
+            // IND240 三个存档位（作者 11-29）：悠闲、硬核、荒野各开各的存档；老的 p_ 存档规则对得上就当这个位的存档、老的留着；荒野不碰基地存档
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1&slots=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`window.__r = null; indDb(function (db) { let id = gState.id || 'guest', tx = db.transaction(IND_STORE, 'readwrite'), st = tx.objectStore(IND_STORE); ['pc_', 'ph_', 'w_'].forEach(function (k) { st.delete(k + id); }); let b = indNewBase(); b.rule = 'hard'; b.trips = 7; st.put(b, 'p_' + id); tx.oncomplete = function () { db.close(); window.__r = 1; }; }); true;`);
+            if (!(await until(T, `window.__r === 1`, 10000))) bad.push('准备老存档失败');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                const raw = async (k) => { await T.eval(`window.__r = undefined; indDb(function (db) { let q = db.transaction(IND_STORE, 'readonly').objectStore(IND_STORE).get('${k}_' + (gState.id || 'guest')); q.onsuccess = function () { window.__r = q.result ? { rule: q.result.rule, trips: q.result.trips } : null; db.close(); }; }); true;`); await until(T, `window.__r !== undefined`, 8000); return J(`window.__r`); };
+                await T.eval(`indSlotPick(); true;`); await until(T, `document.querySelectorAll('#sys-modal button').length >= 3`, 8000);
+                let pick = await T.eval(`[].slice.call(document.querySelectorAll('#sys-modal button')).map(function (b) { return b.textContent; }).join(',')`);
+                if (!/悠闲/.test(pick) || !/硬核/.test(pick) || !/荒野/.test(pick)) bad.push('选存档卡片没有三个按钮 ' + pick);
+                await T.eval(`document.getElementById('sys-modal').classList.add('hidden'); indSlotStart('hard'); true;`);
+                if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('硬核进不去');
+                else {
+                    let r = await J(`{ rule: ind.base.rule, trips: ind.base.trips, slot: IND_SLOT, key: indKey() }`);
+                    if (!(r.rule === 'hard' && r.trips === 7 && r.slot === 'hard' && /^ph_/.test(r.key))) bad.push('老的硬核存档没归到硬核位 ' + JSON.stringify(r));
+                    await T.eval(`ind.base.trips = 8; indSave(); true;`); await new Promise(function (f) { setTimeout(f, 700); });
+                    let a = await raw('ph'), o = await raw('p'), c = await raw('pc');
+                    if (!(a && a.trips === 8 && o && o.trips === 7 && !c)) bad.push('存到了错的位 ' + JSON.stringify({ a: a, o: o, c: c }));
+                    await T.eval(`ind.base.trips = 9; indExit(); true;`); await until(T, `ind === null`, 8000); await new Promise(function (f) { setTimeout(f, 900); });
+                    let a2 = await raw('ph'), o2 = await raw('p');
+                    if (!(a2 && a2.trips === 9 && o2 && o2.trips === 7)) bad.push('退出时存到了错的位 ' + JSON.stringify({ a2: a2, o2: o2 }));
+                    await T.eval(`indSlotStart('casual'); true;`);
+                    if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('悠闲进不去');
+                    else {
+                        r = await J(`{ rule: ind.base.rule, trips: ind.base.trips, key: indKey(), up: document.getElementById('ind-btn-up') && document.getElementById('ind-btn-up').style.display }`);
+                        if (!(r.rule === 'casual' && r.trips === 0 && /^pc_/.test(r.key))) bad.push('悠闲位不是新世界 ' + JSON.stringify(r));
+                        await T.eval(`ind.base.trips = 3; indSave(); true;`); await new Promise(function (f) { setTimeout(f, 700); });
+                        let h2 = await raw('ph'), c2 = await raw('pc');
+                        if (!(h2 && h2.trips === 9 && c2 && c2.trips === 3)) bad.push('悠闲和硬核互相影响了 ' + JSON.stringify({ h2: h2, c2: c2 }));
+                        await T.eval(`indExit(); true;`); await until(T, `ind === null`, 8000); await new Promise(function (f) { setTimeout(f, 700); });
+                        await T.eval(`indSlotStart('wild'); true;`);
+                        if (!(await until(T, `ind && ind.wildMode && ind.wl && wlCellCount() > 2`, 20000))) bad.push('荒野位进不去');
+                        else {
+                            await T.eval(`ind.bag = { wood: 4 }; ind.base.clock += 10; indSave(); true;`); await new Promise(function (f) { setTimeout(f, 700); });
+                            let h3 = await raw('ph'), c3 = await raw('pc'), w = await raw('w');
+                            if (!(h3 && h3.trips === 9 && c3 && c3.trips === 3 && w)) bad.push('荒野动了别的存档 ' + JSON.stringify({ h3: h3, c3: c3, w: w }));
+                        }
+                    }
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND240 三个存档位：老硬核存档归硬核位、悠闲新世界、荒野单独、互不影响、老存档留着', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND239')) {
             // IND239 荒野有树（作者 11-29）：出生点周围一定有树和石头，同一个种子同一块永远一样，砍了的记下来、走远再回来还是没了、存档读回来也没
             const bad = [];

@@ -510,7 +510,9 @@
                 rq.onerror = function () { cb(null); };
             } catch (e) { cb(null); }
         }
-        function indKey() { return 'p_' + (gState.id || 'guest'); }
+        // 存档位（作者 11-29）：悠闲 pc_、硬核 ph_、荒野 w_ 各一份，互不影响。IND_SLOT 为空是老流程（冒烟默认），用老的 p_；老存档永远留着不删
+        let IND_SLOT = null;
+        function indKey() { return (IND_SLOT === 'casual' ? 'pc_' : IND_SLOT === 'hard' ? 'ph_' : 'p_') + (gState.id || 'guest'); }
         const IND_START_BOX = { pick_stone: 1, shears: 1, compass: 1, bucket: 2, seed_wheat: 6, seed_potato: 4, seed_cotton: 4, seed_cabbage: 3, wood: 8, salt: 2, bake_potato: 3 };
         const IND_V3_GIFT = { seed_cotton: 4, seed_cabbage: 3 };
         const IND_V12_GIFT = { compass: 1 };   // 存档版本 12：新号送一个指南针，老档读档时补一个
@@ -680,11 +682,19 @@
             }
         });
         function indLoad(cb) {
+            let key = indKey(), slot = IND_SLOT;
+            if (slot === 'wild') { cb(indFixBase(null)); return; }   // 荒野自己有存档（w_），这里只要一份不存盘的空基地撑起场景
             indDb(function (db) {
                 if (!db) { cb(indNewBase()); return; }
                 try {
-                    let q = db.transaction(IND_STORE, 'readonly').objectStore(IND_STORE).get(indKey());
-                    q.onsuccess = function () { cb(indFixBase(q.result)); db.close(); };
+                    let q = db.transaction(IND_STORE, 'readonly').objectStore(IND_STORE).get(key);
+                    q.onsuccess = function () {
+                        if (q.result || (slot !== 'casual' && slot !== 'hard')) { cb(indFixBase(q.result)); db.close(); return; }
+                        // 这个存档位还没有存档：老的 p_ 存档规则对得上就拿来当这个位的存档（老的留着不动），对不上就是新世界
+                        let q2 = db.transaction(IND_STORE, 'readonly').objectStore(IND_STORE).get('p_' + (gState.id || 'guest'));
+                        q2.onsuccess = function () { let o = q2.result; cb(indFixBase(o && o.rule === slot ? JSON.parse(JSON.stringify(o)) : null)); db.close(); };
+                        q2.onerror = function () { cb(indFixBase(null)); db.close(); };
+                    };
                     q.onerror = function () { cb(indNewBase()); db.close(); };
                 } catch (e) { cb(indNewBase()); }
             });
@@ -693,7 +703,7 @@
         function indSave(cb) {
             if (!ind || !ind.base || window.__saveportReload) { if (cb) cb(false); return; }   // 导入存档的时候别把内存里的旧档写回去（js/02d-saveport.js）
             if (ind.where === 'base' && !ind.loading && ind.p) ind.base.me = { x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, ry: Math.round(camera.rotation.y * 1000) / 1000 };   // 任务 147：基地里记下人站的位置和朝向
-            let data = JSON.parse(JSON.stringify(ind.base));
+            let data = JSON.parse(JSON.stringify(ind.base)), key = indKey();
             data.bag = ind.where === 'base' ? JSON.parse(JSON.stringify(ind.bag)) : {};   // 基地里背包跟着存；在远征里的不存（回不来就丢了）
             IND_SAVING++;
             let seq = ++IND_SAVE_SEQ;
@@ -704,7 +714,7 @@
                 IND_SAVE_PUT = seq;
                 try {
                     let tx = db.transaction(IND_STORE, 'readwrite');
-                    tx.objectStore(IND_STORE).put(data, indKey());
+                    tx.objectStore(IND_STORE).put(data, key);
                     tx.oncomplete = function () { done(true); };
                     tx.onerror = function () { done(false); };
                 } catch (e) { done(false); }
@@ -1142,13 +1152,14 @@
             document.addEventListener('mousedown', ind.onMouse); document.addEventListener('mouseup', ind.onMouseUp); document.addEventListener('contextmenu', ind.onCtx);
             if (base.bagOver) { setTimeout(function () { if (ind) indFlash('背包装不下的放到箱子里了'); }, 600); delete base.bagOver; }   // 任务 145
             if (base.lostNew) { let nn = base.lostNew; setTimeout(function () { if (ind) indFlash('有 ' + nn + ' 件东西认不出来，先放在遗失物里'); }, 1800); delete base.lostNew; }
-            if (typeof indTutMaybe === 'function' && indTutMaybe(base)) { } else if (!base.rule) indAskRule();
+            if (IND_SLOT === 'wild') { } else if (typeof indTutMaybe === 'function' && indTutMaybe(base)) { } else if (!base.rule) indRuleAsk();
             else if (base.sawGoal === false) indGoalShow();
             else if (gState.control !== 'pad') indFlash('左键，或 F，采集／拿／种／打开，右键 吃喝／浇水／接水／浇凉烫的东西，Q 放下，1～0 选快捷栏，E 背包，Shift 跑');
             ind.last = performance.now();
             ind.raf = requestAnimationFrame(indLoop);
         }
         // 第一次进来选世界规则（只能从悠闲升级到硬核）
+        function indRuleAsk() { if (IND_SLOT === 'casual' || IND_SLOT === 'hard') indSetRule(IND_SLOT); else indAskRule(); }   // 选了存档位就不再问规则
         function indAskRule() {
             showSysModal('猫盾工业：选一种玩法', '悠闲：种地做饭养动物，饿了渴了只会变慢，不会死。　　硬核：全部内容，饿死渴死都会死，有冶炼、电、核和火箭。　　荒野：空手上路，没有基地，自己盖房子过冬，一个人玩。　　悠闲以后能升级成硬核，硬核不能退回。', [
                 { label: '悠闲', color: '#43a047', onClick: function () { indSetRule('casual'); } },
@@ -4092,7 +4103,7 @@
             let kb2 = document.getElementById('ind-btn-kick'); if (kb2) kb2.style.display = R.base.rule === 'hard' && R.where === 'base' ? '' : 'none';
             if (R.panel === 'bench') { let sig = JSON.stringify(R.bag); if (sig !== R.benchSig) { R.benchSig = sig; indPanelBench(); } }   // 任务 103：背包变了，工作台的排序跟着变
             { let uw = document.getElementById('ind-btn-unwire'); if (uw) uw.style.display = R.wirePend || R.sigPend ? '' : 'none'; }
-            let upb = document.getElementById('ind-btn-up'); if (upb) upb.style.display = R.base.rule === 'casual' ? '' : 'none';
+            let upb = document.getElementById('ind-btn-up'); if (upb) upb.style.display = R.base.rule === 'casual' && !IND_SLOT ? '' : 'none';
             let S = R.base.surv, rule = R.wildMode ? '荒野' : R.base.rule === 'hard' ? '硬核' : R.base.rule === 'casual' ? '悠闲' : '未选';
             let st = indClockTxt() + (indIsNight() ? '，夜里' : '') + '　' + indSeasonTxt() + '　' + rule + '<br>';
             st += (indHard() ? (S.hp < 30 ? '<span class="ind-low">' + indBar('血', S.hp, '#e53935') + '</span>' : indBar('血', S.hp, '#e53935')) : '') + indBar('饱食', S.food, '#fb8c00') + indBar('口渴', S.water, '#039be5') + '<br>' + indBar('精力', S.energy, '#8e24aa') + indBar('体力', R.stam, '#43a047') + (R.where === 'trip' && R.deepSt && !R.onRaft ? '<b style="color:#0277bd">游泳中</b>' : '');
@@ -4219,7 +4230,7 @@
         };
         const IND_ORIG_START = lobbyPrimaryStart;
         lobbyPrimaryStart = function () {
-            if (gState.gameMode === 'industry') { indEnter(); return; }
+            if (gState.gameMode === 'industry') { if (typeof indSlotPick === 'function' && IND_SLOTS_ON) indSlotPick(); else indEnter(); return; }
             return IND_ORIG_START.apply(this, arguments);
         };
 
