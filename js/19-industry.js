@@ -2210,6 +2210,7 @@
         }
         // 睡觉：只在基地的床上；睡到下一个早上，精力补满；睡着的时间饱食口渴按三成掉；作物和灶台照样过时间
         function indSleep() {
+            if (ind.wildMode) return wlSleep();   // 荒野的睡觉（19-industry-wild.js）
             let S = ind.base.surv;
             if (!indIsNight() && S.energy > 70) { indFlash('还不困，夜里或者累了才能睡'); return false; }
             if (Object.keys(ind.bag).some(function (k) { return nkRadOf(k); }) && ind.base.wear.body !== 'lead_apron') { indFlash('身上有放射性的东西，睡不着'); return false; }   // 睡着不算辐射的漏洞：带着燃料棒、乏燃料、钚这些（没放进铅箱、没穿铅围裙）不让睡（任务 61）

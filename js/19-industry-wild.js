@@ -441,7 +441,7 @@
         }
 
         // ══ 荒野 W3b：床、箱子、火塘（篝火）、睡觉。睡在哪儿，重生点就是哪儿的床 ══
-        IND_ITEMS_RAW.bed_wild = { name: '草垫床', col: 0x9e8a4f, furn: 'wbed', use: '放在地上，左键睡觉。睡在屋里才睡得踏实，睡在外面精神回得慢，夜里还会冻着', later: '荒野里才能做' };
+        IND_ITEMS_RAW.bed_wild = { name: '草垫床', col: 0x9e8a4f, furn: 'wbed', use: '放地上左键睡觉，睡屋里才踏实，睡外面会冻着', later: '荒野里才能做' };
         IND_CRAFT.push({ out: 'bed_wild', in: { grass: 12, wood: 3, rope: 2 }, hard: true, wild: true, hand: true });
         function wlFurnLoad(sv) {
             let C = (sv && Array.isArray(sv.chests)) ? sv.chests : [];
@@ -486,4 +486,3 @@
             indSave(); indFlash('一觉睡到' + indClockTxt() + (inside ? '' : cold ? '，在外面冻着了' : '，没睡踏实'));
             return true;
         }
-        (function () { let s0 = indSleep; indSleep = function () { if (ind && ind.wildMode) return wlSleep(); return s0.apply(this, arguments); }; })();
