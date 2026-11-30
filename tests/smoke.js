@@ -13696,6 +13696,49 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND244')) {
+            // IND244 荒野 W3b：草垫床和箱子能放、睡觉（屋里睡满、外面只回 40）、睡在哪儿重生在哪儿的床、篝火和床箱存档读得回来
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.p.y = indHeight(ind.map, 0, 9);
+                        let ib = IND_CRAFT.findIndex(function (c) { return c.out === 'bed_wild'; }); ind.bag = { grass: 12, wood: 3, rope: 2, house_shack: 1, chest: 1 }; o.craft = indCraftShow(IND_CRAFT[ib]) && indCraftCan(IND_CRAFT[ib]); indCraft(ib); o.bed = ind.bag.bed_wild || 0;
+                        o.house = indPlaceHouse('house_shack'); let h = ind.base.houses[0]; if (!h) return o;
+                        ind.p.x = h.x; ind.p.z = h.z - 0.2; camera.rotation.y = 0; o.placedBed = indPlaceFurn('bed_wild'); o.beds = ind.wl.beds.length;
+                        ind.p.x = h.x + 9; ind.p.z = h.z; o.placedChest = indPlaceFurn('chest'); o.chests = ind.base.chests.length;
+                        // 屋里睡
+                        let b = ind.wl.beds[0]; ind.p.x = b ? b.x : 0; ind.p.z = b ? b.z + 0.5 : 0; let S = ind.base.surv; ind.base.clock = 1000; S.energy = 30; o.night = indIsNight(); let a = indAim && indAim(); o.aimBed = a && a.kind; o.sleepIn = indSleep(); o.eIn = S.energy; o.resp = ind.wl.respawn && Math.abs(ind.wl.respawn.x - b.x) < 0.01;
+                        // 外面睡
+                        ind.p.x = h.x + 20; ind.p.z = h.z + 20; ind.base.clock = 1000; S.energy = 30; S.hp = 100; o.sleepOut = indSleep(); o.eOut = S.energy;
+                        // 死了在床边重生
+                        ind.p.x = 50; ind.p.z = 50; indDie('测试', ''); indRespawn(); o.respX = Math.abs(ind.p.x - b.x) < 0.01 && Math.abs(ind.p.z - b.z) < 0.01;
+                        ind.tripFires = [{ x: 3, z: 4, fuel: 99 }]; return o; })()`);
+                    if (!r.craft || r.bed !== 1) bad.push('草垫床做不出来 ' + JSON.stringify(r));
+                    if (!r.house || !r.placedBed || r.beds !== 1 || !r.placedChest || r.chests !== 1) bad.push('床或箱子放不下 ' + JSON.stringify(r));
+                    if (!r.sleepIn || r.eIn !== 100 || !r.resp) bad.push('屋里睡没睡满或没记重生点 ' + JSON.stringify(r));
+                    if (!r.sleepOut || r.eOut !== 70) bad.push('外面睡该只回 40 ' + JSON.stringify(r));
+                    if (!r.respX) bad.push('死了没在床边重生 ' + JSON.stringify(r));
+                    await T.eval(`wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
+                    await T.eval(`ind.wl.beds = []; ind.base.chests = []; ind.tripFires = []; indWildGo(); true;`);
+                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.wl.beds.length === 1`, 10000);
+                    let q = await J(`({ beds: ind.wl.beds.length, bedMesh: ind.wl.beds.every(function (b) { return b.m && b.m.length; }), chests: ind.base.chests.length, fires: (ind.tripFires || []).length, resp: !!ind.wl.respawn })`);
+                    if (!(q.beds === 1 && q.bedMesh && q.chests === 1 && q.fires === 1 && q.resp)) bad.push('床箱篝火读档没回来 ' + JSON.stringify(q));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND244 荒野床和箱子：能做能放、屋里睡满外面回 40、睡在哪儿重生在哪儿、篝火床箱存档读回来', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND243')) {
             // IND243 荒野 W5c：洞口和遗迹按块出现、同种子同位置、块丢掉时收走画出来的东西、遗迹里有东西可捡、能走进洞口
             const bad = [];
@@ -13962,18 +14005,16 @@ async function enterExit(tab, key) {
                 else {
                     let r = await J(`(function(){ let o = {}; ind.bag = { wood: 5 }; ind.selIdx = 0; indDrop(); indSyncItems(); o.ground = ind.tripGround.filter(function (g) { return !g.wk; }).length; o.mesh = ind.itemMesh ? ind.itemMesh.count : -1; o.base0 = ind.tripGround.length;
                         ind.bag = { stone: 2 }; ind.p.x = 20; ind.p.z = 20; indDie('测试', ''); indSyncItems(); o.scatter = ind.itemMesh ? ind.itemMesh.count : -1; indRespawn();
-                        let S = ind.base.surv; S.energy = 50; ind.p.x = 0; ind.p.z = 0; ind.wl.px = 5; ind.wl.pz = undefined; ind.wl.still = 0; let e0 = S.energy; wlEnergy(10); o.moving = S.energy - e0; ind.wl.still = 5; e0 = S.energy; wlEnergy(10); o.still = S.energy - e0;
-                        S.energy = 0; ind.runLock = true; ind.k = { w: true }; indMove(0.1); o.runAt0 = ind.running; S.energy = 80; indMove(0.1); o.runAt80 = ind.running; ind.k = {}; ind.runLock = false;
+                        let S = ind.base.surv; S.energy = 0; ind.runLock = true; ind.k = { w: true }; indMove(0.1); o.runAt0 = ind.running; S.energy = 80; indMove(0.1); o.runAt80 = ind.running; ind.k = {}; ind.runLock = false;
                         return o; })()`);
                     if (!(r.ground === 6 - 5 || r.ground >= 1) || r.mesh !== r.base0) bad.push('丢出去的东西没画出来 ' + JSON.stringify(r));
                     if (r.scatter !== r.base0 + 2) bad.push('死了散落的东西没画出来 ' + JSON.stringify(r));
-                    if (!(r.moving > 0 && r.moving < 1 && r.still > 10)) bad.push('荒野精神没慢掉或站着不回 ' + JSON.stringify(r));
                     if (r.runAt0 || !r.runAt80) bad.push('精神 0 不能跑、有精神能跑 ' + JSON.stringify(r));
                 }
             } catch (e) { bad.push('异常 ' + e.message); } }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('IND237 荒野丢出去和散落的东西画得出来、精神掉得慢站着能回、精神 0 不能跑', bad.length === 0, bad.join(' / '));
+            report('IND237 荒野丢出去和散落的东西画得出来、精神 0 不能跑', bad.length === 0, bad.join(' / '));
         }
 
         if (want('IND236')) {

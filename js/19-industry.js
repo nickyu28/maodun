@@ -1875,6 +1875,7 @@
                 indHouseRects(h).forEach(function (rc) { if (rc.door) return; let t = indSegRect(R.p.x, R.p.z, R.p.x + f.x * L, R.p.z + f.z * L, rc); if (t >= 0 && (hitT < 0 || t < hitT)) hitT = t; });
                 if (hitT >= 0) cand.push({ kind: 'house', o: h, dist: hitT * L, fd: hitT * L, lat: 0, hit: 1 });
             });
+            if (R.wildMode) wlAimExtra(consider);   // 荒野的箱子和床
             let best = null, bd = 1e9;
             cand.forEach(function (c) { if (c.fd > -0.5 && c.fd <= IND_T.pickR + 0.5 && c.lat <= c.hit && c.fd < bd) { bd = c.fd; best = c; } });   // 射线碰到的，取最近
             if (best && (best.kind === 'cook' || best.kind === 'stove')) {   // 任务 115：射线同时碰到炉子和它旁边的出料槽、漏斗，算槽（以前炉子的点击范围大，总是开面板，槽里的东西拿不起来）
@@ -2597,6 +2598,7 @@
         }
         function indPlaceFurn(k) {
             if (k === 'furn_bench' && ind.where === 'trip') return wdBenchPlace();   // 外面也能放工作台（任务 108，19-industry-world.js）
+            if (ind.wildMode) return wlPlaceFurn(k);   // 荒野：箱子、床放在任何平地（19-industry-wild.js）
             if (ind.where !== 'base') { indFlash('只能放在基地里'); return false; }
             let B = ind.base, d = IND_ITEMS[k], ty = d.furn, pay = d.inst ? B.carried[k.slice(5)] : null, r = IND_FURN_R[ty];
             if (ty === 'bench' && !B.off.bench) { indFlash('基地里已经有一个工作台了'); return false; }   // 任务 108：做出来的工作台在基地里只能顶替收起来的那个

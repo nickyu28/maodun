@@ -19,7 +19,7 @@
         function wlSave(cb) {
             if (!ind || !ind.wl || window.__saveportReload) { if (cb) cb(false); return; }
             wlFlushNodes(); wlFlushGround(); wlFlushAnimals();
-            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
+            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
             wlDb(function (db) {
                 if (!db) { if (cb) cb(false); return; }
                 try { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).put(d, wlKey()); tx.oncomplete = function () { db.close(); if (cb) cb(true); }; tx.onerror = function () { db.close(); if (cb) cb(false); }; } catch (e) { if (cb) cb(false); }
@@ -44,7 +44,7 @@
             indClearWorld(); mbReset();
             ind.where = 'trip'; ind.wildMode = true; ind.speed = 1; ind.exitT = 0; ind.tripFires = []; ind.rafts = []; ind.onRaft = null; ind.tripGround = (sv && Array.isArray(sv.ground)) ? sv.ground : []; ind.tripBench = []; ind.tripBombs = []; ind.tripRad = []; ind.mush = null; ind.seen = null; ind.nodeView = null;
             let M = ind.map = { seed: seed, volc: [], riv: null, rivers: [], wild: true, test: seed === WL_TEST };
-            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, cn: {}, cg: {}, ca: {}, cs: {}, sv: sv, cells: {}, saveT: 0 };
+            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, beds: (sv && Array.isArray(sv.beds)) ? sv.beds : [], respawn: (sv && sv.respawn) || null, cn: {}, cg: {}, ca: {}, cs: {}, sv: sv, cells: {}, saveT: 0 };
             scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 30, IND_VIEW.day);
             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
@@ -55,6 +55,7 @@
             ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 400);
             let x = sv ? sv.x : 0, z = sv ? sv.z : 0;
             wlHousesLoad();   // 房子和整平的地先回来，地形块才画对
+            wlFurnLoad(sv);
             ind.wild = ((sv && sv.pets) || []).map(function (a) { return Object.assign({}, a, { x: x + 1, z: z + 1, follow: true }); });
             ind.p.x = x; ind.p.z = z; ind.p.y = indHeight(M, x, z); ind.p.vy = 0;
             wlSync(true);
@@ -102,19 +103,13 @@
             });
             W.water.position.x = ind.p.x; W.water.position.z = ind.p.z;
         }
-        // 荒野还没有床（W3 才有）：精神掉得慢一半，站着不动 3 秒后慢慢回。精神到 0 就不能跑、还走得慢，不然玩半小时就卡死
-        function wlEnergy(dt) {
-            let S = ind.base.surv, W = ind.wl, moved = W.px === undefined || W.pz === undefined || !(Math.hypot(ind.p.x - W.px, ind.p.z - W.pz) <= 0.02);
-            W.px = ind.p.x; W.pz = ind.p.z; W.still = moved ? 0 : (W.still || 0) + dt;
-            S.energy = Math.min(100, S.energy + IND_SURV.energy * dt * 0.5 + (W.still > 3 ? dt : 0));
-        }
         function wlCellCount() { return ind && ind.wl ? Object.keys(ind.wl.cells).filter(function (k) { return ind.wl.cells[k].visible; }).length : 0; }
         (function () {
             let t0 = indTick;
             indTick = function (dt) {
                 let r = t0.apply(this, arguments);
                 if (ind && ind.wildMode && ind.wl && !ind.over && !ind.paused) {
-                    wlSync(false); wlEnergy(dt);
+                    wlSync(false);
                     ind.wl.saveT += dt; if (ind.wl.saveT >= WL.saveT) { ind.wl.saveT = 0; wlSave(); }
                 }
                 return r;
@@ -178,7 +173,7 @@
             indRespawn = function () {
                 if (!(ind && ind.wildMode && ind.dead)) return r0.apply(this, arguments);
                 let e = document.getElementById('ind-dead'); if (e && e.parentNode) e.parentNode.removeChild(e);
-                ind.dead = null; wlTestHome(); wlSave();
+                ind.dead = null; let rs = ind.wl.respawn; if (rs) { ind.p.x = rs.x; ind.p.z = rs.z; ind.p.y = indHeight(ind.map, rs.x, rs.z); ind.p.vy = 0; wlSync(true); } else wlTestHome(); wlSave();
             };
             indPause = function () {
                 let r = p0.apply(this, arguments), ex = document.getElementById('ind-pause-exit');
@@ -193,7 +188,7 @@
         // ══ 荒野 W3a：房子盖在哪儿都行（窝棚、木屋、石屋），底下的地整平，墙挡人，屋里暖 ══
         // 沿用基地的房子（墙、门、碰撞、半透明、收起）。荒野的保暖按设计页：窝棚 +6、木屋 +14、石屋 +18
         const WL_WARM = { shack: 6, hut: 14, brick: 16, big: 16, stone: 18 };
-        IND_HOUSE.shack = { name: '窝棚', w: 3.6, d: 3.6, warm: 6, wall: 0x8d7b4f, roof: 0x6b8e3a };
+        IND_HOUSE.shack = { name: '窝棚', w: 4.2, d: 4.2, warm: 6, wall: 0x8d7b4f, roof: 0x6b8e3a };
         IND_ITEMS_RAW.house_shack = { name: '窝棚', col: 0x8d7b4f, house: 'shack', use: '放下就是一间小棚子，能躲雨挡风', later: '荒野里才能做' };
         IND_CRAFT.push({ out: 'house_shack', in: { wood: 12, rope: 4 }, hard: true, wild: true, hand: true });
         // 整平：房子外面 1 米到 3 米之间慢慢接回原来的地形，房子里面一样高
@@ -444,3 +439,51 @@
             ind.caves = ind.caves.filter(function (c) { return S.caves.indexOf(c) < 0; });
             delete W.cs[key];
         }
+
+        // ══ 荒野 W3b：床、箱子、火塘（篝火）、睡觉。睡在哪儿，重生点就是哪儿的床 ══
+        IND_ITEMS_RAW.bed_wild = { name: '草垫床', col: 0x9e8a4f, furn: 'wbed', use: '放在地上，左键睡觉。睡在屋里才睡得踏实，睡在外面精神回得慢，夜里还会冻着', later: '荒野里才能做' };
+        IND_CRAFT.push({ out: 'bed_wild', in: { grass: 12, wood: 3, rope: 2 }, hard: true, wild: true, hand: true });
+        function wlFurnLoad(sv) {
+            let C = (sv && Array.isArray(sv.chests)) ? sv.chests : [];
+            ind.base.chests = C.filter(function (c) { return c && isFinite(c.x) && isFinite(c.z) && c.items && typeof c.items === 'object'; });
+            ind.base.chests.forEach(function (c) { c.id = c.id | 0; ind.base.cid = Math.max(ind.base.cid || 1, c.id + 1); });
+            ind.base.box = {};
+            ind.tripFires = (sv && Array.isArray(sv.fires)) ? sv.fires.filter(function (f) { return f && isFinite(f.x) && isFinite(f.z); }) : [];
+            ind.wl.beds.forEach(function (b) { wlBedDraw(b); });
+            ind.furnDirty = true; ind.fireDirty = true;
+        }
+        function wlBedDraw(b) { b.m = [indBox(1.2, 0.4, 2.0, 0x9e8a4f, b.x, indHeight(ind.map, b.x, b.z) + 0.25, b.z), indSign('床', b.x, indHeight(ind.map, b.x, b.z) + 1.8, b.z, 2, 0.5)]; }
+        function wlPlaceFurn(k) {
+            let d = IND_ITEMS[k], ty = d.furn; if (ty !== 'chest' && ty !== 'wbed') { indFlash('荒野里放不了这个'); return false; }
+            let r = ty === 'chest' ? 1.2 : 0.6, off = ty === 'chest' ? r + 1.2 : 1.0, f = indFace(), x = ind.p.x + f.x * off, z = ind.p.z + f.z * off, M = ind.map, ok = true;
+            if (indHeight(M, x, z) < IND_WATER_Y + 0.3) { indFlash('水里放不了'); return false; }
+            ind.base.houses.forEach(function (h) { indHouseRects(h).forEach(function (rc) { if (indRectDist(x, z, rc) < r + 0.1) ok = false; }); });
+            ind.base.chests.forEach(function (c) { if (Math.hypot(x - c.x, z - c.z) < r + 1.2) ok = false; });
+            ind.wl.beds.forEach(function (b) { if (Math.hypot(x - b.x, z - b.z) < 2.6) ok = false; });
+            if (!ok) { indFlash('这里放不下，换个空地'); return false; }
+            indBagDel(k, 1);
+            if (ty === 'chest') { ind.base.chests.push({ id: ++ind.base.cid, x: x, z: z, big: false, lead: !!d.lead, cold: !!d.cold, iceT: 0, items: {} }); ind.furnDirty = true; }
+            else { let b = { id: ++ind.base.cid, x: x, z: z }; ind.wl.beds.push(b); wlBedDraw(b); }
+            indSave(); indFlash('放好了' + (ty === 'chest' ? '箱子' : '草垫床'));
+            return true;
+        }
+        function wlAimExtra(consider) {
+            ind.base.chests.forEach(function (c) { consider(c, c.x, c.z + 0.8, 'chest', 1.2); });
+            ind.wl.beds.forEach(function (b) { consider(b, b.x, b.z + 0.8, 'bed', 1.4); });
+        }
+        // 睡觉：夜里或累了才能睡。睡到下一个早上；睡着时饱食口渴按三成掉，篝火烧掉柴。屋里睡精神补满，外面只补 40，夜里还会冻着
+        function wlSleep() {
+            let S = ind.base.surv;
+            if (!indIsNight() && S.energy > 70) { indFlash('还不困，夜里或者累了才能睡'); return false; }
+            let B = ind.base, skip = (Math.floor(B.clock / IND_DAY) + 1) * IND_DAY - B.clock, bed = ind.wl.beds.slice().sort(function (a, b) { return Math.hypot(a.x - ind.p.x, a.z - ind.p.z) - Math.hypot(b.x - ind.p.x, b.z - ind.p.z); })[0];
+            let inside = !!indHouseAt(ind.p.x, ind.p.z), cold = indAirTemp() < 8;
+            B.clock += skip;
+            S.food = Math.max(0, S.food - IND_SURV.food * 0.3 * skip); S.water = Math.max(0, S.water - IND_SURV.water * 0.3 * skip);
+            (ind.tripFires || []).forEach(function (f) { f.fuel = Math.max(0, f.fuel - skip); }); ind.fireDirty = true;
+            if (inside) { S.energy = 100; S.temp = 37; }
+            else { S.energy = Math.min(100, S.energy + 40); if (cold) { S.hp = Math.max(1, S.hp - 25); S.temp = Math.min(S.temp, 33); } }
+            if (bed) ind.wl.respawn = { x: bed.x, z: bed.z };
+            indSave(); indFlash('一觉睡到' + indClockTxt() + (inside ? '' : cold ? '，在外面冻着了' : '，没睡踏实'));
+            return true;
+        }
+        (function () { let s0 = indSleep; indSleep = function () { if (ind && ind.wildMode) return wlSleep(); return s0.apply(this, arguments); }; })();
