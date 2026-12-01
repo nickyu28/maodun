@@ -13696,6 +13696,45 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND245')) {
+            // IND245 荒野 W4a：天气按天按种子定、下雨淋湿、屋里不湿、烤火和晴天降湿度、湿了体感更冷、雨里篝火烧得快、湿度存档带着
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; let rain = 0, snow = 0, w1 = 0; for (let d = 1; d <= 120; d++) { let w = wlWx(d); if (w) { if (w.snow) snow++; else rain++; if (w.e > w.s && w.s >= 0 && w.e <= 1) w1++; } } o.rain = rain; o.snow = snow; o.ok = w1 === rain + snow; o.same = JSON.stringify(wlWx(7)) === JSON.stringify(wlWx(7));
+                        camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.p.y = indHeight(ind.map, 0, 9); ind.tripFires = []; ind.wl.force = 'rain'; ind.wl.wet = 0; wlWeatherTick(10); o.wetOut = ind.wl.wet;
+                        let t0 = (ind.wl.wet = 0, indAirTemp()); ind.wl.wet = 100; let t1 = indAirTemp(); o.cold = t0 - t1;
+                        ind.bag = { house_shack: 1 }; indPlaceHouse('house_shack'); let h = ind.base.houses[0]; ind.p.x = h.x; ind.p.z = h.z; ind.wl.wet = 0; wlWeatherTick(10); o.wetIn = ind.wl.wet;
+                        ind.wl.wet = 50; ind.wl.force = 'clear'; wlWeatherTick(10); o.sun = ind.wl.wet;
+                        ind.p.x = 0; ind.p.z = 40; ind.tripFires = [{ x: 0, z: 40.5, fuel: 100 }]; ind.wl.wet = 50; wlWeatherTick(5); o.fire = ind.wl.wet;
+                        ind.wl.force = 'rain'; ind.p.x = 0; ind.p.z = 40; ind.tripFires = [{ x: 3, z: 40, fuel: 100 }]; wlWeatherTick(10); o.fuel = ind.tripFires[0].fuel;
+                        ind.wl.wet = 77; o.hud = wlHudTxt(); return o; })()`);
+                    if (!(r.rain > 10 && r.rain < 50 && r.snow >= 1 && r.ok && r.same)) bad.push('天气分布不对 ' + JSON.stringify(r));
+                    if (!(r.wetOut >= 55 && r.wetIn === 0)) bad.push('雨里该湿、屋里不湿 ' + JSON.stringify(r));
+                    if (!(r.cold > 13 && r.cold < 15)) bad.push('湿透了体感该冷 14 度 ' + JSON.stringify(r));
+                    if (!(r.sun < 50 && r.fire < r.sun - 0)) bad.push('晴天和烤火该降湿度 ' + JSON.stringify(r));
+                    if (!(r.fuel < 100 - 25)) bad.push('雨里篝火该烧得快 ' + JSON.stringify(r));
+                    if (!/湿度 77/.test(r.hud)) bad.push('HUD 没写湿度 ' + JSON.stringify(r));
+                    await T.eval(`ind.wl.wet = 42; wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
+                    await T.eval(`ind.wl.wet = 0; indWildGo(); true;`);
+                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.wl.wet > 0`, 10000);
+                    if (Math.round(await J(`ind.wl.wet`)) !== 42) bad.push('湿度存档没带着');
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND245 荒野天气和湿度：按天定、雨里湿屋里不湿、烤火晴天降、湿了更冷、雨里篝火烧得快、存档带着', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND244')) {
             // IND244 荒野 W3b：草垫床和箱子能放、睡觉（屋里睡满、外面只回 40）、睡在哪儿重生在哪儿的床、篝火和床箱存档读得回来
             const bad = [];

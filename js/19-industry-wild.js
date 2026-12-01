@@ -19,7 +19,7 @@
         function wlSave(cb) {
             if (!ind || !ind.wl || window.__saveportReload) { if (cb) cb(false); return; }
             wlFlushNodes(); wlFlushGround(); wlFlushAnimals();
-            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
+            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), wet: Math.round(ind.wl.wet), beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
             wlDb(function (db) {
                 if (!db) { if (cb) cb(false); return; }
                 try { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).put(d, wlKey()); tx.oncomplete = function () { db.close(); if (cb) cb(true); }; tx.onerror = function () { db.close(); if (cb) cb(false); }; } catch (e) { if (cb) cb(false); }
@@ -44,7 +44,7 @@
             indClearWorld(); mbReset();
             ind.where = 'trip'; ind.wildMode = true; ind.speed = 1; ind.exitT = 0; ind.tripFires = []; ind.rafts = []; ind.onRaft = null; ind.tripGround = (sv && Array.isArray(sv.ground)) ? sv.ground : []; ind.tripBench = []; ind.tripBombs = []; ind.tripRad = []; ind.mush = null; ind.seen = null; ind.nodeView = null;
             let M = ind.map = { seed: seed, volc: [], riv: null, rivers: [], wild: true, test: seed === WL_TEST };
-            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, beds: (sv && Array.isArray(sv.beds)) ? sv.beds : [], respawn: (sv && sv.respawn) || null, cn: {}, cg: {}, ca: {}, cs: {}, sv: sv, cells: {}, saveT: 0 };
+            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, wet: (sv && +sv.wet > 0) ? +sv.wet : 0, force: null, beds: (sv && Array.isArray(sv.beds)) ? sv.beds : [], respawn: (sv && sv.respawn) || null, cn: {}, cg: {}, ca: {}, cs: {}, sv: sv, cells: {}, saveT: 0 };
             scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 30, IND_VIEW.day);
             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
@@ -109,7 +109,7 @@
             indTick = function (dt) {
                 let r = t0.apply(this, arguments);
                 if (ind && ind.wildMode && ind.wl && !ind.over && !ind.paused) {
-                    wlSync(false);
+                    wlSync(false); wlWeatherTick(dt);
                     ind.wl.saveT += dt; if (ind.wl.saveT >= WL.saveT) { ind.wl.saveT = 0; wlSave(); }
                 }
                 return r;
@@ -139,7 +139,7 @@
         function wlTestTime(t) { let c = ind.base.clock; ind.base.clock = c - (c % IND_DAY) + t; indFlash(indClockTxt()); }
         function wlTestSeason() { ind.base.clock += IND_SEASON_DAYS * IND_DAY; indFlash(indSeasonTxt()); }
         function wlTestSurv(f, w, t) { let S = ind.base.surv; if (f !== null) S.food = f; if (w !== null) S.water = w; if (t !== null) S.temp = t; }
-        function wlTestWeather(k) { ind.wl.weather = k; indFlash('天气：' + k); }
+        function wlTestWeather(k) { ind.wl.weather = k; ind.wl.force = k === '雨' ? 'rain' : k === '雪' ? 'snow' : 'clear'; indFlash('天气：' + k); }
         function wlTestPanel(on) {
             let id = 'wl-test', e = document.getElementById(id);
             if (!on) { if (e && e.parentNode) e.parentNode.removeChild(e); return; }
@@ -486,3 +486,34 @@
             indSave(); indFlash('一觉睡到' + indClockTxt() + (inside ? '' : cold ? '，在外面冻着了' : '，没睡踏实'));
             return true;
         }
+
+        // ══ 荒野 W4a：天气和湿度。下雨下雪按天按种子定，淋湿、涉水湿度涨，烤火、进屋、晴天晒着降。湿度越高体感越冷，雨里没遮挡的篝火烧得快 ══
+        const WL_WX = { rain: 6, water: 20, fire: 8, house: 3, sun: 1, air: 0.4, cold: 14, fireRain: 3 };
+        function wlWx(day) {
+            let M = ind.map, sea = Math.floor((day - 1) / IND_SEASON_DAYS) % 4, h = indHash(day, 17, M.seed | 0), p = sea === 3 ? 0.35 : sea === 1 ? 0.2 : 0.28;
+            if (h >= p) return null;
+            let s = indHash(day, 29, M.seed | 0) * 0.6, d = 0.25 + indHash(day, 31, M.seed | 0) * 0.2;
+            return { s: s, e: s + d, snow: sea === 3 };
+        }
+        function wlWeatherNow() {
+            let W = ind.wl; if (W.force) return W.force;
+            let w = wlWx(indDayNo()), f = indTod() / IND_DAY;
+            return w && f >= w.s && f < w.e ? (w.snow ? 'snow' : 'rain') : 'clear';
+        }
+        function wlNearFire() { return (ind.tripFires || []).some(function (f) { return f.fuel > 0 && Math.hypot(ind.p.x - f.x, ind.p.z - f.z) < IND_BODY.fireR; }); }
+        function wlWeatherTick(dt) {
+            let W = ind.wl, wx = wlWeatherNow(), inHouse = !!indHouseAt(ind.p.x, ind.p.z), under = inHouse || !!ind.cave;
+            if (wx !== W.wx) { W.wx = wx; if (wx === 'rain') indFlash('下雨了'); else if (wx === 'snow') indFlash('下雪了'); }
+            let d = (wx === 'rain' && !under ? WL_WX.rain : 0) + (indInWater() ? WL_WX.water : 0);
+            let dry = wlNearFire() ? WL_WX.fire : inHouse ? WL_WX.house : wx === 'clear' ? WL_WX.sun : WL_WX.air;
+            let was = W.wet; W.wet = Math.max(0, Math.min(100, W.wet + (d - (d > 0 ? 0 : dry)) * dt));
+            if (W.wet > 60 && was <= 60) indFlash('衣服湿透了，找个地方烤干');
+            if (wx === 'rain') (ind.tripFires || []).forEach(function (f) { if (!indHouseAtXZ(f.x, f.z)) f.fuel = Math.max(0, f.fuel - WL_WX.fireRain * dt); });
+        }
+        function indHouseAtXZ(x, z) { return indHouseAt(x, z); }
+        function wlWetCold() { return ind.wl.wet / 100 * WL_WX.cold; }
+        function wlHudTxt() { let W = ind.wl; if (!W) return ''; return (W.wx === 'rain' ? '　下雨' : W.wx === 'snow' ? '　下雪' : '') + (W.wet >= 5 ? '　湿度 ' + Math.round(W.wet) : ''); }
+        (function () {
+            let a0 = indAirTemp;
+            indAirTemp = function () { let t = a0.apply(this, arguments); return ind && ind.wildMode && ind.wl ? t - wlWetCold() - (ind.wl.wx === 'snow' ? 4 : 0) : t; };
+        })();
