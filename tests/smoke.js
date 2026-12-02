@@ -13773,7 +13773,7 @@ async function enterExit(tab, key) {
                     await T.eval(`ind.wl.wet = 42; wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
                     await T.eval(`ind.wl.wet = 0; indWildGo(); true;`);
                     await until(T, `ind.wl && ind.wl.seed === 67 && ind.wl.wet > 0`, 10000);
-                    if (Math.round(await J(`ind.wl.wet`)) !== 42) bad.push('湿度存档没带着');
+                    { let w = await J(`ind.wl.wet`); if (!(w > 30 && w <= 42.5)) bad.push('湿度存档没带着 ' + w); }   // 读回来以后晴天每秒掉 1，别要求正好 42
                 }
             } catch (e) { bad.push('异常 ' + e.message); } }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
