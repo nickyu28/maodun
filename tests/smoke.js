@@ -13696,6 +13696,52 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND246')) {
+            // IND246 荒野 W4b：受伤出血 8 以上算伤口、绷带和蒿草能处理、一个游戏日没处理七成感染发烧掉血、荒野里叫木箱、床离得太近有具体提示
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}, S = ind.base.surv; ind.guardT = 0; S.hp = 100;
+                        indHurt(3, 'kick', '野猪'); o.small = !!ind.wl.wound; indHurt(10, 'kick', '野猪'); o.wound = !!ind.wl.wound;
+                        ind.bag = { bandage: 1 }; pwDrink('bandage'); o.bandaged = !ind.wl.wound && (ind.bag.bandage || 0) === 0;
+                        indHurt(10, 'thorn', '荆棘'); ind.wl.wound.inf = true; ind.base.clock += 1300; wlWoundTick(0.1); o.fever = ind.wl.fever; o.hud = wlHudTxt();
+                        let hp0 = S.hp; wlWoundTick(10); o.hpDrop = hp0 - S.hp;
+                        ind.bag = { herb: 1 }; indEat('herb'); o.cured = !ind.wl.fever && !ind.wl.wound && !ind.bag.herb;
+                        indHurt(10, 'kick', '野猪'); ind.wl.wound.inf = false; ind.base.clock += 1300; wlWoundTick(0.1); o.healed = !ind.wl.fever && !ind.wl.wound;
+                        ind.wl.fever = true; ind.wl.wound = null;
+                        o.names = IND_ITEMS.chest_wild.name; let ic = IND_CRAFT.findIndex(function (c) { return c.out === 'chest'; }), iw = IND_CRAFT.findIndex(function (c) { return c.out === 'chest_wild'; }); o.hideOld = !indCraftShow(IND_CRAFT[ic]) && indCraftShow(IND_CRAFT[iw]);
+                        let g = 0; ind.tripGround.forEach(function (x) { if (x.k === 'herb' && Math.hypot(x.x, x.z) < 25) g++; }); o.herb = g;
+                        camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.wl.beds = [{ id: 99, x: 0, z: 7.5 }]; ind.bag = { chest_wild: 1 }; let fl = [], f0 = indFlash; indFlash = function (t) { fl.push(t); }; indPlaceFurn('chest_wild'); indFlash = f0; o.msg = fl.join('|');
+                        return o; })()`);
+                    if (r.small || !r.wound) bad.push('伤口该 8 以上才算 ' + JSON.stringify(r));
+                    if (!r.bandaged) bad.push('绷带没处理好伤口 ' + JSON.stringify(r));
+                    if (!r.fever || !/发烧/.test(r.hud) || !(r.hpDrop > 0.5)) bad.push('没处理该感染发烧掉血 ' + JSON.stringify(r));
+                    if (!r.cured) bad.push('蒿草没治好 ' + JSON.stringify(r));
+                    if (!r.healed) bad.push('没感染的伤口一天后该自己好 ' + JSON.stringify(r));
+                    if (r.names !== '木箱' || !r.hideOld) bad.push('荒野里该叫木箱、老的仓库箱配方不显示 ' + JSON.stringify(r));
+                    if (r.herb < 3) bad.push('出生点周围蒿草不够 ' + JSON.stringify(r));
+                    if (!/离床太近/.test(r.msg)) bad.push('离床太近没有具体提示 ' + JSON.stringify(r));
+                    await T.eval(`ind.wl.fever = true; ind.wl.wound = { t: 5, inf: true }; wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
+                    await T.eval(`ind.wl.fever = false; ind.wl.wound = null; indWildGo(); true;`);
+                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.wl.fever`, 10000);
+                    let q = await J(`({ f: ind.wl.fever, w: !!ind.wl.wound })`);
+                    if (!(q.f && q.w)) bad.push('伤口发烧存档没带着 ' + JSON.stringify(q));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND246 荒野伤口感染：8 以上算伤口、绷带蒿草能治、没处理七成发烧掉血、木箱、离床太近有提示、存档带着', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND245')) {
             // IND245 荒野 W4a：天气按天按种子定、下雨淋湿、屋里不湿、烤火和晴天降湿度、湿了体感更冷、雨里篝火烧得快、湿度存档带着
             const bad = [];

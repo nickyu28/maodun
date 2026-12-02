@@ -19,7 +19,7 @@
         function wlSave(cb) {
             if (!ind || !ind.wl || window.__saveportReload) { if (cb) cb(false); return; }
             wlFlushNodes(); wlFlushGround(); wlFlushAnimals();
-            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), wet: Math.round(ind.wl.wet), beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
+            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), wet: Math.round(ind.wl.wet), wound: ind.wl.wound, fever: ind.wl.fever, beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
             wlDb(function (db) {
                 if (!db) { if (cb) cb(false); return; }
                 try { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).put(d, wlKey()); tx.oncomplete = function () { db.close(); if (cb) cb(true); }; tx.onerror = function () { db.close(); if (cb) cb(false); }; } catch (e) { if (cb) cb(false); }
@@ -44,7 +44,7 @@
             indClearWorld(); mbReset();
             ind.where = 'trip'; ind.wildMode = true; ind.speed = 1; ind.exitT = 0; ind.tripFires = []; ind.rafts = []; ind.onRaft = null; ind.tripGround = (sv && Array.isArray(sv.ground)) ? sv.ground : []; ind.tripBench = []; ind.tripBombs = []; ind.tripRad = []; ind.mush = null; ind.seen = null; ind.nodeView = null;
             let M = ind.map = { seed: seed, volc: [], riv: null, rivers: [], wild: true, test: seed === WL_TEST };
-            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, wet: (sv && +sv.wet > 0) ? +sv.wet : 0, force: null, beds: (sv && Array.isArray(sv.beds)) ? sv.beds : [], respawn: (sv && sv.respawn) || null, cn: {}, cg: {}, ca: {}, cs: {}, sv: sv, cells: {}, saveT: 0 };
+            ind.wl = { seed: seed, gen: (sv && sv.gen) || WL.gen, mods: (sv && sv.mods) || {}, houses: (sv && sv.houses) || [], nmods: (sv && sv.nmods) || {}, gmods: (sv && sv.gmods) || {}, amods: (sv && sv.amods) || {}, wet: (sv && +sv.wet > 0) ? +sv.wet : 0, wound: (sv && sv.wound) || null, fever: !!(sv && sv.fever), force: null, beds: (sv && Array.isArray(sv.beds)) ? sv.beds : [], respawn: (sv && sv.respawn) || null, cn: {}, cg: {}, ca: {}, cs: {}, sv: sv, cells: {}, saveT: 0 };
             scene.background = new THREE.Color(0xbfe3ff); scene.fog = new THREE.Fog(0xbfe3ff, 30, IND_VIEW.day);
             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
@@ -109,7 +109,7 @@
             indTick = function (dt) {
                 let r = t0.apply(this, arguments);
                 if (ind && ind.wildMode && ind.wl && !ind.over && !ind.paused) {
-                    wlSync(false); wlWeatherTick(dt);
+                    wlSync(false); wlWeatherTick(dt); wlWoundTick(dt);
                     ind.wl.saveT += dt; if (ind.wl.saveT >= WL.saveT) { ind.wl.saveT = 0; wlSave(); }
                 }
                 return r;
@@ -305,8 +305,9 @@
         // 同样按种子 + 块号定死，捡走的记在存档里（gmods），出生点周围一定有一套够做第一把刀和斧的料
         function wlGroundOf(ci, cj) {
             let M = ind.map, C = WL.C, out = [], kit = wlKit();
-            Object.keys(WD_SC).forEach(function (k, ki) {
-                let S = WD_SC[k], r = indRng(((M.seed * 13 + ci * 73856093) ^ (cj * 19349663) ^ (ki * 83492791 + 0x1234567)) >>> 0), tries = Math.round(S.n * C * C / (1040 * 1040) * 6 * (k === 'twig' || k === 'grass' ? 1.5 : 1));
+            let KINDS = Object.assign({}, WD_SC, { herb: WL_HERB });   // 蒿草放最后，前面的随机数不变，老世界撒的东西不动
+            Object.keys(KINDS).forEach(function (k, ki) {
+                let S = KINDS[k], r = indRng(((M.seed * 13 + ci * 73856093) ^ (cj * 19349663) ^ (ki * 83492791 + 0x1234567)) >>> 0), tries = Math.round(S.n * C * C / (1040 * 1040) * 6 * (k === 'twig' || k === 'grass' ? 1.5 : 1));
                 for (let t = 0; t < tries; t++) {
                     let x = ci * C + r() * C, z = cj * C + r() * C, ac = r();
                     if (indHeight(M, x, z) < 0.2) continue;
@@ -321,7 +322,7 @@
         // 出生点周围的一套料：做第一把刀和斧、石稿要的东西
         function wlKit() {
             let M = ind.map; if (M.kit) return M.kit;
-            let r = indRng((M.seed ^ 0x6b17) >>> 0), L = [], want = { sharp_flint: 4, grass: 8, twig: 5, stone: 4, shroom: 2 };
+            let r = indRng((M.seed ^ 0x6b17) >>> 0), L = [], want = { sharp_flint: 4, grass: 8, twig: 5, stone: 4, shroom: 2, herb: 3 };
             Object.keys(want).forEach(function (k) {
                 for (let i = 0, t = 0; i < want[k] && t < 80; t++) {
                     let a = r() * Math.PI * 2, d = 4 + r() * 18, x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -441,6 +442,8 @@
         }
 
         // ══ 荒野 W3b：床、箱子、火塘（篝火）、睡觉。睡在哪儿，重生点就是哪儿的床 ══
+        IND_ITEMS_RAW.chest_wild = { name: '木箱', col: 0x8d6e63, furn: 'chest', later: '荒野里才能做' };
+        IND_CRAFT.push({ out: 'chest_wild', in: { wood: 8 }, hard: true, wild: true });
         IND_ITEMS_RAW.bed_wild = { name: '草垫床', col: 0x9e8a4f, furn: 'wbed', use: '放地上左键睡觉，睡屋里才踏实，睡外面会冻着', later: '荒野里才能做' };
         IND_CRAFT.push({ out: 'bed_wild', in: { grass: 12, wood: 3, rope: 2 }, hard: true, wild: true, hand: true });
         function wlFurnLoad(sv) {
@@ -455,12 +458,12 @@
         function wlBedDraw(b) { b.m = [indBox(1.2, 0.4, 2.0, 0x9e8a4f, b.x, indHeight(ind.map, b.x, b.z) + 0.25, b.z), indSign('床', b.x, indHeight(ind.map, b.x, b.z) + 1.8, b.z, 2, 0.5)]; }
         function wlPlaceFurn(k) {
             let d = IND_ITEMS[k], ty = d.furn; if (ty !== 'chest' && ty !== 'wbed') { indFlash('荒野里放不了这个'); return false; }
-            let r = ty === 'chest' ? 1.2 : 0.6, off = ty === 'chest' ? r + 1.2 : 1.0, f = indFace(), x = ind.p.x + f.x * off, z = ind.p.z + f.z * off, M = ind.map, ok = true;
+            let near = '', r = ty === 'chest' ? 1.2 : 0.6, off = ty === 'chest' ? r + 1.2 : 1.0, f = indFace(), x = ind.p.x + f.x * off, z = ind.p.z + f.z * off, M = ind.map, ok = true;
             if (indHeight(M, x, z) < IND_WATER_Y + 0.3) { indFlash('水里放不了'); return false; }
             ind.base.houses.forEach(function (h) { indHouseRects(h).forEach(function (rc) { if (indRectDist(x, z, rc) < r + 0.1) ok = false; }); });
-            ind.base.chests.forEach(function (c) { if (Math.hypot(x - c.x, z - c.z) < r + 1.2) ok = false; });
-            ind.wl.beds.forEach(function (b) { if (Math.hypot(x - b.x, z - b.z) < 2.6) ok = false; });
-            if (!ok) { indFlash('这里放不下，换个空地'); return false; }
+            ind.base.chests.forEach(function (c) { if (Math.hypot(x - c.x, z - c.z) < r + 1.2) { ok = false; near = '离别的箱子太近了，挪开 3 米'; } });
+            ind.wl.beds.forEach(function (b) { if (Math.hypot(x - b.x, z - b.z) < 2.6) { ok = false; near = '离床太近了，挪开 3 米'; } });
+            if (!ok) { indFlash(near || '这里放不下，换个空地'); return false; }
             indBagDel(k, 1);
             if (ty === 'chest') { ind.base.chests.push({ id: ++ind.base.cid, x: x, z: z, big: false, lead: !!d.lead, cold: !!d.cold, iceT: 0, items: {} }); ind.furnDirty = true; }
             else { let b = { id: ++ind.base.cid, x: x, z: z }; ind.wl.beds.push(b); wlBedDraw(b); }
@@ -512,8 +515,33 @@
         }
         function indHouseAtXZ(x, z) { return indHouseAt(x, z); }
         function wlWetCold() { return ind.wl.wet / 100 * WL_WX.cold; }
-        function wlHudTxt() { let W = ind.wl; if (!W) return ''; return (W.wx === 'rain' ? '　下雨' : W.wx === 'snow' ? '　下雪' : '') + (W.wet >= 5 ? '　湿度 ' + Math.round(W.wet) : ''); }
+        function wlHudTxt() { let W = ind.wl; if (!W) return ''; return (W.wx === 'rain' ? '　下雨' : W.wx === 'snow' ? '　下雪' : '') + (W.wet >= 5 ? '　湿度 ' + Math.round(W.wet) : '') + (W.fever ? '　发烧' : W.wound ? '　有伤口' : ''); }
         (function () {
             let a0 = indAirTemp;
             indAirTemp = function () { let t = a0.apply(this, arguments); return ind && ind.wildMode && ind.wl ? t - wlWetCold() - (ind.wl.wx === 'snow' ? 4 : 0) : t; };
         })();
+
+        // ══ 荒野 W4b：伤口、感染、蒿草。野猪咬、荆棘扎出血 8 以上算伤口，一个游戏日内没处理，七成会感染发烧，烧着会慢慢掉血 ══
+        const WL_HERB = { n: 140, w: { plain: 2, forest: 3, mountain: 0.5, beach: 0.3, desert: 0.1 } };
+        const WL_WOUND = { min: 8, day: 1200, inf: 0.7, hpDps: 0.12, enDps: 0.05 };
+        IND_ITEMS_RAW.herb = { name: '蒿草', col: 0x7cb342, eat: { f: 1, cure: true }, use: '右键吃，治伤口和发烧', later: '荒野里才有' };
+        IND_HURT.fever = { die: '发烧死了', tag: '发烧' };
+        (function () {
+            let h0 = indHurt;
+            indHurt = function (n, key) {
+                let r = h0.apply(this, arguments);
+                if (ind && ind.wildMode && ind.wl && !ind.dead && n >= WL_WOUND.min && (key === 'kick' || key === 'thorn') && !ind.wl.wound && !ind.wl.fever) {
+                    ind.wl.wound = { t: ind.base.clock, inf: indHash(Math.floor(ind.base.clock), 5, ind.map.seed | 0) < WL_WOUND.inf };
+                    indFlash('受伤了，用绷带或蒿草处理，不然会感染');
+                }
+                return r;
+            };
+            let p0 = pwDrink;
+            pwDrink = function (k) { let b = ind.bag.bandage || 0, r = p0.apply(this, arguments); if (ind && ind.wildMode && ind.wl && k === 'bandage' && (ind.bag.bandage || 0) < b && ind.wl.wound) { ind.wl.wound = null; indFlash('伤口包好了'); } return r; };
+        })();
+        function wlCure() { let W = ind.wl; if (W.fever) indFlash('烧退了'); else if (W.wound) indFlash('伤口处理好了'); W.wound = null; W.fever = false; }
+        function wlWoundTick(dt) {
+            let W = ind.wl, S = ind.base.surv;
+            if (W.wound && !W.fever && ind.base.clock - W.wound.t >= WL_WOUND.day) { if (W.wound.inf) { W.fever = true; indFlash('伤口感染了，发烧了，吃蒿草'); } W.wound = null; }
+            if (W.fever) { S.energy = Math.max(0, S.energy - WL_WOUND.enDps * dt); indHurt(WL_WOUND.hpDps * dt, 'fever', '伤口感染'); }
+        }

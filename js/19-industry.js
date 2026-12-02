@@ -329,7 +329,7 @@
             { out: 'pick_bronze', in: { bronze: 3, wood: 2 }, hard: true },
             { out: 'bell', in: { brass: 1 }, hard: true },
             { out: 'cook_furnace', in: { brick: 8, stone: 2 }, hard: true }, { out: 'cook_kiln', in: { brick: 30, stone: 6 } },
-            { out: 'chest', in: { wood: 8 } }, { out: 'cook_stone', in: { stone: 8 } },
+            { out: 'chest', in: { wood: 8 }, noWild: true }, { out: 'cook_stone', in: { stone: 8 } },
             { out: 'bucket_fe', in: { ingot_fe: 2 }, hard: true }, { out: 'bucket_cu', in: { brass: 2 }, hard: true },
             { out: 'cyl', in: { steel: 2, brass: 1 }, hard: true }, { out: 'dev_comp', in: { steel: 3, ingot_cu: 2, wire: 2, brass: 1 }, hard: true },
             { out: 'dev_press', in: { steel: 4, wire: 2 }, hard: true }, { out: 'pick_diamond', in: { diamond: 2, steel: 2, wood: 1 }, hard: true },
@@ -2116,6 +2116,7 @@
             indBagDel(k, 1);
             if (k === 'cactus' && indHard() && indHurt(60, 'thorn', '生吃了带刺的仙人掌')) return true;
             if (e.f) S.food = Math.max(0, Math.min(100, S.food + e.f));
+            if (e.cure && ind.wildMode) wlCure();   // 荒野：蒿草治伤口和发烧（19-industry-wild.js）
             achEat(k); mbAte(k);
             if (e.w) { S.water = Math.max(0, Math.min(100, S.water + e.w)); if (e.w > 0 && !e.hot && S.temp > 38) S.temp = Math.max(37, S.temp - 0.5); }
             if (e.back) indGive(e.back, 1);
@@ -3157,7 +3158,7 @@
             indFlash('加了 1 个' + indName(k) + '，还能烧 ' + Math.ceil(f.fuel) + ' 秒');
             return true;
         }
-        function indCraftShow(r) { return !r.off && (!r.wild || !!ind.wildMode) && (!r.hard || indHard()) && !(r.casual && indHard()); }   // off：换成别的做法了，留着下标   // casual：只在悠闲出现的简单配方
+        function indCraftShow(r) { return !r.off && (!r.wild || !!ind.wildMode) && !(r.noWild && ind.wildMode) && (!r.hard || indHard()) && !(r.casual && indHard()); }   // off：换成别的做法了，留着下标   // casual：只在悠闲出现的简单配方
         function indHasNeed(n) { return (ind.bag[n] || 0) > 0 || (n === 'hammer' && typeof hmHave === 'function' && hmHave()); }   // 任务 158：锤子类，铁锤石锤都行
         function indCraftCan(r) { return indCraftShow(r) && (!r.need || indHasNeed(r.need)) && Object.keys(r.in).every(function (k) { return (ind.bag[k] || 0) >= r.in[k]; }) && !(r.gh && ind.base.gh) && !(r.glass && (!ind.base.gh || ind.base.glass)) && !(r.pot && ind.base.pot); }
         function indCraft(i) {
