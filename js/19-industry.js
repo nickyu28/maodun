@@ -1642,7 +1642,7 @@
                     if (S.water <= 0 && indHurt(Q.thirstHp * dt, 'thirst', '口渴到 0')) return;
                     if (cold && indHurt(Q.coldHp * dt, 'cold', '体温 ' + S.temp.toFixed(1) + '°C')) return;
                 }
-                else if (S.food > 30 && S.water > 30 && !ind.radHurt) S.hp = Math.min(100, S.hp + Q.regen * dt);   // 受辐射的时候不自己恢复
+                else if (S.food > 30 && S.water > 30 && !ind.radHurt && !(ind.wildMode && ind.wl && ind.wl.fever)) S.hp = Math.min(100, S.hp + Q.regen * dt);   // 受辐射的时候不自己恢复
             }
         }
         function indSlow() { let S = ind.base.surv; return S.food <= 0 || S.water <= 0 || S.energy <= 0; }

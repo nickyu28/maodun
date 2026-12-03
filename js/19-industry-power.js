@@ -160,7 +160,7 @@
             if (kind === 'speed') { fx.speed = PX.speedT; fx.weak = 0; indFlash('喝了速度药：跑得快一半，采集也快，3 分钟'); }
             else {
                 fx.heal = PX.healT; fx.healLeft = PX.healAmt; ind.sickT = 0;
-                indFlash('喝了回血药：20 秒回 60 点血');
+                indFlash(k === 'bandage' ? '用了绷带：20 秒回 60 点血' : '喝了回血药：20 秒回 60 点血');
             }
             indSave(); return true;
         }

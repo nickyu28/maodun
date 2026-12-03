@@ -13712,7 +13712,7 @@ async function enterExit(tab, key) {
                 else {
                     let r = await J(`(function(){ let o = {}, S = ind.base.surv; ind.guardT = 0; S.hp = 100;
                         indHurt(3, 'kick', '野猪'); o.small = !!ind.wl.wound; indHurt(10, 'kick', '野猪'); o.wound = !!ind.wl.wound;
-                        ind.bag = { bandage: 1 }; pwDrink('bandage'); o.bandaged = !ind.wl.wound && (ind.bag.bandage || 0) === 0;
+                        ind.bag = { bandage: 1 }; let fl0 = [], f00 = indFlash; indFlash = function (x) { fl0.push(x); }; pwDrink('bandage'); indFlash = f00; o.bandMsg = fl0.join('|'); o.bandaged = !ind.wl.wound && (ind.bag.bandage || 0) === 0;
                         indHurt(10, 'thorn', '荆棘'); ind.wl.wound.inf = true; ind.base.clock += 1300; wlWoundTick(0.1); o.fever = ind.wl.fever; o.hud = wlHudTxt();
                         let hp0 = S.hp; wlWoundTick(10); o.hpDrop = hp0 - S.hp;
                         ind.bag = { herb: 1 }; indEat('herb'); o.cured = !ind.wl.fever && !ind.wl.wound && !ind.bag.herb;
@@ -13724,6 +13724,8 @@ async function enterExit(tab, key) {
                         return o; })()`);
                     if (r.small || !r.wound) bad.push('伤口该 8 以上才算 ' + JSON.stringify(r));
                     if (!r.bandaged) bad.push('绷带没处理好伤口 ' + JSON.stringify(r));
+                    if (!/用了绷带/.test(r.bandMsg) || /回血药/.test(r.bandMsg)) bad.push('绷带的提示字不对 ' + JSON.stringify(r));
+                    { let g = await J(`(function(){ let S = ind.base.surv; S.food = 80; S.water = 80; S.hp = 50; ind.wl.fever = false; indSurvTick(10); let a = S.hp; S.hp = 50; ind.wl.fever = true; indSurvTick(10); let b = S.hp; ind.wl.fever = false; return { ok: a, fev: b }; })()`); if (!(g.ok > 50 && g.fev <= 50)) bad.push('发烧时不该自己回血 ' + JSON.stringify(g)); }
                     if (!r.fever || !/发烧/.test(r.hud) || !(r.hpDrop > 0.5)) bad.push('没处理该感染发烧掉血 ' + JSON.stringify(r));
                     if (!r.cured) bad.push('蒿草没治好 ' + JSON.stringify(r));
                     if (!r.healed) bad.push('没感染的伤口一天后该自己好 ' + JSON.stringify(r));

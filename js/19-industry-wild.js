@@ -523,7 +523,7 @@
 
         // ══ 荒野 W4b：伤口、感染、蒿草。野猪咬、荆棘扎出血 8 以上算伤口，一个游戏日内没处理，七成会感染发烧，烧着会慢慢掉血 ══
         const WL_HERB = { n: 140, w: { plain: 2, forest: 3, mountain: 0.5, beach: 0.3, desert: 0.1 } };
-        const WL_WOUND = { min: 8, day: 1200, inf: 0.7, hpDps: 0.12, enDps: 0.05 };
+        const WL_WOUND = { min: 8, day: 1200, inf: 0.7, hpDps: 0.2, enDps: 0.05 };   // 发烧时不自己回血（indSurvTick 里判），再每秒掉 0.2
         IND_ITEMS_RAW.herb = { name: '蒿草', col: 0x7cb342, eat: { f: 1, cure: true }, use: '右键吃，治伤口和发烧', later: '荒野里才有' };
         IND_HURT.fever = { die: '发烧死了', tag: '发烧' };
         (function () {
