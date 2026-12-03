@@ -404,7 +404,7 @@
             }
             return best;
         }
-        function wdRiverNear(M, x, z, pad) { let q = M && wdRiverDist(M, x, z); return !!q && q.m <= (pad || 0); }
+        function wdRiverNear(M, x, z, pad) { if (M && M.wild) return wlFresh(M, x, z); let q = M && wdRiverDist(M, x, z); return !!q && q.m <= (pad || 0); }
         function wdRiverCarve(M, x, z, h) {
             let q = wdRiverDist(M, x, z); if (!q) return h;
             let edge = IND_WATER_Y - 0.25;   // 河边水深 0.25 米，往中间越来越深，中间 0.75 米

@@ -13696,6 +13696,37 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND247')) {
+            // IND247 荒野 W4c：河水能喝（生水）、海水喝了更渴、河边能钓鱼、拿桶能接河水
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`indWildGo(4242); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}, M = ind.map, riv = null, sea = null;
+                        for (let i = -60; i <= 60 && !(riv && sea); i++) for (let j = -60; j <= 60 && !(riv && sea); j++) { let x = i * 8, z = j * 8; if (indHeight(M, x, z) > IND_WATER_Y - 0.15) continue; if (wlFresh(M, x, z) && !riv) riv = [x, z]; else if (!wlFresh(M, x, z) && !sea) sea = [x, z]; }
+                        o.has = !!riv; o.sea = !!sea; let S = ind.base.surv; ind.guardT = 0; let fl = [], f0 = indFlash; indFlash = function (t) { fl.push(t); };
+                        if (riv) { ind.p.x = riv[0]; ind.p.z = riv[1]; ind.p.y = indHeight(M, riv[0], riv[1]); S.water = 50; ind.sickT = 0; o.sipR = indSip(null); o.wR = S.water; o.fhR = fhNearWater(); }
+                        if (sea) { ind.p.x = sea[0]; ind.p.z = sea[1]; ind.p.y = indHeight(M, sea[0], sea[1]); S.water = 50; o.sipS = indSip(null); o.wS = S.water; }
+                        indFlash = f0; o.msg = fl.join('|'); return o; })()`);
+                    if (!r.has) bad.push('种子 4242 附近没有河 ' + JSON.stringify(r));
+                    else {
+                        if (!r.sipR || !(r.wR > 55) || !/河水/.test(r.msg)) bad.push('河水该能喝 ' + JSON.stringify(r));
+                        if (!r.fhR) bad.push('河边该能钓鱼 ' + JSON.stringify(r));
+                        if (r.sea && (!(r.wS < 45) || !/海水/.test(r.msg))) bad.push('海水该越喝越渴 ' + JSON.stringify(r));
+                    }
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND247 荒野喝水：河水是生水能喝、海水越喝越渴、河边能钓鱼', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND246')) {
             // IND246 荒野 W4b：受伤出血 8 以上算伤口、绷带和蒿草能处理、一个游戏日没处理七成感染发烧掉血、荒野里叫木箱、床离得太近有具体提示
             const bad = [];

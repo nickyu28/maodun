@@ -545,3 +545,9 @@
             if (W.wound && !W.fever && ind.base.clock - W.wound.t >= WL_WOUND.day) { if (W.wound.inf) { W.fever = true; indFlash('伤口感染了，发烧了，吃蒿草'); } W.wound = null; }
             if (W.fever) { S.energy = Math.max(0, S.energy - WL_WOUND.enDps * dt); indHurt(WL_WOUND.hpDps * dt, 'fever', '伤口感染'); }
         }
+
+        // ══ 荒野 W4c：喝水。河水是淡水（生水，拉肚子要煮开），海水不能喝。远征图的河查表，荒野的河是噪声线，这里单独判 ══
+        function wlFresh(M, x, z) {
+            let e = indElev(M, x, z); if (e > 0.3 || e < -0.12) return false;
+            return Math.abs(indNoise(x / 240, z / 240, M.seed + 909)) < 0.1;
+        }
