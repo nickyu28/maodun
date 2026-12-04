@@ -13696,6 +13696,39 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND248')) {
+            // IND248 荒野 W6：第一次进荒野弹新手卡片、看过不再弹、暂停菜单能重播；荒野四个成就按条件发；岸边喝水有提示
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1&slots=1', tut: true }); await T.eval(`${HIDE} true;`);
+            await T.eval(`gState.tutSeen = {}; window.__r = 0; indDb(function (db) { let id = gState.id || 'guest', tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete('w_' + id); tx.oncomplete = function () { db.close(); window.__r = 1; }; }); true;`);
+            await until(T, `window.__r === 1`, 8000);
+            await T.eval(`indSlotStart('wild'); true;`);
+            if (!(await until(T, `ind && ind.wildMode && ind.wl && wlCellCount() > 2`, 20000))) bad.push('进不去荒野');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                if (!(await until(T, `!!document.getElementById('tut-cards')`, 6000))) bad.push('第一次进荒野没弹卡片');
+                else {
+                    let txt = await T.eval(`document.getElementById('tut-cards').innerText`);
+                    if (!/荒野/.test(txt) || /[（）()【】\[\]]/.test(txt)) bad.push('卡片文字不对 ' + txt.slice(0, 60));
+                    await T.eval(`document.querySelector('#tut-cards .tc-skip, #tut-cards .tc-x').click(); true;`);
+                    if (!(await J(`!!gState.tutSeen.wild`))) bad.push('看过没记');
+                }
+                await T.eval(`HIDE_NOOP = 1; true;`).catch(function () { });
+                let r = await J(`(function(){ let o = {}; ind.guardT = 0; ind.bag = { knife: 1 }; ind.t += 1; wlAchTick(); o.knife = achGot('w_knife');
+                    camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.p.y = indHeight(ind.map, 0, 9); ind.bag = { house_shack: 1, bed_wild: 1 }; indPlaceHouse('house_shack'); ind.t += 1; wlAchTick(); o.hut = achGot('w_hut');
+                    let h = ind.base.houses[0]; ind.p.x = h.x; ind.p.z = h.z - 0.2; indPlaceFurn('bed_wild'); let b = ind.wl.beds[0]; ind.p.x = b.x; ind.p.z = b.z + 0.3; ind.base.clock = 1000; ind.base.surv.energy = 30; indSleep(); o.sleep = achGot('w_sleep');
+                    ind.base.clock = IND_SEASON_DAYS * 3 * IND_DAY + 50; ind.t += 1; wlAchTick(); o.winter = achGot('w_winter');
+                    let sea = null; for (let i = -60; i <= 60 && !sea; i++) for (let j = -60; j <= 60 && !sea; j++) { let x = i * 8, z = j * 8; if (indHeight(ind.map, x, z) > 0.3 && indHeight(ind.map, x, z + 3.5) < IND_WATER_Y - 0.5) sea = [x, z]; }
+                    o.bank = !!sea; if (sea) { ind.p.x = sea[0]; ind.p.z = sea[1]; ind.p.y = indHeight(ind.map, sea[0], sea[1]); camera.rotation.y = Math.PI; let fl = [], f0 = indFlash; indFlash = function (t) { fl.push(t); }; indSip(null); indFlash = f0; o.msg = fl.join('|'); }
+                    return o; })()`);
+                if (!r.knife || !r.hut || !r.sleep || !r.winter) bad.push('成就没发 ' + JSON.stringify(r));
+                if (r.bank && !/走进水里/.test(r.msg || '')) bad.push('岸边喝水没提示 ' + JSON.stringify(r));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND248 荒野教程卡片、四个成就、岸边喝水提示', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND247')) {
             // IND247 荒野 W4c：河水能喝（生水）、海水喝了更渴、河边能钓鱼、拿桶能接河水
             const bad = [];

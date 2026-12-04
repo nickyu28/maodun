@@ -60,6 +60,7 @@
             ind.p.x = x; ind.p.z = z; ind.p.y = indHeight(M, x, z); ind.p.vy = 0;
             wlSync(true);
             wlTestPanel(M.test && wlDevOn());
+            if (tutShouldPlay('wild')) setTimeout(function () { if (ind && ind.wildMode) wlTutPlay(); }, 400);
             indFlash(M.test ? '荒野测试图' : '荒野');
         }
         // 地形块：64 米一块，16 段（4 米一格），边上多算一圈高度做法线
@@ -109,7 +110,7 @@
             indTick = function (dt) {
                 let r = t0.apply(this, arguments);
                 if (ind && ind.wildMode && ind.wl && !ind.over && !ind.paused) {
-                    wlSync(false); wlWeatherTick(dt); wlWoundTick(dt);
+                    wlSync(false); wlWeatherTick(dt); wlWoundTick(dt); wlAchTick();
                     ind.wl.saveT += dt; if (ind.wl.saveT >= WL.saveT) { ind.wl.saveT = 0; wlSave(); }
                 }
                 return r;
@@ -486,6 +487,7 @@
             if (inside) { S.energy = 100; S.temp = 37; }
             else { S.energy = Math.min(100, S.energy + 40); if (cold) { S.hp = Math.max(1, S.hp - 25); S.temp = Math.min(S.temp, 33); } }
             if (bed) ind.wl.respawn = { x: bed.x, z: bed.z };
+            if (inside) indAch('w_sleep');
             indSave(); indFlash('一觉睡到' + indClockTxt() + (inside ? '' : cold ? '，在外面冻着了' : '，没睡踏实'));
             return true;
         }
@@ -551,3 +553,25 @@
             let e = indElev(M, x, z); if (e > 0.3 || e < -0.12) return false;
             return Math.abs(indNoise(x / 240, z / 240, M.seed + 909)) < 0.1;
         }
+
+        // ══ 荒野 W6：新手卡片、成就链、岸边喝水提示。Tab 进度表沿用火箭的那张 ══
+        const TUT_WILD = ['荒野：空手上路，没有基地，什么都没人给。先捡脚边地上的尖石片、草、树枝、石头，一边走一边找。', '草搓成草绳，尖石片加树枝加草绳做刀，拿着刀才砍得动树。石头做石稿，能挖矿。', '窝棚、草垫床、木箱，用木头和草绳做，放在平地上。夜里睡在屋里才睡得好，冬天没有房子会冻死。', '河水是生水，要走进水里才能喝，煮开了才放心。下雨会湿，湿了很冷，进屋或烤火。受伤了用绷带或蒿草，不然会发烧。', '往外走，山里有铜、锡、铁、煤，洞和遗迹里有好东西。目标还是去外太空。'];
+        function wlTutPlay(done) { tutCards('wild', TUT_WILD, done); }
+        tutRegister('wild', function () { if (ind && ind.wildMode) wlTutPlay(); });
+        (function () { let t0 = indTutPlay; indTutPlay = function (done) { if (ind && ind.wildMode) return wlTutPlay(done); return t0.apply(this, arguments); }; })();
+        [{ id: 'w_knife', name: '有刀了', desc: '在荒野做出刀或斧' }, { id: 'w_hut', name: '有个窝', desc: '在荒野盖好一间房子' }, { id: 'w_sleep', name: '睡在屋里', desc: '在荒野的屋里睡一觉' }, { id: 'w_winter', name: '熬到冬天', desc: '在荒野活到冬天' }].forEach(function (a) { ACH.push(a); ACH_BY[a.id] = a; });
+        ACH_REL.push(['w_knife', 'w_hut'], ['w_hut', 'w_sleep'], ['w_sleep', 'w_winter']);
+        function wlAchTick() {
+            if (ind.achW > ind.t) return; ind.achW = ind.t + 0.5;
+            if (!achGot('w_knife') && (ind.bag.knife > 0 || ind.bag.axe > 0)) indAch('w_knife');
+            if (!achGot('w_hut') && ind.base.houses.length) indAch('w_hut');
+            if (!achGot('w_winter') && indSeason() === 3) indAch('w_winter');
+        }
+        (function () {
+            let s0 = indSip;
+            indSip = function (a) {
+                let r = s0.apply(this, arguments);
+                if (!r && ind && ind.wildMode) { let f = indFace(); if (indHeight(ind.map, ind.p.x + f.x * 2, ind.p.z + f.z * 2) < IND_WATER_Y - 0.1) { indFlash('走进水里才能喝'); return true; } }
+                return r;
+            };
+        })();

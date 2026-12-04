@@ -2106,7 +2106,7 @@
             if (indAtWater() && wdRiverNear(ind.map, ind.p.x, ind.p.z, 1)) {   // 河水算生水
                 S.water = Math.min(100, S.water + 10);
                 let sick = indRand() < 0.3; if (sick) ind.sickT = IND_SURV.sick;
-                indFlash('喝了一口河水' + (sick ? '，肚子不舒服' : '')); return true;
+                indFlash('喝了一口河水' + (sick ? '，肚子不舒服，下次煮开再喝' : '')); return true;
             }
             if (indAtWater()) { S.water = Math.max(0, S.water - 10); indFlash('喝了一口海水，越喝越渴'); return true; }
             return false;
