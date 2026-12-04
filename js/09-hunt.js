@@ -1135,7 +1135,7 @@
         // gState.tutSeen[模式名]：这个模式的新手教程或提示卡片看过了（存档白名单）。寻宝队的教程是下面这份小图（第一次点开始时播），
         // 别的模式第一次点开时弹自己的规则卡片，有「知道了」和 Esc。老存档 tutDone 有值的，全部算看过。
         // 猫盾工业和实验室的教程归 Code2：自己用 tutRegister('industry', 播放函数) 登记，进入时问 tutShouldPlay('industry')，播了调 tutMark。
-        const TUT_MODES = ['hunt', 'night', 'blaze', 'race', 'jail', 'dodge', 'escape', 'park', 'cake', 'sumo', 'tower', 'industry', 'lab'];
+        const TUT_MODES = ['hunt', 'night', 'blaze', 'race', 'jail', 'dodge', 'escape', 'park', 'cake', 'sumo', 'tower', 'industry', 'lab', 'wild'];
         const TUT_PLAYERS = {};
         function tutRegister(modeKey, fn) { TUT_PLAYERS[modeKey] = fn; }
         function tutSeenMap() { if (!gState.tutSeen || typeof gState.tutSeen !== 'object') gState.tutSeen = {}; return gState.tutSeen; }
@@ -1151,6 +1151,7 @@
         function tutReplay(modeKey) {
             if (gState.tutorial) return;
             if (modeKey === 'hunt') { tutorialStart(); return; }
+            if (modeKey === 'wild' && !(typeof ind !== 'undefined' && ind && ind.wildMode)) { tutSeenMap().wild = false; saveProgress(); showSysModal('荒野教程', '下次进荒野会再播一遍。', [{ label: '知道了' }]); return; }
             if (TUT_PLAYERS[modeKey]) { sysModalCloseNormal(); try { TUT_PLAYERS[modeKey](); } catch (e) { } return; }
             if (typeof MODE_RULES !== 'undefined' && MODE_RULES[modeKey]) { sysModalCloseNormal(); setTimeout(function () { openRules(modeKey); }, 150); }
         }
