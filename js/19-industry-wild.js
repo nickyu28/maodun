@@ -571,7 +571,7 @@
             let s0 = indSip;
             indSip = function (a) {
                 let r = s0.apply(this, arguments);
-                if (!r && ind && ind.wildMode) { let f = indFace(); if (indHeight(ind.map, ind.p.x + f.x * 2, ind.p.z + f.z * 2) < IND_WATER_Y - 0.1) { indFlash('走进水里才能喝'); return true; } }
+                if (!r && ind && ind.wildMode) { let f = indFace(); if ([1.5, 3, 4.5].some(function (d) { return indHeight(ind.map, ind.p.x + f.x * d, ind.p.z + f.z * d) < IND_WATER_Y - 0.1; })) { indFlash('走进水里才能喝'); return true; } }
                 return r;
             };
         })();
