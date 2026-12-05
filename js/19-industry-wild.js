@@ -19,7 +19,7 @@
         function wlSave(cb) {
             if (!ind || !ind.wl || window.__saveportReload) { if (cb) cb(false); return; }
             wlFlushNodes(); wlFlushGround(); wlFlushAnimals();
-            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), wet: Math.round(ind.wl.wet), wound: ind.wl.wound, fever: ind.wl.fever, beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
+            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), wet: Math.round(ind.wl.wet), wound: ind.wl.wound, fever: ind.wl.fever, beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), cookers: JSON.parse(JSON.stringify(ind.base.cookers)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
             wlDb(function (db) {
                 if (!db) { if (cb) cb(false); return; }
                 try { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).put(d, wlKey()); tx.oncomplete = function () { db.close(); if (cb) cb(true); }; tx.onerror = function () { db.close(); if (cb) cb(false); }; } catch (e) { if (cb) cb(false); }
@@ -452,6 +452,8 @@
             ind.base.chests = C.filter(function (c) { return c && isFinite(c.x) && isFinite(c.z) && c.items && typeof c.items === 'object'; });
             ind.base.chests.forEach(function (c) { c.id = c.id | 0; ind.base.cid = Math.max(ind.base.cid || 1, c.id + 1); });
             ind.base.box = {};
+            ind.base.cookers = (sv && Array.isArray(sv.cookers) ? sv.cookers : []).filter(function (c) { return c && IND_COOK[c.ty] && isFinite(c.x) && isFinite(c.z); });
+            ind.base.cookers.forEach(function (c) { c.id = c.id | 0; ind.base.cseq = Math.max(ind.base.cseq || 0, c.id); });
             ind.tripFires = (sv && Array.isArray(sv.fires)) ? sv.fires.filter(function (f) { return f && isFinite(f.x) && isFinite(f.z); }) : [];
             ind.wl.beds.forEach(function (b) { wlBedDraw(b); });
             ind.furnDirty = true; ind.fireDirty = true;
@@ -575,3 +577,18 @@
                 return r;
             };
         })();
+
+        // ══ 荒野 W5d：炉子（石炉、小熔炉、大窑）放在任何平地。没有它荒野里炼不了铜铁，后面全断 ══
+        function wlPlaceCook(k) {
+            let ty = IND_ITEMS[k].cook, D = IND_COOK[ty], r = D.r, f = indFace(), x = ind.p.x + f.x * (r + 1.2), z = ind.p.z + f.z * (r + 1.2), ok = true, near = '';
+            if (indHeight(ind.map, x, z) < IND_WATER_Y + 0.3) { indFlash('水里放不了'); return false; }
+            ind.base.houses.forEach(function (h) { indHouseRects(h).forEach(function (rc) { if (indRectDist(x, z, rc) < r + 0.1) ok = false; }); });
+            ind.base.chests.forEach(function (c) { if (Math.hypot(x - c.x, z - c.z) < r + 1.4) ok = false; });
+            ind.wl.beds.forEach(function (b) { if (Math.hypot(x - b.x, z - b.z) < r + 1.8) ok = false; });
+            ind.base.cookers.forEach(function (c) { if (Math.hypot(x - c.x, z - c.z) < r + IND_COOK[c.ty].r + 0.4) { ok = false; near = '离别的炉子太近了，挪开 3 米'; } });
+            if (!ok) { indFlash(near || '这里放不下，换个空地'); return false; }
+            indBagDel(k, 1);
+            ind.base.cookers.push(Object.assign({ id: ++ind.base.cseq, ty: ty, x: x, z: z }, ckNewState()));
+            ind.furnDirty = true; indSave(); indFlash('放好了' + D.name + '：左键打开，加燃料调火候');
+            return true;
+        }

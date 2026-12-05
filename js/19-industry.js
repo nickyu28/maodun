@@ -1849,9 +1849,9 @@
             };
             indFires().forEach(function (f) { consider(f, f.x, f.z, 'fire', 0.7); });
             indAnimals().forEach(function (a) { consider(a, a.x, a.z, 'animal', 0.7); });
-            if (R.where === 'base') R.base.devs.forEach(function (d) { consider(d, d.x, d.z, 'dev', Math.max(0.7, IND_DEVS[d.ty].size[0] / 2 + 0.2), IND_DEVS[d.ty].size[0] > 2 ? IND_DEVS[d.ty].size[0] / 2 : 0); });
-            if (R.where === 'base') R.base.cookers.forEach(function (c) { consider(c, c.x, c.z, 'cook', IND_COOK[c.ty].r + 0.4, IND_COOK[c.ty].r * 0.7); });
-            if (R.where === 'base') indCooks().forEach(function (c) { if (ckSpoutOn(c.C)) { let sp = indSpoutPos(c); consider(c, sp.x, sp.z, 'spout', 0.8); } if (c.C.funnel) { let fp = ckFunnelPos(c); consider(c, fp.x, fp.z, 'funnel', 0.8); } });
+            if (R.where === 'base' || R.wildMode) R.base.devs.forEach(function (d) { consider(d, d.x, d.z, 'dev', Math.max(0.7, IND_DEVS[d.ty].size[0] / 2 + 0.2), IND_DEVS[d.ty].size[0] > 2 ? IND_DEVS[d.ty].size[0] / 2 : 0); });
+            if (R.where === 'base' || R.wildMode) R.base.cookers.forEach(function (c) { consider(c, c.x, c.z, 'cook', IND_COOK[c.ty].r + 0.4, IND_COOK[c.ty].r * 0.7); });
+            if (R.where === 'base' || R.wildMode) indCooks().forEach(function (c) { if (ckSpoutOn(c.C)) { let sp = indSpoutPos(c); consider(c, sp.x, sp.z, 'spout', 0.8); } if (c.C.funnel) { let fp = ckFunnelPos(c); consider(c, fp.x, fp.z, 'funnel', 0.8); } });
             nkAim(consider);
             if (R.where === 'trip') {
                 R.nodes.forEach(function (o) { if (!o.dead) consider(o, o.x, o.z, 'node', 0.8); });
@@ -2620,6 +2620,7 @@
             return true;
         }
         function indPlaceCook(k) {
+            if (ind.wildMode) return wlPlaceCook(k);   // 荒野：炉子放在任何平地（19-industry-wild.js）
             if (ind.where !== 'base') { indFlash('只能放在基地里'); return false; }
             let ty = IND_ITEMS[k].cook, D = IND_COOK[ty];
             if (ind.base.cookers.filter(function (c) { return c.ty === ty; }).length >= IND_WARN_N) indFlash('放太多了，会卡');   // 任务 167：炉子不限个数，超过 200 个只提示

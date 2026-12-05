@@ -13696,6 +13696,42 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND249')) {
+            // IND249 荒野 W5d：石炉放在任何平地、画得出来、点得开、存档读得回来、离别的炉子太近有提示
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.p.y = indHeight(ind.map, 0, 9); ind.bag = { cook_stone: 2 };
+                        o.placed = indPlaceCook('cook_stone'); o.n = ind.base.cookers.length; let c = ind.base.cookers[0]; if (!c) return o;
+                        ind.furnDirty = true; indSyncFurn(); o.mesh = !!ind.furnMesh['cook' + c.id];
+                        ind.p.x = c.x; ind.p.z = c.z + 2; camera.rotation.y = 0; let a = indAim(); o.aim = a && a.kind;
+                        let fl = [], f0 = indFlash; indFlash = function (t) { fl.push(t); }; ind.p.x = c.x - 0.5; ind.p.z = c.z + 0.5; o.again = indPlaceCook('cook_stone'); indFlash = f0; o.msg = fl.join('|'); o.n2 = ind.base.cookers.length;
+                        return o; })()`);
+                    if (!r.placed || r.n !== 1) bad.push('石炉放不下 ' + JSON.stringify(r));
+                    if (!r.mesh) bad.push('石炉没画出来 ' + JSON.stringify(r));
+                    if (r.aim !== 'cook') bad.push('对着石炉点不到 ' + JSON.stringify(r));
+                    if (r.again || r.n2 !== 1 || !/炉子太近/.test(r.msg)) bad.push('叠着放了或没提示 ' + JSON.stringify(r));
+                    await T.eval(`wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
+                    await T.eval(`ind.base.cookers = []; indWildGo(); true;`);
+                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.base.cookers.length === 1`, 10000);
+                    let q = await J(`({ n: ind.base.cookers.length, ty: ind.base.cookers[0] && ind.base.cookers[0].ty })`);
+                    if (!(q.n === 1 && q.ty === 'stone')) bad.push('石炉存档读不回来 ' + JSON.stringify(q));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND249 荒野石炉：放在任何平地、画得出来、点得到、离得太近有提示、存档读回来', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND248')) {
             // IND248 荒野 W6：第一次进荒野弹新手卡片、看过不再弹、暂停菜单能重播；荒野四个成就按条件发；岸边喝水有提示
             const bad = [];
