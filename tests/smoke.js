@@ -16819,6 +16819,64 @@ async function enterExit(tab, key) {
             await T.close();
             report('IND155 雕模具能退出：Esc、按钮、换东西自动退出、暂停回基地出门开面板清掉、材料不扣', bad.length === 0, bad.join(' / '));
         }
+        if (want('MG1')) {
+            // MG1 小游戏模式：大厅里能选、能进、六类都有游戏、每个游戏随机输入跑 120 帧不报错、能退回大厅；第一次进弹规则卡片、点知道了记下
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); selectGameMode('hunt'); document.getElementById('mode-detail-panel').classList.remove('hidden'); true;`);
+            await N.eval(`document.getElementById('btn-mode-minigames').click(); true;`);
+            if (!(await N.eval(`gState.gameMode === 'minigames' && document.getElementById('mode-bar-current').innerText === '小游戏'`))) bad.push('点小游戏入口没选中');
+            await N.eval(`document.getElementById('lobby-start-btn').click(); true;`);
+            if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 20`, 8000))) bad.push('点开始游戏进不去小游戏');
+            else {
+                const info = JSON.parse(await N.eval(`JSON.stringify({ n: MG.games.length, cats: MG.cats.map(function (c) { return [c, MG.games.filter(function (g) { return g.cat === c; }).length]; }), lobby: !document.getElementById('ui-layer').classList.contains('hidden') })`));
+                if (info.n < 20) bad.push('小游戏不够 20 个 ' + info.n);
+                info.cats.forEach(function (c) { if (c[1] < 3) bad.push(c[0] + ' 类少于 3 个'); if (c[0] === '打斗' && c[1] < 5) bad.push('打斗少于 5 个'); });
+                if (await N.eval(`!document.getElementById('screen-lobby').classList.contains('hidden') || hub`)) bad.push('小游戏里大厅界面还开着');
+                // 每个游戏随机输入跑 120 帧
+                const r = await N.eval(`(function () {
+                    let errs = [];
+                    MG.games.forEach(function (g) {
+                        let cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:560px;z-index:-1'; document.body.appendChild(cv);
+                        try {
+                            let run = MG.Run(cv, g, { onEnd: function () { } }); run.stop(); let h = run.h;
+                            for (let n = 0; n < 120 && !run.over; n++) {
+                                if (n % 15 === 0) { h.stick.x = Math.random() * 2 - 1; h.stick.y = Math.random() * 2 - 1; }
+                                if (n % 9 === 0) { h.a = true; h.pa = true; if (run.inst.press) run.inst.press('a'); } else if (n % 9 === 4) h.a = false;
+                                if (n % 31 === 0 && run.inst.down) { run.inst.down(100 + Math.random() * 160, 150 + Math.random() * 300); if (run.inst.up) run.inst.up(150, 300); }
+                                run.step(1 / 60); if (n % 20 === 0) run.draw();
+                            }
+                        } catch (e) { errs.push(g.id + ' ' + e.message); }
+                        cv.remove();
+                    });
+                    return errs.join(' / ');
+                })()`);
+                if (r) bad.push('有游戏报错 ' + r);
+                // 真走一遍界面：点一类、点一个游戏、开始、退出到列表
+                await N.eval(`document.querySelector('#mg-root .mg-c').click(); document.getElementById('mg-go').click(); true;`);
+                if (!(await until(N, `!!MG.run`, 4000))) bad.push('点开始没有开局');
+                await N.eval(`document.getElementById('mg-bk').click(); true;`);
+                if (await N.eval(`!!MG.run`)) bad.push('点退出后局还在跑');
+                // 声音默认关
+                if (await N.eval(`MG.snd`)) bad.push('声音默认是开的');
+                await N.eval(`document.getElementById('mg-ex').click(); true;`);
+                if (!(await until(N, `mgRoot === null && gState.gameMode === 'minigames'`, 4000))) bad.push('点返回回不到大厅');
+                if (await N.eval(`document.getElementById('screen-lobby').classList.contains('hidden') || !hub`)) bad.push('返回后大厅界面没出来');
+            }
+            if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            const T = await openTab(chrome, url, { tut: true });
+            await T.eval(`${HIDE} nav('screen-lobby'); selectGameMode('minigames'); mgEnter(); true;`);
+            if (!(await until(T, `!!document.getElementById('mg-tut')`, 5000))) bad.push('第一次进小游戏没弹规则卡片');
+            else {
+                await T.eval(`document.getElementById('mg-tut-ok').click(); true;`);
+                if (!(await T.eval(`!!gState.tutSeen.minigames && !document.getElementById('mg-tut')`))) bad.push('点知道了没记下');
+            }
+            await T.eval(`mgExit(); true;`);
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('MG1 小游戏模式：入口、进出、六类游戏、随机输入不报错、第一次规则卡片', bad.length === 0, bad.join(' | '));
+        }
         if (ONLY || (SHARD && SHARD.i !== 1)) throw new Error('ONLY_DONE');
 
         // 2. 11 个模式

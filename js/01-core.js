@@ -765,6 +765,7 @@
                 showSysModal('队友还在打惊魂夜', '等他们打完再开，大概还要 ' + min + ' 分钟。', [{ label: '知道了' }]);
                 return;
             }
+            if (m === 'minigames') { mgEnter(); return; }   // 小游戏是单人的，不跟队伍走
             if (m === 'lab') { labEnter(); return; }   // 实验室是单人的，不跟队伍走
             if (m === 'hunt' && huntBranch === 'chem' && huntBranchOn()) { chemHuntStart(); return; }   // 寻宝队选了化学分支：开始游戏 = 开化学寻宝队
             if (gState.rejoin && typeof huntRejoinTry === 'function' && huntRejoinTry()) return;   // 卡到退出的，3 分钟内回同一局

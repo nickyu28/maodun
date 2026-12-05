@@ -90,6 +90,13 @@
                 '大锤、香蕉皮、护盾、弹簧。',
                 '掉下去就出局，最后站着的赢。时间到了比谁推下去的多。'
             ]; } },
+            minigames: { title: '小游戏', lines: function () { return [
+                '23 个单人小游戏，打斗、跑酷、益智、钓鱼这些都有。',
+                '点开始游戏进去，在列表里选一个。',
+                '手机用左下摇杆和右下按钮。',
+                '电脑用 WASD 或方向键，J 和 K 是两个按钮。',
+                '每个游戏的最高分记在这台设备上。声音默认关，进去后能开。'
+            ]; } },
             tower: { title: '爬塔', lines: function () { return [
                 '跳台绕着柱子往上盘，底下的岩浆一直在涨，越往后涨得越快。',
                 '<b>单人</b>：看你能爬多高。',
@@ -631,7 +638,7 @@
             if (isEscape) { escRenderLevels(); escDailyInfoRender(); }
             document.getElementById('park-only').classList.toggle('hidden', !isPark);
             document.getElementById('cake-only').classList.toggle('hidden', !isCake);
-            let modeName = isHunt ? '寻宝队' : (isNight ? '惊魂夜' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '超燃');
+            let modeName = isHunt ? '寻宝队' : (isNight ? '惊魂夜' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : m === 'minigames' ? '小游戏' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '超燃');
             document.getElementById('lobby-title').innerText = modeName;
             let mbc = document.getElementById('mode-bar-current'); if (mbc) mbc.innerText = isEscape ? modeName + ' · 第 ' + (escProg().sel || 1) + ' 关' : modeName;
             if (isNight) selectNightChar(gState.nightChar || 'cat');
@@ -645,6 +652,7 @@
             ['btn-mode-night', isNight, '#9b59b6'],
             ['btn-mode-blaze', isBlaze, '#ff5722'],
             ['btn-mode-lab', m === 'lab', '#00897b'],
+            ['btn-mode-minigames', m === 'minigames', '#3949ab'],
             ['btn-mode-race', isRace, '#00897b'],
             ['btn-mode-jail', isJail, '#4527a0'],
             ['btn-mode-dodge', isDodge, '#e65100'],
