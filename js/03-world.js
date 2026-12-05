@@ -1482,8 +1482,8 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-169', date: '12 月 5 日', title: '最近更新', items: [
-                    '大厅多了小游戏模式，23 个',
+                id: '2026.11.5-170', date: '12 月 5 日', title: '最近更新', items: [
+                    '大厅多了小游戏模式，80 个',
                     '有打斗、跑酷、益智、钓鱼，还有安静的',
                     '大多数游戏里有对手或帮手',
                     '每个游戏都能关声音'
