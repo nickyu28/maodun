@@ -16855,6 +16855,27 @@ async function enterExit(tab, key) {
             await T.close();
             report('IND155 雕模具能退出：Esc、按钮、换东西自动退出、暂停回基地出门开面板清掉、材料不扣', bad.length === 0, bad.join(' / '));
         }
+        if (want('MG2')) {
+            // MG2 小游戏里 Esc 一次退一层：教程卡、规则页回列表、列表页回大厅
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); mgEnter(); true;`);
+            if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 5`, 8000))) bad.push('进不去小游戏');
+            else {
+                const esc = `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true;`;
+                await N.eval(`mgTutPlay(); true;`); await N.eval(esc);
+                if (await N.eval(`!!mgRoot.querySelector('#mg-tut')`)) bad.push('Esc 关不掉第一次的卡片');
+                await N.eval(`mgApi.play(MG.games[0].id); true;`);
+                if (!(await N.eval(`mgRoot.querySelector('#mg-p').classList.contains('on')`))) bad.push('没进规则页');
+                await N.eval(esc);
+                if (await N.eval(`mgRoot.querySelector('#mg-p').classList.contains('on')`)) bad.push('Esc 退不出规则页');
+                if (!(await N.eval(`!!mgRoot`))) bad.push('规则页 Esc 一下退过头了');
+                await N.eval(esc);
+                if (await N.eval(`!!mgRoot`)) bad.push('列表页 Esc 回不了大厅');
+            }
+            await N.close();
+            report('MG2 小游戏 Esc 一次退一层', bad.length === 0, bad.join(' / '));
+        }
         if (want('MG1')) {
             // MG1 小游戏模式：大厅里能选、能进、各类都有游戏、每个游戏随机输入跑 120 帧不报错、能退回大厅；第一次进弹规则卡片、点知道了记下
             const bad = [];

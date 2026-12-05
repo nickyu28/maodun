@@ -2218,9 +2218,21 @@ function mgEnter() {
     mgRoot.appendChild(inner); document.body.appendChild(mgRoot);
     mgApi = MG.mount(inner, { onExit: mgExit });
     if (tutShouldPlay('minigames')) mgTutPlay();
+    addEventListener('keydown', mgEsc, true);
+}
+// Esc 一次退一层：教程卡、游戏中和规则页回列表、列表页回大厅
+function mgEsc(e) {
+    if (e.key !== 'Escape' || !mgRoot) return;
+    e.preventDefault(); e.stopPropagation();
+    let tut = mgRoot.querySelector('#mg-tut');
+    if (tut) { let ok = tut.querySelector('#mg-tut-ok'); if (ok) ok.click(); return; }
+    let pl = mgRoot.querySelector('#mg-p');
+    if (pl && pl.classList.contains('on')) { try { mgApi.quit(); } catch (x) { } return; }
+    mgExit();
 }
 function mgExit() {
     if (!mgRoot) return;
+    removeEventListener('keydown', mgEsc, true);
     try { mgApi.quit(); } catch (e) { }
     if (mgRoot.parentNode) mgRoot.parentNode.removeChild(mgRoot);
     mgRoot = null; mgApi = null;
