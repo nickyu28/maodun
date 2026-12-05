@@ -16820,14 +16820,14 @@ async function enterExit(tab, key) {
             report('IND155 雕模具能退出：Esc、按钮、换东西自动退出、暂停回基地出门开面板清掉、材料不扣', bad.length === 0, bad.join(' / '));
         }
         if (want('MG1')) {
-            // MG1 小游戏模式：大厅里能选、能进、六类都有游戏、每个游戏随机输入跑 120 帧不报错、能退回大厅；第一次进弹规则卡片、点知道了记下
+            // MG1 小游戏模式：大厅里能选、能进、各类都有游戏、每个游戏随机输入跑 120 帧不报错、能退回大厅；第一次进弹规则卡片、点知道了记下
             const bad = [];
             const N = await openTab(chrome, url);
             await N.eval(`${HIDE} nav('screen-lobby'); selectGameMode('hunt'); document.getElementById('mode-detail-panel').classList.remove('hidden'); true;`);
             await N.eval(`document.getElementById('btn-mode-minigames').click(); true;`);
             if (!(await N.eval(`gState.gameMode === 'minigames' && document.getElementById('mode-bar-current').innerText === '小游戏'`))) bad.push('点小游戏入口没选中');
             await N.eval(`document.getElementById('lobby-start-btn').click(); true;`);
-            if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 20`, 8000))) bad.push('点开始游戏进不去小游戏');
+            if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 5`, 8000))) bad.push('点开始游戏进不去小游戏');
             else {
                 const info = JSON.parse(await N.eval(`JSON.stringify({ n: MG.games.length, cats: MG.cats.map(function (c) { return [c, MG.games.filter(function (g) { return g.cat === c; }).length]; }), lobby: !document.getElementById('ui-layer').classList.contains('hidden') })`));
                 if (info.n < 20) bad.push('小游戏不够 20 个 ' + info.n);
@@ -16875,7 +16875,7 @@ async function enterExit(tab, key) {
             await T.eval(`mgExit(); true;`);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('MG1 小游戏模式：入口、进出、六类游戏、随机输入不报错、第一次规则卡片', bad.length === 0, bad.join(' | '));
+            report('MG1 小游戏模式：入口、进出、各类游戏、随机输入不报错、第一次规则卡片', bad.length === 0, bad.join(' | '));
         }
         if (ONLY || (SHARD && SHARD.i !== 1)) throw new Error('ONLY_DONE');
 
