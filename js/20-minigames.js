@@ -1,5 +1,5 @@
 // ══════════════ 小游戏（大厅里的一个模式）══════════════
-// 117 个单人小游戏，按大类分页签。全局名都以 MG 开头，自己画自己的 canvas，不碰 3D 场景。
+// 128 个单人小游戏，按大类分页签。全局名都以 MG 开头，自己画自己的 canvas，不碰 3D 场景。
 // 本文件的内容由 core、各类游戏、shell 拼成，进出和第一次教程在最下面（mgEnter、mgExit）。
 // 小游戏合集：全局名都以 MG 开头。每个游戏 MG.reg({id,name,cat,desc,ctl,btns,make(h)})
 // ctl：'' 无虚拟键，'stick' 左下摇杆，'stick+ab' 摇杆加右下两个按钮，'ab' 只有按钮。btns：两个按钮的字。
@@ -1648,7 +1648,7 @@ MG.reg({id:'ruins',name:'遗迹探路',cat:'动作',desc:'一间间屋子往下�
     if(cur>0&&P.x<18&&P.y>=420){cur--;P.x=300}if(h.t>400)return h.end(false,'时间到了');this.score=sc},
   draw:function(c){var r=R[cur];c.fillStyle=r.w;c.fillRect(0,40,360,520);c.fillStyle='#000a';c.fillRect(0,460,360,100);if(cur===1&&!have.boots){c.fillStyle='#3a7ac0';c.fillRect(150,452,100,10)}if(cur===2){MG.box(c,130,380,100,12,'#8a8fa8',2);MG.tx(c,have.jump?'':'要二段跳',180,370,11,'#fff')}if(r.it&&!have[r.it.k]){MG.circ(c,r.it.x,r.it.y,14,'#ffd34d');MG.tx(c,r.it.n,r.it.x,r.it.y-22,11,'#fff')}if(r.door){MG.box(c,r.door.x-14,400,28,60,r.door.need==='key'?'#c0392b':'#6a4a2a',4)}MG.circ(c,P.x,P.y-10,12,'#ffb347');MG.circ(c,P.x-5,P.y-22,4,'#ffb347');MG.circ(c,P.x+5,P.y-22,4,'#ffb347');if(msgT>0)MG.tx(c,msg,180,120,16,'#fff')}}}});
 // ---------- 黑石地牢 ----------
-MG.reg({id:'dungeon',name:'黑石地牢',cat:'动作',desc:'每次布局都不一样的地牢，一层层往下，补给只有那么多。',how:'点相邻的格子走过去。碰到怪就打，怪也会还手。红心回血，剑加攻击，楼梯下一层。粮食每走一步少一点，吃光就掉血。走到第 4 层的楼梯赢。',ctl:'',btns:['',''],make:function(h){
+MG.reg({id:'dungeon',name:'小地牢',cat:'动作',desc:'每次布局都不一样的地牢，一层层往下，补给只有那么多。',how:'点相邻的格子走过去。碰到怪就打，怪也会还手。红心回血，剑加攻击，楼梯下一层。粮食每走一步少一点，吃光就掉血。走到第 4 层的楼梯赢。',ctl:'',btns:['',''],make:function(h){
   var N=7,fl=0,G,P,hp=12,atk=2,food=30,msg='',msgT=0,sc=0,seen;
   function gen(){G=[];seen=[];for(var i=0;i<N*N;i++){G.push(Math.random()<.18?'#':'.');seen.push(0)}P=MG.ri(N)+MG.ri(N)*N;G[P]='.';var cells=[];for(var i=0;i<N*N;i++)if(G[i]==='.'&&i!==P)cells.push(i);cells.sort(function(){return Math.random()-.5});G[cells[0]]='>';G[cells[1]]='h';G[cells[2]]='h';G[cells[3]]='s';G[cells[4]]='f';for(var i=5;i<5+3+fl;i++)G[cells[i]]=fl>1&&i%3===0?'O':'g';G[cells[11]]='f';reveal()}
   function reveal(){var x=P%N,y=Math.floor(P/N);for(var dx=-2;dx<=2;dx++)for(var dy=-2;dy<=2;dy++){var a=x+dx,b=y+dy;if(a>=0&&a<N&&b>=0&&b<N)seen[b*N+a]=1}}
@@ -1785,7 +1785,7 @@ MG.reg({id:'boss',name:'我是魔王',cat:'打斗',desc:'你来当魔王，三�
     if(P.hp<=0)return h.end(false,'魔王倒下了');if(E.every(function(e){return e.hp<=0})){this.score=sc+Math.floor(P.hp)*10;return h.end(true,'勇者都被打退了')}this.score=sc},
   draw:function(c){c.fillStyle='#2a1a2a';c.fillRect(0,40,360,520);E.forEach(function(e){if(e.hp<=0)return;MG.circ(c,e.x,e.y,e.r,e.col);MG.tx(c,e.n,e.x,e.y-e.r-6,10,'#fff');MG.bar(c,e.x-16,e.y+e.r+3,32,4,e.hp/(e.n==='战士'?20:e.n==='法师'?12:14),'#5adc6a')});F.forEach(function(f){MG.circ(c,f.x,f.y,6,'#ff7b00')});S.forEach(function(s){MG.circ(c,s.x,s.y,5,'#8ac0ff')});MG.circ(c,P.x,P.y,18,P.dash>0?'#ff7b7b':'#8a2a6a');MG.tx(c,'魔',P.x,P.y+5,13,'#fff');MG.bar(c,10,530,100,8,P.cd2<=0?1:1-P.cd2/2.5,'#ffc857')}}}});
 // ---------- 双人共操 ----------
-MG.reg({id:'duo',name:'一人一半',cat:'益智',desc:'一台机器，一个人管方向、一个人管前进，两人配合开到终点。',how:'你管方向（左右按钮），队友（小猫）管油门，油门时有时无，你要在它给油时转好方向。让小车避开障碍开到终点，队友会喊话。',ctl:'ab',btns:['左','右'],make:function(h){
+MG.reg({id:'duo',name:'一人一半',cat:'益智',desc:'一台机器，一个人管方向、一个人管前进，两人配合开到终点。',how:'你管方向，用左右按钮。队友小猫管油门，油门时有时无，你要在它给油时转好方向。让小车避开障碍开到终点，队友会喊话。',ctl:'ab',btns:['左','右'],make:function(h){
   var car={x:180,y:500,a:-1.57,v:0},OB=[[100,380,60,20],[200,300,70,20],[60,210,100,20],[220,150,80,20]],goal={x:180,y:80},gas=0,gt=0,sayT=0,say='',crash=0;
   return{score:0,get hud(){return gas?'油门开':'油门关'},
   update:function(dt){gt-=dt;if(gt<=0){gas=gas?0:1;gt=gas?MG.rnd(.8,1.8):MG.rnd(.5,1.2);say=gas?'给油了':'松油';sayT=.8}sayT-=dt;if(h.a)car.a-=2.3*dt;if(h.b)car.a+=2.3*dt;car.v=gas?110:Math.max(0,car.v-200*dt);if(gas)car.v=110;car.x+=Math.cos(car.a)*car.v*dt;car.y+=Math.sin(car.a)*car.v*dt;if(car.x<10||car.x>350||car.y>550){return h.end(false,'撞到边上了')}OB.forEach(function(o){if(car.x>o[0]-8&&car.x<o[0]+o[2]+8&&car.y>o[1]-8&&car.y<o[1]+o[3]+8)crash=1});if(crash)return h.end(false,'撞到障碍了');if(MG.dist(car.x,car.y,goal.x,goal.y)<26){this.score=Math.max(100,900-Math.round(h.t)*10);return h.end(true,'开到终点，用了 '+Math.round(h.t)+' 秒')}if(car.y<45)return h.end(false,'开过头了');this.score=Math.max(0,Math.floor(500-car.y))},
@@ -1799,7 +1799,7 @@ MG.reg({id:'clue',name:'一词多猜',cat:'益智',desc:'用一个词同时指�
   return{score:0,get hud(){return '还有 '+left+' 次提示'},
   down:function(x,y){if(ph==='clue'){for(var i=0;i<HINT.length;i++){var bx=10+(i%3)*118,by=420+Math.floor(i/3)*60;if(x>bx&&x<bx+112&&y>by&&y<by+52){var ct=HINT[i];cl=ct;ph='guess';guess=[];say='队友在猜 '+ct.w;sayT=2;left--;this.mates=ct.tags.filter(function(t){return Math.random()<.85||t===bomb&&Math.random()<.2}).slice(0,3)}}}else{for(var i=0;i<9;i++){var gx=14+(i%3)*112,gy=80+Math.floor(i/3)*100;if(x>gx&&x<gx+100&&y>gy&&y<gy+90){if(guess.indexOf(i)>=0)return;guess.push(i);if(i===bomb){this.fin=2;return}if(own.indexOf(i)>=0){MG.sfx(900,.06)}else{MG.sfx(200,.05);ph='clue';if(left<=0)this.fin=2}if(own.every(function(o){return guess.indexOf(o)>=0}))this.fin=1}}if(y>380&&y<415&&x>240){ph='clue';if(left<=0)this.fin=2}}},
   update:function(dt){sayT-=dt;if(this.fin===1){this.score=500+left*200;return h.end(true,'三张牌都猜到了')}if(this.fin===2)return h.end(false,guess.indexOf(bomb)>=0?'猜到雷了':'提示用完了');this.score=guess.filter(function(g){return own.indexOf(g)>=0}).length*150},
-  draw:function(c){c.fillStyle='#2a3038';c.fillRect(0,40,360,520);for(var i=0;i<9;i++){var gx=14+(i%3)*112,gy=80+Math.floor(i/3)*100;var g=guess.indexOf(i)>=0,col='#3a4163';if(g)col=own.indexOf(i)>=0?'#3a7a4a':i===bomb?'#8a2a2a':'#5a5a5a';MG.box(c,gx,gy,100,90,col,12);MG.tx(c,W[i],gx+50,gy+52,20,'#fff');if(own.indexOf(i)>=0&&!g)MG.circ(c,gx+90,gy+10,5,'#ffd34d');if(i===bomb&&!g)MG.circ(c,gx+90,gy+10,5,'#e8553f')}MG.circ(c,40,396,12,'#8fd3a0');MG.tx(c,'队友',40,426,10,'#cfd8f5');if(ph==='guess'){MG.tx(c,'队友猜：点牌代他选',180,395,12,'#ffc857');MG.box(c,240,380,100,28,'#3a5a8a',8);MG.tx(c,'不猜了',290,399,12,'#fff')}else{MG.tx(c,'选一个提示词（金点是你们的，红点是雷）',180,410,11,'#9aa6cf');HINT.forEach(function(hn,i){var bx=10+(i%3)*118,by=420+Math.floor(i/3)*60;MG.box(c,bx,by,112,52,'#3a4163',10);MG.tx(c,hn.w,bx+56,by+33,15,'#fff')})}if(sayT>0)MG.tx(c,say,180,70,13,'#ffc857')}}}});
+  draw:function(c){c.fillStyle='#2a3038';c.fillRect(0,40,360,520);for(var i=0;i<9;i++){var gx=14+(i%3)*112,gy=80+Math.floor(i/3)*100;var g=guess.indexOf(i)>=0,col='#3a4163';if(g)col=own.indexOf(i)>=0?'#3a7a4a':i===bomb?'#8a2a2a':'#5a5a5a';MG.box(c,gx,gy,100,90,col,12);MG.tx(c,W[i],gx+50,gy+52,20,'#fff');if(own.indexOf(i)>=0&&!g)MG.circ(c,gx+90,gy+10,5,'#ffd34d');if(i===bomb&&!g)MG.circ(c,gx+90,gy+10,5,'#e8553f')}MG.circ(c,40,396,12,'#8fd3a0');MG.tx(c,'队友',40,426,10,'#cfd8f5');if(ph==='guess'){MG.tx(c,'队友猜：点牌代他选',180,395,12,'#ffc857');MG.box(c,240,380,100,28,'#3a5a8a',8);MG.tx(c,'不猜了',290,399,12,'#fff')}else{MG.tx(c,'选一个提示词，金点是你们的，红点是雷',180,410,11,'#9aa6cf');HINT.forEach(function(hn,i){var bx=10+(i%3)*118,by=420+Math.floor(i/3)*60;MG.box(c,bx,by,112,52,'#3a4163',10);MG.tx(c,hn.w,bx+56,by+33,15,'#fff')})}if(sayT>0)MG.tx(c,say,180,70,13,'#ffc857')}}}});
 // ---------- 传球对抗 ----------
 MG.reg({id:'team',name:'三打三传球',cat:'打斗',desc:'三个队友传球突破三个防守，射门得分。',how:'摇杆控制当前持球的猫。A 传给最近的队友，B 射门。防守会抢球。队友会自己跑位。先进 3 球。',ctl:'stick+ab',btns:['传','射'],make:function(h){
   var me={x:180,y:480},T=[{x:80,y:360},{x:280,y:360}],D=[{x:90,y:230,s:62},{x:270,y:230,s:62},{x:180,y:170,s:50}],ball={x:180,y:480,own:0,fly:0,vx:0,vy:0},goal={x:130,w:100,y:70},ps=0,os=0,msg='',msgT=0,sc=0,cd=0;
@@ -1907,7 +1907,7 @@ MG.reg({id:'cells',name:'细胞生长',cat:'益智',desc:'选几个起始格，�
   return{score:0,get hud(){return '第 '+(lv+1)+'/2 关　代 '+gen},
   down:function(x,y){if(play||msgT>0)return;var gx=Math.floor((x-30)/42),gy=Math.floor((y-240)/42);if(gx>=0&&gx<N&&gy>=0&&gy<N&&gen===0){var k=gy*N+gx;if(G[k])G[k]=0;else if(G.reduce(function(a,b){return a+b},0)<LV[lv].n+2)G[k]=1;MG.sfx(400,.03)}if(y>540&&x>200){play=1;tm=0;start=G.slice()}else if(y>540&&x<=200){blank();gen=0}},
   update:function(dt){if(play){tm+=dt;if(tm>.8){tm=0;stepG();gen++;MG.sfx(300,.04);if(gen>=LV[lv].t){play=0;var t=target(),ok=t.every(function(v,i){return v===G[i]});if(ok){sc+=400;msg='图案对了';MG.sfx(900,.1);this.ok=1}else{msg='不一样，重来';MG.sfx(150,.2);G=start.slice();gen=0}msgT=1.2}}}if(msgT>0){msgT-=dt;if(msgT<=0&&this.ok){this.ok=0;lv++;blank();gen=0;if(lv>=2){this.score=sc;return h.end(true,'两关都对了')}}}this.score=sc;if(h.t>300)return h.end(false,'时间到了')},
-  draw:function(c){c.fillStyle='#1a2030';c.fillRect(0,40,360,520);MG.tx(c,'目标图案（第 '+LV[lv].t+' 代）',180,72,13,'#cfd8f5');var t=target();for(var i=0;i<N*N;i++){var x=100+(i%N)*22,y=80+Math.floor(i/N)*22;c.fillStyle=t[i]?'#ffd34d':'#2a3050';c.fillRect(x,y,20,20)}MG.tx(c,'你的格子，最多放 '+(LV[lv].n+2)+' 个',180,232,12,'#9aa6cf');for(var i=0;i<N*N;i++){var x=30+(i%N)*42,y=240+Math.floor(i/N)*42;c.fillStyle=G[i]?'#5adc6a':'#2a3050';c.fillRect(x,y,40,40)}MG.box(c,10,540,170,22,'#5a4a3a',8);MG.tx(c,'清空',95,556,13,'#fff');MG.box(c,200,540,150,22,'#3a7a4a',8);MG.tx(c,'放映',275,556,13,'#fff');MG.circ(c,330,90,10,'#8fd3a0');if(msgT>0)MG.tx(c,msg,180,300,22,'#ffc857')}}}});
+  draw:function(c){c.fillStyle='#1a2030';c.fillRect(0,40,360,520);MG.tx(c,'目标图案，第 '+LV[lv].t+' 代',180,72,13,'#cfd8f5');var t=target();for(var i=0;i<N*N;i++){var x=100+(i%N)*22,y=80+Math.floor(i/N)*22;c.fillStyle=t[i]?'#ffd34d':'#2a3050';c.fillRect(x,y,20,20)}MG.tx(c,'你的格子，最多放 '+(LV[lv].n+2)+' 个',180,232,12,'#9aa6cf');for(var i=0;i<N*N;i++){var x=30+(i%N)*42,y=240+Math.floor(i/N)*42;c.fillStyle=G[i]?'#5adc6a':'#2a3050';c.fillRect(x,y,40,40)}MG.box(c,10,540,170,22,'#5a4a3a',8);MG.tx(c,'清空',95,556,13,'#fff');MG.box(c,200,540,150,22,'#3a7a4a',8);MG.tx(c,'放映',275,556,13,'#fff');MG.circ(c,330,90,10,'#8fd3a0');if(msgT>0)MG.tx(c,msg,180,300,22,'#ffc857')}}}});
 // ---------- 引导人群 ----------
 MG.reg({id:'crowd',name:'引导人群',cat:'益智',desc:'一群小猫自己走，你改地形和下命令，别让他们掉进坑里。',how:'点地面放木板，点小猫让它停下等。小猫一直向右走，碰到坑会掉下去。让 8 只都走到右边的门。',ctl:'',btns:['',''],make:function(h){
   var C=[],sp=0,done=0,lost=0,PIT=[[110,60],[230,70]],BR=[],stop=null,msg='',msgT=0,tm=0;
@@ -2143,19 +2143,31 @@ MG.reg({id:'fish',name:'钓鱼比赛',cat:'反应',desc:'跟岸边的老渔夫�
     if(mode==='reel'){MG.box(c,300,200,36,260,'#0008',6);var zy=200+(1-reel.y)*260;MG.box(c,302,zy-30,32,60,'#7fd38d88',4);var fy=200+(1-reel.fy)*260;MG.circ(c,318,fy,8,KINDS[hook.f.k].c);MG.bar(c,300,466,36,7,reel.p,'#ffd34d')}
     var cnt=[0,0,0,0];got.forEach(function(k){cnt[k]++});MG.tx(c,'小鱼 '+cnt[0]+'　鲫鱼 '+cnt[1]+'　鲈鱼 '+cnt[2]+'　金鱼 '+cnt[3],180,545,12,'#cfd8f5');
     if(msgT>0)MG.tx(c,msg,180,100,22,'#1b3a5a')}}}});
+// ---------- 以前单独发过的游戏，原样放进来，用内嵌页面跑，页面文件在 games/ 下 ----------
+MG.reg({id:'o_dash',name:'冲刺猫闯关',cat:'动作',desc:'跑酷，一路冲刺跳过障碍。',how:'点屏幕跳，按住跳得高。',ctl:'',btns:['',''],frame:'games/o_dash.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_mow',name:'猫盾割草',cat:'动作',desc:'割草式生存，四种模式，有护盾和自动选卡。',how:'摇杆走，自动攻击，升级选强化。',ctl:'',btns:['',''],frame:'games/o_mow.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_brick',name:'猫爪打砖块',cat:'动作',desc:'八关打砖块，十一种道具。',how:'拖动挡板接球打砖块，接到道具有用。',ctl:'',btns:['',''],frame:'games/o_brick.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_space',name:'猫猫星际战机',cat:'动作',desc:'太空射击，躲子弹打敌机。',how:'拖动战机，自动开火。',ctl:'',btns:['',''],frame:'games/o_space.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_td',name:'猫守家塔防',cat:'合成与战术',desc:'五种炮台，二十波，能加速。',how:'点格子放炮台，守住家。',ctl:'',btns:['',''],frame:'games/o_td.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_calm',name:'夜塘 老版',cat:'催眠',desc:'点一下长花和水波，安静的。',how:'点水面。',ctl:'',btns:['',''],frame:'games/o_calm.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_xiu',name:'问道放置',cat:'经营',desc:'修仙放置，五个境界，每境十二层，大圆满渡劫。',how:'点打坐，攒灵气升层。',ctl:'',btns:['',''],frame:'games/o_xiu.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_dungeon',name:'黑石地牢',cat:'探索生存',desc:'硬核回合制地牢，八层加巨像。',how:'点格子走，碰到怪就打。',ctl:'',btns:['',''],frame:'games/o_dungeon.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_cards',name:'猫猫卡牌',cat:'合成与战术',desc:'回合制卡牌，八战打到巨像。',how:'点牌打出去，点结束回合。',ctl:'',btns:['',''],frame:'games/o_cards.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_fly',name:'萤火虫 老版',cat:'催眠',desc:'点一下放一只，它们会聚拢。',how:'点屏幕。',ctl:'',btns:['',''],frame:'games/o_fly.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_music',name:'音乐盒 老版',cat:'音乐创作',desc:'圆盘上点音符，指针转着弹。',how:'点圆盘放音符。',ctl:'',btns:['',''],frame:'games/o_music.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 // ---------- 分类：按大类归，没写的归休闲 ----------
-(function(){var CAT={'合成与战术':['merge','pack','deck','dice','squad','tdef','auto','predict','plays'],
-'动作':['runner','plat','tank','archer','surv','graze','stealth','grapple','raid','shooter','micro','flappy','whack','breakout','stack','snake','ruins'],
-'探索生存':['dungeon','wild','mapper','catch','eco','seek','geo','maze'],
+(function(){var CAT={'合成与战术':['o_cards','o_td','merge','pack','deck','dice','squad','tdef','auto','predict','plays'],
+'动作':['o_space','o_brick','o_mow','o_dash','runner','plat','tank','archer','surv','graze','stealth','grapple','raid','shooter','micro','flappy','whack','breakout','stack','snake','ruins'],
+'探索生存':['o_dungeon','dungeon','wild','mapper','catch','eco','seek','geo','maze'],
 '益智':['soko','mine','g2048','memory','match3','tetris','draw','screw','liquid','parking','persp','loop','rebuild','gadget','laser','logic','alien','code','scenes','rules','twin'],
 '推理故事':['story','case','papers','escape','anom','blind'],
-'经营':['city','trade','idle','fact','cafe','farm','dispatch','grid','supply','xiu','demo','wash'],
+'经营':['o_xiu','city','trade','idle','fact','cafe','farm','dispatch','grid','supply','xiu','demo','wash'],
 '多人合作':['among','hide','split','party','tele','duo','clue','terr'],
 '运动':['race','drift','ski','golf','sail','climb','trick','lander','fish','rhythm','bank'],
-'音乐创作':['beats','tune','foley','dress','room','photo','cast','flip'],
+'音乐创作':['o_music','beats','tune','foley','dress','room','photo','cast','flip'],
 '实验':['iface','train','cells','crowd'],
 '打斗':['ring','duel','brawl','sumo','box','swing','pong','dball','boss','team'],
-'催眠':['pond','fly','musicbox']};
+'催眠':['o_fly','o_calm','pond','fly','musicbox']};
 var map={};Object.keys(CAT).forEach(function(k){CAT[k].forEach(function(id){map[id]=k})});
 MG.games.forEach(function(g){g.cat=map[g.id]||'动作'});
 MG.cats=['合成与战术','动作','探索生存','益智','推理故事','经营','多人合作','运动','音乐创作','实验','打斗','催眠']})();
@@ -2175,7 +2187,7 @@ MG.mount=function(root,opt){
   function list(){var gs=MG.games.filter(function(g){return g.cat===cat});$('mg-l').innerHTML=gs.map(function(g){var b=best(g.id);return '<button class="mg-c" data-i="'+g.id+'"><b>'+g.name+'</b><small>'+g.desc+'</small><i>'+(b?'最高 '+b:'没玩过')+'</i></button>'}).join('')||'<p style="color:var(--d)">这一类还没有游戏。</p>';$('mg-l').querySelectorAll('.mg-c').forEach(function(b){b.onclick=function(){play(b.dataset.i)}})}
   function rules(g){return '<h2>'+g.name+'</h2><p>'+g.desc+'</p>'+(g.how?'<p>'+g.how+'</p>':'')+'<button id="mg-go">开始</button><button class="g" id="mg-no">不玩了</button>'}
   function play(id){var g=MG.games.filter(function(x){return x.id===id})[0];if(!g)return;cur=g;$('mg-p').classList.add('on');$('mg-nm').textContent=g.name;var rc=$('mg-rc'),rr=$('mg-r');rc.className='mg-rc mg-rd';rc.innerHTML=rules(g);rr.classList.add('on');$('mg-go').onclick=function(){begin(g)};$('mg-no').onclick=quit;$('mg-go').focus()}
-  function begin(g){if(run)run.stop();var rr=$('mg-r');rr.classList.remove('on');var cv=document.createElement('canvas');var box=$('mg-cv');box.innerHTML='';box.appendChild(cv);run=MG.Run(cv,g,{onEnd:function(res){fin(g,res)}});run.start();MG.run=run}
+  function begin(g){if(run)run.stop();var rr=$('mg-r');rr.classList.remove('on');if(g.frame){var bx=$('mg-cv');bx.innerHTML='';var fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-same-origin');fr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';if(g.frame.charAt(0)==='<')fr.srcdoc=g.frame;else fr.src=g.frame;bx.appendChild(fr);run={stop:function(){bx.innerHTML=''}};MG.run=run;return}var cv=document.createElement('canvas');var box=$('mg-cv');box.innerHTML='';box.appendChild(cv);run=MG.Run(cv,g,{onEnd:function(res){fin(g,res)}});run.start();MG.run=run}
   function fin(g,res){var b=best(g.id),nb=res.score>b;if(nb)setBest(g.id,res.score);var rc=$('mg-rc');rc.className='mg-rc';rc.innerHTML='<h2>'+(res.win?'赢了':'结束')+'</h2><p>'+(res.msg||'')+'</p><p>得分 '+res.score+(nb?'，新纪录':'，最高 '+b)+'</p><button id="mg-ag">再来一局</button><button class="g" id="mg-bk2">回列表</button>';setTimeout(function(){$('mg-r').classList.add('on');$('mg-ag').onclick=function(){begin(g)};$('mg-bk2').onclick=quit;$('mg-ag').focus()},700)}
   function quit(){if(run){run.stop();run=null;MG.run=null}$('mg-r').classList.remove('on');$('mg-p').classList.remove('on');list()}
   $('mg-bk').onclick=quit;tabs();list();
@@ -2189,7 +2201,7 @@ function mgTutPlay() {
     d.style.cssText = 'position:absolute; inset:0; z-index:5; background:rgba(5,8,20,.82); display:flex; align-items:center; justify-content:center; padding:20px;';
     d.innerHTML = '<div style="background:#1a2244; color:#e8ecfb; border:1px solid #2f3b6b; border-radius:14px; padding:20px; max-width:340px; font:15px/1.7 system-ui,sans-serif;">' +
         '<div style="font-size:18px; color:#ffc857; margin-bottom:8px;">小游戏</div>' +
-        '117 个小游戏，分成十几类，点上面的页签换。<br>点一个，先看规则，再点开始。<br>手机用左下摇杆和右下按钮。<br>电脑用 WASD 或方向键，J 和 K 是两个按钮。<br>每个游戏里都能关声音。<br>' +
+        '128 个小游戏，分成十几类，点上面的页签换。<br>点一个，先看规则，再点开始。<br>手机用左下摇杆和右下按钮。<br>电脑用 WASD 或方向键，J 和 K 是两个按钮。<br>每个游戏里都能关声音。<br>' +
         '<button id="mg-tut-ok" style="margin-top:14px; width:100%; padding:10px; border:none; border-radius:10px; background:#ffc857; color:#1b1b2b; font:bold 15px system-ui; cursor:pointer;">知道了</button></div>';
     mgRoot.appendChild(d);
     let ok = function () { if (d.parentNode) d.parentNode.removeChild(d); tutMark('minigames'); };

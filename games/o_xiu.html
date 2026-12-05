@@ -1,0 +1,143 @@
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>问道放置</title>
+<style>
+:root{--bg:#10171c;--pan:#18232b;--line:#2b3c48;--fg:#e6efe9;--dim:#8da39a;--gold:#e0b866;--jade:#6fd1a8;--red:#e8715f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,"Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:520px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:15px;margin:0;color:var(--dim);font-weight:500;display:flex;justify-content:space-between}
+.realm{text-align:center;margin:10px 0 2px;font-size:30px;color:var(--gold);letter-spacing:2px}
+.layer{text-align:center;color:var(--dim);margin-bottom:10px}
+.bar{height:14px;border-radius:7px;background:#0007;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3f9b7c,var(--jade));width:0}
+.nums{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin:4px 0 12px}
+.row{display:flex;gap:10px}
+.big{flex:1;padding:18px 10px;border-radius:12px;border:1px solid var(--line);background:var(--pan);color:var(--fg);font:600 18px system-ui;cursor:pointer;user-select:none;-webkit-user-select:none}
+.big.go{background:linear-gradient(#e7c474,#c99a3f);color:#2a1d00;border:0}
+.big:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.tabs{display:flex;gap:6px;margin:16px 0 10px}
+.tab{flex:1;padding:9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;cursor:pointer}
+.tab.on{background:var(--pan);color:var(--fg);border-color:var(--gold)}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.stat{display:flex;justify-content:space-between;padding:3px 0}
+.stat b{color:var(--jade);font-weight:500}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item small{color:var(--dim);display:block}
+.buy{padding:9px 12px;min-width:92px;border-radius:8px;border:0;background:var(--jade);color:#06231a;font:600 14px system-ui;cursor:pointer}
+.buy:disabled{background:#2b3c48;color:#6f847b;cursor:default}
+.ach{opacity:.45}.ach.got{opacity:1;border-color:var(--gold)}
+.ach b{color:var(--gold)}
+.msg{position:fixed;left:0;right:0;top:12px;text-align:center;pointer-events:none;z-index:9}
+.msg span{display:inline-block;background:#000c;border:1px solid var(--gold);color:var(--gold);padding:8px 16px;border-radius:20px;margin:2px;font-size:14px}
+.sm{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;cursor:pointer}
+#ov{position:fixed;inset:0;background:#05090cdd;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+#ov.on{display:flex}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:18px;width:100%;max-width:380px;text-align:center}
+.card h2{margin:0 0 6px;color:var(--gold)}
+canvas{width:100%;max-width:340px;aspect-ratio:3/4;background:#0a1117;border-radius:8px;display:block;margin:8px auto;touch-action:none}
+</style>
+<div id="app">
+<h1><span id="hl">问道放置</span><span id="ver"></span></h1>
+<div class="realm" id="rn"></div><div class="layer" id="ly"></div>
+<div class="bar"><i id="pb"></i></div>
+<div class="nums"><span id="qn"></span><span id="qc"></span></div>
+<div class="row"><button class="big" id="sit">打坐</button><button class="big go" id="up" disabled>突破</button></div>
+<div class="tabs"><button class="tab on" data-t="0">修炼</button><button class="tab" data-t="1">购买</button><button class="tab" data-t="2">成就</button></div>
+<div id="t0"></div><div id="t1" hidden></div><div id="t2" hidden></div>
+</div>
+<div class="msg" id="msg"></div>
+<div id="ov"><div class="card" id="cd"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const RN=['炼气境','筑基境','金丹期','元婴境','化神期'];
+const BASEC=[40,9000,1.4e6,2.2e8,4e10];
+const GONG=[{n:'吐纳诀',b:.6,c:12},{n:'聚灵诀',b:20,c:500},{n:'天罡诀',b:700,c:20000},{n:'太虚诀',b:25000,c:8e5},{n:'混元诀',b:9e5,c:3.2e7}];
+const SMULT=[1,25,625,15000,4e5];
+const GROW=1.15;
+function fmt(n){if(!isFinite(n))return '无穷';if(n<1e4)return n<100?(Math.round(n*10)/10)+'':String(Math.floor(n));const U=['','万','亿','兆','京','垓'];let i=0;while(n>=1e4&&i<U.length-1){n/=1e4;i++}return (n<100?n.toFixed(2):n<1000?n.toFixed(1):Math.floor(n))+U[i]}
+function tfmt(s){s=Math.max(0,Math.floor(s));if(s<60)return s+'秒';if(s<3600)return Math.floor(s/60)+'分';return Math.floor(s/3600)+'时'+Math.floor(s%3600/60)+'分'}
+let S;
+function fresh(){return{qi:0,stone:0,realm:0,layer:1,gong:[0,0,0,0,0],cave:0,pills:0,pillT:0,clicks:0,eaten:0,fails:0,wins:0,ach:{},ascended:false,t0:Date.now(),last:Date.now(),play:0}}
+function load(){S=fresh();try{const j=JSON.parse(localStorage.getItem('xiuxianSave')||'null');if(j&&typeof j==='object'){for(const k in S)if(k in j)S[k]=j[k];if(!Array.isArray(S.gong)||S.gong.length<5)S.gong=[0,0,0,0,0]}}catch(e){}}
+function save(){try{S.last=Date.now();localStorage.setItem('xiuxianSave',JSON.stringify(S))}catch(e){}}
+const layersDone=()=>S.realm*12+S.layer-1;
+const achMult=()=>1+.03*Object.keys(S.ach).length;
+const layerMult=()=>1+.06*layersDone();
+const cost=()=>BASEC[S.realm]*Math.pow(1.42,S.layer-1)*(S.layer===12?6:1);
+function gongRate(){let s=0;for(let i=0;i<5;i++)s+=S.gong[i]*GONG[i].b;return s}
+function qiRate(){return (gongRate()+.3)*(1+.06*S.cave)*layerMult()*achMult()*(S.pillT>0?2:1)}
+function stoneRate(){return (.5+S.cave*1.2)*SMULT[S.realm]*layerMult()*achMult()}
+const clickQi=()=>(1+gongRate()*.03)*layerMult()*achMult();
+const gongCost=i=>GONG[i].c*Math.pow(GROW,S.gong[i]);
+const caveCost=()=>60*Math.pow(1.38,S.cave)*Math.pow(SMULT[S.realm],.6);
+const pillCost=()=>Math.ceil(stoneRate()*45+20);
+function tick(dt){S.play+=dt;S.qi+=qiRate()*dt;S.stone+=stoneRate()*dt;if(S.pillT>0)S.pillT=Math.max(0,S.pillT-dt)}
+function sit(){S.clicks++;S.qi+=clickQi();S.stone+=1*SMULT[S.realm]*layerMult()*.5}
+function buyGong(i){if(i>S.realm)return false;const c=gongCost(i);if(S.stone<c)return false;S.stone-=c;S.gong[i]++;return true}
+function buyCave(){const c=caveCost();if(S.stone<c)return false;S.stone-=c;S.cave++;return true}
+function buyPill(){const c=pillCost();if(S.stone<c)return false;S.stone-=c;S.pills++;return true}
+function eat(){if(S.pills<=0)return false;S.pills--;S.pillT+=60;S.eaten++;return true}
+function buyMax(){let n=0,guard=0;while(guard++<2000){let best=-1,bc=Infinity;for(let i=0;i<=Math.min(S.realm,4);i++){const c=gongCost(i);if(c<bc){bc=c;best=i}}const cc=caveCost();let kind=best;if(cc<bc){bc=cc;kind=-2}if(S.stone<bc)break;if(kind===-2)buyCave();else buyGong(kind);n++}return n}
+function canAdvance(){return S.qi>=cost()&&!(S.realm===4&&S.layer===12&&S.ascended)}
+function advance(){if(!canAdvance())return 'no';if(S.layer<12){S.qi-=cost();S.layer++;check();return 'ok'}return 'trib'}
+function nextRealm(){if(S.realm<4){S.realm++;S.layer=1}else{S.ascended=true;S.layer=12}S.wins++;check()}
+const ACH=[
+{n:'初入山门',d:'打坐 50 次',t:()=>S.clicks>=50},{n:'勤修苦练',d:'打坐 1000 次',t:()=>S.clicks>=1000},
+{n:'小有家当',d:'洞府到 5 级',t:()=>S.cave>=5},{n:'洞天福地',d:'洞府到 25 级',t:()=>S.cave>=25},
+{n:'功法入门',d:'任一功法 10 级',t:()=>S.gong.some(x=>x>=10)},{n:'功法大成',d:'任一功法 50 级',t:()=>S.gong.some(x=>x>=50)},
+{n:'丹香',d:'吃 10 颗丹药',t:()=>S.eaten>=10},
+{n:'炼气圆满',d:'到炼气境 12 层',t:()=>S.realm>0||S.layer>=12},{n:'筑基成功',d:'进入筑基境',t:()=>S.realm>=1},
+{n:'结丹',d:'进入金丹期',t:()=>S.realm>=2},{n:'元婴出窍',d:'进入元婴境',t:()=>S.realm>=3},{n:'化神',d:'进入化神期',t:()=>S.realm>=4},
+{n:'屡败屡战',d:'渡劫失败 3 次',t:()=>S.fails>=3},{n:'飞升',d:'化神期大圆满渡劫成功',t:()=>S.ascended}];
+function check(){for(let i=0;i<ACH.length;i++){if(!S.ach[i]&&ACH[i].t()){S.ach[i]=1;toast('成就：'+ACH[i].n)}}}
+function toast(s){const e=document.createElement('span');e.textContent=s;const m=$('msg');while(m.children.length>=3)m.firstChild.remove();m.appendChild(e);setTimeout(()=>e.remove(),2600)}
+// tribulation
+let TR=null;
+function tribStart(){const r=S.realm,n=8+r*2,hp=3+Math.min(3,S.fails);const st=[];let t=1.2;const warn=Math.max(.55,1.15-.14*r);const dbl=r>=2;
+for(let i=0;i<n;i++){const l=Math.floor(Math.random()*3);const ls=[l];if(dbl&&Math.random()<.4){let m=(l+1+Math.floor(Math.random()*2))%3;ls.push(m)}st.push({lanes:ls,t:t,w:warn,done:false,hit:false});t+=warn+.55-.04*r}
+S.qi-=cost();TR={t:0,lane:1,hp,max:hp,st,end:t+.5,res:null,flash:0};showTrib()}
+function tribStep(dt){if(!TR||TR.res)return;TR.t+=dt;TR.flash=Math.max(0,TR.flash-dt);for(const s of TR.st){if(!s.done&&TR.t>=s.t+s.w){s.done=true;if(s.lanes.includes(TR.lane)){TR.hp--;TR.flash=.4}}}
+if(TR.hp<=0){tribEnd(false)}else if(TR.t>=TR.end){tribEnd(true)}}
+function tribEnd(ok){TR.res=ok?'win':'lose';if(ok){const asc=S.realm===4;nextRealm();save();cd.innerHTML='<h2>'+(asc?'飞升成功':'渡劫成功')+'</h2><p>'+(asc?'你已是化神大圆满，飞升了。还能继续修炼。':'进入 '+RN[S.realm]+'，雷劫散了。')+'</p><button class="big go" id="ok">好</button>';}
+else{S.fails++;S.qi+=cost()*.5;check();save();cd.innerHTML='<h2>渡劫失败</h2><p>被雷劈中，灵气只退回一半。下次多一点血。</p><button class="big go" id="ok">再来</button>'}
+$('ok').onclick=()=>{TR=null;$('ov').classList.remove('on');render()};}
+const cd=$('cd');
+function showTrib(){$('ov').classList.add('on');cd.innerHTML='<h2>渡劫</h2><p>雷落下前会预警。点格子或按左右键，躲开。</p><canvas id="tc" width="300" height="400"></canvas><div id="th"></div>';
+const c=$('tc');c.addEventListener('pointerdown',e=>{if(!TR||TR.res)return;const r=c.getBoundingClientRect();TR.lane=Math.max(0,Math.min(2,Math.floor((e.clientX-r.left)/r.width*3)))});drawTrib()}
+function drawTrib(){const c=$('tc');if(!c||!TR)return;const x=c.getContext('2d');x.clearRect(0,0,300,400);x.fillStyle=TR.flash>0?'#4a1f1a':'#0a1117';x.fillRect(0,0,300,400);
+for(let i=1;i<3;i++){x.fillStyle='#2b3c48';x.fillRect(i*100-1,0,2,400)}
+for(const s of TR.st){if(s.done&&TR.t>s.t+s.w+.25)continue;const k=TR.t-s.t;if(k<0||k>s.w+.25)continue;for(const l of s.lanes){if(k<s.w){x.fillStyle='rgba(232,113,95,'+(.15+.25*Math.abs(Math.sin(k*10)))+')';x.fillRect(l*100,0,100,400);x.fillStyle='#e8715f';x.font='700 16px system-ui';x.textAlign='center';x.fillText('躲',l*100+50,40)}else{x.fillStyle='#fff6c8';x.fillRect(l*100+35,0,30,400);x.fillStyle='#ffffff';x.fillRect(l*100+46,0,8,400)}}}
+x.fillStyle='#6fd1a8';x.beginPath();x.arc(TR.lane*100+50,340,22,0,6.283);x.fill();x.fillStyle='#06231a';x.fillRect(TR.lane*100+42,334,5,5);x.fillRect(TR.lane*100+54,334,5,5);
+x.fillStyle='#e6efe9';x.font='14px system-ui';x.textAlign='left';x.fillText('血 '+Math.max(0,TR.hp)+' / '+TR.max,8,20);x.textAlign='right';x.fillText(Math.min(100,Math.floor(TR.t/TR.end*100))+'%',292,20)}
+addEventListener('keydown',e=>{if(TR&&!TR.res){const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')TR.lane=Math.max(0,TR.lane-1);if(k==='arrowright'||k==='d')TR.lane=Math.min(2,TR.lane+1);if(e.key==='1')TR.lane=0;if(e.key==='2')TR.lane=1;if(e.key==='3')TR.lane=2}});
+// ui
+let tab=0,dirty=true;
+function render(){const r=S.realm,l=S.layer,c=cost();$('rn').textContent=RN[r];$('ly').textContent=l===12?'大圆满':'第 '+l+' 层';
+$('qn').textContent='灵气 '+fmt(S.qi);$('qc').textContent=(l===12?'渡劫需要 ':'突破需要 ')+fmt(c);$('pb').style.width=Math.min(100,S.qi/c*100)+'%';
+const up=$('up');up.textContent=(S.realm===4&&l===12&&S.ascended)?'已飞升':(l===12?(S.realm===4?'飞升渡劫':'渡劫'):'突破');up.disabled=!canAdvance()||!!TR;
+if(tab===0)r0();else if(tab===1)r1();else r2()}
+function r0(){const e=$('t0');const rows=[['灵气每秒',fmt(qiRate())],['灵石',fmt(S.stone)],['灵石每秒',fmt(stoneRate())],['境界加成','x'+layerMult().toFixed(2)],['成就加成','x'+achMult().toFixed(2)],['丹药',S.pills+' 颗'+(S.pillT>0?'，药效剩 '+Math.ceil(S.pillT)+' 秒':'')],['渡劫',S.wins+' 次成功，'+S.fails+' 次失败'],['修炼时间',tfmt(S.play)]];
+const h='<div class="box">'+rows.map(x=>'<div class="stat"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('')+'</div><div class="row"><button class="big" id="eat" style="font-size:16px;padding:14px"'+(S.pills<=0?' disabled':'')+'>吃丹药，灵气翻倍 60 秒</button></div>';
+if(e._h!==h){e.innerHTML=h;e._h=h;const b=$('eat');if(b)b.onclick=()=>{eat();render()}}}
+function r1(){const e=$('t1');let h='<div class="row" style="margin-bottom:8px"><button class="big go" id="mx" style="font-size:16px;padding:12px">一键买满</button></div>';
+h+='<div class="box" style="color:var(--dim)">灵石 <b style="color:var(--jade)">'+fmt(S.stone)+'</b></div>';
+for(let i=0;i<5;i++){if(i>S.realm){h+='<div class="box item ach"><div>'+GONG[i].n+'<small>到 '+RN[i]+' 解锁</small></div></div>';continue}
+const c=gongCost(i);h+='<div class="box item"><div>'+GONG[i].n+' '+S.gong[i]+' 级<small>每级灵气每秒加 '+fmt(GONG[i].b)+'</small></div><button class="buy" data-g="'+i+'"'+(S.stone<c?' disabled':'')+'>'+fmt(c)+'</button></div>'}
+h+='<div class="box item"><div>洞府 '+S.cave+' 级<small>灵石加快，灵气加 6%</small></div><button class="buy" id="bc"'+(S.stone<caveCost()?' disabled':'')+'>'+fmt(caveCost())+'</button></div>';
+h+='<div class="box item"><div>聚气丹<small>吃一颗，灵气翻倍 60 秒</small></div><button class="buy" id="bp"'+(S.stone<pillCost()?' disabled':'')+'>'+fmt(pillCost())+'</button></div>';
+if(e._h!==h){e.innerHTML=h;e._h=h;e.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{buyGong(+b.dataset.g);check();render()});$('bc').onclick=()=>{buyCave();check();render()};$('bp').onclick=()=>{buyPill();render()};$('mx').onclick=()=>{const n=buyMax();check();if(n)toast('买了 '+n+' 次');render()}}}
+let rst=0;
+function r2(){const e=$('t2');let h='';ACH.forEach((a,i)=>{h+='<div class="box ach'+(S.ach[i]?' got':'')+'"><b>'+a.n+'</b> <small style="color:var(--dim)">'+a.d+(S.ach[i]?'，已得':'')+'</small></div>'});h+='<p style="color:var(--dim);font-size:13px">每个成就灵气和灵石加 3%。</p><button class="sm" id="rs">'+(rst?'再点一次，真的重来':'重新开始')+'</button>';
+if(e._h!==h){e.innerHTML=h;e._h=h;$('rs').onclick=()=>{if(!rst){rst=1;e._h=null;r2();return}try{localStorage.removeItem('xiuxianSave')}catch(x){}S=fresh();rst=0;e._h=null;$('t1')._h=null;render()}}}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=+b.dataset.t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));for(let i=0;i<3;i++)$('t'+i).hidden=i!==tab;$('t'+tab)._h=null;render()});
+$('sit').onclick=()=>{sit();$('qn').textContent='灵气 '+fmt(S.qi)};
+$('up').onclick=()=>{const r=advance();if(r==='trib')tribStart();else{render()}};
+function offline(){const el=Math.min(8*3600,(Date.now()-S.last)/1000);if(el>60&&(S.gong.some(x=>x>0)||S.cave>0)){const q=qiRate()*el*.5,s=stoneRate()*el*.5;S.qi+=q;S.stone+=s;$('ov').classList.add('on');cd.innerHTML='<h2>你闭关了 '+tfmt(el)+'</h2><p>得灵气 '+fmt(q)+'，灵石 '+fmt(s)+'。</p><button class="big go" id="ok">收下</button>';$('ok').onclick=()=>{$('ov').classList.remove('on')}}}
+load();offline();check();render();
+let lt=performance.now(),acc=0,sv=0;
+function loop(n){const dt=Math.min(.5,(n-lt)/1000);lt=n;if(!TR){tick(dt);acc+=dt;if(acc>.25){acc=0;check();render()}}else{tribStep(dt);drawTrib()}sv+=dt;if(sv>5){sv=0;save()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
+window.__dbg={get S(){return S},tick,sit,buyMax,advance,tribStart,tribStep,get TR(){return TR},nextRealm,cost,qiRate,stoneRate,eat,buyPill,render,check,save,tribEnd,RN};
+</script>

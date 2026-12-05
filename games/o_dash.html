@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>冲刺猫闯关</title>
+<style>
+html,body{margin:0;height:100%;background:#0a1830;overflow:hidden;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none;user-select:none;color:#fff}
+canvas{display:block;width:100%;height:100%}
+#pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;padding:10px;pointer-events:none}
+#pad div{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}
+.b{width:58px;height:58px;border-radius:50%;border:2px solid #ffb86b;background:#ffb86b22;color:#ffe2c2;font-size:14px;font-weight:700;padding:0;line-height:1.1}
+.b.on{background:#ffb86b66}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#0a1830ec;text-align:center;padding:16px;box-sizing:border-box;overflow:auto}
+#ov h1{font-size:40px;margin:0 0 6px;color:#ffb86b;text-shadow:0 0 18px #ff8a3d}
+#ov p{font-size:15px;margin:4px 0 12px;color:#fffc;line-height:1.7;max-width:520px}
+.lv{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:600px}
+.lb{width:104px;padding:10px 6px;border-radius:12px;border:2px solid #ffb86b88;background:#ffb86b1a;color:#fff;font-size:15px}
+.lb b{display:block;font-size:24px;color:#ffb86b}
+.big{font-size:19px;padding:12px 26px;border:0;border-radius:28px;background:#ffb86b;color:#2a1200;font-weight:800;margin:4px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="pad"><div><button class="b" id="bl">左</button><button class="b" id="br">右</button><button class="b" id="bu">上跳</button><button class="b" id="bw">下</button></div><div><button class="b" id="bc">换角</button><button class="b" id="bk">技能</button><button class="b" id="bj">跳</button></div></div>
+<div id="ov"></div>
+<button id="snd" style="position:fixed;left:8px;bottom:8px;z-index:30;padding:6px 12px;border-radius:14px;border:1px solid #ffffff40;background:#00000080;color:#ddd;font:13px system-ui;cursor:pointer" aria-label="声音开关">声音 关</button>
+<script>
+var SND=false;try{SND=localStorage.getItem('sndOn')==='1'}catch(e){}
+(function(){var b=document.getElementById('snd');function u(){b.textContent=SND?'声音 开':'声音 关'}u();b.addEventListener('pointerdown',function(e){e.stopPropagation()});b.onclick=function(e){SND=!SND;try{localStorage.setItem('sndOn',SND?'1':'0')}catch(x){}u();b.blur()}})();
+</script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ov=document.getElementById('ov');
+let W,H,dpr;function rs(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',rs);rs();
+let ac;function beep(f,d=.08,v=.08,type='triangle'){if(!SND)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const T=40,ROWS=44,MAXC=1000,PW=26,PH=34,GR=2100,JV=740,SPD=260;
+let save={best:{},stars:{}};try{Object.assign(save,JSON.parse(localStorage.getItem('dashCat')||'{}'))}catch(e){}
+function persist(){try{localStorage.setItem('dashCat',JSON.stringify(save))}catch(e){}}
+/* 关卡记号：f 平地 g 小缺口 G 大缺口 s 尖刺 U 往上的浮台 D 下台阶 B 弹簧 P 会塌的台 M 移动台 L 激光门 K 落刺 w 锯 a 箭区 c 存档点 F 终点 */
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SEGS=[[1,'gap','g3 f5'],[1,'gap','g4 f6'],[1,'spike','s2 f5'],[1,'spike','f2 s3 f4'],[1,'mon','m f3'],[1,'up','U2 f4 D4'],
+[2,'gap','G6 f5'],[2,'gap','g3 f3 g3 f4'],[2,'spike','s3 f3 s2 f4'],[2,'up','U3 f5 D6'],[2,'up','B f5 D3'],[2,'mon','b f3'],[2,'saw','w f4'],[2,'crumb','P3 f4'],[2,'mover','M f4'],[2,'arch','a14 f4'],[2,'fall','K f4'],[2,'laser','L2 f4'],
+[3,'gap','G8 f4'],[3,'up','U4 f4 D8'],[3,'up','B f2 B f4 D6'],[3,'laser','L3 f4'],[3,'saw','w w f4'],[3,'crumb','P4 f4 G7 f4'],[3,'mon','m f2 b f3'],[3,'mover','M f4 M f4'],[3,'arch','a16 f4 K f4'],[3,'spike','s3 g3 f3 s3 f4'],[3,'fall','K f3 w f4'],[3,'crumb','P3 f3 P3 f4'],
+[2,'mix','g3 f2 w f3 s2 f3'],[2,'mix','U2 f3 w f4 D4'],[3,'mix','P3 f2 M f3 L2 f4'],[3,'mix','G6 f2 w f2 s3 f3'],[3,'mix','a14 f2 K f3 m f3'],[3,'mix','B f2 w f3 P3 f4 D6'],[3,'mix','L3 f2 g3 f3 M f4'],[3,'mix','m f2 s2 f2 b f2 s2 f4']];
+const CFG=[
+{name:'雪原',n:12,tier:1,kinds:['gap','spike','mon','up'],X:1,T:1},
+{name:'裂谷',n:14,tier:2,kinds:['gap','crumb','arch','spike','up','saw'],X:1,T:1},
+{name:'回响',n:14,tier:2,kinds:['laser','fall','mover','saw','mon'],X:1,T:1,must:'L2 f4'},
+{name:'悬崖',n:16,tier:3,kinds:['up','gap','spike','arch','crumb','mon'],X:1,T:2},
+{name:'风暴',n:16,tier:3,kinds:['laser','fall','saw','arch','mover','gap','mon'],X:2,T:1},
+{name:'长路',n:30,tier:3,kinds:['gap','spike','up','mon','saw','crumb','mover','arch','fall','laser'],X:2,T:2},
+{name:'深渊',n:26,tier:3,kinds:['gap','up','crumb','arch','fall','laser','saw','mon'],X:2,T:2,hard:1},
+{name:'锯齿巷',n:18,tier:3,kinds:['saw','gap','spike','mix'],X:1,T:1},
+{name:'空中走廊',n:20,tier:3,kinds:['mover','gap','arch','crumb','mix'],X:2,T:1},
+{name:'火线',n:20,tier:3,kinds:['laser','fall','mix','gap'],X:2,T:2},
+{name:'碎石路',n:22,tier:3,kinds:['crumb','gap','arch','up','mix'],X:2,T:2},
+{name:'怪物谷',n:20,tier:3,kinds:['mon','spike','saw','gap','mix'],X:2,T:1},
+{name:'云梯',n:18,tier:3,kinds:['up','arch','crumb','mover','mix'],X:1,T:3},
+{name:'短跑',n:10,tier:3,kinds:['gap','saw','laser','mover','fall','mix'],X:1,T:1,hard:1},
+{name:'混沌',n:26,tier:3,kinds:['gap','spike','up','mon','saw','crumb','mover','arch','fall','laser','mix'],X:3,T:3,hard:1},
+{name:'终点站',n:34,tier:3,kinds:['gap','spike','up','mon','saw','crumb','mover','arch','fall','laser'],X:3,T:3,hard:1}];
+function genLevel(i){const C=CFG[i],R=rng(i*7919+13);const pool=SEGS.filter(x=>x[0]<=C.tier&&C.kinds.includes(x[1])&&(!C.hard||x[0]>=2));
+const out=[];let lastK='',rep=0;const recent=[];
+for(let j=0;j<C.n;j++){let p,t=0;do{p=pool[Math.floor(R()*pool.length)];t++}while(t<30&&(recent.includes(p[2])||(p[1]===lastK&&rep>=1)));
+rep=p[1]===lastK?rep+1:0;lastK=p[1];recent.push(p[2]);if(recent.length>4)recent.shift();out.push(p[2])}
+if(C.must)out[Math.floor(R()*3)+2]=C.must;
+const units=[];for(let k=0;k<C.X;k++)units.push('c f3 X f4');for(let k=0;k<C.T;k++)units.push('c f3 T f6 D8 f4');
+for(let k=units.length;k>1;k--){const m=Math.floor(R()*k);[units[k-1],units[m]]=[units[m],units[k-1]]}
+const gap=Math.floor(C.n/(units.length+1));const toks=['f8'];let u=0;
+for(let j=0;j<out.length;j++){toks.push(out[j]);if(j%3===2&&!(u<units.length&&j>=gap*(u+1)-1))toks.push('c');if(u<units.length&&j>=gap*(u+1)-1){toks.push(units[u++])}}
+while(u<units.length)toks.push(units[u++]);
+toks.push('c f4 F');return toks.join(' ')}
+const LEVELS=CFG.map((c,i)=>({name:c.name,t:genLevel(i)}));
+let L,P,GRID,COLS,saws,azs,arrows,checks,fin,lasers,movers,falls,orbs,crum=[],parts=[],star=null,gatesArr=[],monsters=[],hints=[],hintCd=0,keys={},cam={x:0,y:0},time=0,state='menu',lvIdx=0,deaths=0,ptime=0,deadT=0,msg='',msgT=0,sh=0;
+function build(i){fin=null;const toks=LEVELS[i].t.split(' ');const grid=Array.from({length:ROWS},()=>new Array(MAXC).fill('.'));let c=0,g=36;const sw=[],az=[],ck=[],lz=[],mv=[],fl=[],ob=[],gts=[],hts=[],mons=[];let finC=0,starPos=null;
+const fill=(c0,c1,row)=>{for(let x=c0;x<c1&&x<MAXC;x++)for(let r=row;r<ROWS;r++)grid[r][x]='#'};
+const ledge=(c0,c1,row)=>{for(let x=c0;x<c1;x++){grid[row][x]='#';grid[row+1][x]='#'}};
+for(const tk of toks){if(c>MAXC-30)break;const k=tk[0],n=+tk.slice(1)||1;
+if(k==='f'){fill(c,c+n,g);c+=n}
+else if(k==='g'){c+=n}
+else if(k==='G'){fill(c,c+8,g);az.push({x0:c*T,x1:(c+8)*T,tx:(c+7)*T+T/2,gy:g*T,t:1.2,per:2.2});c+=8;c+=Math.min(n,7)}
+else if(k==='s'){fill(c,c+n,g);for(let j=0;j<n;j++)grid[g-1][c+j]='^';c+=n}
+else if(k==='U'){if(g-2*n<8){fill(c,c+6,g);c+=6;continue}c+=3;for(let j=1;j<=n;j++){ledge(c,c+3,g-2*j);c+=3;if(j<n)c+=3}g-=2*n;fill(c-3,c,g)}
+else if(k==='D'){g=Math.min(40,g+2*n)}
+else if(k==='B'){if(g-6<8){fill(c,c+4,g);c+=4;continue}fill(c,c+3,g);grid[g-1][c+1]='v';c+=3;c+=3;g-=6;fill(c-0,c,g)}
+else if(k==='P'){c+=3;for(let j=0;j<n;j++){for(let x=0;x<2;x++)grid[g][c+x]='x';c+=2;c+=3}}
+else if(k==='M'){mv.push({bx:c*T+T,y:g*T,w:3*T,h:16,amp:(11*T-5*T)/2,cx:c*T+11*T/2,x:c*T+T,dx:0});c+=11}
+else if(k==='L'){fill(c,c+n*5,g);for(let j=0;j<n;j++){const lx=(c+5*j+3)*T+T/2;lz.push({x:lx,gy:g*T,ph:j*.8});if(i===2){mv.push({bx:lx,y:g*T-5*T-14,w:72,h:14,amp:0,cx:lx,x:lx-36,dx:0});starPos={x:lx,y:g*T-5*T-14-44,got:false}}}c+=n*5}
+else if(k==='K'){fill(c,c+10,g);fl.push({x:(c+3)*T+T/2,y0:(g-6)*T,y:(g-6)*T,st:0,t:0,gy:g*T},{x:(c+7)*T+T/2,y0:(g-6)*T,y:(g-6)*T,st:0,t:0,gy:g*T});c+=10}
+else if(k==='m'){fill(c,c+8,g);mons.push({t:'slime',x0:c*T+8,x1:(c+8)*T-8-34,x:(c+3)*T,gy:g*T,dir:1,w:34,h:26,alive:true});c+=8}
+else if(k==='b'){fill(c,c+10,g);mons.push({t:'bat',bx:(c+5)*T,gy:g*T,ph:Math.random()*6,w:30,h:22,alive:true,x:(c+5)*T,y:g*T-2.3*T});c+=10}
+else if(k==='w'){fill(c,c+7,g);sw.push({x:(c+3)*T+T/2,gy:g*T,ph:Math.random()*6});c+=7}
+else if(k==='a'){fill(c,c+n,g);az.push({x0:c*T,x1:(c+n)*T,tx:(c+n-1)*T+T/2,gy:g*T,t:1.2,per:2.6});c+=n}
+else if(k==='X'){fill(c,c+8,g);if(g<14){c+=8;continue}az.push({x0:c*T,x1:(c+10)*T,tx:(c+7)*T+T/2,gy:g*T,t:1.2,per:2.2});hts.push({x0:c*T,x1:(c+10)*T,need:0,msg:'这扇门要格挡才会开，按 C 换成猫盾'});
+gts.push({c0:c+8,c1:c+10,r0:g-12,r1:g-1,open:false});fill(c+8,c+10,g);for(let x=c+8;x<c+10;x++)for(let r=g-12;r<g;r++)grid[r][x]='|';c+=10}
+else if(k==='T'){if(g-8<8)continue;hts.push({x0:(c-5)*T,x1:c*T,need:1,msg:'墙太高了，按 C 换成弹跳猫，三连跳上去'});g-=8}
+else if(k==='c'){fill(c,c+1,g);ck.push({x:c*T+T/2,y:g*T,c});c+=1}
+else if(k==='F'){fill(c,c+3,g);finC=c;c+=3;fin={x:finC*T,y:g*T}}}
+if(!fin)fin={x:c*T,y:g*T};
+return{mons,gates:gts,hints:hts,star:starPos,grid,cols:c+1,sw,az,ck,lz,mv,fl,ob,fin,start:{x:2*T,y:36*T-PH}}}
+
+function solid(c,r){if(c<0)return true;if(c>=COLS||r<0||r>=ROWS)return false;const ch=GRID[r][c];return ch==='#'||ch==='x'||ch==='|'}
+function load(i){lvIdx=i;L=build(i);GRID=L.grid;COLS=L.cols;saws=L.sw;azs=L.az;arrows=[];checks=L.ck.map(c=>({...c,on:false}));fin=L.fin;lasers=L.lz;movers=L.mv;falls=L.fl;orbs=L.ob;star=L.star;gatesArr=L.gates;monsters=L.mons.map(m=>({...m}));hints=L.hints;hintCd=0;crum=[];parts=[];deaths=0;ptime=0;
+P={trail:[],dashD:.24,x:L.start.x,y:L.start.y,vx:0,vy:0,face:1,ground:false,coy:0,jb:0,shield:0,shOk:false,bcd:0,chr:0,cd3:0,swCd:0,combo:null,noCut:false,dashes:0,dashT:0,dvx:0,dvy:0,sup:false,inv:0,spawn:{x:L.start.x,y:L.start.y},stand:null};
+cam.x=P.x-200;cam.y=P.y-200;camA=null;camSnap=true;state='play';ov.style.display='none';document.getElementById('pad').style.display=('ontouchstart' in window)?'flex':'none';deadT=0;say('第 '+(i+1)+' 关 '+LEVELS[i].name)}
+function say(m){msg=m;msgT=2.5}
+let rings=[];function dust(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*PW,y:y-2,vx:(Math.random()-.5)*120,vy:-Math.random()*50,l:.25+Math.random()*.25,c:'#dfe9f5',r:3+Math.random()*3})}
+function ring(x,y,c,R0=60){rings.push({x,y,c,t:0,R:R0})}
+function burst(x,y,c,n=14,s=160){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=Math.random()*s;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:.4+Math.random()*.6,c,r:2+Math.random()*3})}}
+function rectsHit(ax,ay,aw,ah){for(const m of movers)if(ax<m.x+m.w&&ax+aw>m.x&&ay<m.y+m.h&&ay+ah>m.y)return m;return null}
+function collide(ax,ay,aw,ah){const c0=Math.floor(ax/T),c1=Math.floor((ax+aw-.01)/T),r0=Math.floor(ay/T),r1=Math.floor((ay+ah-.01)/T);for(let c=c0;c<=c1;c++)for(let r=r0;r<=r1;r++)if(solid(c,r))return true;return !!rectsHit(ax,ay,aw,ah)}
+function die(why){if(state!=='play')return;if(why!=='fall'){if(P.shield>0){parry();return}if(P.inv>0)return}
+state='dead';P.bcd=0;P.cd3=0;P.swCd=0;P.combo=null;P.noCut=false;P.shield=0;deadT=.8;deaths++;sh=14;beep(110,.35,.14,'sawtooth');burst(P.x+PW/2,P.y+PH/2,'#ffb3d1',40,300)}
+function openGates(){for(const g of gatesArr){if(g.open)continue;if(Math.abs(g.c0*T-P.x)<16*T){g.open=true;for(let x=g.c0;x<g.c1;x++)for(let r=g.r0;r<=g.r1;r++){if(GRID[r][x]==='|'){GRID[r][x]='.';burst(x*T+T/2,r*T+T/2,'#d9a8ff',2,120)}}beep(1000,.25,.1);setTimeout(()=>beep(1400,.2,.1),120);say('门开了')}}}
+function parry(){if(P.shOk)return;ring(P.x+PW/2,P.y+PH/2,'#ffe2c2',90);openGates();P.shOk=true;P.inv=.4;P.dashes=1;sh=8;beep(880,.15,.12);beep(1320,.2,.1);burst(P.x+PW/2,P.y+PH/2,'#ffe2c2',30,260);say('格挡成功，E 变成瞬移了')}
+function respawn(){P.trail=[];camA=null;camSnap=true;P.x=P.spawn.x;P.y=P.spawn.y;P.vx=P.vy=0;P.shield=0;P.dashT=0;P.dashes=0;P.sup=false;P.combo=null;P.noCut=false;P.cd3=0;P.swCd=0;P.inv=.8;arrows=[];for(const f of falls){f.st=0;f.y=f.y0}state='play'}
+function jumpDown(){P.jb=.15}
+function dashDown(){if(state!=='play'||P.dashes<=0||P.dashT>0)return;P.dashes=0;ring(P.x+PW/2,P.y+PH/2,'#9fd0ff',70);blink()}
+function blink(){let dx=(keys.r?1:0)-(keys.l?1:0),dy=(keys.d?1:0)-(keys.u?1:0);if(!dx&&!dy)dx=P.face;const n=Math.hypot(dx,dy);dx/=n;dy/=n;if(dx)P.face=Math.sign(dx);
+const x0=P.x,y0=P.y;let x=P.x,y=P.y;for(let d=4;d<=140;d+=4){const nx=Math.max(0,Math.min(COLS*T-PW,x0+dx*d)),ny=y0+dy*d;if(collide(nx,ny,PW,PH))break;x=nx;y=ny}
+for(let i=0;i<=10;i++){P.trail.push({x:x0+(x-x0)*i/10,y:y0+(y-y0)*i/10,a:.5-i*.02,f:P.face})}
+burst(x0+PW/2,y0+PH/2,'#ffe2a6',14,140);P.x=x;P.y=y;burst(x+PW/2,y+PH/2,'#fff',16,170);if(P.vy>0)P.vy=0;P.shield=0;P.inv=Math.max(P.inv,.1);beep(900,.08,.1,'triangle');beep(1500,.1,.08,'triangle');sh=5}
+function doDash(){let dx=(keys.r?1:0)-(keys.l?1:0),dy=(keys.d?1:0)-(keys.u?1:0);if(!dx&&!dy)dx=P.face;const n=Math.hypot(dx,dy);dx/=n;dy/=n;const sp=620*(P.sup?1.5:1);P.dashD=P.dashT=P.sup?.3:.24;P.dvx=dx*sp;P.dvy=dy*sp;if(dx)P.face=Math.sign(dx);P.sup=false;P.shield=0;beep(520,.15,.1,'sawtooth');burst(P.x+PW/2,P.y+PH/2,'#ffd2a1',12,120)}
+let skb=0;function blockDown(){if(state!=='play')return;skb=.14;tryBlock()}
+function tryBlock(){if(P.chr===1){if(P.combo||P.cd3>0||P.dashT>0)return;comboStart();skb=0;return}if(P.dashes>0&&P.dashT<=0){dashDown();skb=0;return}if(P.shield>0||P.bcd>0||P.dashT>0)return;P.shield=.75;P.shOk=false;skb=0;beep(400,.1,.08)}
+const JMP15=JV*Math.sqrt(1.5);
+function comboStart(){if(P.combo||P.cd3>0||P.dashT>0)return;P.cd3=3;P.combo={s:0,t:0};P.noCut=true;P.vy=Math.min(P.vy,-JMP15);P.ground=false;P.coy=0;beep(560,.1,.1)}
+function switchChr(){if(state!=='play'||P.combo||P.dashT>0)return;if(P.swCd>0){say('换角色要等一下');return}P.swCd=.8;P.chr=P.chr?0:1;P.shield=0;say(P.chr?'弹跳猫：E 是跳、冲、再跳':'猫盾：E 格挡，挡到了变瞬移');beep(P.chr?800:500,.12,.1)}
+function key(e,dn){const k=e.key.toLowerCase();const m={a:'l',arrowleft:'l',d:'r',arrowright:'r',w:'u',arrowup:'u',s:'d',arrowdown:'d'};if(m[k]){keys[m[k]]=dn;e.preventDefault()}
+if(k===' '||k==='w'||k==='arrowup'){e.preventDefault();const aim=(k!==' ')&&P.chr===0&&P.dashes>0;if(!aim){if(dn&&!e.repeat)jumpDown();if(k===' ')keys.jsp=dn;else keys.jw=dn;keys.j=!!(keys.jsp||keys.jw)}}
+if(dn&&!e.repeat){if(k==='e'||k==='q'||k==='f'||k==='shift'||k==='k'||k==='x'||k==='l')blockDown();if(k==='c')switchChr();if(k==='escape')menu()}}
+function clearKeys(){keys.l=keys.r=keys.u=keys.d=keys.j=keys.jsp=keys.jw=false}addEventListener('blur',clearKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));
+function hold(id,k,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;el.classList.add('on');if(fn)fn()});for(const ev of['pointerup','pointerleave','pointercancel'])el.addEventListener(ev,()=>{keys[k]=false;el.classList.remove('on')})}
+hold('bc','c2',switchChr);hold('bl','l');hold('br','r');{const el=document.getElementById('bu');el.addEventListener('pointerdown',e=>{e.preventDefault();keys.u=true;if(P.chr===0&&P.dashes>0){el.classList.add('on');return}if(!keys.j)jumpDown();keys.jw=true;keys.j=true;el.classList.add('on')});for(const ev of['pointerup','pointerleave','pointercancel'])el.addEventListener(ev,()=>{keys.u=false;keys.jw=false;keys.j=!!(keys.jsp);el.classList.remove('on')})}hold('bw','d');hold('bk','k2',blockDown);hold('bj','j',jumpDown);
+function update(dt){if(msgT>0)msgT-=dt;sh*=.88;
+for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
+if(state==='dead'){deadT-=dt;if(deadT<=0)respawn();return}if(state!=='play')return;
+ptime+=dt;if(P.bcd>0)P.bcd-=dt;if(P.cd3>0)P.cd3-=dt;if(P.swCd>0)P.swCd-=dt;if(P.inv>0)P.inv-=dt;
+if(P.shield>0){P.shield-=dt;if(P.shield<=0&&!P.shOk)P.bcd=1.2}
+for(const m of movers){const nx=m.cx-m.w/2+Math.sin(time*.75+m.cx)*m.amp;m.dx=nx-m.x;m.x=nx}
+if(P.stand){P.x+=P.stand.dx}
+for(const o of orbs)if(o.cd>0)o.cd-=dt;
+for(const f of falls){if(f.st===0&&Math.abs(P.x+PW/2-f.x)<46&&P.y<f.gy&&P.y>f.y0-T*6){f.st=1;f.vy=0;f.w=.35}
+else if(f.st===1){f.w-=dt;if(f.w<=0){f.vy+=2600*dt;f.y+=f.vy*dt;if(f.y>=f.gy-28){f.y=f.gy-28;f.st=2;f.t=1.6;burst(f.x,f.gy,'#cfe',10,120)}}}else if(f.st===2){f.t-=dt;if(f.t<=0){f.st=0;f.y=f.y0}}}
+for(const t of crum){t.t-=dt}for(let i=crum.length-1;i>=0;i--){const t=crum[i];if(t.state==='shake'&&t.t<=0){GRID[t.r][t.c]='.';t.state='gone';t.t=2.6;burst(t.c*T+T/2,t.r*T+T/2,'#9fb4c8',10,100)}else if(t.state==='gone'&&t.t<=0){GRID[t.r][t.c]='x';crum.splice(i,1)}}
+if(P.combo){const c=P.combo;c.t+=dt;if(c.s===0){if(c.t>=.6||P.vy>=-60){doDash();c.s=1;c.t=0}}else if(c.s===1){if(P.dashT<=0){P.vy=Math.min(P.vy,-JMP15);P.ground=false;P.combo=null;beep(700,.1,.1)}}}
+if(P.noCut&&!P.combo&&(P.vy>=0||P.ground))P.noCut=false;
+hintCd-=dt;{const hx=P.x+PW/2;for(const h of hints){if(hx>h.x0&&hx<h.x1&&P.chr!==h.need&&hintCd<=0){say(h.msg);hintCd=6;break}}}
+const dir=(keys.r?1:0)-(keys.l?1:0);if(dir&&P.dashT<=0)P.face=dir;
+if(P.dashT>0){const pr=1-P.dashT/P.dashD,f=1-.55*pr*pr;P.vx=P.dvx*f;P.vy=P.dvy*f;P.trail.push({x:P.x,y:P.y,a:.55,f:P.face});P.dashT-=dt;if(P.dashT<=0){P.vx=P.dvx*.36;P.vy=P.dvy*.36;if(P.dvy<0)P.vy=Math.max(P.vy,-380)}}
+else{const ac=P.ground?2600:1700;const tv=dir*SPD*(P.shield>0?.6:1);P.vx+=Math.max(-ac*dt,Math.min(ac*dt,tv-P.vx));P.vy+=GR*dt}
+P.vy=Math.min(P.vy,1000);if(skb>0){skb-=dt;if(state==='play')tryBlock()}if(P.jb>0)P.jb-=dt;{if(!P.ground)P.pvy=P.vy;if(P.ground&&!P.wg){if((P.pvy||0)>300){dust(P.x+PW/2,P.y+PH,Math.min(10,4+(P.pvy-300)/120)|0);P.sq=Math.min(.3,.12+(P.pvy-300)/4000)}}P.wg=P.ground;if(P.ground&&(keys.l||keys.r)&&(P.dtm=(P.dtm||0)-dt)<=0){P.dtm=.11;dust(P.x+PW/2,P.y+PH,1)}P.sq=(P.sq||0)*Math.pow(.0005,dt)}if(P.ground)P.coy=.14;else P.coy-=dt;
+if(P.jb>0&&P.coy>0&&P.dashT<=0){P.vy=-JV;P.jb=0;P.coy=0;P.ground=false;dust(P.x+PW/2,P.y+PH,5);P.sq=-.22;beep(520,.07,.05)}
+if(!keys.j&&!P.noCut&&P.vy<-250&&P.dashT<=0&&P.vy>-900)P.vy+=GR*1.1*dt;
+let nx=P.x+P.vx*dt;if(collide(nx,P.y,PW,PH)){let up=0;if((P.ground||P.vy>=0)&&P.dashT<=0){for(let dy=4;dy<=42;dy+=2){if(!collide(nx,P.y-dy,PW,PH)){up=dy;break}}}
+if(up){P.y-=up}else{const s=Math.sign(P.vx)||1;nx=P.x;let k=0;while(!collide(nx+s,P.y,PW,PH)&&k<60){nx+=s;k++}P.vx=0}}P.x=nx;
+P.ground=false;P.stand=null;let ny=P.y+P.vy*dt;if(collide(P.x,ny,PW,PH)){const s=Math.sign(P.vy)||1;ny=P.y;let k=0;while(!collide(P.x,ny+s,PW,PH)&&k<90){ny+=s;k++}if(P.vy>0)P.ground=true;P.vy=0}P.y=ny;
+if(!P.ground&&P.vy>=0){const mm=rectsHit(P.x,P.y+1,PW,PH);if(mm&&P.y+PH<=mm.y+8){P.ground=true}}
+if(P.ground){const mm=rectsHit(P.x,P.y+1,PW,PH);if(mm)P.stand=mm;
+const rr=Math.floor((P.y+PH+1)/T),cc=Math.floor((P.x+PW/2)/T);if(GRID[rr]&&GRID[rr][cc]==='x'&&!crum.some(t=>t.r===rr&&t.c===cc)){crum.push({r:rr,c:cc,t:.45,state:'shake'})}}
+if(P.x<0){P.x=0;P.vx=0}
+if(P.y>ROWS*T+120){die('fall');return}
+const cx=P.x+PW/2,cyy=P.y+PH/2,bx=P.x+3,by=P.y+3,bw=PW-6,bh=PH-6;
+const c0=Math.floor(bx/T),c1=Math.floor((bx+bw)/T);for(let c=c0;c<=c1;c++)for(let r=Math.floor(by/T);r<=Math.floor((by+bh)/T);r++){if(r>=0&&r<ROWS&&c>=0&&c<COLS){const ch=GRID[r][c];if(ch==='^'){const sx=c*T+9,sy=(r+1)*T-18;if(bx<sx+22&&bx+bw>sx&&by<sy+18&&by+bh>sy)die('spike')}else if(ch==='v'&&P.vy>=0&&P.dashT<=0){const boost=keys.j||P.jb>0;P.vy=boost?-1500:-1150;if(boost){P.noCut=true;P.jb=0}P.ground=false;beep(300,.2,.12,'square');burst(cx,P.y+PH,'#ffe2c2',12,140)}}}
+for(const s of saws){const sy=s.gy-1.9*T+Math.sin(time*2.4+s.ph)*1.5*T;s.y=sy;if(Math.hypot(cx-s.x,cyy-sy)<18+PW/2-2)die('saw')}
+for(const m of monsters){if(!m.alive)continue;if(m.t==='slime'){m.x+=m.dir*70*dt;if(m.x>m.x1){m.x=m.x1;m.dir=-1}if(m.x<m.x0){m.x=m.x0;m.dir=1}m.y=m.gy-m.h}else{m.x=m.bx+Math.sin(time*.9+m.ph)*150;m.y=m.gy-2.3*T+Math.sin(time*2.2+m.ph)*28}
+if(bx<m.x+m.w-3&&bx+bw>m.x+3&&by<m.y+m.h&&by+bh>m.y){if(P.shield>0){m.alive=false;burst(m.x+m.w/2,m.y+m.h/2,'#9aff9a',20,200);parry()}else if(P.vy>120&&P.y+PH-m.y<22&&P.dashT<=0){m.alive=false;P.vy=-620;P.noCut=true;burst(m.x+m.w/2,m.y+m.h/2,'#9aff9a',20,200);beep(660,.1,.1)}else die('monster')}}
+for(const l of lasers){l.on=((time+l.ph)%2.4)<1.2;if(l.on&&Math.abs(cx-l.x)<PW/2+3&&P.y+PH>l.gy-5*T&&P.y<l.gy)die('laser')}
+for(const f of falls){if(f.st===1||f.st===2){if(Math.abs(cx-f.x)<PW/2+10&&P.y<f.y+28&&P.y+PH>f.y&&f.st===1)die('fall spike')}}
+if(star&&!star.got&&Math.hypot(cx-star.x,cyy-star.y)<30){star.got=true;save.stars=save.stars||{};save.stars[lvIdx]=1;persist();say('找到隐藏星星');beep(1200,.2,.1);beep(1600,.3,.1);burst(star.x,star.y,'#ffe14d',30,200)}
+for(const o of orbs){if(o.cd<=0&&Math.hypot(cx-o.x,cyy-o.y)<30&&P.dashes<1){P.dashes=1;o.cd=2.2;beep(1000,.12,.08);burst(o.x,o.y,'#ffd27a',12,120)}}
+for(const a of azs){if(cx<a.tx+30&&cx>a.x0-5*T){a.t-=dt;a.warn=a.t<.75;if(a.t<=0){a.t=a.per||2.6;a.warn=false;arrows.push({x:a.tx,y:a.gy-T*.65,vx:-300,x0:a.tx})}}else a.warn=false}
+for(const r of arrows){r.x+=r.vx*dt;if(Math.abs(r.x-cx)<18&&Math.abs(r.y-cyy)<PH/2){r.dead=1;die('arrow')}}arrows=arrows.filter(r=>!r.dead&&r.x>r.x0-420);
+for(const c of checks){if(!c.on&&cx>c.x&&Math.abs(P.y+PH-c.y)<120){c.on=true;P.spawn={x:c.x-PW/2,y:c.y-PH-2};say('存档点');beep(700,.1,.06)}}
+if(cx>fin.x+T/2&&Math.abs(P.y+PH-fin.y)<T*3&&P.ground)win()}
+function win(){state='win';const t=ptime;const b=save.best[lvIdx];if(!b||t<b)save.best[lvIdx]=t;persist();beep(784,.15,.1);setTimeout(()=>beep(1046,.3,.1),160);
+setTimeout(()=>{ov.innerHTML='<h1>过关</h1><p>用时 '+t.toFixed(1)+' 秒，摔了 '+deaths+' 次。'+(star&&star.got?'<br>找到了隐藏星星。':'')+'<br>本关最快 '+save.best[lvIdx].toFixed(1)+' 秒</p>'+(lvIdx+1<LEVELS.length?'<button class="big" id="nx">下一关</button>':'<p>八关全部通关了。</p>')+'<button class="big" id="rt">重玩</button><button class="big" id="mn">选关</button>';ov.style.display='flex';
+const nx=document.getElementById('nx');if(nx)nx.onclick=()=>load(lvIdx+1);document.getElementById('rt').onclick=()=>load(lvIdx);document.getElementById('mn').onclick=menu},700)}
+function menu(){state='menu';let h='<h1>冲刺猫闯关</h1><p>走到旗子就过关，会往上爬也会往下掉。<br>C 键换角色，踩弹簧的时候按住跳跃会弹得更高，再接弹跳猫的三连跳能飞得更高，这是特性。弹跳猫的 E 是自动跳、冲、再跳，冷却 3 秒。怪：从上面踩下去能踩死，也可以用格挡反杀，从侧面碰到就死。弓箭手站在远处，射箭前会出现红虚线和感叹号，箭飞一段就消失。有的墙只有弹跳猫上得去，有的紫色门只有猫盾格挡才打得开，要来回换。A D 移动，空格跳，W 或上键也是跳，W S 瞄冲刺方向。E 键格挡 0.75 秒，E 就在 W 旁边，左手不用挪，Q、F、Shift 也行，挡住箭、锯这些伤害才算成功。成功后 E 就变成瞬移，空中也能用，朝你按的方向瞬移最远 3.5 格，撞到墙就停在墙前，不会穿墙。这时 W 只用来瞄准，跳用空格。瞬移用掉后 E 变回格挡。Esc 回到选关。</p><div class="lv">';
+LEVELS.forEach((l,i)=>{const b=save.best[i];h+='<button class="lb" data-i="'+i+'"><b>'+(i+1)+'</b>'+l.name+'<br><small>'+(b?b.toFixed(1)+' 秒':'')+((save.stars||{})[i]?' 星':'')+'</small></button>'});h+='</div>';ov.innerHTML=h;ov.style.display='flex';ov.querySelectorAll('.lb').forEach(b=>b.onclick=()=>load(+b.dataset.i))}
+let zs=0;function sc(){return zs||H/(15*T)}
+let gyb=0,camA=null,camSnap=false;
+function draw(){if(state!=='menu'&&P){const base=H/(15*T);if(!zs)zs=base;gyb=P.y+PH;let gfound=false;{const c=Math.floor((P.x+PW/2)/T);let r=Math.floor((P.y+PH-1)/T)+1;for(let k=0;k<30&&r<ROWS;k++,r++){gyb=r*T+T;if(solid(c,r)){gyb=r*T;gfound=true;break}}if(!gfound)gyb=P.y+PH}
+const dist=gyb-(P.y+PH);const tg=false?Math.max(base*.5,Math.min(base,H/Math.max(15*T,(gyb+2.5*T)-(P.y-4.5*T)))):base;zs+=(tg-zs)*.02}
+const s=sc(),vw=W/s,vh=H/s;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16315e');g.addColorStop(1,'#35506e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);if(state==='menu')return;
+cam.x+=(Math.max(0,Math.min(P.x+PW/2-vw*.4,COLS*T-vw))-cam.x)*.12;{const py=P.y+PH/2;if(camA===null)camA=py;if(P.ground||P.stand||P.coy>.06)camA+=(py-camA)*.04;else{camA+=(py-camA)*.015;camA=Math.min(camA,py+3*T);camA=Math.max(camA,py-2.2*T)}
+let top=camA-vh*.5;const bot=gyb+2*T;if(camSnap){cam.y=top;camSnap=false}else cam.y+=(top-cam.y)*.07}
+ctx.save();ctx.scale(s,s);ctx.translate(Math.round(((Math.random()-.5)*sh-cam.x)*s)/s,Math.round(((Math.random()-.5)*sh-cam.y)*s)/s);
+ctx.fillStyle='#ffffff10';for(let i=0;i<7;i++){const x=cam.x+((i*430-cam.x*.35)%(vw+600)+vw+600)%(vw+600)-200,y=cam.y+vh;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+200,y-300-(i%3)*70);ctx.lineTo(x+400,y);ctx.fill()}
+const c0=Math.floor(cam.x/T)-1,c1=Math.ceil((cam.x+vw)/T)+1,r0=Math.max(0,Math.floor(cam.y/T)-1),r1=Math.min(ROWS,Math.ceil((cam.y+vh)/T)+1);
+for(let c=Math.max(0,c0);c<Math.min(COLS,c1);c++)for(let r=r0;r<r1;r++){const ch=GRID[r][c];if(ch==='.')continue;const x=c*T,y=r*T;
+if(ch==='#'){const top=r===0||GRID[r-1][c]!=='#';ctx.fillStyle=top?'#dff3ff':'#4f6f9a';ctx.fillRect(x,y,T+1,T+1);if(top){ctx.fillStyle='#fff';ctx.fillRect(x,y,T+1,6)}else{ctx.fillStyle='#3d5a85';ctx.fillRect(x+4,y+4,T-8,T-8)}}
+else if(ch==='|'){ctx.fillStyle='#8a4bd8';ctx.fillRect(x,y,T+1,T+1);ctx.fillStyle='#d9a8ff';ctx.fillRect(x+8,y,T-16,T+1);ctx.fillStyle='#ffffff55';ctx.fillRect(x+10,y,4,T+1)}
+else if(ch==='x'){const t=crum.find(q=>q.r===r&&q.c===c);ctx.fillStyle=t?'#d9a66a':'#b98a52';ctx.fillRect(x+(t?(Math.random()-.5)*4:0),y,T,T*.6)}
+else if(ch==='^'){ctx.fillStyle='#bff3ff';ctx.beginPath();ctx.moveTo(x+4,y+T);ctx.lineTo(x+T/2,y+T-24);ctx.lineTo(x+T-4,y+T);ctx.fill();ctx.fillStyle='#ff8fb3';ctx.beginPath();ctx.moveTo(x+T/2-4,y+T-18);ctx.lineTo(x+T/2,y+T-24);ctx.lineTo(x+T/2+4,y+T-18);ctx.fill()}
+else if(ch==='v'){ctx.fillStyle='#7dffb0';ctx.fillRect(x+4,y+T-12,T-8,12);ctx.fillStyle='#fff';ctx.fillRect(x+8,y+T-18,T-16,6)}}
+ctx.fillStyle='#ffe14d';ctx.fillRect(fin.x+T/2-2,fin.y-100,5,100);ctx.beginPath();ctx.moveTo(fin.x+T/2+3,fin.y-100);ctx.lineTo(fin.x+T/2+50,fin.y-80);ctx.lineTo(fin.x+T/2+3,fin.y-60);ctx.fill();
+for(const c of checks){ctx.fillStyle=c.on?'#7dffb0':'#ffffff88';ctx.fillRect(c.x-2,c.y-50,4,50);ctx.fillRect(c.x,c.y-50,22,14)}
+for(const m of movers){ctx.fillStyle='#9fd0ff';ctx.fillRect(m.x,m.y,m.w,m.h);ctx.fillStyle='#fff';ctx.fillRect(m.x,m.y,m.w,4)}
+for(const l of lasers){const on=l.on,warn=!on&&((time+l.ph)%2.4)>2.1;if(on||warn){ctx.fillStyle=on?'#ff3d6e':'#ff3d6e55';ctx.fillRect(l.x-3,l.gy-5*T,6,5*T)}ctx.fillStyle='#888';if(lvIdx!==2){ctx.fillRect(l.x-8,l.gy-5*T-10,16,10)}}
+for(const f of falls){ctx.fillStyle='#c9d4e6';ctx.fillRect(f.x-18,f.y0-12,36,12);ctx.fillStyle='#ff6b8a';ctx.beginPath();ctx.moveTo(f.x-16,f.y);ctx.lineTo(f.x,f.y+28);ctx.lineTo(f.x+16,f.y);ctx.fill()}
+if(star&&!star.got){ctx.fillStyle='#ffe14d';ctx.shadowColor='#ffe14d';ctx.shadowBlur=14;ctx.beginPath();for(let i=0;i<10;i++){const a=-1.57+i*Math.PI/5,r=i%2?7:15;ctx.lineTo(star.x+Math.cos(a)*r,star.y+Math.sin(a)*r+Math.sin(time*3)*3)}ctx.fill();ctx.shadowBlur=0}
+for(const o of orbs){if(o.cd>0)continue;ctx.strokeStyle='#ffd27a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(o.x,o.y+Math.sin(time*4+o.x)*4,13,0,6.28);ctx.stroke()}
+for(const a of saws){ctx.save();ctx.translate(a.x,a.y);ctx.rotate(time*10);ctx.fillStyle='#ff8c2b';ctx.beginPath();for(let i=0;i<16;i++){const an=i/16*6.28,r=i%2?12:22;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.fill();ctx.restore()}
+for(const m of monsters){if(!m.alive||m.x<cam.x-60||m.x>cam.x+vw+60)continue;if(m.t==='slime'){ctx.fillStyle='#5ee06a';ctx.beginPath();ctx.ellipse(m.x+17,m.y+16,19,12+Math.sin(time*6+m.x)*1.5,0,0,6.28);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(m.x+8,m.y+8,6,6);ctx.fillRect(m.x+20,m.y+8,6,6);ctx.fillStyle='#123';ctx.fillRect(m.x+10,m.y+10,3,3);ctx.fillRect(m.x+22,m.y+10,3,3)}
+else{ctx.fillStyle='#6a3fb0';const w=Math.sin(time*18+m.ph)*8;ctx.beginPath();ctx.ellipse(m.x+15,m.y+11,10,9,0,0,6.28);ctx.fill();ctx.beginPath();ctx.moveTo(m.x+8,m.y+8);ctx.lineTo(m.x-12,m.y-4+w);ctx.lineTo(m.x+6,m.y+16);ctx.fill();ctx.beginPath();ctx.moveTo(m.x+22,m.y+8);ctx.lineTo(m.x+42,m.y-4+w);ctx.lineTo(m.x+24,m.y+16);ctx.fill();ctx.fillStyle='#ff6b8a';ctx.fillRect(m.x+10,m.y+8,3,3);ctx.fillRect(m.x+17,m.y+8,3,3)}}
+for(const r of arrows){ctx.fillStyle='#ff6b8a';ctx.fillRect(r.x-16,r.y-3,32,6);ctx.beginPath();ctx.moveTo(r.x-16,r.y-8);ctx.lineTo(r.x-28,r.y);ctx.lineTo(r.x-16,r.y+8);ctx.fill()}
+for(const a of azs){if(a.tx<cam.x-60||a.tx>cam.x+vw+60)continue;ctx.fillStyle='#6a4a28';ctx.fillRect(a.tx-5,a.gy-T*1.05,10,T*1.05);ctx.fillStyle='#8a5a2a';ctx.fillRect(a.tx-16,a.gy-T*1.05,32,8);ctx.strokeStyle='#e8d8b0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(a.tx-4,a.gy-T*.65,14,1.9,4.4);ctx.stroke();
+if(a.warn){ctx.strokeStyle='rgba(255,70,90,'+(.45+.4*Math.sin(time*30))+')';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(a.tx-20,a.gy-T*.65);ctx.lineTo(a.tx-320,a.gy-T*.65);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff4a5e';ctx.font='700 22px system-ui';ctx.textAlign='center';ctx.fillText('!',a.tx-6,a.gy-T*1.25)}}
+for(const t of P.trail){ctx.globalAlpha=t.a;ctx.fillStyle=P.chr?'#9fd0ff':'#ffe2a6';ctx.fillRect(t.x,t.y+8,PW,PH-8);t.a-=.035}P.trail=P.trail.filter(t=>t.a>0);ctx.globalAlpha=1;
+if(state!=='dead'){ctx.save();{const q=P.sq||0,st=P.ground?0:Math.min(.18,Math.abs(P.vy)/5500);const sy=1-q+st,sx=1+q-st*.6;ctx.translate(P.x+PW/2,P.y+PH);ctx.scale(P.face*sx,sy);ctx.translate(0,-PH/2)}if(P.inv>0&&Math.floor(time*20)%2)ctx.globalAlpha=.5;
+ctx.fillStyle=P.dashT>0?'#ffffff':P.chr?(P.cd3>0?'#6fa3d8':'#9fd0ff'):P.dashes>0?'#ffe14d':'#ffd9a6';ctx.fillRect(-PW/2,-PH/2+8,PW,PH-8);ctx.beginPath();ctx.moveTo(-PW/2,-PH/2+8);ctx.lineTo(-PW/2+2,-PH/2-4);ctx.lineTo(-PW/2+9,-PH/2+8);ctx.moveTo(PW/2,-PH/2+8);ctx.lineTo(PW/2-2,-PH/2-4);ctx.lineTo(PW/2-9,-PH/2+8);ctx.fill();
+ctx.fillStyle='#223';ctx.fillRect(3,-PH/2+14,4,4);ctx.fillRect(-7,-PH/2+14,4,4);ctx.restore();ctx.globalAlpha=1;
+if(P.dashT>0){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(P.x+PW/2,P.y+PH/2);ctx.lineTo(P.x+PW/2-P.dvx*.06,P.y+PH/2-P.dvy*.06);ctx.stroke()}
+if(P.shield>0){ctx.strokeStyle='#ffe2c2';ctx.fillStyle='#ffe2c233';ctx.lineWidth=3;ctx.beginPath();ctx.arc(P.x+PW/2,P.y+PH/2,34,0,6.28);ctx.fill();ctx.stroke()}}
+for(const p of parts){ctx.globalAlpha=Math.max(0,Math.min(1,p.l*2));ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.r,p.r)}ctx.globalAlpha=1;for(const r of rings){r.t+=.03;ctx.globalAlpha=Math.max(0,1-r.t*2.2);ctx.strokeStyle=r.c;ctx.lineWidth=4;ctx.beginPath();ctx.arc(r.x,r.y,r.R*Math.min(1,r.t*2.2),0,6.28);ctx.stroke()}rings=rings.filter(r=>r.t<.46);ctx.globalAlpha=1;ctx.fillStyle='#ffffffcc';for(let i=0;i<46;i++){const sx=cam.x+(((i*173.7+time*(14+i%5*6)*-1+Math.sin(time*.7+i)*20)%vw)+vw)%vw,sy=cam.y+(((i*91.3+time*(40+i%4*18))%vh)+vh)%vh;ctx.fillRect(sx,sy,2+i%3,2+i%3)}ctx.restore();
+ctx.fillStyle='#fff';ctx.font='700 17px system-ui';ctx.textAlign='left';ctx.fillText('第 '+(lvIdx+1)+' 关  '+ptime.toFixed(1)+' 秒  摔 '+deaths,14,26);
+ctx.font='14px system-ui';ctx.fillStyle=P.chr?(P.cd3>0?'#ffffff88':'#9fd0ff'):P.dashes>0?'#ffe14d':'#ffffff88';ctx.fillText(P.chr?(P.cd3>0?'三连跳 冷却 '+P.cd3.toFixed(1):'E 三连跳 就绪'):P.dashes>0?'E 现在是瞬移，W A S D 瞄方向':'E 格挡',14,48);ctx.fillStyle='#fff';ctx.fillText('角色：'+(P.chr?'弹跳猫':'猫盾')+'，按 C 换'+(P.swCd>0?'（等 '+P.swCd.toFixed(1)+' 秒）':''),14,88);
+ctx.fillStyle=P.bcd>0?'#ffffff66':'#ffe2c2';ctx.fillText(P.bcd>0?'格挡 冷却 '+P.bcd.toFixed(1):'',14,68);
+if(msgT>0){ctx.globalAlpha=Math.min(1,msgT);ctx.textAlign='center';ctx.font='700 24px system-ui';ctx.fillStyle='#fff';ctx.fillText(msg,W/2,H*.25);ctx.globalAlpha=1}}
+let last=performance.now();function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;time+=dt;update(dt);draw();requestAnimationFrame(loop)}
+menu();requestAnimationFrame(loop);
+</script></body></html>

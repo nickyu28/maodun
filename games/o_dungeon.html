@@ -1,0 +1,151 @@
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>黑石地牢</title>
+<style>
+:root{--bg:#14120f;--pan:#211d18;--line:#3a332a;--fg:#ece6d8;--dim:#a39b88;--gold:#e0b25a;--red:#e0604f;--grn:#7fc97a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"Noto Sans SC",sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;margin:0 auto;padding:8px 10px 14px;display:flex;flex-direction:column;gap:6px;min-height:100%}
+#hud{display:flex;justify-content:space-between;font-size:14px}
+#hud b{color:var(--gold);font-weight:600}
+canvas{width:100%;aspect-ratio:1;background:#0b0a08;border-radius:8px;display:block}
+#log{min-height:3.6em;color:var(--dim);font-size:14px}
+#log div:last-child{color:var(--fg)}
+#pad{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dp{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:5px}
+.k{border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--fg);font:600 18px system-ui;cursor:pointer;padding:0}
+.k:active{background:#3a332a}
+.k:focus-visible,.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.it{display:flex;flex-direction:column;gap:6px}
+.it .k{width:110px;height:58px;font-size:15px}
+#ov{position:fixed;inset:0;background:#0a0908ee;display:none;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;z-index:5}
+#ov.on{display:flex}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:440px}
+h1{margin:0 0 4px;font-size:26px;color:var(--gold)}h2{margin:0 0 8px;color:var(--gold);font-size:19px}
+p{margin:6px 0;color:var(--dim)}
+.btn{margin-top:10px;padding:11px 20px;border-radius:8px;border:0;background:var(--gold);color:#2a1d00;font:600 16px system-ui;cursor:pointer;width:100%}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#0003;color:var(--fg);font:14px system-ui;cursor:pointer}
+.opt small{color:var(--dim);display:block}
+.opt:disabled{opacity:.4;cursor:default}.opt b{color:var(--gold)}
+.sec{margin-top:12px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+.bs{font-size:13px;color:var(--dim);margin:3px 0}.bs b{color:var(--fg)}
+</style>
+<div id="app">
+<div id="hud"><span id="h1"></span><span id="h2"></span></div>
+<canvas id="c" width="480" height="480"></canvas>
+<div id="log"></div>
+<div id="pad"><div class="dp">
+<span></span><button class="k" data-d="0,-1" aria-label="上">上</button><span></span>
+<button class="k" data-d="-1,0" aria-label="左">左</button><button class="k" data-d="0,0" aria-label="等待">等</button><button class="k" data-d="1,0" aria-label="右">右</button>
+<span></span><button class="k" data-d="0,1" aria-label="下">下</button><span></span></div>
+<div class="it"><button class="k" id="bh">喝药 0</button><button class="k" id="bb">炸弹 0</button><button class="k" id="bs">卷轴 0</button></div></div>
+</div>
+<div id="ov"><div class="card" id="cd"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const N=15,TS=32;const cv=$('c'),ctx=cv.getContext('2d');cv.width=cv.height=N*TS;
+const rnd=n=>Math.floor(Math.random()*n);
+let META={souls:0,hp:0,atk:0,pot:0,bomb:0,map:0,seen:{},best:0,runs:0};
+try{const j=JSON.parse(localStorage.getItem('dungeonMeta')||'null');if(j)META=Object.assign(META,j);if(!META.seen)META.seen={}}catch(e){}
+function saveMeta(){try{localStorage.setItem('dungeonMeta',JSON.stringify(META))}catch(e){}}
+const ET={slime:{n:'史莱姆',g:'史',hp:3,dmg:1,c:'#6fbf5a',rule:'每回合向你走一步，走到旁边就咬。血少，别怕。'},
+bat:{n:'蝙蝠',g:'蝠',hp:2,dmg:1,c:'#a07ad8',rule:'乱飞，六成概率随机走，四成扑向你。很难预判，靠墙站。'},
+archer:{n:'弓手',g:'弓',hp:3,dmg:2,c:'#e39a3c',rule:'跟你同行或同列且没挡着，第一回合拉弓，第二回合放箭。拉弓时躲开那条线。'},
+knight:{n:'骑士',g:'骑',hp:6,dmg:3,c:'#9aa6b3',rule:'每两回合才动一次，动的那回合有白框。白框之前贴上去打两下。'},
+boss:{n:'巨像',g:'巨',hp:18,dmg:4,c:'#d9503c',rule:'你到身边两格内就蓄力，下一回合砸周围一圈。蓄力时退开，再打。'}};
+const OFFERS=[
+{id:'berserk',n:'狂战之血',d:'攻击加 1，最大血减 3',f:R=>{R.atk++;R.max=Math.max(4,R.max-3);R.hp=Math.min(R.hp,R.max)}},
+{id:'iron',n:'铁壁',d:'受到的伤害减 1，每 5 步敌人多动一次',f:R=>{R.armor++;R.slow=true}},
+{id:'wind',n:'疾风',d:'每 3 步有一步敌人不动，受到的伤害加 1',f:R=>{R.fast=true;R.extra++}},
+{id:'pact',n:'血契',d:'血回满，最大血减 2',f:R=>{R.max=Math.max(4,R.max-2);R.hp=R.max}},
+{id:'greed',n:'贪魂',d:'本局得魂加五成，之后敌人多 1 点血',f:R=>{R.soulMul+=.5;R.ehp++}},
+{id:'vital',n:'强身',d:'最大血加 3，攻击减 1，最低 1',f:R=>{R.max+=3;R.hp+=3;R.atk=Math.max(1,R.atk-1)}}];
+let G=null,state='menu';
+function T(x,y){return x>=0&&y>=0&&x<N&&y<N?G.map[y][x]:0}
+function genFloor(){const f=G.floor;const m=Array.from({length:N},()=>Array(N).fill(0));const rooms=[];
+for(let a=0;a<80&&rooms.length<7;a++){const w=3+rnd(3),h=3+rnd(3),x=1+rnd(N-w-2),y=1+rnd(N-h-2);if(rooms.some(r=>x<r.x+r.w+1&&x+w+1>r.x&&y<r.y+r.h+1&&y+h+1>r.y))continue;rooms.push({x,y,w,h})}
+if(rooms.length<3)return genFloor();
+for(const r of rooms)for(let j=0;j<r.h;j++)for(let i=0;i<r.w;i++)m[r.y+j][r.x+i]=1;
+const ctr=r=>[r.x+(r.w>>1),r.y+(r.h>>1)];
+for(let i=1;i<rooms.length;i++){let[ax,ay]=ctr(rooms[i-1]),[bx,by]=ctr(rooms[i]);while(ax!==bx){m[ay][ax]=1;ax+=Math.sign(bx-ax)}while(ay!==by){m[ay][ay===by?ax:ax]=1;ay+=Math.sign(by-ay)}m[by][bx]=1}
+G.map=m;G.rooms=rooms;G.ens=[];G.items=[];G.seen=Array.from({length:N},()=>Array(N).fill(false));
+const [px,py]=ctr(rooms[0]);G.p.x=px;G.p.y=py;const[sx,sy]=ctr(rooms[rooms.length-1]);G.stairs={x:sx,y:sy};
+const free=(room)=>{for(let k=0;k<50;k++){const x=room.x+rnd(room.w),y=room.y+rnd(room.h);if(!occ(x,y)&&!(x===sx&&y===sy)&&!(x===px&&y===py))return[x,y]}return null};
+const types=['slime'];if(f>=2)types.push('bat','slime');if(f>=3)types.push('archer');if(f>=4)types.push('knight');if(f>=5)types.push('archer','knight');
+const cnt=Math.min(10,2+Math.floor(f*1.1));
+if(f===G.last){const r=rooms[rooms.length-1];addEn('boss',sx,sy,0)}
+for(let i=0;i<cnt;i++){const r=rooms[1+rnd(rooms.length-1)];const p=free(r);if(!p||(f===G.last&&p[0]===sx&&p[1]===sy))continue;addEn(types[rnd(types.length)],p[0],p[1])}
+const nit=2+rnd(2);for(let i=0;i<nit;i++){const r=rooms[rnd(rooms.length)];const p=free(r);if(p)G.items.push({x:p[0],y:p[1],k:['pot','pot','bomb','scroll'][rnd(4)]})}
+G.altar=null;if(f>=2&&f!==G.last&&rooms.length>3){const r=rooms[1+rnd(rooms.length-2)];const p=free(r);if(p)G.altar={x:p[0],y:p[1]}}
+if(META.map>0||true){}
+reveal()}
+function addEn(t,x,y,d){const T0=ET[t];G.ens.push({t,x,y,hp:T0.hp+(t==='boss'?0:G.R.ehp)+Math.floor(G.floor/4),r:0,ch:false,cd:0})}
+function occ(x,y){if(T(x,y)!==1)return true;if(G&&G.p&&G.p.x===x&&G.p.y===y)return true;return G.ens.some(e=>e.x===x&&e.y===y)}
+function los(x0,y0,x1,y1){let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx-dy,x=x0,y=y0;while(!(x===x1&&y===y1)){if((x!==x0||y!==y0)&&T(x,y)!==1)return false;const e2=2*e;if(e2>-dy){e-=dy;x+=sx}if(e2<dx){e+=dx;y+=sy}}return true}
+function reveal(){for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(Math.hypot(x-G.p.x,y-G.p.y)<=6.5&&los(G.p.x,G.p.y,x,y))G.seen[y][x]=true}}
+function vis(x,y){return Math.hypot(x-G.p.x,y-G.p.y)<=6.5&&los(G.p.x,G.p.y,x,y)}
+function distField(){const d=Array.from({length:N},()=>Array(N).fill(999));const q=[[G.p.x,G.p.y]];d[G.p.y][G.p.x]=0;for(let i=0;i<q.length;i++){const[x,y]=q[i];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(T(nx,ny)===1&&d[ny][nx]===999){d[ny][nx]=d[y][x]+1;q.push([nx,ny])}}}return d}
+function log(s){G.log.push(s);if(G.log.length>3)G.log.shift()}
+function newRun(){const R={hp:10+META.hp*2,max:10+META.hp*2,atk:1+META.atk,armor:0,extra:0,fast:false,slow:false,soulMul:1,ehp:0};
+G={R,p:{x:0,y:0},floor:1,last:8,pot:1+META.pot,bomb:META.bomb?1:0,scr:0,steps:0,kills:0,turn:0,log:[],over:false,ens:[],items:[],map:null,done:false};genFloor();if(META.map>0){G.seen.forEach(r=>r.fill(false));reveal();G.seen[G.stairs.y][G.stairs.x]=true}
+state='play';$('ov').classList.remove('on');log('第 1 层。');ui();draw()}
+function hurt(n,src){const dmg=Math.max(1,n-G.R.armor+G.R.extra);G.R.hp-=dmg;log(src+'打中你，掉 '+dmg+' 血。');if(G.R.hp<=0)die()}
+function die(){G.R.hp=0;G.over=true;endRun(false)}
+function dirsToward(e,d){const o=[];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=e.x+a,ny=e.y+b;if(T(nx,ny)===1&&!(G.p.x===nx&&G.p.y===ny)&&!G.ens.some(o2=>o2!==e&&o2.x===nx&&o2.y===ny))o.push([nx,ny,d[ny][nx]])}return o.sort((a,b)=>a[2]-b[2])}
+function adj(e){return Math.abs(e.x-G.p.x)+Math.abs(e.y-G.p.y)===1}
+function enemyTurn(){const d=distField();for(const e of G.ens.slice()){if(G.over)return;if(e.hp<=0)continue;const T0=ET[e.t];const dist=Math.abs(e.x-G.p.x)+Math.abs(e.y-G.p.y);
+ if(e.t==='slime'){if(adj(e))hurt(T0.dmg,T0.n);else if(d[e.y][e.x]<=9){const o=dirsToward(e,d)[0];if(o&&o[2]<d[e.y][e.x]){e.x=o[0];e.y=o[1]}}}
+ else if(e.t==='bat'){if(adj(e)&&Math.random()<.6)hurt(T0.dmg,T0.n);else if(Math.random()<.6){const o=dirsToward(e,d);const r=o[rnd(o.length)];if(r){e.x=r[0];e.y=r[1]}}else{const o=dirsToward(e,d)[0];if(o&&o[2]<d[e.y][e.x]){e.x=o[0];e.y=o[1]}}}
+ else if(e.t==='knight'){e.r=1-e.r;if(e.r===0){if(adj(e))hurt(T0.dmg,T0.n);else{const o=dirsToward(e,d)[0];if(o&&o[2]<d[e.y][e.x]){e.x=o[0];e.y=o[1]}}}}
+ else if(e.t==='archer'){const al=(e.x===G.p.x||e.y===G.p.y)&&dist<=6&&los(e.x,e.y,G.p.x,G.p.y);
+  if(al){if(e.ch){e.ch=false;hurt(T0.dmg,T0.n)}else e.ch=true}else{e.ch=false;let best=null,bs=1e9;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[0,0]]){const nx=e.x+a,ny=e.y+b;if(T(nx,ny)!==1)continue;if(G.p.x===nx&&G.p.y===ny)continue;if((a||b)&&G.ens.some(o=>o!==e&&o.x===nx&&o.y===ny))continue;const dx=Math.abs(nx-G.p.x),dy=Math.abs(ny-G.p.y);let s=Math.min(dx,dy)*3+(dx+dy<3?8:0);if(!los(nx,ny,G.p.x,G.p.y)&&Math.min(dx,dy)===0)s+=5;s+=d[ny][nx]*.1;if(s<bs){bs=s;best=[nx,ny]}}if(best){e.x=best[0];e.y=best[1]}}}
+ else if(e.t==='boss'){const ch=Math.max(Math.abs(e.x-G.p.x),Math.abs(e.y-G.p.y));
+  if(e.ch){e.ch=false;G.fx=[e.x,e.y];if(ch<=1)hurt(T0.dmg,T0.n);log('巨像砸地。')}
+  else if(ch<=2)e.ch=true;
+  else{e.cd++;if(e.cd%2===0){const o=dirsToward(e,d)[0];if(o&&o[2]<d[e.y][e.x]){e.x=o[0];e.y=o[1]}}if(e.cd%6===0){const sp=dirsToward(e,d).find(o=>o[2]>1);if(sp){G.ens.push({t:'slime',x:sp[0],y:sp[1],hp:3,r:0,ch:false,cd:0});log('巨像召出一只史莱姆。')}}}}
+}}
+function kill(e){G.ens=G.ens.filter(o=>o!==e);G.kills++;if(Math.random()<.2)G.items.push({x:e.x,y:e.y,k:['pot','bomb'][rnd(2)]});log('打倒了'+ET[e.t].n+'。');if(e.t==='boss'){G.over=true;setTimeout(()=>endRun(true),400)}}
+function act(dx,dy){if(!G||state!=='play'||G.over)return false;G.fx=null;
+ let used=true;
+ if(dx||dy){const nx=G.p.x+dx,ny=G.p.y+dy;const e=G.ens.find(o=>o.x===nx&&o.y===ny);
+  if(e){e.hp-=G.R.atk;if(!(ET[e.t].n&&e.hp<=0))log('你打了'+ET[e.t].n+'。');META.seen[e.t]=1;if(e.hp<=0)kill(e)}
+  else if(T(nx,ny)===1){G.p.x=nx;G.p.y=ny;G.steps++;pick();if(G.altar&&G.altar.x===nx&&G.altar.y===ny){altar();return true}if(nx===G.stairs.x&&ny===G.stairs.y&&!G.ens.some(o=>o.t==='boss')){nextFloor();return true}}
+  else used=false}
+ if(!used)return false;
+ G.turn++;let skip=G.R.fast&&G.steps%3===0&&(dx||dy);
+ if(!skip){for(const e of G.ens)if(vis(e.x,e.y))META.seen[e.t]=1;enemyTurn();if(G.R.slow&&G.turn%5===0&&!G.over)enemyTurn()}else log('疾风，敌人慢了一拍。');
+ reveal();ui();draw();return true}
+function pick(){const i=G.items.findIndex(o=>o.x===G.p.x&&o.y===G.p.y);if(i<0)return;const it=G.items.splice(i,1)[0];if(it.k==='pot'){G.pot++;log('捡到药。')}else if(it.k==='bomb'){G.bomb++;log('捡到炸弹。')}else{G.scr++;log('捡到传送卷轴。')}}
+function drink(){if(!G||state!=='play'||G.over||G.pot<=0||G.R.hp>=G.R.max)return false;G.pot--;G.R.hp=Math.min(G.R.max,G.R.hp+5);log('喝药，回 5 血。');G.turn++;enemyTurn();ui();draw();return true}
+function bomb(){if(!G||state!=='play'||G.over||G.bomb<=0)return false;G.bomb--;let n=0;for(const e of G.ens.slice()){if(Math.max(Math.abs(e.x-G.p.x),Math.abs(e.y-G.p.y))<=1){e.hp-=4;n++;META.seen[e.t]=1;if(e.hp<=0)kill(e)}}G.fx=[G.p.x,G.p.y];log('炸弹响了，波及 '+n+' 个。');G.turn++;if(!G.over)enemyTurn();ui();draw();return true}
+function scroll(){if(!G||state!=='play'||G.over||G.scr<=0)return false;const c=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!occ(x,y)&&Math.hypot(x-G.p.x,y-G.p.y)>=5)c.push([x,y]);if(!c.length)return false;const p=c[rnd(c.length)];G.scr--;G.p.x=p[0];G.p.y=p[1];log('传送了。');pick();G.turn++;enemyTurn();reveal();ui();draw();return true}
+function nextFloor(){G.floor++;G.R.hp=Math.min(G.R.max,G.R.hp+2);genFloor();log('第 '+G.floor+' 层。'+(G.floor===G.last?'最底层，有大家伙。':''));ui();draw()}
+function altar(){state='altar';const c=OFFERS.slice().sort(()=>Math.random()-.5).slice(0,3);G.altar=null;
+$('cd').innerHTML='<h2>祭坛</h2><p>三选一，有得有失，选了不能退。</p>'+c.map((o,i)=>'<button class="opt" data-i="'+i+'"><span><b>'+o.n+'</b><small>'+o.d+'</small></span></button>').join('')+'<button class="btn" id="skip">不拿</button>';$('ov').classList.add('on');
+$('cd')._c=c;document.querySelectorAll('#cd .opt').forEach(b=>b.onclick=()=>altarPick(+b.dataset.i));$('skip').onclick=()=>altarPick(-1)}
+function altarPick(i){const c=$('cd')._c;if(i>=0&&c&&c[i]){c[i].f(G.R);log('得到：'+c[i].n+'。')}$('ov').classList.remove('on');state='play';ui();draw()}
+function endRun(win){state='over';const gain=Math.floor((G.floor*4+G.kills+(win?30:0))*G.R.soulMul);META.souls+=gain;META.runs++;if(G.floor>META.best)META.best=G.floor;saveMeta();menu(win?'你打倒了巨像':'你死了','到第 '+G.floor+' 层，打倒 '+G.kills+' 个，得魂 '+gain+'。')}
+const UPG=[{k:'hp',n:'体魄',d:'开局最大血加 2',m:5,c:l=>10+l*10},{k:'atk',n:'利刃',d:'开局攻击加 1',m:2,c:l=>30+l*40},{k:'pot',n:'药囊',d:'开局多一瓶药',m:3,c:l=>12+l*14},{k:'bomb',n:'炸弹袋',d:'开局带一颗炸弹',m:1,c:l=>25},{k:'map',n:'识路',d:'开局就知道每层楼梯在哪，只对第一层',m:1,c:l=>40}];
+function menu(title,sub){state='menu';let h='<h1>'+(title||'黑石地牢')+'</h1><p>'+(sub||'回合制，你走一步敌人走一步。往下打 8 层，最底层有巨像。死了就重来，魂能换永久强化。')+'</p>';
+h+='<div class="sec">魂 <b style="color:var(--gold)">'+META.souls+'</b>　最深 '+META.best+' 层　已玩 '+META.runs+' 局</div>';
+UPG.forEach(u=>{const l=META[u.k]||0;const full=l>=u.m;const c=u.c(l);h+='<button class="opt" data-u="'+u.k+'"'+(full||META.souls<c?' disabled':'')+'><span><b>'+u.n+' '+l+'/'+u.m+'</b><small>'+u.d+'</small></span><span>'+(full?'满':c+' 魂')+'</span></button>'});
+h+='<div class="sec">见过的敌人</div>';Object.keys(ET).forEach(k=>{h+='<div class="bs">'+(META.seen[k]?'<b>'+ET[k].n+'</b> 血'+ET[k].hp+' 伤'+ET[k].dmg+'，'+ET[k].rule:'<b>？？？</b> 遇到才知道')+'</div>'});
+h+='<button class="btn" id="go">下去</button>';$('cd').innerHTML=h;$('ov').classList.add('on');
+document.querySelectorAll('#cd [data-u]').forEach(b=>b.onclick=()=>{const u=UPG.find(x=>x.k===b.dataset.u),l=META[u.k]||0,c=u.c(l);if(l<u.m&&META.souls>=c){META.souls-=c;META[u.k]=l+1;saveMeta();menu(title,sub)}});$('go').onclick=newRun;$('go').focus()}
+function ui(){const R=G.R;$('h1').innerHTML='第 <b>'+G.floor+'</b> 层　血 <b>'+R.hp+'/'+R.max+'</b>';$('h2').innerHTML='攻 <b>'+R.atk+'</b>　甲 <b>'+R.armor+'</b>';$('bh').textContent='喝药 '+G.pot;$('bb').textContent='炸弹 '+G.bomb;$('bs').textContent='卷轴 '+G.scr;$('log').innerHTML=G.log.map(s=>'<div>'+s+'</div>').join('')}
+function draw(){const x=ctx;x.fillStyle='#0b0a08';x.fillRect(0,0,N*TS,N*TS);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(!G.seen[j][i])continue;const v=vis(i,j);if(G.map[j][i]===1){x.fillStyle=v?'#3b3429':'#26221b';x.fillRect(i*TS,j*TS,TS-1,TS-1)}else{const nb=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>T(i+a,j+b)===1);if(nb){x.fillStyle=v?'#1a1713':'#13110e';x.fillRect(i*TS,j*TS,TS,TS)}}}
+if(G.seen[G.stairs.y][G.stairs.x]){x.fillStyle='#e0b25a';x.font='700 20px system-ui';x.textAlign='center';x.fillText('梯',G.stairs.x*TS+TS/2,G.stairs.y*TS+TS/2+7)}
+if(G.altar&&G.seen[G.altar.y][G.altar.x]){x.fillStyle='#8f7bd8';x.fillRect(G.altar.x*TS+6,G.altar.y*TS+6,TS-12,TS-12);x.fillStyle='#fff';x.font='700 14px system-ui';x.textAlign='center';x.fillText('坛',G.altar.x*TS+TS/2,G.altar.y*TS+TS/2+5)}
+for(const it of G.items){if(!vis(it.x,it.y))continue;x.fillStyle=it.k==='pot'?'#e0604f':it.k==='bomb'?'#555':'#6aa5e0';x.beginPath();x.arc(it.x*TS+TS/2,it.y*TS+TS/2,7,0,6.283);x.fill();x.fillStyle='#fff';x.font='700 11px system-ui';x.textAlign='center';x.fillText(it.k==='pot'?'药':it.k==='bomb'?'炸':'卷',it.x*TS+TS/2,it.y*TS+TS/2+4)}
+for(const e of G.ens){if(!vis(e.x,e.y))continue;const T0=ET[e.t];x.fillStyle=T0.c;const px=e.x*TS,py=e.y*TS;x.fillRect(px+3,py+3,TS-6,TS-6);x.fillStyle='#111';x.font='700 17px system-ui';x.textAlign='center';x.fillText(T0.g,px+TS/2,py+TS/2+6);
+ if((e.t==='knight'&&e.r===0)||e.ch){x.strokeStyle=e.ch?'#ff3b30':'#fff';x.lineWidth=3;x.strokeRect(px+1.5,py+1.5,TS-3,TS-3)}
+ x.fillStyle='#000a';x.fillRect(px+3,py-1,TS-6,3);x.fillStyle='#e0604f';x.fillRect(px+3,py-1,(TS-6)*Math.max(0,e.hp/(T0.hp+(e.t==='boss'?0:G.R.ehp+Math.floor(G.floor/4)))),3);
+ if(e.t==='archer'&&e.ch){x.strokeStyle='rgba(255,59,48,.55)';x.lineWidth=2;x.beginPath();x.moveTo(px+TS/2,py+TS/2);x.lineTo(G.p.x*TS+TS/2,G.p.y*TS+TS/2);x.stroke()}
+ if(e.t==='boss'&&e.ch){x.fillStyle='rgba(255,59,48,.25)';x.fillRect(px-TS,py-TS,TS*3,TS*3)}}
+x.fillStyle='#7fc97a';x.beginPath();x.arc(G.p.x*TS+TS/2,G.p.y*TS+TS/2,TS/2-4,0,6.283);x.fill();x.fillStyle='#0a1a08';x.font='700 16px system-ui';x.textAlign='center';x.fillText('我',G.p.x*TS+TS/2,G.p.y*TS+TS/2+6)}
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.d.split(',').map(Number);act(a,c)});
+$('bh').onclick=drink;$('bb').onclick=bomb;$('bs').onclick=scroll;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();const m={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],' ':[0,0],'.':[0,0]}[k];if(m&&state==='play'){e.preventDefault();act(m[0],m[1])}else if(k==='h')drink();else if(k==='b')bomb();else if(k==='r')scroll()});
+G=null;menu();
+window.__dbg={get G(){return G},get state(){return state},get META(){return META},newRun,act,drink,bomb,scroll,distField,altarPick,altar,endRun,menu};
+</script>

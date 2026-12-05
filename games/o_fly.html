@@ -1,0 +1,22 @@
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>萤火虫</title>
+<style>:root{--bg:#0c1220}html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#snd{position:fixed;left:12px;bottom:12px;z-index:9;padding:7px 14px;border-radius:16px;border:1px solid #ffffff30;background:#ffffff12;color:#c9d6ee;font:14px system-ui;cursor:pointer}#snd:focus-visible{outline:2px solid #fff;outline-offset:2px}</style><canvas id="c"></canvas><button id="snd" aria-label="声音开关">声音 关</button>
+<script>
+var SND=false;try{SND=localStorage.getItem("sndOn")==="1"}catch(e){}
+var ac=null;function tone(f,v,d){if(!SND)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+(function(){var b=document.getElementById("snd");function u(){b.textContent=SND?"声音 开":"声音 关"}u();b.addEventListener("pointerdown",function(e){e.stopPropagation()});b.onclick=function(){SND=!SND;try{localStorage.setItem("sndOn",SND?"1":"0")}catch(x){}u();b.blur();if(SND)tone(523,.1,1.2)}})();
+var cv=document.getElementById("c"),x=cv.getContext("2d"),W,H,dpr;function rs(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}addEventListener("resize",rs);rs();
+var F=[],T=0,MAX=70,SC=[0,2,4,7,9];
+function add(px,py){var n=F.length>=MAX;if(n)F.shift();var a=Math.random()*6.283;F.push({x:px,y:py,vx:Math.cos(a)*30,vy:Math.sin(a)*30,p:Math.random()*6,h:50+Math.random()*30,b:0});var k=Math.floor(px/W*10);tone(261.6*Math.pow(2,(SC[k%5]+12*Math.floor(k/5))/12),.08,2)}
+var down=false,lastT=0;
+cv.addEventListener("pointerdown",function(e){down=true;add(e.clientX,e.clientY)});
+cv.addEventListener("pointermove",function(e){if(down&&performance.now()-lastT>180){lastT=performance.now();add(e.clientX,e.clientY)}});
+addEventListener("pointerup",function(){down=false});
+function step(dt){T+=dt;var n=F.length;for(var i=0;i<n;i++){var f=F[i],cx=0,cy=0,c=0,sx=0,sy=0;for(var j=0;j<n;j++){if(i===j)continue;var o=F[j],dx=o.x-f.x,dy=o.y-f.y,d=Math.sqrt(dx*dx+dy*dy)+.01;if(d<190){cx+=dx;cy+=dy;c++;if(d<34){sx-=dx/d;sy-=dy/d}}}
+if(c){f.vx+=cx/c*.35*dt;f.vy+=cy/c*.35*dt}f.vx+=sx*60*dt;f.vy+=sy*60*dt;f.p+=dt;f.vx+=Math.cos(f.p*.9+i)*18*dt;f.vy+=Math.sin(f.p*.7+i*2)*18*dt;
+var sp=Math.sqrt(f.vx*f.vx+f.vy*f.vy);if(sp>55){f.vx*=55/sp;f.vy*=55/sp}f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.x<0)f.x+=W;if(f.x>W)f.x-=W;if(f.y<0)f.y+=H;if(f.y>H)f.y-=H;f.b=c}}
+function draw(){x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle="#0c1220";x.fillRect(0,0,W,H);for(var i=0;i<F.length;i++){var f=F[i],a=.45+.35*Math.sin(f.p*2.2),r=3+Math.min(f.b,5)*.5,g=x.createRadialGradient(f.x,f.y,0,f.x,f.y,r*7);g.addColorStop(0,"hsla("+f.h+",95%,75%,"+a+")");g.addColorStop(1,"hsla("+f.h+",95%,60%,0)");x.fillStyle=g;x.beginPath();x.arc(f.x,f.y,r*7,0,6.283);x.fill();x.fillStyle="hsla("+f.h+",100%,92%,"+Math.min(1,a+.3)+")";x.beginPath();x.arc(f.x,f.y,r*.55,0,6.283);x.fill()}
+if(!F.length){x.fillStyle="#8da0c4";x.font="16px system-ui";x.textAlign="center";x.fillText("点一下",W/2,H/2)}}
+var last=performance.now();function loop(t){var dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__dbg={add:add,step:step,draw:draw,get n(){return F.length},F:F};
+</script>

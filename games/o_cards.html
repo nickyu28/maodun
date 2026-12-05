@@ -1,0 +1,136 @@
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>猫猫卡牌</title>
+<style>
+:root{--bg:#16121f;--pan:#231c33;--line:#41365e;--fg:#efe9fb;--dim:#a99fc4;--atk:#e8715f;--blk:#5aa9e6;--pow:#c58cf0;--gold:#e8c16a;--grn:#7fd38d}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,"Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#app{max-width:520px;margin:0 auto;padding:10px 10px 18px;display:flex;flex-direction:column;gap:8px;min-height:100vh}
+.top{display:flex;justify-content:space-between;color:var(--dim);font-size:14px}
+.top b{color:var(--gold);font-weight:600}
+.enemy{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.eh{display:flex;justify-content:space-between;align-items:baseline}
+.en{font-size:20px;font-weight:600}
+.intent{margin:6px 0;padding:6px 10px;border-radius:8px;background:#0004;display:inline-block;font-size:15px}
+.intent.a{color:var(--atk)}.intent.d{color:var(--blk)}.intent.b{color:var(--pow)}
+.bar{height:12px;border-radius:6px;background:#0006;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;width:100%;transition:width .25s}
+.hpE i{background:linear-gradient(90deg,#b84a3b,var(--atk))}.hpP i{background:linear-gradient(90deg,#3f8a4a,var(--grn))}
+.st{color:var(--dim);font-size:13px;min-height:1.4em;margin-top:4px}
+.st span{margin-right:10px}
+.me{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.en2{display:flex;gap:6px;align-items:center}
+.orb{width:44px;height:44px;border-radius:22px;background:#e8c16a;color:#2b1d00;display:flex;align-items:center;justify-content:center;font:700 17px system-ui}
+.log{min-height:2.8em;color:var(--dim);font-size:14px}.log div:last-child{color:var(--fg)}
+#hand{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
+.card{padding:8px 8px 10px;border-radius:10px;border:2px solid var(--line);background:#2d2442;color:var(--fg);font:inherit;text-align:left;cursor:pointer;min-height:112px;display:flex;flex-direction:column;gap:4px}
+.card.A{border-color:var(--atk)}.card.S{border-color:var(--blk)}.card.P{border-color:var(--pow)}
+.card .c{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}.card .c b{background:var(--gold);color:#2b1d00;border-radius:10px;padding:0 7px}
+.card .n{font-weight:600;font-size:15px}.card .t{font-size:12.5px;color:#d9d1ee}
+.card:disabled{opacity:.4;cursor:default}
+.card:focus-visible,.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.btn{padding:12px 18px;border-radius:10px;border:0;background:var(--gold);color:#2b1d00;font:600 16px system-ui;cursor:pointer}
+.btn.g{background:transparent;color:var(--dim);border:1px solid var(--line)}
+.shake{animation:sh .25s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#ov{position:fixed;inset:0;background:#0a0710ee;display:none;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;z-index:5}
+#ov.on{display:flex}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:460px}
+h1{margin:0 0 6px;font-size:26px;color:var(--gold)}h2{margin:0 0 8px;color:var(--gold);font-size:19px}p{margin:6px 0;color:var(--dim)}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.picks .card{min-height:140px}
+.rule{font-size:13px;color:var(--dim);margin:3px 0}.rule b{color:var(--fg)}
+</style>
+<div id="app">
+<div class="top"><span id="t1"></span><span id="t2"></span></div>
+<div class="enemy" id="en"></div>
+<div class="log" id="log"></div>
+<div class="me">
+<div class="row"><div style="flex:1"><div class="bar hpP"><i id="php"></i></div><div class="st" id="pst"></div></div><div class="en2"><div class="orb" id="orb"></div></div></div>
+<div class="row" style="margin:0"><span id="pi" style="color:var(--dim);font-size:14px"></span><button class="btn" id="end">结束回合</button></div>
+</div>
+<div id="hand"></div>
+</div>
+<div id="ov"><div class="box" id="bx"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// cards: t A attack S skill P power. fields: c cost, d dmg, h hits, b block, dr draw, en energy, vu vuln, wk weak, po poison, st strength, heal, ex exhaust, self dmg to self
+const CARDS={
+strike:{n:'爪击',t:'A',c:1,d:6},defend:{n:'守势',t:'S',c:1,b:5},
+bash:{n:'重拍',t:'A',c:2,d:8,vu:2},
+heavy:{n:'重击',t:'A',c:2,d:15},flurry:{n:'连抓',t:'A',c:1,d:3,h:3},
+fang:{n:'毒牙',t:'A',c:1,d:4,po:4},sneak:{n:'偷袭',t:'A',c:0,d:4,dr:1},
+blood:{n:'血祭',t:'A',c:0,d:11,self:3},claws9:{n:'猫爪连击',t:'A',c:2,d:5,h:4},
+wall:{n:'铁壁',t:'S',c:2,b:13},roll:{n:'翻滚',t:'S',c:1,b:4,dr:1},
+roar:{n:'吼叫',t:'S',c:1,vu:2,b:3},scare:{n:'威吓',t:'S',c:1,wk:2,b:4},
+focus:{n:'屏息',t:'S',c:0,en:1,ex:1},nine:{n:'九命',t:'S',c:2,heal:9,ex:1},
+rage:{n:'狂怒',t:'P',c:1,st:2,ex:1},venom:{n:'剧毒',t:'S',c:1,po:7},
+thorn:{n:'反击',t:'A',c:1,d:6,b:6,rare:1},guard:{n:'猫盾',t:'S',c:1,b:9,dr:1,rare:1}};
+function ctext(k){const c=CARDS[k],p=[];if(c.d)p.push('伤害 '+c.d+(c.h?' x'+c.h:''));if(c.b)p.push('格挡 '+c.b);if(c.vu)p.push('敌人易伤 '+c.vu);if(c.wk)p.push('敌人虚弱 '+c.wk);if(c.po)p.push('中毒 '+c.po);if(c.st)p.push('力量 +'+c.st);if(c.heal)p.push('回血 '+c.heal);if(c.dr)p.push('抽 '+c.dr);if(c.en)p.push('能量 +'+c.en);if(c.self)p.push('自己掉 '+c.self+' 血');if(c.ex)p.push('消耗');return p.join('，')}
+const REW=['bash','heavy','flurry','fang','sneak','blood','claws9','wall','roll','roar','scare','focus','nine','rage','venom','thorn','guard','heavy','wall','fang'];
+// enemies: moves cycle. a attack n dmg x hits, d block, b buff strength, w weak player, v vuln player, p poison player
+const EN=[
+{n:'史莱姆',g:'史',hp:28,mv:[{k:'a',v:6},{k:'a',v:6},{k:'d',v:8}]},
+{n:'蝙蝠群',g:'蝠',hp:26,mv:[{k:'a',v:3,x:2},{k:'a',v:3,x:3},{k:'w',v:2}]},
+{n:'哥布林',g:'哥',hp:36,mv:[{k:'b',v:2},{k:'a',v:8},{k:'a',v:8}]},
+{n:'骷髅兵',g:'骷',hp:42,mv:[{k:'a',v:10},{k:'d',v:10},{k:'v',v:2},{k:'a',v:12}]},
+{n:'石像鬼',g:'石',hp:60,mv:[{k:'d',v:14},{k:'a',v:14},{k:'a',v:5,x:3}],elite:1},
+{n:'毒巫',g:'巫',hp:52,mv:[{k:'p',v:5},{k:'a',v:8},{k:'w',v:2},{k:'a',v:12}]},
+{n:'黑骑士',g:'骑',hp:72,mv:[{k:'b',v:2},{k:'a',v:12},{k:'d',v:12},{k:'a',v:7,x:3}],elite:1},
+{n:'巨像',g:'巨',hp:120,mv:[{k:'a',v:18},{k:'d',v:16},{k:'a',v:6,x:3},{k:'b',v:3},{k:'a',v:14}],boss:1}];
+let G=null,busy=false;
+function newRun(){G={hp:40,max:40,deck:['strike','strike','strike','strike','strike','defend','defend','defend','defend','bash'],fight:0,log:[],won:false,dead:false,over:false};startFight()}
+function startFight(){const e=EN[G.fight];G.e={...e,hpc:Math.round(e.hp),block:0,str:0,weak:0,vuln:0,poison:0,mi:0};G.p={block:0,str:0,weak:0,vuln:0,energy:3};G.draw=shuf(G.deck.slice());G.disc=[];G.hand=[];G.exh=[];G.turn=0;G.log=[];G.phase='player';say('第 '+(G.fight+1)+' 战：'+e.n+(e.boss?'，Boss':e.elite?'，精英':''));nextIntent(true);startTurn();ui()}
+function say(s){G.log.push(s);if(G.log.length>3)G.log.shift()}
+function nextIntent(first){const e=G.e;e.intent=e.mv[e.mi%e.mv.length]}
+function drawN(n){for(let i=0;i<n;i++){if(!G.draw.length){if(!G.disc.length)break;G.draw=shuf(G.disc);G.disc=[]}G.hand.push(G.draw.pop())}}
+function startTurn(){G.turn++;G.p.block=0;G.p.energy=3;drawN(5);G.phase='player'}
+function calc(base,att,def){let d=base+att.str;if(att.weak>0)d=d*.75;if(def.vuln>0)d=d*1.5;return Math.max(0,Math.floor(d))}
+function hurtEnemy(n){const e=G.e;let d=n;const ab=Math.min(e.block,d);e.block-=ab;d-=ab;e.hpc-=d;return d}
+function hurtPlayer(n){let d=n;const ab=Math.min(G.p.block,d);G.p.block-=ab;d-=ab;G.hp-=d;return d}
+function canPlay(i){const k=G.hand[i];return G.phase==='player'&&k&&CARDS[k].c<=G.p.energy&&!G.over}
+function play(i){if(busy||!canPlay(i))return false;const k=G.hand[i],c=CARDS[k];G.hand.splice(i,1);G.p.energy-=c.c;
+if(c.d){const hits=c.h||1;let t=0;for(let h=0;h<hits;h++)t+=hurtEnemy(calc(c.d,G.p,G.e));say(c.n+'，打掉 '+t+' 血。');shake('en')}else say(c.n+'。');
+if(c.b)G.p.block+=c.b;if(c.vu)G.e.vuln+=c.vu;if(c.wk)G.e.weak+=c.wk;if(c.po)G.e.poison+=c.po;if(c.st)G.p.str+=c.st;if(c.heal)G.hp=Math.min(G.max,G.hp+c.heal);if(c.en)G.p.energy+=c.en;
+if(c.self){G.hp-=c.self;if(G.hp<=0){return lose()}}
+if(c.dr)drawN(c.dr);
+if(c.ex||c.t==='P')G.exh.push(k);else G.disc.push(k);
+if(G.e.hpc<=0)return win();ui();return true}
+function endTurn(){if(busy||G.phase!=='player'||G.over)return;G.disc.push(...G.hand);G.hand=[];G.phase='enemy';ui();busy=true;setTimeout(enemyTurn,350)}
+function enemyTurn(){busy=false;const e=G.e,p=G.p;if(G.over)return;
+if(e.poison>0){e.hpc-=e.poison;say('毒发，'+e.poison+' 点。');e.poison--;if(e.hpc<=0)return win()}
+e.block=0;const m=e.intent;
+if(m.k==='a'){const hits=m.x||1;let t=0;for(let i=0;i<hits;i++)t+=hurtPlayer(calc(m.v,e,p));say(e.n+'打你，掉 '+t+' 血。');shake('me');if(G.hp<=0)return lose()}
+else if(m.k==='d'){e.block+=m.v;say(e.n+'加了 '+m.v+' 格挡。')}else if(m.k==='b'){e.str+=m.v;say(e.n+'变强了。')}else if(m.k==='w'){p.weak+=m.v;say('你被削弱了。')}else if(m.k==='v'){p.vuln+=m.v;say('你变脆弱了。')}else if(m.k==='p'){G.hp-=m.v;say('你中毒，掉 '+m.v+' 血。');if(G.hp<=0)return lose()}
+if(e.weak>0)e.weak--;if(e.vuln>0)e.vuln--;if(p.weak>0)p.weak--;if(p.vuln>0)p.vuln--;
+e.mi++;nextIntent();startTurn();ui()}
+function win(){G.phase='won';busy=false;const heal=Math.min(G.max-G.hp,6);G.hp+=heal;ui();setTimeout(reward,300);return true}
+function lose(){G.over=true;G.hp=0;ui();setTimeout(()=>over(false),400);return true}
+function reward(){if(G.fight>=EN.length-1){G.over=true;return over(true)}
+const pool=shuf(REW.slice()).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3);G.picks=pool;
+let h='<h2>打赢了</h2><p>回了 6 血。选一张牌加进牌组，也可以不拿。</p><div class="picks">'+pool.map((k,i)=>cardHTML(k,'data-i="'+i+'"')).join('')+'</div><button class="btn g" id="skip">不拿</button>';
+bx(h);document.querySelectorAll('#bx [data-i]').forEach(b=>b.onclick=()=>pick(+b.dataset.i));$('skip').onclick=()=>pick(-1)}
+function pick(i){if(i>=0)G.deck.push(G.picks[i]);G.picks=null;const f=G.fight;if(f===2||f===5){camp()}else next()}
+function next(){G.fight++;close();startFight()}
+function camp(){const heal=Math.floor(G.max*.35);bx('<h2>营火</h2><p>歇一晚，二选一。</p><button class="btn" id="c1" style="width:100%;margin:6px 0">睡觉，回 '+heal+' 血</button><button class="btn g" id="c2" style="width:100%">扔掉一张牌，牌组越薄越稳</button>');$('c1').onclick=()=>{G.hp=Math.min(G.max,G.hp+heal);next()};$('c2').onclick=()=>drop()}
+function drop(){const d=G.deck.map((k,i)=>[k,i]);bx('<h2>扔一张</h2><div class="picks" style="grid-template-columns:repeat(3,1fr)">'+d.map(([k,i])=>cardHTML(k,'data-r="'+i+'"')).join('')+'</div><p>牌组 '+G.deck.length+' 张。</p>');document.querySelectorAll('#bx [data-r]').forEach(b=>b.onclick=()=>{G.deck.splice(+b.dataset.r,1);next()})}
+function over(win){G.over=true;bx('<h1>'+(win?'打倒巨像':'你倒下了')+'</h1><p>'+(win?'八战全胜，牌组 '+G.deck.length+' 张。':'倒在第 '+(G.fight+1)+' 战，对手是'+G.e.n+'。')+'</p><button class="btn" id="go">再来一局</button>');$('go').onclick=()=>{close();newRun()};$('go').focus()}
+function bx(h){$('bx').innerHTML=h;$('ov').classList.add('on')}
+function close(){$('ov').classList.remove('on')}
+function shake(id){const e=$(id);if(!e)return;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
+function cardHTML(k,attr,dis){const c=CARDS[k];return '<button class="card '+c.t+'" '+(attr||'')+(dis?' disabled':'')+'><div class="c"><span>'+({A:'攻击',S:'技能',P:'能力'})[c.t]+'</span><b>'+c.c+'</b></div><div class="n">'+c.n+'</div><div class="t">'+ctext(k)+'</div></button>'}
+function stText(o,isE){const a=[];if(o.block>0)a.push('格挡 '+o.block);if(o.str)a.push('力量 '+o.str);if(o.weak>0)a.push('虚弱 '+o.weak);if(o.vuln>0)a.push('易伤 '+o.vuln);if(isE&&o.poison>0)a.push('中毒 '+o.poison);return a.map(s=>'<span>'+s+'</span>').join('')}
+function intentText(m,e){if(m.k==='a'){const d=calc(m.v,e,G.p);return '攻击 '+d+(m.x?' x'+m.x:'')}return {d:'加格挡 '+m.v,b:'变强 +'+m.v,w:'削弱你 '+m.v+' 回合',v:'让你易伤 '+m.v+' 回合',p:'让你中毒 '+m.v}[m.k]}
+function ui(){const e=G.e,p=G.p;$('t1').innerHTML='第 <b>'+(G.fight+1)+'</b> / '+EN.length+' 战　牌组 '+G.deck.length;$('t2').textContent='抽 '+G.draw.length+'　弃 '+G.disc.length;
+const m=e.intent;$('en').innerHTML='<div class="eh"><span class="en">'+e.g+'　'+e.n+'</span><span>'+Math.max(0,e.hpc)+' / '+e.hp+'</span></div><div class="bar hpE" style="margin:6px 0"><i style="width:'+Math.max(0,e.hpc/e.hp*100)+'%"></i></div><div class="intent '+(m.k==='a'?'a':m.k==='d'?'d':'b')+'">下一手：'+intentText(m,e)+'</div><div class="st">'+stText(e,true)+'</div>';
+$('php').style.width=Math.max(0,G.hp/G.max*100)+'%';$('pst').innerHTML='<span>血 '+Math.max(0,G.hp)+' / '+G.max+'</span>'+stText(p,false);$('orb').textContent=p.energy+'/3';
+$('log').innerHTML=G.log.map(s=>'<div>'+s+'</div>').join('');$('pi').textContent=G.phase==='player'?'你的回合':G.phase==='enemy'?'对手回合':'';
+$('hand').innerHTML=G.hand.map((k,i)=>cardHTML(k,'data-h="'+i+'"',!canPlay(i))).join('');document.querySelectorAll('#hand [data-h]').forEach(b=>b.onclick=()=>play(+b.dataset.h));
+$('end').disabled=G.phase!=='player'}
+$('end').onclick=endTurn;
+addEventListener('keydown',e=>{if($('ov').classList.contains('on'))return;if(e.key==='Enter'||e.key==='e'){endTurn()}else if(/^[1-9]$/.test(e.key)){play(+e.key-1)}});
+function menu(){bx('<h1>猫猫卡牌</h1><p>回合制，一共 8 战，最后是巨像。每回合 3 点能量，抽 5 张牌。点牌出牌，结束回合后对手出手。</p><div class="rule"><b>下一手</b> 对手头上写着，先看再出牌。</div><div class="rule"><b>格挡</b> 先挡伤害，到你下回合就清零。</div><div class="rule"><b>易伤</b> 受到的伤害多一半。<b>虚弱</b> 打出的伤害少四分之一。</div><div class="rule"><b>中毒</b> 对手每回合掉毒层数的血，然后少一层。</div><div class="rule"><b>消耗</b> 这局只能用一次。</div><div class="rule">每战赢了选一张新牌，也可以不拿，牌太杂会抽不到好牌。第 3、6 战后有营火。</div><button class="btn" id="go" style="margin-top:12px">开始</button>');$('go').onclick=()=>{close();newRun()};$('go').focus()}
+menu();
+window.__dbg={get G(){return G},newRun,play,endTurn,enemyTurn,pick,next,reward,camp,drop,canPlay,CARDS,get busy(){return busy},set busy(v){busy=v},calc,ui};
+</script>

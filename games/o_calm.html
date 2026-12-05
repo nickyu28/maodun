@@ -1,0 +1,61 @@
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>夜塘</title>
+<style>
+:root{--bg:#0d1b2a;--fg:#d9e8f5;--dim:#8fa8c0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans SC",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:14px 16px;pointer-events:none;color:var(--dim);font-size:14px}
+#hint{position:fixed;left:0;right:0;bottom:28px;text-align:center;color:var(--dim);transition:opacity 2s;pointer-events:none}
+button{pointer-events:auto;background:#ffffff14;color:var(--fg);border:1px solid #ffffff30;border-radius:16px;padding:6px 14px;font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+</style>
+<canvas id="c"></canvas>
+<div id="hud"><span id="n">花 0</span><button id="m" aria-label="声音开关">声音 关</button></div>
+<div id="hint">点一下池塘</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');let W,H,dpr;
+function rs(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
+addEventListener('resize',rs);rs();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let ac=null,master=null,mute=true,total=0;
+try{total=+localStorage.getItem('calmN')||0;mute=localStorage.getItem('sndOn')!=='1'}catch(e){}
+function audio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=mute?0:.5;
+const d=ac.createDelay(1);d.delayTime.value=.32;const fb=ac.createGain();fb.gain.value=.38;const lp=ac.createBiquadFilter();lp.frequency.value=2200;
+master.connect(ac.destination);master.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(ac.destination);
+// soft drone
+for(const f of [110,164.8]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.value=.018;o.connect(g);g.connect(master);o.start()}}catch(e){ac=null}}
+const SC=[0,2,4,7,9];
+function note(x,v=.12){if(!ac||mute)return;try{const k=Math.floor(x*10),o=Math.floor(k/5),s=SC[k%5];const f=261.6*Math.pow(2,(s+12*o)/12)*(o>1?.5:1);
+const t=ac.currentTime,os=ac.createOscillator(),g=ac.createGain();os.type='sine';os.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+2.4);os.connect(g);g.connect(master);os.start(t);os.stop(t+2.5)}catch(e){}}
+const mb=document.getElementById('m');mb.textContent=mute?'声音 关':'声音 开';mb.onclick=e=>{mute=!mute;mb.textContent=mute?'声音 关':'声音 开';try{localStorage.setItem('sndOn',mute?'0':'1')}catch(x){}if(master)master.gain.value=mute?0:.5;e.stopPropagation()};
+const rip=[],fl=[],ff=[];
+const COL=['#ff9fb8','#ffd29f','#c3a8ff','#9fe3ff','#ffffff','#b8ffd0'];
+for(let i=0;i<26;i++)ff.push({x:rnd(0,1),y:rnd(0,1),p:rnd(0,6),s:rnd(.02,.06),r:rnd(1,2.4)});
+function plant(x,y){fl.push({x,y,t:0,c:COL[Math.floor(Math.random()*COL.length)],n:5+Math.floor(Math.random()*4),sz:rnd(18,30),ph:rnd(0,6)});if(fl.length>40)fl.shift()}
+let down=false,lastAuto=0;
+function tap(x,y){audio();if(ac&&ac.state==='suspended')ac.resume();rip.push({x,y,t:0,R:rnd(110,170)});note(x/W);plant(x,y);total++;document.getElementById('n').textContent='花 '+total;document.getElementById('hint').style.opacity=0;try{localStorage.setItem('calmN',String(total))}catch(e){}}
+cv.addEventListener('pointerdown',e=>{down=true;tap(e.clientX,e.clientY)});
+cv.addEventListener('pointermove',e=>{if(down&&performance.now()-lastAuto>260){lastAuto=performance.now();rip.push({x:e.clientX,y:e.clientY,t:0,R:80});note(e.clientX/W,.07)}});
+addEventListener('pointerup',()=>down=false);addEventListener('pointercancel',()=>down=false);
+document.getElementById('n').textContent='花 '+total;
+let T=0,last=performance.now(),idle=0,breathNote=-1;
+function step(dt){T+=dt;idle+=dt;for(const r of rip)r.t+=dt;for(let i=rip.length-1;i>=0;i--)if(rip[i].t>3)rip.splice(i,1);for(const f of fl)f.t+=dt;
+for(const f of ff){f.p+=dt*f.s*6;f.x+=Math.sin(f.p)*dt*.012;f.y+=Math.cos(f.p*.8)*dt*.01;if(f.x<0)f.x=1;if(f.x>1)f.x=0;if(f.y<0)f.y=1;if(f.y>1)f.y=0}
+// slow breath cycle 10s: in 4s, out 6s
+const c=T%10,ph=c<4?c/4:1-(c-4)/6;const bi=c<4?0:1;if(bi!==breathNote){breathNote=bi;if(T>2&&idle>3&&Math.random()<.7)note(bi?.2:.6,.05)}
+// idle auto drops
+if(idle>7){idle=4.5;const x=rnd(.1,.9)*W,y=rnd(.2,.85)*H;rip.push({x,y,t:0,R:130});note(x/W,.06);plant(x,y)}}
+function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1626');g.addColorStop(1,'#12304a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// moon glow
+const mg=ctx.createRadialGradient(W*.75,H*.15,0,W*.75,H*.15,Math.max(W,H)*.5);mg.addColorStop(0,'rgba(190,215,255,.16)');mg.addColorStop(1,'rgba(190,215,255,0)');ctx.fillStyle=mg;ctx.fillRect(0,0,W,H);
+const c=T%10,ph=c<4?c/4:1-(c-4)/6,e=ph*ph*(3-2*ph);
+// breathing circle
+const R0=Math.min(W,H)*.12,R=R0*(.7+.6*e);for(let i=3;i>=0;i--){ctx.fillStyle='rgba(150,200,255,'+(.05+.02*(3-i))*(.6+.4*e)+')';ctx.beginPath();ctx.arc(W/2,H*.42,R+i*14,0,6.283);ctx.fill()}
+ctx.fillStyle='rgba(220,236,255,.8)';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText(c<4?'吸气':'呼气',W/2,H*.42+5);
+for(const r of rip){const k=r.t/3;ctx.strokeStyle='rgba(190,225,255,'+(1-k)*.55+')';ctx.lineWidth=2;for(let j=0;j<3;j++){const kk=Math.max(0,k-j*.1);if(kk<=0)continue;ctx.beginPath();ctx.ellipse(r.x,r.y,r.R*kk*1.1,r.R*kk*.5,0,0,6.283);ctx.globalAlpha=(1-kk);ctx.stroke()}ctx.globalAlpha=1}
+for(const f of fl){const k=Math.min(1,f.t/3),s=f.sz*(1-Math.pow(1-k,3)),sw=Math.sin(T*.8+f.ph)*.06;ctx.save();ctx.translate(f.x,f.y);ctx.scale(1,.55);ctx.rotate(sw);ctx.globalAlpha=.25+.7*k;ctx.fillStyle='#2e6b5a';ctx.beginPath();ctx.ellipse(0,0,s*1.15,s*1.15,0,0,6.283);ctx.fill();ctx.fillStyle=f.c;for(let i=0;i<f.n;i++){ctx.save();ctx.rotate(i/f.n*6.283);ctx.beginPath();ctx.ellipse(0,-s*.55,s*.3,s*.6,0,0,6.283);ctx.fill();ctx.restore()}ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(0,0,s*.22,0,6.283);ctx.fill();ctx.restore()}
+ctx.globalAlpha=1;for(const f of ff){const a=.35+.4*Math.sin(T*1.2+f.p);ctx.fillStyle='rgba(255,240,170,'+Math.max(0,a)+')';ctx.beginPath();ctx.arc(f.x*W,f.y*H,f.r,0,6.283);ctx.fill()}}
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__dbg={tap,step,draw,get total(){return total},get fl(){return fl.length},get rip(){return rip.length}};
+</script>
