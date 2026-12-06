@@ -22,7 +22,7 @@ p{margin:6px 0;color:var(--dim)}
 </style>
 <canvas id="c"></canvas>
 <div id="ov"><div class="card" id="cd"></div></div>
-<button id="snd" style="position:fixed;left:8px;bottom:8px;z-index:30;padding:6px 12px;border-radius:14px;border:1px solid #ffffff40;background:#00000080;color:#ddd;font:13px system-ui;cursor:pointer" aria-label="声音开关">声音 关</button>
+<button id="snd" style="position:fixed;right:8px;top:8px;z-index:30;padding:6px 12px;border-radius:14px;border:1px solid #ffffff40;background:#00000080;color:#ddd;font:13px system-ui;cursor:pointer" aria-label="声音开关">声音 关</button>
 <script>
 var SND=false;try{SND=localStorage.getItem('sndOn')==='1'}catch(e){}
 (function(){var b=document.getElementById('snd');function u(){b.textContent=SND?'声音 开':'声音 关'}u();b.addEventListener('pointerdown',function(e){e.stopPropagation()});b.onclick=function(e){SND=!SND;try{localStorage.setItem('sndOn',SND?'1':'0')}catch(x){}u();b.blur()}})();

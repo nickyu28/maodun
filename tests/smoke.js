@@ -16865,6 +16865,9 @@ async function enterExit(tab, key) {
                 const esc = `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true;`;
                 await N.eval(`mgTutPlay(); true;`); await N.eval(esc);
                 if (await N.eval(`!!mgRoot.querySelector('#mg-tut')`)) bad.push('Esc 关不掉第一次的卡片');
+                await N.eval(`mgApi.play('o_td'); true;`);
+                if (!(await N.eval(`!!mgRoot.querySelector('iframe') && !mgRoot.querySelector('#mg-r').classList.contains('on')`))) bad.push('老游戏点一下该直接进游戏，不再先弹规则页');
+                await N.eval(`mgApi.quit(); true;`);
                 await N.eval(`mgApi.play(MG.games[0].id); true;`);
                 if (!(await N.eval(`mgRoot.querySelector('#mg-p').classList.contains('on')`))) bad.push('没进规则页');
                 await N.eval(esc);
