@@ -1,0 +1,1579 @@
+diff --git a/js/18-lab.js b/js/18-lab.js
+index fb96857382691068e87776acaa4521e9427abd37..01a3b65928ea74a1f462b346c29d448c0adb6f02 100644
+--- a/js/18-lab.js
++++ b/js/18-lab.js
+@@ -390,23 +390,55 @@
+             return labAddObj(m);
+         }
+         function labBuildWorld() {
+-            let X = LAB_ROOM.x, Z = LAB_ROOM.z;
+-            labFloor(-X, X, -Z, Z, 0xb8a99a);
+-            // 四面墙：实心的（人被限制在 LAB_BOUND 里，碰不到也穿不过）；比人高，看不到墙外
+-            labBox(2 * X + 0.8, 3.6, 0.4, 0x8d6e63, 0, 1.8, -Z - 0.2); labBox(2 * X + 0.8, 3.6, 0.4, 0x8d6e63, 0, 1.8, Z + 0.2);
+-            labBox(0.4, 3.6, 2 * Z, 0x8d6e63, -X - 0.2, 1.8, 0); labBox(0.4, 3.6, 2 * Z, 0x8d6e63, X + 0.2, 1.8, 0);
+-            // 家具
+-            let st = LAB_ST;
+-            labBox(3, 1.2, 1.6, 0xb71c1c, st.stove.x, 0.6, st.stove.z); labSign(st.stove.name, st.stove.x, 2.2, st.stove.z, 2.4, 0.6);
+-            labBox(3, 1.1, 1.6, 0x4a148c, st.craft.x, 0.55, st.craft.z); labSign(st.craft.name, st.craft.x, 2.2, st.craft.z, 2.4, 0.6);
+-            labBox(2.2, 1.2, 1.6, 0x455a64, st.box.x, 0.6, st.box.z); labSign(st.box.name, st.box.x, 2.2, st.box.z, 2.4, 0.6);
+-            labBox(1.6, 1.1, 1.2, 0x00897b, st.fuse.x, 0.55, st.fuse.z); labSign(st.fuse.name, st.fuse.x, 2.2, st.fuse.z, 2.4, 0.6);
+-            labBox(3.4, 2.4, 0.3, 0xfff59d, st.orders.x, 1.5, st.orders.z); labSign(st.orders.name, st.orders.x, 3.0, st.orders.z + 0.3, 2.4, 0.6);
+-            let tc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 1.0, 16), new THREE.MeshLambertMaterial({ color: 0x607d8b }));   // 垃圾桶
+-            tc.position.set(st.trash.x, 0.5, st.trash.z); labAddObj(tc); labSign(st.trash.name, st.trash.x, 1.9, st.trash.z, 1.8, 0.45);
+-            labBox(0.3, 2.4, 3.6, 0xcfd8dc, -11.85, 1.5, 0); labSign(st.table.name, -11.4, 3.0, 0, 2.4, 0.6);   // 西墙上的元素表牌子
+-            let pool = new THREE.Mesh(new THREE.CylinderGeometry(LAB_POOL.r, LAB_POOL.r, 0.15, 24), new THREE.MeshLambertMaterial({ color: 0x29b6f6 }));
+-            pool.position.set(LAB_POOL.x, 0.08, LAB_POOL.z); labAddObj(pool); labSign('水池', LAB_POOL.x, 1.5, LAB_POOL.z, 1.8, 0.45);
++            let X = LAB_ROOM.x, Z = LAB_ROOM.z, st = LAB_ST;
++            maTiledSurface(labFloor(-X, X, -Z, Z, 0xffffff), 'floor', '#a8b7b4', '#81928e', 8, 6);
++            let wall = 0xa6bdb9;
++            labBox(2 * X + 0.8, 3.6, 0.4, wall, 0, 1.8, -Z - 0.2); labBox(2 * X + 0.8, 3.6, 0.4, wall, 0, 1.8, Z + 0.2);
++            labBox(0.4, 3.6, 2 * Z, wall, -X - 0.2, 1.8, 0); labBox(0.4, 3.6, 2 * Z, wall, X + 0.2, 1.8, 0);
++            let decor = maModelGeo(function ({ box, tube, hoop }) {
++                let frame = 0x37585f, silver = 0xb5c8c6, accent = 0xe6b966;
++                let at = (q, c, x, y, z, w, h, d) => box(c, q.x + x, y, q.z + z, w, h, d);
++                for (let k of [-1, 1]) {
++                    box(frame, 0, 0.31, k * (Z - 0.03), 2 * X, 0.59, 0.08);
++                    box(frame, k * (X - 0.03), 0.31, 0, 0.08, 0.59, 2 * Z);
++                    box(silver, 0, 3.01, k * (Z - 0.03), 2 * X, 0.13, 0.08);
++                    box(silver, k * (X - 0.03), 3.01, 0, 0.08, 0.13, 2 * Z);
++                }
++                at(st.stove, 0x9d6248, 0, 0.53, 0, 2.94, 1.02, 1.5);
++                at(st.stove, frame, 0, 1.09, 0, 3, 0.19, 1.6);
++                at(st.stove, 0x243536, 0, 0.55, 0.79, 1.75, 0.56, 0.09);
++                at(st.stove, accent, 0, 0.68, 0.845, 1.02, 0.09, 0.06);
++                for (let x of [-0.86, 0.86]) tube(frame, st.stove.x + x, 1.20, st.stove.z, 0.30, 0.32, 0.07);
++                at(st.craft, silver, 0, 1.0, 0, 3, 0.20, 1.6);
++                for (let x of [-1.23, 1.23]) for (let z of [-0.58, 0.58]) at(st.craft, frame, x, 0.42, z, 0.18, 0.84, 0.18);
++                at(st.craft, 0x4c776f, 0, 1.125, 0, 1.55, 0.045, 1.02);
++                at(st.box, frame, 0, 0.48, 0, 2.14, 0.92, 1.51);
++                at(st.box, silver, 0, 1.0, 0, 2.2, 0.18, 1.57);
++                for (let x of [-0.66, 0.66]) at(st.box, accent, x, 0.77, 0.78, 0.16, 0.22, 0.06);
++                at(st.fuse, 0x548a7e, 0, 0.54, 0, 1.6, 1.06, 1.18);
++                at(st.fuse, frame, 0, 0.66, 0.60, 1.31, 0.56, 0.10);
++                for (let x of [-0.40, 0, 0.40]) at(st.fuse, x === 0 ? accent : silver, x, 0.67, 0.666, 0.22, 0.12, 0.045);
++                at(st.orders, frame, 0, 1.5, 0, 3.4, 2.4, 0.3);
++                at(st.orders, 0xd3c291, 0, 1.55, 0.17, 3.12, 1.99, 0.07);
++                for (let x of [-0.89, 0.02, 0.87]) at(st.orders, 0xf8efdb, x, 1.68, 0.219, 0.56, 0.87, 0.026);
++                box(silver, -11.85, 1.5, 0, 0.3, 2.4, 3.6);
++                for (let y of [0.96, 1.28, 1.6, 1.92]) for (let z of [-1.18, -0.59, 0, 0.59, 1.18])
++                    box(Math.round(y * 5 + z * 4) % 2 ? 0x85aaa2 : 0xc3a26c, -11.68, y, z, 0.053, 0.23, 0.46);
++                tube(frame, st.trash.x, 0.49, st.trash.z, 0.49, 0.41, 0.98);
++                tube(silver, st.trash.x, 0.99, st.trash.z, 0.51, 0.51, 0.085);
++                at(st.trash, frame, 0, 1.08, 0, 0.28, 0.10, 0.14);
++                let p = LAB_POOL;
++                tube(0x688989, p.x, 0.14, p.z, p.r, p.r, 0.28, 0, 0, 24);
++                tube(0x4cbdcb, p.x, 0.28, p.z, p.r - 0.08, p.r - 0.08, 0.026, 0, 0, 24);
++                hoop(silver, p.x, 0.34, p.z, p.r - 0.08, 0.085, Math.PI / 2);
++                at(p, 0xa7edf0, 0.39, 0.30, -0.45, 0.9, 0.013, 0.06);
++            });
++            labAddObj(new THREE.Mesh(decor, new THREE.MeshLambertMaterial({ vertexColors: true })));
++            for (let k of ['stove', 'craft', 'box', 'fuse']) labSign(st[k].name, st[k].x, 2.2, st[k].z, 2.4, 0.6);
++            labSign(st.orders.name, st.orders.x, 3.0, st.orders.z + 0.3, 2.4, 0.6);
++            labSign(st.trash.name, st.trash.x, 1.9, st.trash.z, 1.8, 0.45);
++            labSign(st.table.name, -11.4, 3.0, 0, 2.4, 0.6);
++            labSign('水池', LAB_POOL.x, 1.5, LAB_POOL.z, 1.8, 0.45);
+         }
+         function labBuildPlayer() {
+             let me = raceMakeBody(mySkinColor(0x42a5f5), 0, true, gState.acc, myFace());
+@@ -444,7 +476,21 @@
+         function labGeo(shape) {
+             let g = lab.geo[shape];
+             if (!g) {
+-                g = shape === 's' ? new THREE.SphereGeometry(0.28, 6, 4) : shape === 'c' ? new THREE.CylinderGeometry(0.22, 0.28, 0.8, 10) : shape === 'g' ? new THREE.SphereGeometry(0.7, 10, 8) : new THREE.BoxGeometry(0.55, 0.55, 0.55);
++                g = maModelGeo(function ({ box, oval, tube }) {
++                    if (shape === 's') oval(0xffffff, 0, 0, 0, 0.57, 0.57, 0.57);
++                    else if (shape === 'c') {
++                        tube(0xffffff, 0, -0.09, 0, 0.248, 0.27, 0.56);
++                        tube(0xc9d8d1, 0, 0.23, 0, 0.125, 0.245, 0.10);
++                        tube(0xfaf1d1, 0, 0.315, 0, 0.129, 0.13, 0.08);
++                        tube(0x98acac, 0, -0.30, 0, 0.27, 0.25, 0.045);
++                    } else if (shape === 'g') {
++                        oval(0xffffff, 0, 0, 0, 1.38, 1.22, 1.28);
++                        oval(0xd2dfd4, -0.39, -0.11, 0.13, 0.85, 0.88, 0.83);
++                    } else {
++                        box(0x97aca7, 0, -0.19, 0, 0.53, 0.12, 0.53);
++                        oval(0xffffff, 0, 0.02, 0, 0.59, 0.55, 0.53);
++                    }
++                });
+                 lab.geo[shape] = g;
+             }
+             return g;
+@@ -452,7 +498,7 @@
+         function labGroup(shape, op) {
+             let k = shape + '|' + op, g = lab.groups[k];
+             if (!g) {
+-                let m = new THREE.InstancedMesh(labGeo(shape), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: op < 1, opacity: op }), LAB_INST_CAP);
++                let m = new THREE.InstancedMesh(labGeo(shape), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: op < 1, opacity: op }), LAB_INST_CAP);
+                 m.count = 0; m.frustumCulled = false; labAddObj(m);
+                 g = lab.groups[k] = { mesh: m, n: 0 };
+             }
+@@ -689,17 +735,17 @@
+         const LAB_ELEC = { bat: 1.5, cap: 180, mult: 5 };
+         // base：通电时的耗电（U/s）；电解槽只在干活时耗电，升压器自己耗 2
+         const LAB_DEV = {
+-            bat: { name: '电池', base: 0, y: 0.35, col: 0x43a047, geo: function () { return new THREE.CylinderGeometry(0.28, 0.28, 0.7, 12); } },
+-            switch: { name: '开关', base: 0, y: 0.14, col: 0x66bb6a, geo: function () { return new THREE.BoxGeometry(0.7, 0.28, 0.5); } },
+-            bulb: { name: '灯泡', base: 1, y: 0.5, col: 0xfff59d, basic: true, geo: function () { return new THREE.SphereGeometry(0.3, 12, 8); } },
+-            resistor: { name: '电阻', base: 0.5, y: 0.12, col: 0xffcc80, geo: function () { return new THREE.BoxGeometry(0.85, 0.24, 0.3); } },
+-            elec: { name: '电解槽', base: 2, y: 0.45, col: 0x4dd0e1, geo: function () { return new THREE.CylinderGeometry(0.4, 0.4, 0.9, 12); } },
+-            booster: { name: '升压器', base: 2, y: 0.32, col: 0xff7043, geo: function () { return new THREE.BoxGeometry(0.7, 0.64, 0.7); } },
++            bat: { name: '电池', base: 0, y: 0.35, col: 0x43a047 },
++            switch: { name: '开关', base: 0, y: 0.14, col: 0x66bb6a },
++            bulb: { name: '灯泡', base: 1, y: 0.5, col: 0xfff59d, basic: true },
++            resistor: { name: '电阻', base: 0.5, y: 0.12, col: 0xffcc80 },
++            elec: { name: '电解槽', base: 2, y: 0.45, col: 0x4dd0e1 },
++            booster: { name: '升压器', base: 2, y: 0.32, col: 0xff7043 },
+             // 4C：job = 只在干活时耗电
+-            accel: { name: '加速器', base: 1, job: true, y: 0.4, col: 0x7e57c2, geo: function () { return new THREE.TorusGeometry(0.42, 0.14, 8, 18).rotateX(Math.PI / 2).translate(0, 0, 0); } },
+-            centri: { name: '离心机', base: 2.5, job: true, y: 0.45, col: 0x26a69a, geo: function () { return new THREE.CylinderGeometry(0.45, 0.5, 0.9, 14); } },
+-            reactor: { name: '核反应堆', base: 1, job: true, y: 0.55, col: 0x546e7a, geo: function () { return new THREE.BoxGeometry(0.9, 1.1, 0.9); } },
+-            airsep: { name: '空气分离机', base: 2, job: true, y: 0.5, col: 0x90caf9, geo: function () { return new THREE.CylinderGeometry(0.35, 0.35, 1.0, 12); } }
++            accel: { name: '加速器', base: 1, job: true, y: 0.4, col: 0x7e57c2 },
++            centri: { name: '离心机', base: 2.5, job: true, y: 0.45, col: 0x26a69a },
++            reactor: { name: '核反应堆', base: 1, job: true, y: 0.55, col: 0x546e7a },
++            airsep: { name: '空气分离机', base: 2, job: true, y: 0.5, col: 0x90caf9 }
+         };
+         const LAB_DEV_DESC = {
+             wire: '接线用：拿在手上，左键先点一个设备再点另一个', bat: '一次性电池，1.5 V，容量 180 U', switch: '放在回路里，左键断开／接通', bulb: '通电会亮，耗电 1 U/s', resistor: '耗电 0.5 U/s',
+@@ -719,11 +765,54 @@
+         const LAB_ABAT_CAP = 900;
+         function labNum(x) { return String(Math.round(x * 10) / 10); }
+ 
++        function labDeviceGeometry(type, height) {
++            let trim = 0xa1aca9, lit = 0xffffff, shell = 0x586b69;
++            return maModelGeo(function ({ box, tube, hoop, oval }) {
++                if (type === 'bat') {
++                    tube(lit, 0, 0.34, 0, 0.275, 0.275, 0.61);
++                    tube(trim, 0, 0.055, 0, 0.29, 0.29, 0.10);
++                    tube(trim, 0, 0.66, 0, 0.29, 0.29, 0.076);
++                    tube(lit, 0, 0.727, 0, 0.095, 0.10, 0.075);
++                } else if (type === 'switch') {
++                    box(shell, 0, 0.085, 0, 0.7, 0.17, 0.51);
++                    box(trim, 0, 0.18, 0, 0.39, 0.15, 0.28);
++                    box(lit, 0, 0.28, 0.03, 0.32, 0.10, 0.21, -0.32);
++                } else if (type === 'bulb') {
++                    tube(shell, 0, 0.105, 0, 0.22, 0.25, 0.19);
++                    tube(trim, 0, 0.245, 0, 0.15, 0.18, 0.12);
++                    oval(lit, 0, 0.48, 0, 0.58, 0.57, 0.58);
++                } else if (type === 'resistor') {
++                    tube(shell, 0, 0.14, 0, 0.05, 0.05, 0.86, 0, Math.PI / 2);
++                    tube(lit, 0, 0.14, 0, 0.13, 0.13, 0.49, 0, Math.PI / 2);
++                    for (let x of [-0.15, -0.02, 0.13]) tube(x ? trim : shell, x, 0.14, 0, 0.134, 0.134, 0.039, 0, Math.PI / 2);
++                } else {
++                    box(shell, 0, 0.09, 0, 0.89, 0.18, 0.83);
++                    if (type === 'accel') {
++                        hoop(lit, 0, 0.56, 0, 0.39, 0.095, 0);
++                        tube(trim, 0, 0.29, 0, 0.15, 0.20, 0.33);
++                        oval(lit, 0, 0.56, 0, 0.22, 0.25, 0.26);
++                    } else if (type === 'airsep' || type === 'elec') {
++                        let h = type === 'elec' ? 0.48 : 0.77;
++                        for (let x of [-0.24, 0.24]) tube(lit, x, 0.18 + h / 2, 0, 0.16, 0.19, h);
++                        box(trim, 0, 0.22 + h * 0.55, 0.21, 0.63, 0.095, 0.12);
++                    } else if (type === 'centri') {
++                        tube(lit, 0, 0.46, 0, 0.40, 0.43, 0.62);
++                        tube(trim, 0, 0.79, 0, 0.31, 0.44, 0.12);
++                    } else {
++                        let tall = type === 'reactor';
++                        box(lit, 0, tall ? 0.56 : 0.39, 0, 0.79, tall ? 0.82 : 0.48, 0.73);
++                        box(trim, 0, tall ? 0.99 : 0.65, 0, 0.86, 0.13, 0.79);
++                        for (let x of [-0.23, 0, 0.23]) box(shell, x, tall ? 0.62 : 0.41, 0.38, 0.075, 0.13, 0.059);
++                    }
++                }
++            }).translate(0, -height, 0);
++        }
+         function labDevBuild() {
+             let R = lab;
+             Object.keys(LAB_DEV).forEach(function (t) {
+-                let T = LAB_DEV[t], g = R.geo['dev:' + t] = T.geo();
+-                let m = new THREE.InstancedMesh(g, T.basic ? new THREE.MeshBasicMaterial({ color: 0xffffff }) : new THREE.MeshLambertMaterial({ color: 0xffffff }), LAB_DEV_CAP);
++                let T = LAB_DEV[t], g = R.geo['dev:' + t] = labDeviceGeometry(t, T.y);
++                let Mat = T.basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
++                let m = new THREE.InstancedMesh(g, new Mat({ vertexColors: true }), LAB_DEV_CAP);
+                 m.setColorAt(0, new THREE.Color(T.col)); m.count = 0; m.frustumCulled = false; labAddObj(m); R.dm[t] = m;
+             });
+             R.geo.halo = new THREE.SphereGeometry(0.9, 10, 8);
+diff --git a/js/19-industry-book.js b/js/19-industry-book.js
+index 4817710a295dd25a34d61cc40d6ca09628885d4d..d0d7cc52c99354dc6bb5df9c9f858d49a8cb128e 100644
+--- a/js/19-industry-book.js
++++ b/js/19-industry-book.js
+@@ -19,7 +19,7 @@
+         function bkLink(k) { if (!bkSeen(k)) return '<span style="color:#999;">？</span>'; let n = indName(k, true); return '<span style="color:#1565c0;cursor:pointer;text-decoration:underline;" onclick="indItemInfo(\'' + k.replace(/'/g, '') + '\')">' + n + '</span>'; }
+         // 把只差一种原料、数量一样的几个做法合成一条：[{ k: ['hide', 'pleather'], n: 2 }, ...]
+         function bkMerge(list) {
+-            let L = list.map(function (e) { return { out: e.out, tail: e.tail, parts: e.parts.map(function (p) { return { k: p.k.slice(), n: p.n }; }) }; });
++            let L = list.map(function (e) { return { out: e.out, tail: e.tail, parts: e.parts.map(function (p) { return { k: p.k.slice(), n: p.n, need: p.need }; }) }; });
+             for (let again = true; again;) {
+                 again = false;
+                 for (let i = 0; i < L.length && !again; i++) for (let j = i + 1; j < L.length && !again; j++) {
+@@ -32,16 +32,19 @@
+             return L;
+         }
+         function bkParts(inObj, need) { let a = Object.keys(inObj).filter(function (q) { return q !== 'bucket'; }).map(function (q) { return { k: [q], n: inObj[q] }; }); if (need) a.push({ k: [need], n: 0, need: true }); return a; }
+-        function bkPartHtml(p) { return (p.need ? '身上要有' : '') + p.k.map(bkLink).join('/') + (p.n > 1 ? '×' + p.n : ''); }
++        function bkPartHtml(p) {
++            if (p.need && p.k.length === 1 && p.k[0] === 'hammer') return '身上要有锤子';
++            return (p.need ? '身上要有' : '') + p.k.map(bkLink).join('/') + (p.n > 1 ? '×' + p.n : '');
++        }
+         // 一样东西的直接做法，一层
+         function bkSources(k) {
+             let raw = [];
+             if (BK_HOW[k]) raw.push({ out: k, parts: (BK_HOW[k][1] || []).map(function (q) { return { k: [q], n: 1 }; }), tail: BK_HOW[k][0] });
+             IND_CRAFT.forEach(function (r) { if (r.out === k && indCraftShow(r) && !r.fix && !r.poison) raw.push({ out: k, parts: bkParts(r.in, r.need), tail: '工作台' }); });
+-            if (indHard()) IND_RECIPES.forEach(function (r) {
+-                if (r.hard && !indHard()) return;
++            IND_RECIPES.forEach(function (r) {
++                if (!indCookAllowed(r)) return;
+                 if (!Object.keys(r.out).some(function (o) { return o === k || (IND_ITEMS_RAW[o] && IND_ITEMS_RAW[o].hot === k); })) return;
+-                raw.push({ out: k, parts: bkParts(r.in), tail: '炉子，' + r.minT + '°C，' + r.time + ' 秒' });
++                raw.push({ out: k, parts: bkParts(r.in), tail: indCookWhere(r) });
+             });
+             return bkMerge(raw).map(function (e) { return { ins: [].concat.apply([], e.parts.map(function (p) { return p.k; })), txt: e.parts.map(bkPartHtml).join(' + ') + '，' + e.tail, bare: e.tail.indexOf('工作台') === 0 || true, parts: e.parts, tail: e.tail }; });
+         }
+@@ -60,7 +63,7 @@
+         function bkUses(k) {
+             let seen = [], add = function (o) { if (o !== k && bkSeen(o) && seen.indexOf(o) < 0) seen.push(o); };
+             IND_CRAFT.forEach(function (r) { if (r.out && indCraftShow(r) && !r.fix && (r.in[k] || r.need === k)) add(r.out); });
+-            if (indHard()) IND_RECIPES.forEach(function (r) { if ((r.hard && !indHard()) || !r.in[k]) return; Object.keys(r.out).forEach(function (o) { add(IND_ITEMS_RAW[o] && IND_ITEMS_RAW[o].hot ? IND_ITEMS_RAW[o].hot : o); }); });
++            IND_RECIPES.forEach(function (r) { if (!indCookAllowed(r) || !r.in[k]) return; Object.keys(r.out).forEach(function (o) { add(IND_ITEMS_RAW[o] && IND_ITEMS_RAW[o].hot ? IND_ITEMS_RAW[o].hot : o); }); });
+             return seen;
+         }
+         function bkInfoHtml(k) {
+@@ -83,10 +86,10 @@
+         function indItemInfoBack() { let h = ind && ind.infoHist; if (!h || !h.length) return; let k = h.pop(); ind.infoCur = null; ind.panel = null; ind.infoHist = h; indItemInfo(k); }
+         // 配方查询搜出的最匹配的一样东西，写它的直接做法一层
+         function bkChainHtml(q) {
++            q = indRecipeQuery(q);
+             if (!q) return '';
+-            q = q.replace(/镐/g, '稿');
+-            let keys = Object.keys(IND_ITEMS_RAW).filter(function (k) { let n = IND_ITEMS_RAW[k].name || ''; return n && (n.indexOf(q) >= 0 || indAliasHit(q, k)) && bkSeen(k) && bkSources(k).length; });
+-            keys.sort(function (a, b) { return (IND_ITEMS_RAW[a].name === q ? 0 : 1) - (IND_ITEMS_RAW[b].name === q ? 0 : 1) || IND_ITEMS_RAW[a].name.length - IND_ITEMS_RAW[b].name.length; });
++            let keys = Object.keys(IND_ITEMS_RAW).filter(function (k) { return indRecipeMatches(q, k) && bkSeen(k) && bkSources(k).length; });
++            keys.sort(function (a, b) { return Number(indRecipeQuery(indName(b)) === q) - Number(indRecipeQuery(indName(a)) === q) || IND_ITEMS_RAW[a].name.length - IND_ITEMS_RAW[b].name.length; });
+             let html = '';
+             keys.slice(0, 2).forEach(function (k) { html += '<div style="margin:4px 0 8px;padding:6px;background:#f3e5f5;border-radius:6px;font-size:13px;line-height:1.6;">' + bkSources(k).map(function (e) { return '<div>' + bkLink(k) + ' = ' + e.txt + '</div>'; }).join('') + '</div>'; });
+             return html;
+diff --git a/js/19-industry-moon.js b/js/19-industry-moon.js
+index ad2596955a01df66a3d1abee8c2d9e90eaef5192..8b0090ba9194881322fcc1384ce40a5ea3a454c5 100644
+--- a/js/19-industry-moon.js
++++ b/js/19-industry-moon.js
+@@ -204,9 +204,9 @@
+                 let n = dug[o.id] !== undefined ? dug[o.id] : o.n; if (n <= 0) return;
+                 ind.nodes.push({ key: o.key, out: true, moonId: o.id, x: o.x, z: o.z, y: indHeight(M, o.x, o.z), n: n, n0: o.n0, seed: IND_SEED_KINDS[0], dead: false });
+             });
+-            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), ind.nodes.length || 1); ind.nodeDirty = true; wdMakeMeshes();
++            ind.nodeMesh = indModelBatch(ind.nodes.length || 1, indItemGeo); ind.nodeDirty = true; wdMakeMeshes();
+             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
+-            ind.wild = []; ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120); ind.exits = [];
++            ind.wild = []; ind.animalMesh = indModelBatch(120, indAnimalGeo); ind.exits = [];
+             let f = S.site ? { x: S.site.x, z: S.site.z } : MG.flats[2] || MG.flats[0];
+             ind.p.x = f.x; ind.p.z = f.z; ind.p.y = indHeight(M, f.x, f.z); ind.p.vy = 0;
+             ind.mnSeen = new Uint8Array(MN_SEEN_N * MN_SEEN_N); ind.mnAt = null; ind.mnOnPad = false; mnLanding(MG);
+diff --git a/js/19-industry-nuke.js b/js/19-industry-nuke.js
+index a27973a3e7b801fe03828b8d09a7d4f62565ba45..14ba005647026727d2ebd828d96d21065035aba9 100644
+--- a/js/19-industry-nuke.js
++++ b/js/19-industry-nuke.js
+@@ -395,7 +395,7 @@
+         }
+         // 远征图上的地上东西（炸开的矿）：和基地的 base.ground 一个样
+         function nkTripItemsSync() {
+-            if (!ind.itemMesh) { ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); }
++            if (!ind.itemMesh) ind.itemMesh = indModelBatch(IND_ITEM_CAP, indItemGeo);
+             ind.itemDirty = true;
+         }
+         // 每帧（indTick 末尾调用）
+diff --git a/js/19-industry-outdoor.js b/js/19-industry-outdoor.js
+index 750637889f9a85b2b64d8052b5a42f7f27833317..74e287a4689d9ce9b14ad5614a7133fb43025d19 100644
+--- a/js/19-industry-outdoor.js
++++ b/js/19-industry-outdoor.js
+@@ -253,9 +253,12 @@
+         }
+         function odSync() {
+             if (!ind.odDirty) return; ind.odDirty = false;
+-            (ind.odObjs || []).forEach(function (o) { scene.remove(o); }); ind.odObjs = [];
++            (ind.odObjs || []).forEach(indReleaseProp); ind.odObjs = [];
+             let before = ind.objs.length;
+-            (ind.tdevs || []).forEach(function (t) { let D = IND_DEVS[t.ty]; indBox(D.size[0], D.size[1], D.size[2], D.col, t.x, t.y + D.size[1] / 2, t.z); });
++            (ind.tdevs || []).forEach(function (t) {
++                let D = IND_DEVS[t.ty];
++                indModelProp(indDeviceGeo(t.ty).scale(D.size[0], D.size[1], D.size[2]), t.x, t.y, t.z);
++            });
+             ind.odObjs = ind.objs.slice(before);
+         }
+         function odFixBase(b) {
+diff --git a/js/19-industry-ride.js b/js/19-industry-ride.js
+index 4cdd464dc3a23aa971c6046b298edb268435aaeb..eca93ed516aab4338482aa0f61f7c0d5f0f667d7 100644
+--- a/js/19-industry-ride.js
++++ b/js/19-industry-ride.js
+@@ -53,7 +53,7 @@
+         }
+         function rdDismount(msg) {
+             if (!ind || !ind.ride) return;
+-            if (ind.ride.m) { scene.remove(ind.ride.m); let i = ind.objs.indexOf(ind.ride.m); if (i >= 0) ind.objs.splice(i, 1); }
++            if (ind.ride.m) indReleaseProp(ind.ride.m);
+             ind.ride = null; if (msg) indFlash(msg);
+         }
+         // 单手的事：吃喝（有 eat 的、药）、拔刺（仙人掌）、扇扇子、上下车；空手只能看（喝一口）
+@@ -87,10 +87,7 @@
+             let R = ind.ride; if (!R) return;
+             if (!ind.bag[R.k]) { rdDismount('车不在身上了，下车'); return; }
+             if (ind.where === 'trip' && ind.onRaft) { rdDismount(); return; }
+-            if (!R.m) {
+-                let g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(R.ty === 'car' ? 1.6 : 0.35, R.ty === 'car' ? 0.7 : 0.45, R.ty === 'car' ? 2.8 : 1.5), new THREE.MeshLambertMaterial({ color: IND_ITEMS[R.k].col }));
+-                body.position.y = 0.45; g.add(body); R.m = g; ind.objs.push(g); scene.add(g);
+-            }
++            if (!R.m) R.m = indModelProp(indVehicleGeo(R.ty, IND_ITEMS[R.k].col), ind.p.x, ind.p.y, ind.p.z);
+             R.m.position.set(ind.p.x, ind.p.y, ind.p.z); if (ind.me) R.m.rotation.y = ind.me.rotation.y;
+         }
+         // 面板：自行车写说明；车放电池（跟电池组一样的规则）
+diff --git a/js/19-industry-wild.js b/js/19-industry-wild.js
+index 0276ca4b397129bf884367880ff4d042c3abe656..260c658b1a6eb22b6fa2789263b5e795d52755f7 100644
+--- a/js/19-industry-wild.js
++++ b/js/19-industry-wild.js
+@@ -49,10 +49,10 @@
+             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
+             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
+             wat.rotation.x = -Math.PI / 2; wat.position.y = IND_WATER_Y; indAdd(wat); ind.wl.water = wat;
+-            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), WL.cap); ind.nodeDirty = true; wdMakeMeshes(WL.cap);
+-            ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;   // 地上的东西（丢出去的、死了散落的）要有网格才看得见
++            ind.nodeMesh = indModelBatch(WL.cap, indItemGeo); ind.nodeDirty = true; wdMakeMeshes(WL.cap);
++            ind.itemMesh = indModelBatch(IND_ITEM_CAP, indItemGeo); ind.itemDirty = true;
+             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
+-            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 400);
++            ind.animalMesh = indModelBatch(400, indAnimalGeo);
+             let x = sv ? sv.x : 0, z = sv ? sv.z : 0;
+             wlHousesLoad();   // 房子和整平的地先回来，地形块才画对
+             ind.wild = ((sv && sv.pets) || []).map(function (a) { return Object.assign({}, a, { x: x + 1, z: z + 1, follow: true }); });
+diff --git a/js/19-industry-world.js b/js/19-industry-world.js
+index 410fa99db79ee2432a8eaa50f09d602714be8b0a..d2a613783df7663f6f3dd6d6de146633d7fd16e5 100644
+--- a/js/19-industry-world.js
++++ b/js/19-industry-world.js
+@@ -317,8 +317,8 @@
+         function wdMakeMeshes(cap) {
+             let n = cap || Math.max(1, ind.nodes.length);   // 荒野按块生成，数量不定：传一个上限
+             ind.wd = {
+-                trunk: indInst(new THREE.CylinderGeometry(0.22, 0.32, 1, 6), n), crown: indInst(new THREE.DodecahedronGeometry(1, 0), n),
+-                rock: indInst(new THREE.DodecahedronGeometry(1, 0), n), ore: indInst(new THREE.DodecahedronGeometry(0.6, 0), n),
++                trunk: indModelBatch(n, indTreeGeo),
++                rock: indInst(new THREE.DodecahedronGeometry(1, 0), n), ore: indInst(indOutcropGeo(), n),
+                 stump: indInst(new THREE.CylinderGeometry(0.3, 0.38, 0.35, 7), 600), pit: indInst(new THREE.CylinderGeometry(1, 0.7, 0.08, 10), 800)
+             };
+             ind.stumps = []; ind.pits = [];
+@@ -329,8 +329,9 @@
+             if (!ind.nodeDirty && nv && Math.hypot(ind.p.x - nv.x, ind.p.z - nv.z) < 6 && Math.abs(nv.r - vr) < 4) return;
+             ind.nodeView = { x: ind.p.x, z: ind.p.z, r: vr };
+             if (trip) wdChunkSync(vr);
+-            indDummy();
+-            let W = ind.wd, c = { p: 0, t: 0, r: 0, o: 0, s: 0, q: 0 };
++            let W = ind.wd, c = { r: 0, o: 0, s: 0, q: 0 };
++            indModelBegin(W.trunk);
++            indModelBegin(ind.nodeMesh);
+             let set = function (mesh, idx, x, y, z, sx, sy, sz, ry, col) {
+                 IND_DUMMY.position.set(x, y, z); IND_DUMMY.rotation.set(0, ry, 0); IND_DUMMY.scale.set(sx, sy, sz); IND_DUMMY.updateMatrix();
+                 mesh.setMatrixAt(idx, IND_DUMMY.matrix); mesh.setColorAt(idx, IND_COL.setHex(col));
+@@ -339,18 +340,25 @@
+             ind.nodes.forEach(function (o, i) {
+                 if (o.dead || !see(o)) return;
+                 if (ind.cave ? o.cave !== ind.cave.i : o.cave !== undefined) return;   // 洞里只画洞里的，洞外只画洞外的（19-industry-cave.js）
+-                if (o.tree) { let T = WD_TREE[o.tree]; set(W.trunk, c.t, o.x, o.y + T.th / 2, o.z, T.tw, T.th, T.tw, 0, 0x6d4c41); set(W.crown, c.t, o.x, o.y + T.cy, o.z, T.cs[0], T.cs[1], T.cs[2], i, T.col); c.t++; }
+-                else if (o.key === 'cactus') { set(W.trunk, c.t, o.x, o.y + 0.85, o.z, 0.5, 1.7, 0.5, 0, 0x2e7d32); set(W.crown, c.t, o.x, o.y + 1.8, o.z, 0.45, 0.35, 0.45, i, 0x43a047); c.t++; }
++                if (o.tree || o.key === 'cactus') {
++                    let tree = o.key === 'cactus' ? 'cactus' : WD_TREE[o.tree] ? o.tree : 'oak';
++                    indModelPut(W.trunk, tree, 0xffffff, o.x, o.y, o.z, i);
++                }
+                 else if (o.rock) { set(W.rock, c.r, o.x, o.y + 0.5, o.z, 1.3, 1.0, 1.3, i, o.black ? 0x2b2522 : o.crack ? 0x8d6e63 : o.hard ? 0x37474f : 0x7a7a7a); c.r++; }
+                 else if (o.out) {
+                     let f = Math.max(0.05, o.n / (o.n0 || 20)), sink = (1 - f) * 0.3;   // 挖得越多越矮
+                     set(W.rock, c.r, o.x, o.y + 0.35 - sink, o.z, 1.5, 0.85, 1.5, i, 0x6d6d6d); c.r++;
+                     set(W.ore, c.o, o.x, o.y + 0.75 - sink, o.z, 0.5 + 0.7 * f, 0.5 + 0.5 * f, 0.5 + 0.7 * f, i * 2, IND_NODE_COL[o.key] || IND_ITEMS[o.key].col); c.o++;
+-                } else { set(ind.nodeMesh, c.p, o.x, o.y + 0.45, o.z, 1, 1, 1, i, IND_NODE_COL[o.key] || IND_ITEMS[o.key].col); c.p++; }
++                } else {
++                    let key = o.key === 'seeds' ? o.seed || 'seed_wheat' : o.key === 'sand_sn' ? 'sand' : o.key;
++                    indModelPut(ind.nodeMesh, indItemShape(key), IND_NODE_COL[o.key] || IND_ITEMS[key].col, o.x, o.y, o.z, i, 1.4);
++                }
+             });
+             ind.stumps.forEach(function (o) { if (see(o) && c.s < 600) { set(W.stump, c.s, o.x, o.y + 0.17, o.z, 1, 1, 1, 0, 0x5d4037); c.s++; } });
+             ind.pits.forEach(function (o) { if (see(o) && c.q < 800) { set(W.pit, c.q, o.x, o.y + 0.03 - o.d * 0.02, o.z, 0.5 + o.d * 0.12, 1, 0.5 + o.d * 0.12, 0, 0x3e2723); c.q++; } });
+-            [[ind.nodeMesh, c.p], [W.trunk, c.t], [W.crown, c.t], [W.rock, c.r], [W.ore, c.o], [W.stump, c.s], [W.pit, c.q]].forEach(function (m) {
++            indModelEnd(W.trunk);
++            indModelEnd(ind.nodeMesh);
++            [[W.rock, c.r], [W.ore, c.o], [W.stump, c.s], [W.pit, c.q]].forEach(function (m) {
+                 m[0].count = m[1]; m[0].instanceMatrix.needsUpdate = true; if (m[0].instanceColor) m[0].instanceColor.needsUpdate = true;
+             });
+             ind.nodeDirty = false;
+diff --git a/js/19-industry.js b/js/19-industry.js
+index 04798ff51f04436fe22b7eae7620be89de5f98f2..6df8b8c86c172babd4eb025c1dfcff58ab2aba18 100644
+--- a/js/19-industry.js
++++ b/js/19-industry.js
+@@ -53,7 +53,7 @@
+         const IND_SEASONS = [{ name: '春', t: 18 }, { name: '夏', t: 28 }, { name: '秋', t: 15 }, { name: '冬', t: -5 }];
+         // 体温：等效气温 = 气温 + 衣服保暖 × 2.5；低于 15°C 慢慢变冷、高于 30°C 慢慢变热，每差 1 度每秒变 0.0015°C；不冷不热时每秒回 37°C 0.02
+         const IND_BODY = { warmMul: 2.5, cold: 15, hot: 30, rate: 0.0015, back: 0.02, chill: 35, freeze: 33, sweat: 39, boil: 41, fireR: 4, fireHeat: 20, waterCold: 10, waterCool: 0.1, waterMin: 36 };
+-        const IND_SURV = { food: 2 / 60, water: 4 / 60, energy: 4 / 60, runEnergy: 2, nightOut: 3, sick: 60, sickWater: 3, stamDrain: 28, stamRegen: 16, walkDrain: 4, walkRegenAdd: 2, regen: 0.3, starveHp: 0.25, thirstHp: 1, coldHp: 0.5 };   // 任务 125：掉血速度按"最坏情况下跑到最近的水／撤离点的时间 × 2"定（饿 400 秒、渴 100 秒、冻 200 秒死）
++        const IND_SURV = { food: 2 / 60, water: 4 / 60, energy: 4 / 60, runEnergy: 2, nightOut: 3, sick: 60, sickWater: 3, stamDrain: 28, stamRegen: 16, tiredWalkDrain: 1.6, regen: 0.3, starveHp: 0.25, thirstHp: 1, coldHp: 0.5 };   // 任务 125：掉血速度按"最坏情况下跑到最近的水／撤离点的时间 × 2"定（饿 400 秒、渴 100 秒、冻 200 秒死）
+ 
+         // ── 物品 ──
+         // tool：稿子等级；eat：吃喝的效果 { f 饱食, w 口渴, sick 拉肚子概率, back 吃完还回来什么 }
+@@ -979,17 +979,14 @@
+         }
+         function indSyncAnimals() {
+             if (!ind.animalMesh) return;
+-            indDummy();
++            indModelBegin(ind.animalMesh);
+             let A = indAnimals(), n; if (ind.where === 'trip') { let vr = indViewR() + IND_VIEW.margin; A = A.filter(function (a) { return Math.hypot(a.x - ind.p.x, a.z - ind.p.z) <= vr; }); } n = Math.min(A.length, 120);
+             for (let i = 0; i < n; i++) {
+                 let a = A[i], D = IND_ANIMALS[a.k], y = indGround(a.x, a.z);
+-                IND_DUMMY.position.set(a.x, y + D.size[1] / 2, a.z); IND_DUMMY.rotation.set(0, a.ry || 0, 0); let sc = ind.where === 'base' && indIsBaby(a) ? IND_BREED.baby : 1;   // 幼崽半个身子
+-                IND_DUMMY.position.set(a.x, y + D.size[1] * sc / 2, a.z);
+-                IND_DUMMY.scale.set(D.size[2] * sc, D.size[1] * sc, D.size[0] * sc); IND_DUMMY.updateMatrix();
+-                ind.animalMesh.setMatrixAt(i, IND_DUMMY.matrix); ind.animalMesh.setColorAt(i, IND_COL.setHex(a.love > 0 ? 0xff80ab : D.col));   // 发情：身上变粉色
++                let sc = ind.where === 'base' && indIsBaby(a) ? IND_BREED.baby : 1;
++                indModelPut(ind.animalMesh, a.k, a.love > 0 ? 0xffb9d0 : 0xffffff, a.x, y, a.z, a.ry || 0, D.size[2] * sc, D.size[1] * sc, D.size[0] * sc);
+             }
+-            ind.animalMesh.count = n; ind.animalMesh.instanceMatrix.needsUpdate = true;
+-            if (ind.animalMesh.instanceColor) ind.animalMesh.instanceColor.needsUpdate = true;
++            indModelEnd(ind.animalMesh);
+         }
+         // 左键对着动物：野生的喂它爱吃的（喂够就跟着你）；基地里的喂食、剪羊毛、拿空桶挤牛奶
+         function indAnimalAct(a) {
+@@ -1060,7 +1057,7 @@
+         function indSeen(k) { let B = ind.base; return !!((B.seenK && B.seenK[k]) || ind.bag[k] || (B.box && B.box[k]) || (B.chests || []).some(function (c) { return c.items && c.items[k]; })); }
+         function indMakes(k) {
+             let out = [];
+-            IND_RECIPES.forEach(function (r) { if (r.in[k] && (!r.hard || indHard())) Object.keys(r.out).forEach(function (o) { if (o !== k && out.indexOf(o) < 0 && IND_ITEMS[o]) out.push(o); }); });
++            IND_RECIPES.forEach(function (r) { if (r.in[k] && indCookAllowed(r)) Object.keys(r.out).forEach(function (o) { if (o !== k && out.indexOf(o) < 0 && IND_ITEMS[o]) out.push(o); }); });
+             IND_CRAFT.forEach(function (r) { if (r.in[k] && r.out && IND_ITEMS[r.out] && indCraftShow(r) && out.indexOf(r.out) < 0 && r.out !== k) out.push(r.out); });
+             return out.map(function (o, i) { return { k: o, m: IND_MAINLINE.indexOf(indCool(o)), i: i }; }).sort(function (a, b) { return (a.m < 0 ? 99 : a.m) - (b.m < 0 ? 99 : b.m) || a.i - b.i; }).map(function (x) { return x.k; });
+         }
+@@ -1233,10 +1230,11 @@
+         function indGeo(g) { ind.geos.push(g); return g; }
+         function indMat(m) { ind.mats.push(m); return m; }
+         function indClearWorld() {
+-            ind.objs.forEach(function (o) { scene.remove(o); });
++            ind.objs.forEach(function (o) { scene.remove(o); if (o.isInstancedMesh && o.dispose) o.dispose(); });
+             ind.geos.forEach(function (g) { g.dispose(); });
+             ind.mats.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+             ind.badges = {}; ind.furnMesh = {}; ind.furnDirty = true; ind.objs = []; ind.geos = []; ind.mats = []; ind.fertMesh = null; ind.tileMesh = null; ind.itemMesh = null; ind.nodeMesh = null; ind.cropMesh = null; ind.fireMesh = null; ind.ghMesh = null; ind.grass = null; ind.animalMesh = null; ind.devMesh = null; ind.wireLine = null; ind.pipeLine = null; ind.booms = []; ind.clouds = []; ind.nodes = []; ind.exits = [];
++            ind.pickupLabel = null;
+         }
+         function indBox(w, h, d, col, x, y, z) {
+             let m = new THREE.Mesh(indGeo(new THREE.BoxGeometry(w, h, d)), indMat(new THREE.MeshLambertMaterial({ color: col })));
+@@ -1259,10 +1257,10 @@
+             let me = raceMakeBody(mySkinColor(0x42a5f5), 0, true, gState.acc, myFace());
+             me.scale.setScalar(0.2); scene.add(me); ind.me = me;
+         }
+-        // 成组画：基地地上的东西、农田里的作物、远征的资源点，各一个 InstancedMesh
++        // 同造型的掉落物、作物和资源一起画。
+         const IND_ITEM_CAP = 1800, IND_CROP_CAP = 200;   // 任务 132：地上的东西撒遍全图，上限从 600 提到 1800
+         function indInst(geo, cap) {
+-            let m = new THREE.InstancedMesh(indGeo(geo), indMat(new THREE.MeshLambertMaterial({ color: 0xffffff })), cap);
++            let m = new THREE.InstancedMesh(indGeo(geo), indMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: !!geo.attributes.color })), cap);
+             m.setColorAt(0, new THREE.Color(0xffffff));   // 先建好每个实例的颜色，第一次画之前着色器就带上实例颜色（不然后面设颜色也是白的）
+             m.count = 0; m.frustumCulled = false; indAdd(m); return m;
+         }
+@@ -1270,14 +1268,14 @@
+         function indDummy() { if (!IND_DUMMY) { IND_DUMMY = new THREE.Object3D(); IND_COL = new THREE.Color(); } }
+         function indSyncItems() {
+             if (!ind.itemMesh || !ind.itemDirty) return;
+-            indDummy();
++            indModelBegin(ind.itemMesh);
+             let G = ind.where === 'trip' ? (ind.tripGround || []) : ind.base.ground, n = Math.min(G.length, IND_ITEM_CAP);
+             for (let i = 0; i < n; i++) {
+-                IND_DUMMY.position.set(G[i].x, (ind.where === 'trip' ? indGround(G[i].x, G[i].z) : 0) + 0.25, G[i].z); IND_DUMMY.rotation.set(0, (i * 0.7) % 6.28, 0); IND_DUMMY.scale.setScalar(1); IND_DUMMY.updateMatrix();
+-                ind.itemMesh.setMatrixAt(i, IND_DUMMY.matrix); ind.itemMesh.setColorAt(i, IND_COL.setHex(IND_ITEMS[G[i].k].col));
++                let item = G[i], style = indItemShape(item.k), color = IND_ITEMS[item.k].col;
++                if (style.startsWith('device:')) color = 0xffffff;
++                indModelPut(ind.itemMesh, style, color, item.x, indGround(item.x, item.z), item.z, (i * 0.7) % (2 * Math.PI));
+             }
+-            ind.itemMesh.count = n; ind.itemMesh.instanceMatrix.needsUpdate = true;
+-            if (ind.itemMesh.instanceColor) ind.itemMesh.instanceColor.needsUpdate = true;
++            indModelEnd(ind.itemMesh);
+             ind.itemDirty = false;
+         }
+         function indCropRipe(c) { return c.g >= IND_CROPS[c.k].grow; }
+@@ -1285,16 +1283,15 @@
+             if (!ind.cropMesh) return;
+             ind.cropT = (ind.cropT || 0) - 1; if (ind.cropT > 0 && !ind.cropDirty) return;
+             ind.cropT = 20; ind.cropDirty = false;   // 长势变化慢，20 帧更新一次
+-            indDummy();
++            indModelBegin(ind.cropMesh);
+             let C = ind.base.crops, n = Math.min(C.length, IND_CROP_CAP);
+             for (let i = 0; i < n; i++) {
+                 let c = C[i], f = Math.min(1, c.g / IND_CROPS[c.k].grow), s = 0.25 + 0.75 * f;
+-                IND_DUMMY.position.set(c.x, 0.5 * s, c.z); IND_DUMMY.rotation.set(0, 0, 0); IND_DUMMY.scale.set(s, s, s); IND_DUMMY.updateMatrix();
+-                ind.cropMesh.setMatrixAt(i, IND_DUMMY.matrix);
+-                ind.cropMesh.setColorAt(i, IND_COL.setHex(f >= 1 ? IND_CROPS[c.k].col : (c.wet > ind.base.clock ? 0x388e3c : 0x7cb342)));
++                let style = c.k + (f >= 1 ? ':ripe' : ':growing');
++                let color = f < 1 && c.wet <= ind.base.clock ? 0xe5dcba : 0xffffff;
++                indModelPut(ind.cropMesh, style, color, c.x, 0.06, c.z, i % 6, s);
+             }
+-            ind.cropMesh.count = n; ind.cropMesh.instanceMatrix.needsUpdate = true;
+-            if (ind.cropMesh.instanceColor) ind.cropMesh.instanceColor.needsUpdate = true;
++            indModelEnd(ind.cropMesh);
+             if (ind.fertMesh) {   // 施过肥的地上有一个小白标记
+                 let m = 0;
+                 for (let i = 0; i < n; i++) { if (!C[i].fert) continue; IND_DUMMY.position.set(C[i].x + 0.55, 0.12, C[i].z + 0.55); IND_DUMMY.rotation.set(0, 0.6, 0); IND_DUMMY.scale.set(1, 1, 1); IND_DUMMY.updateMatrix(); ind.fertMesh.setMatrixAt(m, IND_DUMMY.matrix); ind.fertMesh.setColorAt(m, IND_COL.setHex(0xeeeeee)); m++; }
+@@ -1356,15 +1353,15 @@
+             if (ind.base.gh) indBuildGh();
+             let g = S.gate; indBox(0.4, 3.2, 0.4, 0x5d4037, g.x - 2.4, 1.6, g.z); indBox(0.4, 3.2, 0.4, 0x5d4037, g.x + 2.4, 1.6, g.z); indBox(5.2, 0.5, 0.5, 0x5d4037, g.x, 3.3, g.z);
+             indSign('出发，远征', g.x, 4.3, g.z, 3.2, 0.8);
+-            ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;
+-            ind.cropMesh = indInst(new THREE.ConeGeometry(0.5, 1, 6), IND_CROP_CAP); ind.cropDirty = true;
++            ind.itemMesh = indModelBatch(IND_ITEM_CAP, indItemGeo); ind.itemDirty = true;
++            ind.cropMesh = indModelBatch(IND_CROP_CAP, indCropGeo); ind.cropDirty = true;
+             ind.fertMesh = indInst(new THREE.BoxGeometry(0.3, 0.2, 0.3), IND_CROP_CAP);
+-            ind.tileMesh = indInst(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), IND_TILE_CAP); ind.tileDirty = true;
++            ind.tileMesh = indInst(indPlotGeo(), IND_TILE_CAP); ind.tileDirty = true;
+             indSyncFurn();   // 家具马上画出来（不等第一帧），进出时物体数每次一样
+             ind.pdMesh = null; pdSync(); hmSync();   // 自己挖的水池也马上画（19-industry-pond.js）；石墙石地板（19-industry-home.js）
+-            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
++            ind.animalMesh = indModelBatch(120, indAnimalGeo);
+             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
+-            ind.devMesh = indInst(new THREE.BoxGeometry(1, 1, 1), IND_DEV_CAP); ind.devDirty = true;
++            ind.devMesh = indModelBatch(IND_DEV_CAP, indDeviceGeo); ind.devDirty = true;
+             ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;
+             ind.pipeLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0x29b6f6 }))); ind.pipeLine.frustumCulled = false; indAdd(ind.pipeLine);   // 管道（任务 57），跟电线一起重画
+             ind.p.x = 0; ind.p.z = fromTrip ? IND_BASE.z0 + 4 : 4; ind.p.y = 0; ind.p.vy = 0;
+@@ -1469,7 +1466,7 @@
+                 ind.nodes.push(node);
+             }
+             wdExtraNodes(M, casual); if (!casual) { rkGen(M); orCrackGen(M); } odApplyNodes(M); if (!casual) cvGen(M); else { ind.caves = []; ind.cave = null; }   // 矿洞洞口（19-industry-cave.js，任务 66）   // 硬岩（19-industry-rock.js）   // 河边的黏土和锡砂、火山周围的黑石头
+-            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), ind.nodes.length || 1); ind.nodeDirty = true; wdMakeMeshes(); wdScatter(M);
++            ind.nodeMesh = indModelBatch(ind.nodes.length || 1, indItemGeo); ind.nodeDirty = true; wdMakeMeshes(); wdScatter(M);
+             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
+             // 野生动物：平原有羊和牛，森林有狗和猫
+             ind.wild = [];
+@@ -1481,7 +1478,7 @@
+                 ind.wild.push({ k: ks[Math.floor(r() * ks.length)], x: x, z: z, fed: 0, follow: false }); i++;
+             }
+             fmSpawnWild(M);   // 野兔、野鹿（另用一个随机数，不打乱上面的）
+-            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
++            ind.animalMesh = indModelBatch(120, indAnimalGeo);
+             // 撤离点：4 个。1 个就在出生点脚下（走开一次才生效，不然一出生就回家了），另外 3 个每趟随机散在地图里（离出生点和彼此都 ≥ 150 米，找不到就一点点放宽）
+             let SP = M.spawn || { x: 0, z: -4 };
+             ind.exits = [{ x: SP.x, z: SP.z, name: '撤离点', armed: false }];
+@@ -1563,11 +1560,11 @@
+             if (indWaterDepth(x, z) <= 0.05) { indFlash('对着水面放'); return false; }
+             ind.rafts = ind.rafts || [];
+             if (ind.rafts.some(function (r) { return Math.hypot(r.x - x, r.z - z) < 2.4; })) { indFlash('这里已经有筏了'); return false; }
+-            let r = { x: x, z: z }; r.m = [indBox(2.4, 0.25, 2.4, 0x8d6e63, x, IND_WATER_Y + 0.1, z), indBox(2.4, 0.08, 0.3, 0x5d4037, x, IND_WATER_Y + 0.26, z - 0.7), indBox(2.4, 0.08, 0.3, 0x5d4037, x, IND_WATER_Y + 0.26, z + 0.7)];
++            let r = { x: x, z: z, mesh: indModelProp(indVehicleGeo('raft', 0x645039), x, IND_WATER_Y, z) };
+             ind.rafts.push(r); indBagDel(k, 1); indFlash('放好了木筏：左键上去');
+             return true;
+         }
+-        function indRaftMove(r, x, z) { r.x = x; r.z = z; r.m.forEach(function (m, i) { m.position.x = x; m.position.z = z + (i === 1 ? -0.7 : i === 2 ? 0.7 : 0); }); }
++        function indRaftMove(r, x, z) { r.x = x; r.z = z; r.mesh.position.set(x, IND_WATER_Y, z); }
+         function indRaftToggle(r) {
+             if (ind.onRaft) {   // 下筏：4 米内有岸就上岸，没有就留在水里
+                 let best = null, bd = 1e9;
+@@ -1733,11 +1730,10 @@
+             });
+             if (ch) ind.cropDirty = true;
+         }
+-        // 任务 143：精神 ≥ 60 恢复 ×1，精神 0 恢复 ×0.4。站着恢复 stamRegen；走路每秒耗 walkDrain、恢复 walkDrain + walkRegenAdd（也乘精神系数）；11-19 作者说走路回得太慢，walkRegenAdd 从 0.5 改 2，走路净回每秒 2，从空到满约 50 秒
+-        function indStamF(energy) { return 0.4 + 0.6 * Math.min(1, Math.max(0, energy) / 60); }
++        // 精神足时走路每秒回 16，约 6.25 秒回满。精力见底时走路仍然会慢慢耗体力。
+         function indStamWalk(stam, moving, energy, dt) {
+-            let f = indStamF(energy), Q = IND_SURV;
+-            let d = moving ? (Q.walkDrain + Q.walkRegenAdd) * f - Q.walkDrain : Q.stamRegen * f;
++            let f = Math.min(1, Math.max(0, energy) / 60), Q = IND_SURV;
++            let d = moving ? f * (Q.stamRegen + Q.tiredWalkDrain) - Q.tiredWalkDrain : Q.stamRegen * (0.4 + 0.6 * f);
+             return Math.max(0, Math.min(100, stam + d * dt));
+         }
+         function indMove(dt) {
+@@ -2639,17 +2635,16 @@
+         function indFurnBuild(f) {
+             let m = [], x = f.x, z = f.z;
+             if (f.ty === 'house') return indHouseBuild(f);
+-            if (f.ty === 'chest') {
+-                if (f.big) { m.push(indBox(2.2, 1.2, 1.6, 0x455a64, x, 0.6, z)); m.push(indSign('仓库箱', x, 2.2, z, 2.4, 0.6)); }
+-                else if (f.lead) { m.push(indBox(1.6, 1.0, 1.2, 0x546e7a, x, 0.5, z)); m.push(indSign('铅箱', x, 1.9, z, 2.0, 0.5)); }
+-                else if (f.cold) { m.push(indBox(1.6, 1.0, 1.2, 0x90caf9, x, 0.5, z)); m.push(indSign('冷藏箱', x, 1.9, z, 2.0, 0.5)); }
+-                else { m.push(indBox(1.6, 1.0, 1.2, 0x6d4c41, x, 0.5, z)); m.push(indSign('仓库箱', x, 1.9, z, 2.0, 0.5)); }
+-            } else if (f.ty === 'stove') { m.push(indBox(2.4, 1.0, 1.6, 0xb71c1c, x, 0.5, z)); m.push(indSign('灶台', x, 2.2, z, 2.4, 0.6)); }
+-            else if (f.ty === 'bed') { m.push(indBox(2.2, 0.5, 3.2, 0x5c6bc0, x, 0.25, z)); m.push(indSign('床', x, 1.8, z, 2, 0.5)); }
+-            else if (f.ty === 'bench') { m.push(indBox(2.4, 1.0, 1.4, 0xa1887f, x, 0.5, z)); m.push(indSign('工作台', x, 2.2, z, 2.4, 0.6)); }
+-            else if (f.ty === 'pool') {
+-                m.push(indBox(2, 0.15, 2, 0x81d4fa, x, 0.08, z)); m.push(indSign('水池', x, 1.6, z, 1.8, 0.45));   // 2×2 方形，淡水浅蓝（任务 90）
+-            } else { let D = IND_COOK[f.ty]; m.push(indBox(D.size[0], D.size[1], D.size[2], D.col, x, D.size[1] / 2, z)); m.push(indSign(D.name, x, D.size[1] + 0.8, z, 2.4, 0.6)); }
++            let defs = {
++                chest: { name: f.lead ? '铅箱' : f.cold ? '冷藏箱' : '仓库箱', col: f.lead ? 0x667888 : f.cold ? 0x9ed9e5 : f.big ? 0x667160 : 0x9c6a46, size: f.big ? [2.2, 1.2, 1.6] : [1.6, 1.0, 1.2] },
++                pool: { name: '水池', size: [2, 0.16, 2], col: 0x81d4fa },
++                bed: { name: '床', size: [2.2, 0.55, 3.2], col: 0x687eaa },
++                bench: { name: '工作台', size: [2.4, 1.0, 1.4], col: 0xad845e },
++                stove: { name: '灶台', size: [2.4, 1.0, 1.6], col: 0xa65848 }
++            };
++            let D = defs[f.ty] || IND_COOK[f.ty], size = D.size;
++            m.push(indModelProp(indFurnitureGeo(f.ty, D.col, f.big || f.lead || f.cold).scale(size[0], size[1], size[2]), x, 0, z));
++            m.push(indSign(D.name, x, Math.max(1.55, size[1] + 0.85), z, 2.2, 0.52));
+             if (IND_COOK[f.ty] && f.C && ckSpoutOn(f.C)) {   // 炉子外面的出料槽（悠闲自带、硬核装砖槽／铁槽）：冶炼出来的烫锭进这里
+                 let sp = indSpoutPos({ ty: f.ty, x: x, z: z }), SD = ckSpoutDef(f.C), brick = f.C.spoutTy === 'brick';
+                 m.push(indBox(1.1, 0.35, 0.8, brick ? 0xbf5b3a : 0x607d8b, sp.x, 0.18, sp.z)); m.push(indBox(1.1, 0.18, 0.1, brick ? 0x8d4b3a : 0x37474f, sp.x, 0.42, sp.z - 0.4)); m.push(indBox(1.1, 0.18, 0.1, brick ? 0x8d4b3a : 0x37474f, sp.x, 0.42, sp.z + 0.4));
+@@ -2666,15 +2661,25 @@
+             let h = f.h, D = IND_HOUSE[h.ty], b = indHouseBox(h), m = [], fx = { roof: null, walls: [] };
+             let box = function (rc, y0, y1, col, wall) {
+                 let o = indBox(rc.x1 - rc.x0, y1 - y0, rc.z1 - rc.z0, col, (rc.x0 + rc.x1) / 2, (y0 + y1) / 2, (rc.z0 + rc.z1) / 2);
+-                o.material.transparent = true; if (wall) fx.walls.push(o); m.push(o); return o;
++                o.material.transparent = true;
++                if (wall) {
++                    o.material.map = indWallMap(col === D.wall ? h.ty : 'hut');
++                    fx.walls.push(o);
++                }
++                m.push(o); return o;
+             };
+             m.push(indBox(b.x1 - b.x0, 0.05, b.z1 - b.z0, 0xd7ccc8, h.x, 0.03, h.z));
+             indHouseRects(h).forEach(function (rc) { box(rc, 0, rc.door ? 2.2 : IND_HOUSE_H, rc.door ? 0x4e342e : D.wall, true); });
+             let dr = indHouseDoor(h), G = IND_HOUSE_DOOR / 2, T = IND_HOUSE_T / 2, hz = h.side < 2;
+             box(hz ? { x0: dr.x - G, x1: dr.x + G, z0: dr.z - T, z1: dr.z + T } : { x0: dr.x - T, x1: dr.x + T, z0: dr.z - G, z1: dr.z + G }, 2.2, IND_HOUSE_H, D.wall, true);   // 门楣
+             if (h.open) box(hz ? { x0: dr.x - G, x1: dr.x - G + 0.12, z0: dr.z, z1: dr.z + 1.7 } : { x0: dr.x, x1: dr.x + 1.7, z0: dr.z - G, z1: dr.z - G + 0.12 }, 0, 2.2, 0x4e342e, true);   // 开着的门板
+-            fx.roof = box({ x0: b.x0 - 0.4, x1: b.x1 + 0.4, z0: b.z0 - 0.4, z1: b.z1 + 0.4 }, IND_HOUSE_H, IND_HOUSE_H + 0.25, D.roof, false);
+-            m.push(indSign(D.name, h.x, IND_HOUSE_H + 1.4, h.z, 2.4, 0.6));
++            let w = b.x1 - b.x0 + 0.8, d = b.z1 - b.z0 + 0.8;
++            let section = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, Math.min(1.35, w * 0.18))]);
++            let roofGeo = indGeo(new THREE.ExtrudeGeometry(section, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2));
++            let roofMat = indMat(new THREE.MeshLambertMaterial({ color: D.roof, transparent: true }));
++            fx.roof = new THREE.Mesh(roofGeo, roofMat);
++            fx.roof.position.set(h.x, IND_HOUSE_H, h.z);
++            m.push(indAdd(fx.roof), indSign(D.name, h.x, IND_HOUSE_H + 1.85, h.z, 2.4, 0.6));
+             ind.houseFx = ind.houseFx || {}; ind.houseFx[f.key] = fx;
+             return m;
+         }
+@@ -2697,7 +2702,7 @@
+             Object.keys(ind.furnMesh).forEach(function (key) {
+                 let w = want[key], e = ind.furnMesh[key];
+                 if (w && e.x === w.x && e.z === w.z && e.sig === w.sig) return;
+-                e.m.forEach(function (o) { scene.remove(o); let i = ind.objs.indexOf(o); if (i >= 0) ind.objs.splice(i, 1); });
++                e.m.forEach(indReleaseProp);
+                 delete ind.furnMesh[key];
+                 if (ind.badges) { if (ind.badges[key]) ind.badges[key].mesh.visible = false; if (ind.badges['cook' + key]) ind.badges['cook' + key].mesh.visible = false; let sid = key.indexOf('cook') === 0 ? key.slice(4) : key; if (ind.badges['spout' + sid]) ind.badges['spout' + sid].mesh.visible = false; }
+             });
+@@ -2825,17 +2830,15 @@
+         // 画设备（一组画完，有电的亮）和电线（一组线段）
+         function indSyncDevs() {
+             if (!ind.devMesh || !ind.devDirty) return;
+-            indDummy();
++            indModelBegin(ind.devMesh);
+             let A = ind.where === 'base' ? ind.base.devs : [], n = Math.min(A.length, IND_DEV_CAP);
+             for (let i = 0; i < n; i++) {
+                 let d = A[i], D = IND_DEVS[d.ty];
+-                IND_DUMMY.position.set(d.x, D.size[1] / 2, d.z); IND_DUMMY.rotation.set(0, 0, 0); IND_DUMMY.scale.set(D.size[0], D.size[1], D.size[2]); IND_DUMMY.updateMatrix();
+-                ind.devMesh.setMatrixAt(i, IND_DUMMY.matrix);
+-                let c = D.col; if (!D.src && !d.pw && !D.always) c = 0x757575; if (ind.wirePend === d.id || ind.pipePend === d.id) c = 0xe040fb;
+-                ind.devMesh.setColorAt(i, IND_COL.setHex(c));
++                let c = !D.src && !d.pw && !D.always ? 0xb6b4b1 : 0xffffff;
++                if (ind.wirePend === d.id || ind.pipePend === d.id) c = 0xf797f4;
++                indModelPut(ind.devMesh, d.ty, c, d.x, 0, d.z, 0, D.size[0], D.size[1], D.size[2]);
+             }
+-            ind.devMesh.count = n; ind.devMesh.instanceMatrix.needsUpdate = true;
+-            if (ind.devMesh.instanceColor) ind.devMesh.instanceColor.needsUpdate = true;
++            indModelEnd(ind.devMesh);
+             ind.devDirty = false;
+             if (ind.wireDirty && ind.wireLine) {
+                 let W = ind.where === 'base' ? ind.base.wires : [], arr = new Float32Array(Math.max(1, W.length) * 6), k = 0;
+@@ -3229,6 +3232,10 @@
+             return { rate: D.rate, burn: D.burn * n, only: D.only || null, top: D.top || 0, batch: b, n: n };
+         }
+         function indFireDef(ty, lv) { let F = IND_FIRE[lv]; return ty === 'furnace' && lv === 3 ? { name: F.name, t: IND_COOK.furnace.top, burn: F.burn } : F; }
++        function indCookAllowed(r, K) {
++            return !r.off && (!r.hard || indHard()) && (!r.casual || !indHard()) &&
++                (!K || ((!K.only || K.only === (r.cls || 'food')) && indBatchCap(K, r) > 0));
++        }
+         // 找第一个原料够、这个炉子做得了的配方
+         // targetT：火候定下的温度。原料一样的配方（2 黏土：烧砖要 900°C、烧陶罐 600°C）按火候挑，大火出砖、中火出陶罐；火候不够哪个都挑不到就先等着第一个
+         // 灶里还没拿出来的、不烫的出料（草木灰一类）也算原料：先用放进去的，不够再用出料里的。装了东西的桶不算
+@@ -3250,9 +3257,7 @@
+             for (let j = 0; j < IND_RECIPES.length * 2; j++) {   // 先看带 pri 的配方（第 6 阶段的化学配方，原料里有水也不被"烧水"抢走），再看别的
+                 let i = j % IND_RECIPES.length, r = IND_RECIPES[i];
+                 if (!!r.pri !== (j < IND_RECIPES.length)) continue;
+-                if (r.hard && !indHard()) continue;
+-                if (K && K.only && (r.cls || 'food') !== K.only) continue;
+-                if (K && !indBatchCap(K, r)) continue;
++                if (!indCookAllowed(r, K)) continue;
+                 if (!Object.keys(r.in).every(function (k) { return indHave(items, k) >= r.in[k]; })) continue;
+                 if (must && !Object.keys(r.in).some(function (k) { return indHave(must, k) > 0; })) continue;   // 光靠出料里的东西不开烧（免得产物又被当原料，转圈）
+                 if (targetT === undefined || targetT >= r.minT) return i;
+@@ -3404,17 +3409,20 @@
+         }
+         function indStoveFill() {
+             if (!ind) return;
+-            let c = indCookCur(), S = c.C, K = indCookK(c.ty, S), ri = S.cook ? S.cook.i : indCookFind(ckPool(S), K, undefined, S.items), pool = ckPool(S);
++            let c = indCookCur();
++            if (!c) return;
++            let S = c.C, K = indCookK(c.ty, S), pool = ckPool(S);
++            let ri = S.cook ? S.cook.i : indCookFind(pool, K, undefined, S.items);
+             if (ri < 0 || (!S.cook && Object.keys(S.items).length === 0)) {
+                 ri = -1;
+                 for (let i = 0; i < IND_RECIPES.length && ri < 0; i++) {
+                     let r = IND_RECIPES[i];
+-                    if ((r.hard && !indHard()) || (K.only && (r.cls || 'food') !== K.only) || !indBatchCap(K, r)) continue;
++                    if (!indCookAllowed(r, K)) continue;
+                     if (Object.keys(r.in).every(function (k) { return indBagFire(k) + indHave(pool, k) >= r.in[k]; })) ri = i;
+                 }
+             }
+             if (ri < 0) {
+-                let woodOnly = IND_RECIPES.some(function (r) { return !((r.hard && !indHard()) || (K.only && (r.cls || 'food') !== K.only)) && Object.keys(r.in).every(function (k) { return IND_CONT_BASES.indexOf(k) >= 0 ? indHave(ind.bag, k) + indHave(pool, k) >= r.in[k] : indBagFire(k) + indHave(pool, k) >= r.in[k]; }); });
++                let woodOnly = IND_RECIPES.some(function (r) { return indCookAllowed(r, K) && Object.keys(r.in).every(function (k) { return IND_CONT_BASES.indexOf(k) >= 0 ? indHave(ind.bag, k) + indHave(pool, k) >= r.in[k] : indBagFire(k) + indHave(pool, k) >= r.in[k]; }); });
+                 indFlash(woodOnly ? indWoodHint() : '背包里的原料凑不出配方'); return;
+             }
+             let r = IND_RECIPES[ri], N = indBatchCap(K, r), hotPer = 0;
+@@ -3916,7 +3924,7 @@
+                 if (k === 'coal' || k === 'charcoal' || k === 'char') return true;
+                 if (k === 'ingot_ni') return true;   // 钢镐头铸造要 1 份镍锭放进炉膛（作者 11-21：镍锭放不进去，原来被"只显示有用的"滤掉了）
+                 let q = indContOf(k), base = q && q.base ? q.base : k;
+-                if (IND_RECIPES.some(function (r) { return !((r.hard && !indHard()) || (K1.only && (r.cls || 'food') !== K1.only)) && (r.in[k] > 0 || r.in[base] > 0); })) return true;
++                if (IND_RECIPES.some(function (r) { return indCookAllowed(r, K1) && (r.in[k] > 0 || r.in[base] > 0); })) return true;
+                 try { if (indHard() && typeof ctMeltUnit === 'function' && ctMeltUnit({ items: (function () { let o = {}; o[k] = 1; return o; })() })) return true; } catch (e) { }
+                 return false;
+             };
+@@ -3934,16 +3942,21 @@
+         function indPanelCook(id) { indPanelStove(id); }
+ 
+         // ── 配方查询：搜一样东西，看它怎么做、能做什么 ──
++        function indCookWhere(r) {
++            let names = Object.keys(IND_COOK).filter(function (ty) { return indCookAllowed(r, indCookK(ty)); })
++                .map(function (ty) { return IND_COOK[ty].name; });
++            return names.join('、') + ' ' + r.minT + '°C 以上，' + r.time + ' 秒';
++        }
+         function indBookLines() {
+             let L = [];
+             IND_RECIPES.forEach(function (r) {
+-                if (r.hard && !indHard()) return;
+-                L.push({ ins: Object.keys(r.in), outs: Object.keys(r.out), red: ['charcoal', 'coal', 'char'].some(function (q) { return r.in[q]; }) && Object.keys(r.in).some(function (q) { return /^ore_/.test(q); }), txt: Object.keys(r.in).map(function (k) { return indName(k, true) + (IND_CONT_BASES.indexOf(k) >= 0 ? '，要能上火的容器装的' : '') + '×' + r.in[k]; }).join(' + ') + ' → ' + Object.keys(r.out).map(function (k) { return (k === 'bucket' ? '空容器，陶罐有 1/10 碎掉' : indName(k, true)) + '×' + r.out[k]; }).join(' + '), where: '灶台 ' + r.minT + '°C 以上，' + r.time + ' 秒' + (r.burnT ? '，超过 ' + r.burnT + '°C 会烧焦' : '') });
++                if (!indCookAllowed(r)) return;
++                L.push({ ins: Object.keys(r.in), outs: Object.keys(r.out), red: ['charcoal', 'coal', 'char'].some(function (q) { return r.in[q]; }) && Object.keys(r.in).some(function (q) { return /^ore_/.test(q); }), txt: Object.keys(r.in).map(function (k) { return indName(k, true) + (IND_CONT_BASES.indexOf(k) >= 0 ? '，要能上火的容器装的' : '') + '×' + r.in[k]; }).join(' + ') + ' → ' + Object.keys(r.out).map(function (k) { return (k === 'bucket' ? '空容器，陶罐有 1/10 碎掉' : indName(k, true)) + '×' + r.out[k]; }).join(' + '), where: indCookWhere(r) + (r.burnT ? '，超过 ' + r.burnT + '°C 会烧焦' : '') });
+             });
+             IND_CRAFT.forEach(function (r) {
+                 if (!indCraftShow(r)) return;
+                 let out = r.gh ? '暖棚' : r.glass ? '玻璃暖棚' : r.pot ? '黄铜大锅' : indName(r.out);
+-                L.push({ ins: Object.keys(r.in), outs: r.out ? [r.out] : [], name: out, txt: Object.keys(r.in).map(function (k) { return indName(k) + '×' + r.in[k]; }).join(' + ') + ' → ' + out, where: '工作台' });
++                L.push({ ins: Object.keys(r.in), outs: r.out ? [r.out] : [], name: out, txt: Object.keys(r.in).map(function (k) { return indName(k) + '×' + r.in[k]; }).join(' + ') + ' → ' + out + (r.n > 1 ? '×' + r.n : ''), where: '工作台' + (r.need ? '，身上要有' + (r.need === 'hammer' ? '锤子' : indName(r.need)) : '') });
+             });
+             if (indHard()) {   // 压力：不在 IND_RECIPES / IND_CRAFT 里的做法
+                 IND_EL_RECIPES.forEach(function (r) { L.push({ ins: Object.keys(r.in), outs: Object.keys(r.out), name: r.name, txt: r.name + '：' + Object.keys(r.in).map(function (k) { return indName(k, true) + ' ×' + r.in[k]; }).join(' + ') + ' → ' + Object.keys(r.out).map(function (k) { return indName(k, true) + ' ×' + r.out[k]; }).join(' + '), where: '电解槽，' + r.minV + ' V 以上' + (r.molten ? '，旁边 3 米内 ' + r.molten + '°C 以上' : '') }); });
+@@ -3960,16 +3973,19 @@
+         // 搜索的别名：搜"鼓风"要搜到风箱、扇子、电动鼓风机（作者 11-19）
+         const IND_SEARCH_ALIAS = { '鼓风': ['bellows', 'fan', 'dev_blower'], '吹风': ['bellows', 'fan', 'dev_blower'] };
+         function indAliasHit(q, k) { let a = IND_SEARCH_ALIAS[q]; return !!a && a.indexOf(k) >= 0; }
++        function indRecipeQuery(s) { return s.trim().replace(/稿/g, '镐').replace(/锤子/g, '锤'); }
++        function indRecipeMatches(query, k) { return indRecipeQuery(indName(k)).includes(query) || indAliasHit(query, k); }
+         function indPanelBook(q) {
+             if (!ind) return;
+-            q = (q || '').trim().replace(/镐/g, '稿');   // 任务 158：游戏里写的是稿，搜镐也能搜到
++            q = q || '';
++            let query = indRecipeQuery(q);
+             let L = indBookLines().filter(function (l) {
+-                if (!q) return true;
+-                return (l.name || '').indexOf(q) >= 0 || l.ins.concat(l.outs).some(function (k) { return indName(k).indexOf(q) >= 0 || indAliasHit(q, k); });
++                if (!query) return true;
++                return indRecipeQuery(l.name || '').includes(query) || l.ins.concat(l.outs).some(function (k) { return indRecipeMatches(query, k); });
+             });
+             let rows = L.map(function (l) { return '<div style="padding:4px 0;border-bottom:1px solid #eee;"><div>' + l.txt + '</div><small style="color:#888">' + l.where + (l.red ? '　煤、木炭、焦炭在这里是还原剂，不是燃料' : '') + '</small></div>'; }).join('') || '<div style="color:#999;padding:8px 0;">没找到</div>';
+             indPanelShow('book', '<div style="font-size:18px;font-weight:bold;margin-bottom:6px;">配方</div>' +
+-                '<input id="ind-book-q" value="' + q.replace(/"/g, '') + '" placeholder="搜东西，比如：铁" style="width:100%;box-sizing:border-box;padding:6px;font-size:15px;margin-bottom:6px;" oninput="indBookSearch(this.value)">' +
++                '<input id="ind-book-q" value="' + chatEscape(q) + '" placeholder="搜东西，比如：铁" style="width:100%;box-sizing:border-box;padding:6px;font-size:15px;margin-bottom:6px;" oninput="indBookSearch(this.value)">' +
+                 (typeof bkChainHtml === 'function' ? bkChainHtml(q) : '') + '<div id="ind-book-list">' + rows + '</div><div style="margin-top:8px;text-align:right;"><button style="' + IND_BTN + '" onclick="indPanelClose()">关上</button></div>');
+             let inp = document.getElementById('ind-book-q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+         }
+@@ -4143,6 +4159,7 @@
+             { let free = indBagSlots() - SL.length, warn = free <= 2;   // 任务 110：背包只剩 2 格以内变橙色，满了写红字
+               if (SL.length > IND_HOTBAR || warn) bag += '<span id="ind-bag-free" style="display:inline-block;vertical-align:top;margin:1px 4px;font-size:12px;color:' + (free <= 0 ? '#e53935;font-weight:bold' : warn ? '#ef6c00;font-weight:bold' : '#888') + ';line-height:46px;">' + (SL.length > IND_HOTBAR ? '还有 ' + (SL.length - IND_HOTBAR) + ' 格，E' : '') + (free <= 0 ? '　背包满了' : warn ? '　只剩 ' + free + ' 格空' : '') + '</span>'; }
+             let a = indAim(), hint = '';
++            indUpdatePickupLabel(a);
+             let rh = R.rh && !R.rh.done ? R.rh : null;
+             if (R.ch) hint = R.ch.label + ' ' + Math.min(99, Math.floor(R.ch.t / R.ch.need * 100)) + '%<br><small>站着别动</small>';
+             else if (rh) hint = '收起' + indFurnName(rh.f.ty, rh.f.o) + ' ' + Math.min(99, Math.floor(rh.t / IND_PICK_HOLD * 100)) + '%';
+diff --git a/tests/smoke.js b/tests/smoke.js
+index f2ada05ee3bc402c0d766dd5a25f601511ba254e..9ef75c5579a70dde6ad630cfc206ecaa8966f007 100644
+--- a/tests/smoke.js
++++ b/tests/smoke.js
+@@ -8339,7 +8339,7 @@ async function enterExit(tab, key) {
+                 await T.eval(`ind.bag = { wheat: 3 }; ind.base.animals[2].food = 80; indAnimalAct(ind.base.animals[2]); true;`);
+                 if (!(await T.eval(`!(ind.base.animals[2].love > 0) && ind.bag.wheat === 2`))) bad.push('幼崽只加饱食、不发情 ' + await T.eval(`JSON.stringify(ind.base.animals[2])`));
+                 if (!(await T.eval(`indBabyLeft(ind.base.animals[2]) > 570 && indBabyLeft(ind.base.animals[2]) <= 600 && /幼崽/.test(indAnimalState(ind.base.animals[2]))`))) bad.push('幼崽提示该写还有几秒长大');
+-                const sz = await T.eval(`(function(){ indSyncAnimals(); let m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); ind.animalMesh.getMatrixAt(2, m); m.decompose(p, q, sc); let m0 = new THREE.Matrix4(); ind.animalMesh.getMatrixAt(0, m0); let sc0 = new THREE.Vector3(); m0.decompose(p, q, sc0); return sc.y / sc0.y; })()`);
++                const sz = await T.eval(`(function(){ indSyncAnimals(); let sheep = ind.animalMesh.meshes.get('sheep'), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); sheep.getMatrixAt(2, m); m.decompose(p, q, sc); let m0 = new THREE.Matrix4(); sheep.getMatrixAt(0, m0); let sc0 = new THREE.Vector3(); m0.decompose(p, q, sc0); return sc.y / sc0.y; })()`);
+                 if (!(sz > 0.45 && sz < 0.55)) bad.push('幼崽体型该是成年的一半 ' + sz);
+                 // ── 2 冷却：爸妈还在冷却，喂不成发情 ──
+                 await T.eval(`ind.base.animals[0].food = 90; ind.bag = { wheat: 3 }; ind.selIdx = 0; indAnimalAct(ind.base.animals[0]); true;`);
+@@ -13543,7 +13543,7 @@ async function enterExit(tab, key) {
+         }
+ 
+         if (want('IND161')) {
+-            // IND161 走路耗体力（任务 143）：精神 100 体力 50 走 10 秒体力 ≥ 50；精神 0 走 10 秒体力降到 28 左右；站着恢复按精神缩放；跑步每秒 −28；水里的旧数没了
++            // IND161：精神足时边走边回体力，约 6.25 秒回满；精神 0 时走路仍会消耗。
+             const bad = [];
+             const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+             await T.eval(`indEnter(); true;`);
+@@ -13552,7 +13552,8 @@ async function enterExit(tab, key) {
+                 await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                 const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                 const go = (en, stam, keys, secs) => `(function(){ cancelAnimationFrame(ind.raf); ind.panel = null; ind.paused = false; ind.ride = null; ind.effort = 0; ind.base.surv.energy = ${en}; ind.stam = ${stam}; ind.k.w = ${keys.w ? 'true' : 'false'}; ind.k.run = ${keys.run ? 'true' : 'false'}; for (let i = 0; i < ${secs * 20}; i++) { ind.base.surv.energy = ${en}; indMove(0.05); } ind.k.w = false; ind.k.run = false; return ind.stam; })()`;
+-                let a = await J(go(100, 50, { w: 1 }, 10)); if (!(a >= 68 && a <= 72)) bad.push('精神 100 走 10 秒体力涨约 20，走路净回每秒 2（11-19 改快） ' + a);
++                let a = await J(go(100, 0, { w: 1 }, 6)); if (!(a >= 95 && a <= 97)) bad.push('精神 100 走 6 秒，回体力约 96 ' + a);
++                a = await J(go(100, 0, { w: 1 }, 6.25)); if (!(a >= 99.9 && a <= 100)) bad.push('精神 100 走 6.25 秒，该回满体力 ' + a);
+                 a = await J(go(0, 50, { w: 1 }, 10)); if (!(a > 31 && a < 37)) bad.push('精神 0 走 10 秒体力降到约 34 ' + a);
+                 a = await J(go(0, 20, {}, 1)); if (!(Math.abs(a - 26.4) < 1)) bad.push('精神 0 站 1 秒恢复 6.4 ' + a);
+                 a = await J(go(100, 20, {}, 1)); if (!(Math.abs(a - 36) < 1)) bad.push('精神 100 站 1 秒恢复 16 ' + a);
+@@ -13562,7 +13563,7 @@ async function enterExit(tab, key) {
+             } catch (e) { bad.push('异常 ' + e.message); } }
+             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+             await T.close();
+-            report('IND161 走路耗体力：精神高走路慢涨、精神 0 慢降、站着按精神缩放、跑步照旧、水里旧数去掉', bad.length === 0, bad.join(' / '));
++            report('IND161 走路回体力：精神足时约 6.25 秒回满、精神 0 慢降、站着按精神缩放、跑步照旧', bad.length === 0, bad.join(' / '));
+         }
+ 
+         if (want('IND162')) {
+diff --git a/js/19-industry-model.js b/js/19-industry-model.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..2e5cb18f5ec911040483cb99d936fc3fc821c996
+--- /dev/null
++++ b/js/19-industry-model.js
+@@ -0,0 +1,749 @@
++        // 工业的模型只负责外观。消耗、碰撞、坐标和存档仍由各系统处理。
++        const IND_DARK_METAL = 0x34434b, IND_EDGE_METAL = 0xbdcbd0, IND_BRASS = 0xe5bc70;
++        const IND_ITEM_SHAPES = Object.fromEntries(Object.entries({
++            ore: 'ilmenite anorthosite olivine kreep meteor_fe troilite rutile rock_hard rock_crack fluorite magnet',
++            rock: 'stone flint sharp_flint', soil: 'dirt clay clay_fire regolith',
++            powder: 'sand salt sulfur ash saltpeter gunpowder bonemeal flour k2so4 naoh yellowcake',
++            coal: 'coal char charcoal', gem: 'diamond dry_ice ice',
++            log: 'wood wood_dry', twig: 'twig handle', grass: 'grass cane', fabric: 'wool cotton yarn',
++            spool: 'wire sigwire rope coil', sheet: 'paper map hide leather pleather plastic rubber bandage',
++            brick: 'brick brick_fire stone_floor stone_wall', pane: 'glass_plate glass_block',
++            liquid: 'oil gas_ng vent_ng gasoline kerosene latex resin goo glue asphalt',
++            bottle: 'potion_speed potion_heal', flint: 'ember match lighter',
++            wheel: 'wheel', chain: 'chain', seat: 'seat', motor: 'motor', chip: 'chip_auto',
++            pipe: 'pipe', bone: 'bone', shell: 'coconut_shell', torch: 'torch bulb bulb_dead',
++            switch: 'geiger compass', bell: 'bell', bellows: 'bellows fan',
++            fire: 'campfire', trough: 'spout_brick spout_fire spout_iron',
++            funnel: 'funnel_brick funnel_iron', tub: 'pond_lid',
++            tank: 'lava_tank lava_tank_full cold_tank tank_lox tank_ln2 tank_lh2 tank_fuel',
++            cell: 'battery battery_ni battery_li battery_burnt battery_rc battery_rc_full pellet_dep',
++            rod: 'rod_dep rod_irr rod_spent', canister: 'uf6_dep plutonium nuclear_waste nuke',
++            engine: 'eng_kero eng_kero_s eng_vac eng_h2', capsule: 'capsule fairing',
++            charge: 'tnt', plate: 'scrap_dev sodium blade', morel: 'shroom'
++        }).flatMap(function ([shape, keys]) {
++            return keys.split(' ').map(function (key) { return [key, shape]; });
++        }));
++
++        function indItemShape(key) {
++            let d = IND_ITEMS[key] || {};
++            let bare = key.replace(/^broken_/, '').split('@')[0];
++            let tool = tlKind(bare);
++            if (!tool && /^shield(?:_|$)/.test(bare)) tool = 'shield';
++            if (bare === 'tongs') tool = 'tongs';
++            if (tool) return (bare !== key ? 'broken:' : 'tool:') + tool;
++            if (d.dev && IND_DEVS[d.dev]) return 'device:' + d.dev;
++            if (d.veh) return 'vehicle:' + d.veh;
++            if (key === 'raft') return 'vehicle:raft';
++            if (/^house_/.test(key)) return 'house';
++            if (/^cook_/.test(key)) return 'furn:' + key.slice(5);
++            if (/^chest(?:_|$)/.test(key)) return 'furn:chest';
++            if (key === 'furn_bed' || key === 'furn_bench') return 'furn:' + key.slice(5);
++            if (/^mold_/.test(key)) return 'mold';
++            if (/^part_/.test(key)) return 'cast:' + key.split('_')[1];
++            if (/^dust_/.test(key)) return 'powder';
++            if (/^sapling/.test(key)) return 'sapling';
++            if (/^cyl/.test(key) || d.cyl) return 'cylinder';
++            let container = indContOf(key);
++            if (container) return container.mat === 'jar' ? 'jar' : 'bucket';
++            if (IND_ITEM_SHAPES[key]) return IND_ITEM_SHAPES[key];
++            let kind = icKind(key, d);
++            if (kind === 'wear') {
++                if (/helm|hat/.test(key)) return 'helmet';
++                if (/boots?|shoe/.test(key)) return 'boots';
++                if (/pack|bag/.test(key)) return 'pack';
++                if (/pants|legs/.test(key)) return 'pants';
++                if (/scarf/.test(key)) return 'scarf';
++                return 'vest';
++            }
++            if (kind === 'food') {
++                if (/meat|roast/.test(key)) return 'steak';
++                if (/fish/.test(key)) return 'fish';
++                if (/bread|bake/.test(key)) return 'loaf';
++                if (/potato|radish/.test(key)) return 'root';
++                if (/tomato|pumpkin|cabbage/.test(key)) return 'fruit';
++                if (/coconut/.test(key)) return 'shell';
++                if (/wheat|corn/.test(key)) return 'grain';
++                return 'ration';
++            }
++            return kind === 'other' || kind === 'tool' ? 'component' : kind;
++        }
++
++        // 物品用浅色顶面和深色边缘。放在一起时，形状和材质都能帮助辨认。
++        function indItemGeo(shape) {
++            if (shape.startsWith('device:')) return indDeviceGeo(shape.slice(7)).scale(0.72, 0.72, 0.72);
++            if (shape.startsWith('furn:')) return indFurnitureGeo(shape.slice(5), 0xdecdbc).scale(0.76, 0.62, 0.76);
++            if (shape.startsWith('vehicle:')) return indVehicleGeo(shape.slice(8), 0xbfd0c4).scale(0.34, 0.34, 0.34);
++            let light = 0xfaf5e5, mid = 0xe0ded6, edge = 0x868b89, dark = 0x535e63;
++            return maModelGeo(function (p) {
++                let sub = shape.split(':');
++                if (sub.length > 1) {
++                    let tool = sub[1], shortened = sub[0] !== 'tool';
++                    if (tool !== 'shield' && tool !== 'shears' && tool !== 'tongs' && sub[0] !== 'cast') {
++                        p.tube(0x998877, 0, shortened ? 0.22 : 0.28, 0, 0.055, 0.07, shortened ? 0.3 : 0.52);
++                        p.tube(edge, 0, 0.12, 0, 0.073, 0.075, 0.13);
++                    }
++                    let y = shortened ? 0.39 : 0.56;
++                    if (tool === 'pick') {
++                        p.box(light, 0, y, 0, 0.57, 0.13, 0.18);
++                        [-1, 1].forEach(function (s) { p.box(mid, s * 0.28, y - 0.05, 0, 0.15, 0.10, 0.15, 0, -s * 0.54); });
++                    } else if (tool === 'hammer') {
++                        p.box(mid, 0, y, 0, 0.48, 0.22, 0.23);
++                        [-1, 1].forEach(function (s) { p.box(light, s * 0.22, y, 0, 0.09, 0.24, 0.26); });
++                    } else if (tool === 'axe') {
++                        p.box(edge, -0.09, y, 0, 0.29, 0.13, 0.16);
++                        p.oval(light, 0.14, y, 0, 0.51, 0.4, 0.19, 0, -0.22);
++                    } else if (tool === 'shovel') {
++                        p.tube(light, 0, y, 0, 0.20, 0.095, 0.27, 0, Math.PI, 5);
++                        p.box(mid, 0, y - 0.10, 0, 0.29, 0.065, 0.16);
++                    } else if (tool === 'knife') {
++                        p.box(edge, 0, y - 0.11, 0, 0.31, 0.06, 0.13);
++                        p.oval(light, 0.045, y + 0.08, 0, 0.27, 0.46, 0.12, 0, -0.34);
++                    } else if (tool === 'shears' || tool === 'tongs') {
++                        [-1, 1].forEach(function (s) {
++                            p.box(light, s * 0.082, 0.37, 0, 0.072, 0.53, 0.095, 0, -s * 0.35);
++                            if (tool === 'shears') p.hoop(edge, s * 0.16, 0.16, 0, 0.088, 0.022, 0);
++                            else p.box(edge, -s * 0.056, 0.62, 0, 0.115, 0.08, 0.11);
++                        });
++                        p.tube(dark, 0, 0.37, 0.06, 0.043, 0.043, 0.075, Math.PI / 2);
++                    } else if (tool === 'shield') {
++                        p.tube(edge, 0, 0.35, 0, 0.37, 0.37, 0.12, Math.PI / 2, 0, 6);
++                        p.tube(mid, 0, 0.35, 0.075, 0.31, 0.31, 0.04, Math.PI / 2, 0, 6);
++                        p.oval(light, 0, 0.35, 0.14, 0.23, 0.23, 0.19);
++                    } else {
++                        p.box(light, 0, y + 0.08, 0, 0.19, 0.31, 0.13);
++                    }
++                    return;
++                }
++                switch (shape) {
++                    case 'ore': case 'rock': case 'coal': case 'soil': case 'powder': case 'gem': {
++                        let gem = shape === 'gem', heap = shape === 'powder' || shape === 'soil';
++                        p.oval(mid, -0.08, heap ? 0.11 : 0.23, 0, 0.72, heap ? 0.30 : 0.65, 0.56, 0, 0.12);
++                        p.oval(edge, 0.19, 0.11, 0.12, 0.38, 0.3, 0.38, 0, -0.18);
++                        if (gem) p.tube(light, 0.07, 0.35, -0.07, 0.05, 0.18, 0.64, 0, 0.28, 5);
++                        if (shape === 'ore') {
++                            p.tube(light, -0.17, 0.34, 0.14, 0.05, 0.14, 0.24, 0, 0.45, 5);
++                            p.oval(light, 0.16, 0.28, 0.13, 0.23, 0.21, 0.20);
++                        }
++                        if (shape === 'coal') p.oval(dark, 0.19, 0.21, -0.18, 0.42, 0.46, 0.38, 0, 0.33);
++                        break;
++                    }
++                    case 'ingot': case 'hot':
++                        p.tube(edge, 0, 0.12, 0, 0.30, 0.39, 0.24, 0, 0, 4);
++                        p.box(light, 0, 0.25, 0, 0.48, 0.078, 0.27);
++                        p.box(shape === 'hot' ? 0xffdb61 : mid, 0, 0.299, 0, 0.26, 0.025, 0.067);
++                        break;
++                    case 'log': case 'twig':
++                        p.tube(edge, -0.04, 0.17, 0, shape === 'twig' ? 0.065 : 0.16, 0.17, 0.67, Math.PI / 2, 0.24);
++                        p.tube(light, -0.04, 0.24, 0.32, 0.12, 0.13, 0.022, Math.PI / 2, 0.24);
++                        p.tube(mid, 0.15, 0.14, -0.08, 0.075, 0.09, 0.52, Math.PI / 2, -0.12);
++                        break;
++                    case 'grass': case 'grain': case 'seed': case 'sapling':
++                        [-1, 0, 1].forEach(function (s) {
++                            let height = shape === 'seed' ? 0.25 : 0.49 + 0.12 * (s === 0);
++                            p.tube(edge, s * 0.10, height / 2, 0, 0.018, 0.045, height, 0, -s * 0.28, 5);
++                            p.oval(light, s * 0.16, height, 0, 0.19, shape === 'sapling' ? 0.32 : 0.23, 0.13, 0, -s * 0.5);
++                        });
++                        break;
++                    case 'fabric': case 'loaf': case 'steak': case 'ration':
++                        p.oval(mid, 0, 0.21, 0, 0.73, 0.45, shape === 'steak' ? 0.40 : 0.63, 0, 0.16);
++                        [-1, 0, 1].forEach(function (s) { p.oval(light, s * 0.15, 0.29, shape === 'steak' ? 0.095 : 0, 0.23, 0.17, 0.38, 0.15, -0.12); });
++                        break;
++                    case 'fruit': case 'root': case 'morel': case 'shell':
++                        p.oval(mid, 0, 0.24, 0, shape === 'root' ? 0.36 : 0.62, 0.61, 0.53, 0, 0.24);
++                        p.tube(edge, 0.09, 0.55, 0, 0.036, 0.077, 0.18, 0, 0.37);
++                        if (shape === 'morel' || shape === 'shell') p.tube(light, 0, 0.46, 0, 0.2, 0.31, 0.20, 0, 0, 8);
++                        else p.oval(light, 0.20, 0.59, 0, 0.27, 0.12, 0.16, 0, 0.44);
++                        break;
++                    case 'fish':
++                        p.oval(mid, 0, 0.19, 0, 0.74, 0.33, 0.27);
++                        p.tube(light, -0.38, 0.19, 0, 0.14, 0, 0.25, 0, -Math.PI / 2, 3);
++                        p.oval(dark, 0.235, 0.23, 0.125, 0.065, 0.065, 0.035);
++                        break;
++                    case 'bucket': case 'jar':
++                        p.tube(mid, 0, 0.25, 0, shape === 'jar' ? 0.19 : 0.28, 0.206, 0.48, 0, 0, 10);
++                        p.hoop(light, 0, 0.49, 0, shape === 'jar' ? 0.18 : 0.26, 0.032, Math.PI / 2);
++                        p.tube(dark, 0, 0.49, 0, 0.18, 0.18, 0.023, 0, 0, 9);
++                        if (shape === 'bucket') p.hoop(edge, 0, 0.51, 0, 0.28, 0.019, 0);
++                        else p.tube(light, 0, 0.56, 0, 0.155, 0.168, 0.095);
++                        break;
++                    case 'cylinder': case 'tank': case 'bottle': case 'canister': case 'liquid': case 'cell': case 'rod':
++                    case 'torch': case 'engine': {
++                        let radius = shape === 'rod' || shape === 'torch' ? 0.082 : shape === 'bottle' || shape === 'cell' ? 0.15 : 0.23;
++                        let height = shape === 'rod' || shape === 'cylinder' || shape === 'torch' ? 0.65 : 0.43;
++                        p.tube(mid, 0, height / 2, 0, radius * 0.97, radius, height, 0, 0, 10);
++                        p.tube(edge, 0, 0.085, 0, radius * 1.07, radius * 1.07, 0.13);
++                        p.tube(light, 0, height * 0.65, 0, radius * 1.04, radius * 1.04, 0.10);
++                        p.tube(light, 0, height + 0.039, 0, radius * 0.48, radius * 0.77, 0.10);
++                        if (shape === 'engine') p.tube(dark, 0, 0.10, 0, radius * 0.78, radius * 1.25, 0.14, 0, 0, 8);
++                        break;
++                    }
++                    case 'capsule':
++                        p.tube(mid, 0, 0.22, 0, 0.28, 0.29, 0.44, 0, 0, 8);
++                        p.tube(light, 0, 0.59, 0, 0.06, 0.28, 0.33, 0, 0, 8);
++                        p.box(dark, 0, 0.38, 0.27, 0.21, 0.16, 0.048);
++                        break;
++                    case 'sheet': case 'pane': case 'brick': case 'mold': case 'chip': case 'plate':
++                        p.box(edge, 0, 0.08, 0, 0.65, 0.16, 0.46, 0, 0.08);
++                        p.box(mid, -0.04, shape === 'brick' ? 0.23 : 0.17, 0, 0.55, shape === 'brick' ? 0.22 : 0.07, 0.42, 0, -0.06);
++                        p.box(shape === 'pane' ? light : dark, 0, shape === 'brick' ? 0.342 : 0.225, 0, 0.42, 0.025, shape === 'mold' ? 0.14 : 0.28);
++                        if (shape === 'chip') [-1, 1].forEach(function (s) { for (let n = -1; n <= 1; n++) p.box(light, s * 0.32, 0.11, n * 0.13, 0.16, 0.045, 0.065); });
++                        break;
++                    case 'spool': case 'wheel': case 'chain': case 'pipe':
++                        if (shape === 'pipe') {
++                            p.tube(edge, 0, 0.15, 0, 0.11, 0.11, 0.74, Math.PI / 2);
++                            [-1, 1].forEach(function (s) { p.hoop(light, 0, 0.15, s * 0.36, 0.108, 0.033, 0); });
++                        } else {
++                            p.hoop(edge, 0, 0.26, 0, 0.22, 0.055, 0);
++                            p.hoop(mid, 0, 0.26, 0.09, 0.22, 0.053, 0);
++                            p.hoop(light, 0, 0.26, -0.08, 0.22, 0.039, 0);
++                            if (shape === 'spool') p.tube(light, 0, 0.26, 0, 0.115, 0.115, 0.38, Math.PI / 2);
++                            if (shape === 'chain') p.hoop(mid, 0.31, 0.22, 0, 0.14, 0.047, Math.PI / 3);
++                        }
++                        break;
++                    case 'helmet': case 'boots': case 'vest': case 'pants': case 'scarf': case 'pack':
++                        if (shape === 'helmet') {
++                            p.oval(mid, 0, 0.24, 0, 0.64, 0.61, 0.62);
++                            p.box(dark, 0, 0.22, 0.27, 0.52, 0.16, 0.14);
++                        } else if (shape === 'boots' || shape === 'pants') {
++                            [-1, 1].forEach(function (s) {
++                                p.box(edge, s * 0.17, 0.12, 0.045, 0.29, 0.18, 0.54);
++                                p.box(mid, s * 0.17, 0.29, -0.055, 0.26, shape === 'pants' ? 0.53 : 0.36, 0.31);
++                            });
++                            if (shape === 'pants') p.box(light, 0, 0.57, -0.06, 0.63, 0.12, 0.3);
++                        } else if (shape === 'scarf') {
++                            p.hoop(mid, 0, 0.19, 0, 0.24, 0.09, Math.PI / 2);
++                            p.box(light, 0.22, 0.1, 0.26, 0.20, 0.11, 0.36);
++                        } else {
++                            p.box(mid, 0, 0.31, 0, 0.54, 0.52, shape === 'pack' ? 0.37 : 0.21);
++                            p.box(edge, 0, 0.31, 0.18, 0.34, 0.27, 0.16);
++                            [-1, 1].forEach(function (s) { p.box(light, s * 0.20, 0.39, 0.14, 0.075, 0.44, 0.09); });
++                        }
++                        break;
++                    case 'house':
++                        p.box(mid, 0, 0.25, 0, 0.64, 0.5, 0.56);
++                        p.tube(edge, 0, 0.58, 0, 0.03, 0.48, 0.31, 0, 0, 4);
++                        p.box(dark, 0, 0.14, 0.294, 0.19, 0.28, 0.045);
++                        break;
++                    case 'fire':
++                        [-1, 1].forEach(function (s) { p.tube(edge, 0, 0.13, s * 0.13, 0.09, 0.09, 0.68, 0, Math.PI / 2); });
++                        p.tube(light, 0, 0.39, 0, 0.02, 0.19, 0.47, 0, 0.14, 5);
++                        break;
++                    case 'trough': case 'tub': case 'funnel':
++                        p.box(edge, 0, 0.12, 0, 0.61, 0.22, 0.53);
++                        [-1, 1].forEach(function (s) { p.box(light, s * 0.29, 0.27, 0, 0.09, 0.18, 0.56); });
++                        if (shape === 'funnel') p.tube(mid, 0, 0.42, 0, 0.34, 0.11, 0.26, 0, 0, 4);
++                        break;
++                    case 'bone':
++                        p.tube(mid, 0, 0.13, 0, 0.065, 0.075, 0.54, 0, Math.PI / 2);
++                        [-1, 1].forEach(function (s) { p.oval(light, s * 0.28, 0.15, 0, 0.21, 0.22, 0.31); });
++                        break;
++                    case 'bell':
++                        p.tube(mid, 0, 0.25, 0, 0.13, 0.29, 0.37);
++                        p.hoop(light, 0, 0.09, 0, 0.27, 0.03, Math.PI / 2);
++                        p.hoop(edge, 0, 0.48, 0, 0.08, 0.022, 0);
++                        break;
++                    case 'switch': case 'flint': case 'charge': case 'seat': case 'motor': case 'bellows': case 'component':
++                    default:
++                        p.box(edge, 0, 0.14, 0, 0.57, 0.28, 0.46);
++                        p.box(mid, 0, 0.31, 0, 0.49, 0.13, 0.39);
++                        if (shape === 'seat') p.box(light, 0, 0.49, -0.16, 0.45, 0.32, 0.13, -0.12);
++                        else if (shape === 'bellows') p.tube(light, 0, 0.20, 0.36, 0.065, 0.115, 0.31, Math.PI / 2);
++                        else if (shape === 'motor') p.tube(light, 0, 0.27, 0.30, 0.16, 0.16, 0.32, Math.PI / 2);
++                        else p.tube(light, 0, 0.40, 0, 0.13, 0.17, 0.09, 0, 0, 6);
++                }
++            });
++        }
++
++        function indModelBatch(cap, make) {
++            return { cap: cap, make: make, meshes: new Map(), count: 0 };
++        }
++        function indModelBegin(batch) {
++            indDummy();
++            batch.count = 0;
++            batch.meshes.forEach(function (mesh) { mesh.count = 0; });
++        }
++        function indModelPut(batch, key, color, x, y, z, ry, sx = 1, sy = sx, sz = sx) {
++            if (batch.count >= batch.cap) return;
++            let mesh = batch.meshes.get(key);
++            if (!mesh) {
++                mesh = indInst(batch.make(key), batch.cap);
++                mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
++                batch.meshes.set(key, mesh);
++            }
++            IND_DUMMY.position.set(x, y, z);
++            IND_DUMMY.rotation.set(0, ry, 0);
++            IND_DUMMY.scale.set(sx, sy, sz);
++            IND_DUMMY.updateMatrix();
++            mesh.setMatrixAt(mesh.count, IND_DUMMY.matrix);
++            mesh.setColorAt(mesh.count++, IND_COL.setHex(color));
++            batch.count++;
++        }
++        function indModelEnd(batch) {
++            batch.meshes.forEach(function (mesh) {
++                mesh.visible = mesh.count > 0;
++                if (mesh.visible) {
++                    mesh.instanceMatrix.needsUpdate = true;
++                    mesh.instanceColor.needsUpdate = true;
++                }
++            });
++        }
++        function indModelProp(geo, x, y, z) {
++            let mesh = new THREE.Mesh(indGeo(geo), indMat(new THREE.MeshLambertMaterial({ vertexColors: true })));
++            mesh.position.set(x, y, z);
++            return indAdd(mesh);
++        }
++        function indReleaseProp(mesh) {
++            scene.remove(mesh);
++            let i = ind.objs.indexOf(mesh);
++            if (i >= 0) ind.objs.splice(i, 1);
++            let g = ind.geos.indexOf(mesh.geometry);
++            if (g >= 0) { ind.geos.splice(g, 1); mesh.geometry.dispose(); }
++            let m = ind.mats.indexOf(mesh.material);
++            if (m >= 0) {
++                ind.mats.splice(m, 1);
++                if (mesh.material.map) mesh.material.map.dispose();
++                mesh.material.dispose();
++            }
++        }
++
++        function indDeviceGeo(key) {
++            const body = IND_DEVS[key].col, dark = IND_DARK_METAL, steel = IND_EDGE_METAL, brass = IND_BRASS;
++            return maModelGeo(function (p) {
++                const foot = (w = 0.95, d = 0.88) => p.box(dark, 0, 0.07, 0, w, 0.14, d);
++                const face = (y, z, w = 0.31) => {
++                    p.box(dark, 0, y, z, w, 0.19, 0.055);
++                    p.box(0x9de4cb, -w * 0.17, y, z + 0.035, w * 0.34, 0.068, 0.025);
++                    p.box(brass, w * 0.25, y, z + 0.035, 0.049, 0.055, 0.021);
++                };
++                const tank = (x, y, r, h, col, horizontal = false) => {
++                    let ax = horizontal ? Math.PI / 2 : 0;
++                    p.tube(col, x, y, 0, r * 0.87, r, h, ax, 0, 12);
++                    [-1, 1].forEach(function (s) {
++                        let off = s * h * 0.37;
++                        p.tube(steel, x, y + (horizontal ? 0 : off), horizontal ? off : 0, r * 1.02, r * 1.02, 0.075, ax);
++                    });
++                };
++                const rotor = (y, z, scale, blades) => {
++                    let tall = key === 'wind' || key === 'windmill' || key === 'fan';
++                    let size = IND_DEVS[key].size, vertical = tall ? scale * size[0] / size[1] : scale;
++                    const bar = (color, ax, ay, bx, by, w, at) => {
++                        let dx = bx - ax, dy = by - ay;
++                        p.box(color, (ax + bx) / 2, y + (ay + by) / 2, at, w, Math.hypot(dx, dy), 0.075, 0, -Math.atan2(dx, dy));
++                    };
++                    if (!tall) p.hoop(dark, 0, y, z, scale, scale * 0.085, 0);
++                    if (key === 'fan') {
++                        for (let i = 0; i < 12; i++) {
++                            let a = i * Math.PI / 6, b = a + Math.PI / 6;
++                            bar(dark, scale * Math.cos(a), vertical * Math.sin(a), scale * Math.cos(b), vertical * Math.sin(b), 0.055, z);
++                        }
++                    }
++                    p.oval(steel, 0, y, z + 0.025, scale * 0.48, vertical * 0.48, 0.15);
++                    for (let i = 0; i < blades; i++) {
++                        let a = (i / blades) * Math.PI * 2 + 0.21, x = scale * Math.sin(a), h = vertical * Math.cos(a);
++                        bar(body, x * 0.20, h * 0.20, x * 0.93, h * 0.93, vertical * 0.33, z + 0.037);
++                    }
++                };
++                foot();
++                if (key === 'bank') {
++                    p.box(body, 0, 0.43, 0, 0.88, 0.6, 0.76);
++                    for (let i = -1; i <= 1; i++) {
++                        p.tube(dark, i * 0.22, 0.71, 0, 0.094, 0.094, 0.45);
++                        p.tube(i === 0 ? 0xc66a55 : brass, i * 0.22, 0.96, 0, 0.075, 0.065, 0.08);
++                    }
++                    face(0.42, 0.398, 0.54);
++                } else if (key === 'gen' || key === 'geo') {
++                    tank(0, 0.47, 0.32, 0.84, body, true);
++                    p.tube(dark, -0.26, 0.77, -0.23, 0.084, 0.098, 0.44);
++                    p.tube(key === 'geo' ? 0xe88a4d : brass, -0.26, 0.99, -0.23, 0.10, 0.13, 0.06);
++                    p.tube(key === 'geo' ? body : steel, 0.26, 0.80, 0.18, 0.105, 0.105, 0.33);
++                    face(0.46, 0.455);
++                } else if (key === 'el') {
++                    p.box(dark, 0, 0.29, 0, 0.91, 0.30, 0.76);
++                    [-1, 1].forEach(function (s) {
++                        p.tube(s === 1 ? 0x74d4db : body, s * 0.23, 0.61, -0.08, 0.15, 0.14, 0.47, 0, 0, 8);
++                        p.tube(brass, s * 0.23, 0.87, -0.08, 0.11, 0.15, 0.08);
++                    });
++                    p.box(steel, 0, 0.88, -0.08, 0.48, 0.055, 0.11);
++                    face(0.30, 0.40);
++                } else if (key === 'lamp' || key === 'anchor') {
++                    p.tube(dark, 0, 0.53, 0, 0.075, 0.12, 0.83);
++                    if (key === 'lamp') {
++                        p.tube(body, 0, 0.89, 0, 0.26, 0.48, 0.24, 0, 0, 10);
++                        p.tube(0xfff0ad, 0, 0.75, 0, 0.27, 0.27, 0.08);
++                    } else {
++                        p.tube(steel, 0, 0.89, 0, 0.27, 0.18, 0.15);
++                        p.hoop(0x7fdbc6, 0, 0.89, 0, 0.34, 0.028, Math.PI / 2);
++                    }
++                } else if (key === 'pump' || key === 'turbine' || key === 'blower' || key === 'fan' || key === 'wind' || key === 'windmill') {
++                    if (key === 'wind' || key === 'windmill' || key === 'fan') {
++                        p.tube(dark, 0, 0.48, 0, 0.075, 0.13, 0.80);
++                        let range = key === 'fan' ? 0.68 : key === 'windmill' ? 0.47 : 1.68;
++                        rotor(0.81, 0.08, range, key === 'windmill' ? 4 : 3);
++                    } else {
++                        p.tube(body, 0, 0.48, 0, 0.36, 0.40, 0.65, Math.PI / 2);
++                        if (key === 'pump') {
++                            p.tube(steel, 0.20, 0.76, 0, 0.14, 0.15, 0.34);
++                            p.tube(brass, -0.34, 0.48, 0, 0.13, 0.15, 0.28, 0, Math.PI / 2);
++                            p.tube(dark, 0, 0.48, 0.42, 0.19, 0.19, 0.12, Math.PI / 2);
++                        } else rotor(0.48, 0.39, 0.30, key === 'turbine' ? 6 : 4);
++                    }
++                } else if (key === 'press' || key === 'crusher') {
++                    [-1, 1].forEach(function (s) { p.box(steel, s * 0.37, 0.52, 0, 0.18, 0.86, 0.65); });
++                    p.box(body, 0, 0.90, 0, 0.9, 0.20, 0.72);
++                    if (key === 'press') {
++                        p.tube(brass, 0, 0.63, 0, 0.105, 0.12, 0.36);
++                        p.box(dark, 0, 0.44, 0, 0.48, 0.115, 0.63);
++                    } else {
++                        p.tube(dark, 0, 0.70, 0, 0.37, 0.14, 0.3, 0, 0, 4);
++                        p.box(brass, 0, 0.36, 0.18, 0.51, 0.13, 0.54);
++                    }
++                    face(0.89, 0.38, 0.42);
++                } else if (key === 'furnace' || key === 'fridge') {
++                    p.box(body, 0, 0.53, 0, 0.86, 0.87, 0.81);
++                    if (key === 'fridge') {
++                        p.box(0xe3edea, 0, 0.46, 0.435, 0.79, 0.57, 0.09);
++                        p.box(steel, 0, 0.83, 0.435, 0.79, 0.147, 0.09);
++                        p.box(dark, -0.29, 0.63, 0.51, 0.06, 0.21, 0.071);
++                        p.box(dark, -0.29, 0.83, 0.51, 0.06, 0.072, 0.071);
++                    } else {
++                        p.box(dark, 0, 0.46, 0.44, 0.61, 0.46, 0.09);
++                        p.box(0xff9f46, 0, 0.48, 0.50, 0.40, 0.18, 0.028);
++                        face(0.79, 0.43);
++                    }
++                } else if (key === 'comp' || key === 'cond' || key === 'centrifuge') {
++                    if (key === 'comp') {
++                        tank(0, 0.37, 0.269, 0.89, body, true);
++                        p.box(steel, -0.12, 0.74, -0.05, 0.42, 0.31, 0.47);
++                        rotor(0.74, 0.219, 0.152, 4);
++                        p.tube(brass, 0.28, 0.69, 0.08, 0.072, 0.078, 0.28);
++                    } else if (key === 'cond') {
++                        p.box(body, 0, 0.51, 0, 0.87, 0.8, 0.78);
++                        [0.30, 0.49, 0.68].forEach(function (y) { p.box(steel, 0, y, 0.409, 0.70, 0.085, 0.085); });
++                        p.tube(brass, -0.28, 0.74, -0.22, 0.079, 0.089, 0.48);
++                        face(0.85, 0.42);
++                    } else {
++                        tank(0, 0.54, 0.39, 0.62, body);
++                        p.tube(dark, 0, 0.86, 0, 0.29, 0.38, 0.16);
++                        p.tube(0xa9d9dc, 0, 0.955, 0, 0.19, 0.23, 0.073);
++                    }
++                } else if (key === 'reactor' || key === 'snuke' || key === 'asu' || key === 'frac') {
++                    tank(key === 'asu' ? -0.19 : 0, 0.54, key === 'asu' ? 0.24 : 0.34, 0.78, body);
++                    if (key === 'asu') tank(0.25, 0.46, 0.19, 0.63, 0x75abb7);
++                    else if (key === 'frac') {
++                        [0.33, 0.56, 0.78].forEach(function (y) {
++                            p.tube(steel, 0.32, y, 0, 0.067, 0.067, 0.32, 0, Math.PI / 2);
++                            p.tube(brass, 0.47, y + 0.038, 0, 0.074, 0.09, 0.15);
++                        });
++                    } else {
++                        [-1, 1].forEach(function (s) { p.tube(s === 1 ? brass : 0x77bfa1, s * 0.17, 0.96, -0.06, 0.065, 0.075, 0.15); });
++                        p.box(key === 'snuke' ? 0x7da9ba : brass, 0, 0.50, 0.34, 0.31, 0.20, 0.12);
++                    }
++                    face(0.31, 0.365);
++                } else if (key === 'tower' || key === 'oiltank' || key === 'gastank') {
++                    if (key === 'tower') {
++                        [-1, 1].forEach(function (s) { p.box(dark, s * 0.28, 0.37, 0, 0.109, 0.58, 0.70); });
++                        tank(0, 0.74, 0.39, 0.37, body);
++                        p.tube(steel, 0, 0.96, 0, 0.16, 0.36, 0.11);
++                    } else {
++                        tank(0, key === 'oiltank' ? 0.46 : 0.54, 0.34, 0.81, body, key === 'oiltank');
++                        p.tube(brass, 0.15, key === 'oiltank' ? 0.81 : 0.94, 0.07, 0.079, 0.10, 0.15);
++                        face(0.53, key === 'oiltank' ? 0.42 : 0.33);
++                    }
++                } else if (key === 'crank' || key === 'xfmr' || key === 'accel') {
++                    if (key === 'accel') {
++                        p.box(body, 0, 0.24, 0, 0.92, 0.28, 0.79);
++                        p.hoop(steel, 0, 0.61, 0, 0.36, 0.072, 0);
++                        p.hoop(0x9deedb, 0, 0.61, 0.08, 0.27, 0.027, 0);
++                    } else if (key === 'crank') {
++                        p.box(body, 0, 0.43, 0, 0.70, 0.59, 0.64);
++                        rotor(0.52, 0.36, 0.31, 3);
++                        p.box(brass, 0.16, 0.65, 0.446, 0.16, 0.27, 0.12, 0, 0.50);
++                    } else {
++                        p.box(dark, 0, 0.52, 0, 0.83, 0.61, 0.74);
++                        [-1, 1].forEach(function (s) {
++                            p.tube(brass, s * 0.21, 0.56, 0, 0.17, 0.17, 0.61);
++                            [0.40, 0.56, 0.72].forEach(function (y) { p.hoop(steel, s * 0.21, y, 0, 0.17, 0.025, Math.PI / 2); });
++                        });
++                    }
++                } else if (key === 'solar') {
++                    p.box(steel, 0, 0.41, 0, 0.16, 0.59, 0.17);
++                    p.box(dark, 0, 0.68, 0, 1.03, 0.092, 0.89, -0.28);
++                    for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) {
++                        p.box(0x396d9f, x * 0.313, 0.74 + z * 0.078, z * 0.255, 0.29, 0.045, 0.233, -0.28);
++                    }
++                } else if (key === 'pad') {
++                    p.box(steel, 0, 0.37, 0, 0.9, 0.47, 0.85);
++                    p.hoop(brass, 0, 0.68, 0, 0.31, 0.029, Math.PI / 2);
++                    [-1, 1].forEach(function (s) { p.box(dark, s * 0.44, 0.81, -0.33, 0.10, 0.91, 0.12); });
++                } else {
++                    // 电路元件：按钮、拨杆和灯保留不同的顶面；逻辑门按输入输出脚数和内部排线区分。
++                    let circuit = RC_KINDS[key];
++                    p.box(body, 0, 0.43, 0, 0.78, 0.50, 0.73);
++                    if (key === 'cbtn') p.tube(0xffbb71, 0, 0.78, 0, 0.21, 0.26, 0.21);
++                    else if (key === 'clev') p.box(brass, 0, 0.82, 0.0, 0.15, 0.47, 0.13, -0.46);
++                    else if (key === 'clamp') p.oval(0xd6ef88, 0, 0.79, 0, 0.53, 0.48, 0.51);
++                    else if (key === 'clatch') {
++                        p.box(steel, -0.15, 0.73, 0, 0.17, 0.08, 0.44);
++                        p.box(steel, 0.15, 0.73, 0, 0.17, 0.08, 0.44);
++                        p.box(brass, 0, 0.82, 0.06, 0.38, 0.12, 0.09);
++                    }
++                    else {
++                        let bars = { cand: 2, cor: 3, cnot: 1, cxor: 4, cdelay: 3, cchip: 5 }[key] || 1;
++                        for (let i = 0; i < bars; i++) p.box(i % 2 ? brass : steel, (i - (bars - 1) / 2) * 0.105, 0.72, 0, 0.059, 0.095, key === 'cdelay' ? 0.19 + i * 0.09 : 0.53);
++                    }
++                    if (circuit) [circuit.ins, circuit.outs].forEach(function (n, side) {
++                        for (let i = 0; i < n; i++) p.box(brass, (i - (n - 1) / 2) * 0.21, 0.37, side ? 0.42 : -0.42, 0.087, 0.081, 0.17);
++                    });
++                }
++            });
++        }
++
++        function indFurnitureGeo(kind, color, metal) {
++            let wood = 0x88664c, rim = 0x493d38, light = 0xdac39e;
++            return maModelGeo(function (p) {
++                if (kind === 'chest') {
++                    p.box(color, 0, 0.40, 0, 0.98, 0.72, 0.91);
++                    p.box(metal ? IND_EDGE_METAL : light, 0, 0.82, 0, 1.04, 0.20, 0.97);
++                    [-1, 1].forEach(function (s) { p.box(metal ? rim : 0x724e37, s * 0.33, 0.44, 0.464, 0.10, 0.76, 0.08); });
++                    p.box(IND_BRASS, 0, 0.61, 0.51, 0.22, 0.22, 0.10);
++                    p.box(rim, 0, 0.63, 0.57, 0.078, 0.055, 0.019);
++                } else if (kind === 'bed' || kind === 'bench') {
++                    [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) {
++                        p.box(rim, x * 0.39, kind === 'bed' ? 0.33 : 0.42, z * 0.39, 0.14, kind === 'bed' ? 0.66 : 0.82, 0.15);
++                    }); });
++                    if (kind === 'bed') {
++                        p.box(wood, 0, 0.58, 0, 0.99, 0.38, 0.98);
++                        p.box(color, 0, 0.85, 0.15, 0.91, 0.28, 0.61);
++                        p.box(0xf8ebd1, 0, 0.90, -0.27, 0.64, 0.22, 0.29);
++                        p.box(IND_EDGE_METAL, 0, 0.99, 0.29, 0.92, 0.066, 0.085);
++                    } else {
++                        p.box(wood, 0, 0.52, -0.31, 0.76, 0.11, 0.09);
++                        p.box(color, 0, 0.85, 0, 1.04, 0.21, 0.99);
++                        [-1, 1].forEach(function (x) { p.box(light, x * 0.24, 0.965, 0, 0.41, 0.029, 0.96); });
++                        p.box(IND_DARK_METAL, 0.32, 1.012, 0.30, 0.23, 0.14, 0.31);
++                        p.tube(IND_EDGE_METAL, 0.32, 0.995, 0.50, 0.023, 0.024, 0.24, 0, Math.PI / 2);
++                    }
++                } else if (kind === 'pool') {
++                    p.box(0x4c889b, 0, 0.29, 0, 0.98, 0.58, 0.97);
++                    p.box(0x8cd3e5, 0, 0.67, 0, 0.82, 0.15, 0.82);
++                    [-1, 1].forEach(function (s) {
++                        p.box(0xbabdb0, s * 0.44, 0.80, 0, 0.12, 0.39, 0.99);
++                        p.box(0xd5ccba, 0, 0.80, s * 0.44, 0.83, 0.39, 0.12);
++                    });
++                } else if (kind === 'furnace' || kind === 'kiln') {
++                    p.tube(color, 0, 0.46, 0, 0.38, 0.50, 0.91, 0, 0, 8);
++                    p.tube(0x5b4842, 0, 0.92, 0, 0.21, 0.36, 0.19, 0, 0, 8);
++                    p.box(rim, 0, 0.44, 0.466, 0.53, 0.51, 0.10);
++                    p.box(0x21262b, 0, 0.36, 0.52, 0.40, 0.28, 0.038);
++                    [0.19, 0.66].forEach(function (y) { p.hoop(light, 0, y, 0, 0.44 - y * 0.06, 0.020, Math.PI / 2); });
++                } else {
++                    p.box(color, 0, 0.42, 0, 0.97, 0.79, 0.90);
++                    p.box(rim, 0, 0.36, 0.46, 0.56, 0.43, 0.065);
++                    p.box(0x22242a, 0, 0.38, 0.503, 0.40, 0.27, 0.025);
++                    p.box(0x696569, 0, 0.84, 0, 1.04, 0.16, 1.02);
++                    [-1, 1].forEach(function (s) {
++                        p.hoop(0x252c31, s * 0.23, 0.96, 0, 0.14, 0.03, Math.PI / 2);
++                        p.box(light, s * 0.35, 0.175, 0.468, 0.12, 0.07, 0.06);
++                    });
++                }
++            });
++        }
++
++        function indVehicleGeo(kind, color) {
++            return maModelGeo(function (p) {
++                const tire = 0x323b40, rim = IND_EDGE_METAL;
++                const wheel = (x, z, radius, width) => {
++                    p.tube(tire, x, radius, z, radius, radius, width, 0, Math.PI / 2, 14);
++                    p.tube(rim, x, radius, z, radius * 0.57, radius * 0.57, width + 0.045, 0, Math.PI / 2, 10);
++                };
++                if (kind === 'raft') {
++                    for (let i = -2; i <= 2; i++) p.tube(0x946b4d, 0.43 * i, 0.13, 0, 0.22, 0.22, 2.8, Math.PI / 2, 0, 8);
++                    [-1, 1].forEach(function (s) { p.box(color, 0, 0.27, s * 0.72, 2.12, 0.13, 0.22); });
++                } else if (kind === 'bike') {
++                    [-1, 1].forEach(function (s) { wheel(0, s * 0.72, 0.31, 0.12); });
++                    p.box(color, 0, 0.56, 0, 0.115, 0.12, 1.38, -0.18);
++                    p.box(color, 0, 0.55, -0.32, 0.115, 0.13, 0.85, 0.61);
++                    p.tube(rim, 0, 0.66, 0.65, 0.045, 0.06, 0.82, -0.18);
++                    p.tube(rim, 0, 1.025, 0.58, 0.046, 0.046, 0.57, 0, Math.PI / 2);
++                    p.box(tire, 0, 0.89, -0.30, 0.29, 0.12, 0.31);
++                } else {
++                    [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { wheel(x * 0.73, z * 0.95, 0.36, 0.26); }); });
++                    p.box(color, 0, 0.58, 0, 1.6, 0.64, 2.78);
++                    p.box(rim, 0, 0.46, 1.415, 1.53, 0.18, 0.14);
++                    p.box(0x5d8c9f, 0, 1.0, -0.17, 1.36, 0.48, 1.44);
++                    p.box(color, 0, 1.27, -0.17, 1.45, 0.14, 1.50);
++                    [-1, 1].forEach(function (s) {
++                        p.box(0xffe4a2, s * 0.56, 0.67, 1.41, 0.24, 0.16, 0.09);
++                        p.box(0xe86d58, s * 0.58, 0.65, -1.41, 0.19, 0.14, 0.08);
++                    });
++                }
++            });
++        }
++
++        function indAnimalGeo(kind) {
++            const coat = IND_ANIMALS[kind].col, dark = 0x4a3d38, light = 0xeed5ad;
++            return maModelGeo(function (p) {
++                let small = kind === 'rabbit' || kind === 'cat';
++                let headY = kind === 'deer' ? 0.79 : 0.64;
++                p.oval(coat, 0, small ? 0.41 : 0.48, -0.08, 0.96, small ? 0.65 : 0.82, 1.09);
++                p.oval(coat, 0, headY, 0.36, 0.66, 0.54, 0.52);
++                p.oval(kind === 'cow' || kind === 'dog' ? light : coat, 0, headY - 0.12, 0.58, 0.52, 0.30, 0.36);
++                [-1, 1].forEach(function (s) {
++                    [-1, 1].forEach(function (z) {
++                        p.box(coat, s * 0.29, 0.19, z * 0.31, 0.16, 0.36, 0.21);
++                        p.box(dark, s * 0.29, 0.048, z * 0.31 + 0.04, 0.18, 0.09, 0.23);
++                    });
++                    p.oval(dark, s * 0.18, headY + 0.07, 0.546, 0.074, 0.101, 0.075);
++                    if (kind === 'cow' || kind === 'deer') {
++                        let h = kind === 'deer' ? 0.36 : 0.20;
++                        p.tube(light, s * 0.28, headY + 0.25, 0.28, 0.025, 0.085, h, 0, -s * 0.52, 5);
++                        if (kind === 'deer') p.tube(light, s * 0.40, headY + 0.38, 0.28, 0.021, 0.047, 0.2, 0.22, s * 0.52, 5);
++                    } else if (kind === 'cat' || kind === 'rabbit') {
++                        let h = kind === 'rabbit' ? 0.45 : 0.24;
++                        p.tube(coat, s * 0.21, headY + h * 0.57 + 0.12, 0.27, kind === 'rabbit' ? 0.051 : 0.016, 0.142, h, -0.10, -s * 0.28, 5);
++                        p.oval(0xdaae9e, s * 0.21, headY + h * 0.56 + 0.12, 0.34, 0.095, h * 0.59, 0.062, -0.10, -s * 0.28);
++                    } else {
++                        p.oval(kind === 'dog' ? dark : coat, s * 0.31, headY - 0.04, 0.30, 0.26, 0.43, 0.23, 0, -s * 0.42);
++                    }
++                });
++                if (kind === 'sheep') {
++                    [-1, 1].forEach(function (s) { p.oval(0xfff4dd, s * 0.26, 0.64, -0.12, 0.66, 0.58, 0.87); });
++                    p.oval(0xfff4dd, 0, 0.81, 0.37, 0.61, 0.36, 0.49);
++                } else if (kind === 'cow') {
++                    p.oval(light, 0.31, 0.51, -0.11, 0.49, 0.48, 0.61);
++                    p.oval(light, -0.30, 0.53, -0.27, 0.45, 0.44, 0.42);
++                }
++                if (kind === 'rabbit') p.oval(0xffedd4, 0, 0.46, -0.56, 0.32, 0.31, 0.31);
++                else p.tube(coat, 0, 0.57, -0.55, 0.052, 0.11, kind === 'cat' ? 0.61 : 0.38, -0.46, -0.17);
++            });
++        }
++
++        function indCropGeo(style) {
++            let [kind, stage] = style.split(':'), ripe = stage === 'ripe';
++            return maModelGeo(function (p) {
++                let leaf = ripe ? 0x499048 : 0x6d9a51, stem = 0x659653;
++                if (kind === 'wheat' || kind === 'corn' || kind === 'cane') {
++                    [-1, 0, 1].forEach(function (s) {
++                        let y = 0.65 + (s === 0 ? 0.24 : 0.06);
++                        p.tube(stem, s * 0.16, y / 2, 0, 0.032, 0.045, y, 0, -s * 0.17, 5);
++                        p.oval(leaf, s * 0.23 + 0.05, y * 0.50, 0, 0.30, 0.14, 0.14, 0, s * 0.68);
++                        if (ripe) {
++                            let grain = kind === 'cane' ? 0xc5da85 : 0xf3c96c;
++                            p.oval(grain, s * 0.2, y, 0, kind === 'corn' ? 0.24 : 0.15, 0.40, 0.15, 0, -s * 0.17);
++                        }
++                    });
++                } else if (kind === 'tomato' || kind === 'cotton') {
++                    p.tube(stem, 0, 0.36, 0, 0.043, 0.055, 0.72, 0, 0, 5);
++                    [-1, 0, 1].forEach(function (s) {
++                        let y = s === 0 ? 0.69 : 0.43;
++                        p.oval(leaf, s * 0.22, y - 0.18, 0.04, 0.41, 0.19, 0.27, 0.12, s * 0.41);
++                        if (ripe) p.oval(kind === 'tomato' ? 0xe6674e : 0xfff3d6, s * 0.24, y, 0.09, 0.33, 0.32, 0.31);
++                    });
++                } else {
++                    [-1, 1].forEach(function (s) {
++                        p.oval(leaf, s * 0.23, 0.26, 0.02, 0.52, kind === 'radish' ? 0.46 : 0.29, 0.36, 0, s * 0.60);
++                        p.oval(stem, 0.03, 0.30, s * 0.20, 0.34, 0.33, 0.43, s * 0.60);
++                    });
++                    if (ripe) {
++                        let fruit = { pumpkin: 0xf0a03b, potato: 0xc3a672, radish: 0xe37e86, cabbage: 0xa4cc77 }[kind] || stem;
++                        [-1, 0, 1].forEach(function (s) { p.oval(fruit, s * 0.18, 0.18, 0.13, 0.40, 0.40, 0.46); });
++                    }
++                }
++            });
++        }
++
++        function indTreeGeo(kind) {
++            let leaf = kind === 'cactus' ? 0x499366 : WD_TREE[kind].col;
++            return maModelGeo(function (p) {
++                if (kind === 'cactus') {
++                    p.tube(leaf, 0, 0.94, 0, 0.26, 0.30, 1.87, 0, 0, 8);
++                    [-1, 1].forEach(function (s) {
++                        p.tube(0x69a777, s * 0.30, s > 0 ? 1.03 : 0.72, 0, 0.125, 0.155, 0.64, 0, -s * 0.92, 7);
++                        p.tube(leaf, s * 0.48, s > 0 ? 1.27 : 0.94, 0, 0.135, 0.13, 0.54);
++                    });
++                    return;
++                }
++                let height = WD_TREE[kind].th;
++                p.tube(0x876649, 0, height / 2, 0, 0.19, 0.36, height, kind === 'palm' ? 0.10 : 0, 0, 8);
++                if (kind === 'pine') {
++                    [0, 1, 2].forEach(function (i) {
++                        p.tube(i === 2 ? 0x47784c : leaf, 0, 2.18 + i * 0.9, 0, 0.055, 1.37 - i * 0.31, 1.92, 0, 0, 8);
++                    });
++                } else if (kind === 'palm') {
++                    for (let i = 0; i < 6; i++) {
++                        let a = i * Math.PI / 3, x = Math.sin(a), z = Math.cos(a);
++                        p.oval(i % 2 ? 0x8db960 : leaf, x * 1.03, height - 0.38, z * 1.03, Math.abs(x) * 1.83 + 0.55, 0.43, Math.abs(z) * 1.83 + 0.55, x * 0.12, -z * 0.10);
++                    }
++                    p.oval(0x856640, 0.12, height - 0.45, 0.25, 0.52, 0.59, 0.59);
++                } else {
++                    [-1, 1].forEach(function (s) {
++                        p.tube(0x795e47, s * 0.38, height - 0.17, 0, 0.13, 0.20, 1.35, 0, -s * 0.55);
++                        p.oval(leaf, s * 0.96, height + 0.53, s * 0.38, 2.15, 2.07, 2.09);
++                    });
++                    p.oval(kind === 'rubber' ? 0x88b874 : 0x73a45f, 0, height + 1.21, 0.03, 2.39, 2.23, 2.28);
++                    if (kind === 'rubber') p.box(0xefd9ab, 0, 1.17, 0.223, 0.21, 0.13, 0.08, 0, 0.35);
++                }
++            });
++        }
++
++        function indOutcropGeo() {
++            return maModelGeo(function (p) {
++                p.oval(0x89908f, 0, -0.13, 0, 1.42, 0.77, 1.25);
++                p.oval(0xd4cfc0, -0.32, 0.11, -0.17, 0.80, 0.73, 0.83, 0, 0.31);
++                p.oval(0xf0e5cb, 0.41, 0.19, 0.17, 0.69, 0.81, 0.66, 0, -0.33);
++            });
++        }
++
++        function indPlotGeo() {
++            return maModelGeo(function (p) {
++                p.box(0xa99b8a, 0, 0.023, 0, 1.88, 0.047, 1.88);
++                [-0.62, -0.21, 0.21, 0.62].forEach(function (x) {
++                    p.box(0xe1ccaf, x, 0.051, 0, 0.27, 0.054, 1.76);
++                });
++            });
++        }
++
++        function indWallMap(type) {
++            let cv = document.createElement('canvas'); cv.width = cv.height = 128;
++            let g = cv.getContext('2d'), wood = type === 'hut' || type === 'shack';
++            g.fillStyle = '#c1baac'; g.fillRect(0, 0, 128, 128);
++            for (let y = 0; y < 128; y += 16) {
++                for (let x = wood ? 0 : -16 * ((y / 16) % 2); x < 128; x += wood ? 128 : 32) {
++                    let shade = 214 + (icHash(type + x + '/' + y) % 35);
++                    g.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')';
++                    g.fillRect(x + 1, y + 1, wood ? 128 : 30, 14);
++                    g.fillStyle = '#f4eadd'; g.fillRect(x + 2, y + 1, wood ? 126 : 28, 1);
++                }
++            }
++            let t = new THREE.CanvasTexture(cv);
++            t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
++            return t;
++        }
++
++        function indUpdatePickupLabel(aim) {
++            let label = ind.pickupLabel;
++            if (!aim || aim.kind !== 'item' || ind.panel) {
++                if (label) label.visible = false;
++                return;
++            }
++            if (!label) {
++                let cv = document.createElement('canvas');
++                cv.width = 512; cv.height = 84;
++                let mat = indMat(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false }));
++                label = ind.pickupLabel = indAdd(new THREE.Sprite(mat));
++                label.scale.set(2.12, 0.35, 1);
++            }
++            let item = aim.o, text = indName(item.k) + ' ×' + item.n;
++            if (label.userData.text !== text) {
++                let cv = label.material.map.image, g = cv.getContext('2d');
++                g.clearRect(0, 0, cv.width, cv.height);
++                g.fillStyle = '#213333'; g.fillRect(0, 5, cv.width, cv.height - 10);
++                g.fillStyle = '#fff4da'; g.font = 'bold 42px sans-serif';
++                g.textAlign = 'center'; g.textBaseline = 'middle';
++                g.fillText(text, cv.width / 2, cv.height / 2 + 2, cv.width - 30);
++                label.material.map.needsUpdate = true;
++                label.userData.text = text;
++            }
++            label.visible = true;
++            label.position.set(item.x, indGround(item.x, item.z) + 1.03, item.z);
++        }
