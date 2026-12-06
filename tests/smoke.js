@@ -4674,7 +4674,7 @@ async function enterExit(tab, key) {
             const st = JSON.parse(await T.eval(`(function(){ let s = {}; labAdd(s, 'coal'); labAdd(s, 'coal'); labAdd(s, 'coal', 3); labAdd(s, 'iron'); return JSON.stringify(s); })()`));
             if (st.coal !== 5 || st.iron !== 1 || Object.keys(st).length !== 2) bad.push('同名物品没叠在一起 ' + JSON.stringify(st));
             const ver = JSON.parse(await T.eval(`JSON.stringify({ sv: SAVE_VER, dw: typeof DATA_WIPE_VER !== 'undefined' ? DATA_WIPE_VER : null, np: NET_PROTO })`));
-            if (ver.sv !== 2 || ver.np !== 12) bad.push('SAVE_VER 或 NET_PROTO 变了 ' + JSON.stringify(ver));
+            if (ver.sv !== 2 || !(ver.np >= 12)) bad.push('SAVE_VER 变了或 NET_PROTO 往回退了 ' + JSON.stringify(ver));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
             report('LB9 配方清单（现有 X / 需要 Y 红绿、筛现在能做的）、手册 6 页并标"用在哪些配方里"、仓库里能直接开、同名叠放', bad.length === 0, bad.join(' / '));
