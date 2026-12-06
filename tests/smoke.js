@@ -16927,8 +16927,8 @@ async function enterExit(tab, key) {
             if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 5`, 8000))) bad.push('点开始游戏进不去小游戏');
             else {
                 const info = JSON.parse(await N.eval(`JSON.stringify({ n: MG.games.length, cats: MG.cats.map(function (c) { return [c, MG.games.filter(function (g) { return g.cat === c; }).length]; }), lobby: !document.getElementById('ui-layer').classList.contains('hidden') })`));
-                if (info.n < 20) bad.push('小游戏不够 20 个 ' + info.n);
-                info.cats.forEach(function (c) { if (c[1] < 3) bad.push(c[0] + ' 类少于 3 个'); if (c[0] === '打斗' && c[1] < 5) bad.push('打斗少于 5 个'); });
+                if (info.n < 50) bad.push('小游戏不够 50 个 ' + info.n);
+                info.cats.forEach(function (c) { if (c[0] !== '全部' && c[1] < 1) bad.push(c[0] + ' 类是空的'); });
                 if (await N.eval(`!document.getElementById('screen-lobby').classList.contains('hidden') || hub`)) bad.push('小游戏里大厅界面还开着');
                 // 每个游戏随机输入跑 120 帧
                 const r = await N.eval(`(function () {
@@ -16950,7 +16950,7 @@ async function enterExit(tab, key) {
                 })()`);
                 if (r) bad.push('有游戏报错 ' + r);
                 // 真走一遍界面：点一类、点一个游戏、开始、退出到列表
-                await N.eval(`document.querySelector('#mg-root .mg-c').click(); document.getElementById('mg-go').click(); true;`);
+                await N.eval(`document.querySelector('#mg-root .mg-c').click(); var go = document.getElementById('mg-go'); if (go && go.offsetParent) go.click(); true;`);
                 if (!(await until(N, `!!MG.run`, 4000))) bad.push('点开始没有开局');
                 await N.eval(`document.getElementById('mg-bk').click(); true;`);
                 if (await N.eval(`!!MG.run`)) bad.push('点退出后局还在跑');

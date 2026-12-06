@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh"><head><title>太空电梯</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#wrap{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:10px;top:8px;background:rgba(0,0,0,.4);border-radius:12px;padding:6px 12px;font-size:13px;line-height:1.5;pointer-events:none}
+#hud b{font-size:22px;font-variant-numeric:tabular-nums}
+#info{padding:8px 14px;min-height:80px;font-size:14px;background:var(--p);border-top:1px solid var(--l)}
+#info b{color:var(--g);font-size:17px}
+.row{display:flex;gap:8px;padding:8px 12px 12px}
+.row button{flex:1;padding:12px 6px}
+</style></head><body>
+<div id="wrap"><canvas id="c"></canvas><div id="hud"><b id="alt">0 米</b><br><span id="slow"></span></div></div>
+<div id="info"><b>太空电梯</b><br>一只猫坐进了电梯，想去月亮上看看。按住往上。</div>
+<div class="row"><button id="dn">往下</button><button id="up" class="y">按住往上</button><button id="log">看到了 0</button></div>
+<script>
+var M=[[.002,'一楼','猫坐进了电梯。门关上了。'],[.03,'大树','很多大树有三十米高。树上的鸟看了猫一眼。'],[.33,'埃菲尔铁塔','三百多米高，刚造好的时候被很多巴黎人嫌丑。'],[.632,'上海中心大厦','六百三十二米，中国最高的楼。'],[.828,'哈利法塔','八百二十八米，现在世界上最高的楼。'],
+[3,'云','很多云就飘在一两千米到三千米左右。猫穿过云，毛有点湿。'],[8.849,'珠穆朗玛峰','八千八百四十九米，地球上最高的山尖。'],[10,'客机','大部分客机在一万米左右飞。窗口的乘客向猫挥手。'],[11.3,'黑白兀鹫','1973 年，一只黑白兀鹫在一万一千多米撞上了飞机，是飞得最高的鸟。'],
+[25,'臭氧层','这一层挡住了太阳的大部分紫外线。'],[30,'探空气球','探空气球一般升到三十公里左右就胀破了。'],[41.4,'跳伞纪录','2014 年，有人从四十一公里多的高空跳伞落地。'],[82,'夜光云','地球上最高的云，只在夏天的黄昏才看得到。'],[90,'流星','大部分流星在这个高度烧完，变成一道光。'],
+[100,'卡门线','一般把这里当成太空的起点。猫正式成为太空猫。'],[200,'极光','极光大多在一百到三百公里高，绿色的那种最常见。'],[390,'天宫空间站','中国空间站，在四百公里左右，九十分钟左右绕地球一圈。'],[415,'国际空间站','里面的人一天能看到十几次日出。'],[540,'哈勃望远镜','在五百多公里高，拍了三十多年的宇宙照片。'],
+[1400,'载人飞船的高度','2024 年，一艘载人飞船绕地球飞到了一千四百公里高。'],[3000,'辐射带','这一圈辐射特别强，飞船都尽量快点穿过去。'],[20200,'导航卫星','手机导航用的卫星，在两万多公里高。'],[35786,'同步轨道','卫星在这里转一圈刚好一天，看起来像停在天上。太空电梯的缆绳要拉到比这里还远。'],
+[100000,'半路','往回看，地球已经只有一个球那么大了。'],[376300,'月亮','到了。猫在月亮上踩了一个脚印。']];
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H;
+var LMIN=Math.log10(.002),LMAX=Math.log10(376300),L=LMIN,V=0,hold=0,seen=LS.get('elev',{}),cur=-1,stars=[];
+for(var i=0;i<160;i++)stars.push([Math.random(),Math.random(),Math.random()*1.4+.3]);
+function $(i){return document.getElementById(i)}
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function alt(km){if(km<1)return Math.round(km*1000)+' 米';if(km<10)return km.toFixed(1).replace(/\.0$/,'')+' 公里';return fmt(Math.round(km))+' 公里'}
+function dur(s){if(s<60)return Math.round(s)+' 秒';if(s<3600)return Math.round(s/60)+' 分钟';if(s<86400)return (s/3600).toFixed(1).replace(/\.0$/,'')+' 小时';if(s<86400*365)return Math.round(s/86400)+' 天';return (s/86400/365).toFixed(1).replace(/\.0$/,'')+' 年'}
+function mix(a,b,t){return a.map(function(v,k){return Math.round(v+(b[k]-v)*t)})}
+function sky(km){var st=[[0,[110,180,240]],[10,[50,110,200]],[30,[15,40,110]],[70,[5,10,40]],[120,[2,3,12]]];for(var i=1;i<st.length;i++)if(km<=st[i][0]){var a=st[i-1],b=st[i];return mix(a[1],b[1],(km-a[0])/(b[0]-a[0]))}return [2,3,12]}
+function draw(){V+=(.45*hold-V)*.06;L=cl(L+V/60,LMIN,LMAX);if((L<=LMIN&&V<0)||(L>=LMAX&&V>0))V=0;
+ var km=Math.pow(10,L),c=sky(km),cy=H*.5;cx.fillStyle='rgb('+c+')';cx.fillRect(0,0,W,H);
+ var sa=cl((km-15)/60,0,1);if(sa>0){cx.fillStyle='rgba(255,255,255,'+sa+')';stars.forEach(function(s){cx.fillRect(s[0]*W,s[1]*H,s[2],s[2])})}
+ var s=H*.32/(Math.min(km,376300-km)+.05),rE=6371*s,ey=cy+(6371+km)*s;
+ if(rE>2e5){cx.fillStyle='#3d7a46';cx.fillRect(0,cy+km*s,W,H)}else{var g=cx.createRadialGradient(W/2-rE*.3,ey-rE*.3,rE*.1,W/2,ey,rE);g.addColorStop(0,'#5fa8e8');g.addColorStop(.85,'#2d6fb5');g.addColorStop(1,'#1d4f8a');cx.fillStyle=g;cx.beginPath();cx.arc(W/2,ey,rE,0,7);cx.fill();
+  if(km>30){cx.strokeStyle='rgba(140,200,255,'+cl((km-30)/200,0,.6)+')';cx.lineWidth=Math.max(1,rE*.02);cx.beginPath();cx.arc(W/2,ey,rE*1.01,0,7);cx.stroke()}}
+ var my=cy-(376300+1737-km)*s,mr=1737*s;if(mr>2e5){cx.fillStyle='#c8c8c0';cx.fillRect(0,0,W,cy-(376300-km)*s)}else if(my+mr>-50&&mr>.5){cx.fillStyle='#d8d8d0';cx.beginPath();cx.arc(W/2,my,Math.max(1,mr),0,7);cx.fill();cx.fillStyle='#b8b8b0';cx.beginPath();cx.arc(W/2-mr*.3,my-mr*.2,mr*.15,0,7);cx.arc(W/2+mr*.25,my+mr*.3,mr*.1,0,7);cx.fill()}
+ cx.strokeStyle='rgba(220,220,230,.7)';cx.lineWidth=2;cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,Math.min(H,cy+km*s));cx.stroke();
+ var ly=1e9;for(var i=0;i<M.length;i++){var d=(Math.log10(M[i][0])-L)*H*.28,y=cy-d;if(y<-20||y>H+20)continue;var lab=y>44&&ly-y>19;if(lab)ly=y;cx.strokeStyle=seen[i]?'rgba(255,200,87,.5)':'rgba(255,255,255,.25)';cx.lineWidth=1;cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(W/2+30,y);cx.lineTo(W-10,y);cx.stroke();cx.setLineDash([]);cx.fillStyle=seen[i]?'#ffc857':'#dfe6ff';cx.font='12px system-ui';cx.textAlign='right';if(lab)cx.fillText(M[i][1],W-12,y-5)}
+ cx.fillStyle='#ccd';cx.fillRect(W/2-22,cy-26,44,52);cx.fillStyle='#223';cx.fillRect(W/2-16,cy-20,32,24);
+ cx.fillStyle='#f39a3c';cx.beginPath();cx.arc(W/2,cy-6,8,0,7);cx.fill();cx.beginPath();cx.moveTo(W/2-7,cy-10);cx.lineTo(W/2-5,cy-17);cx.lineTo(W/2-1,cy-13);cx.moveTo(W/2+1,cy-13);cx.lineTo(W/2+5,cy-17);cx.lineTo(W/2+7,cy-10);cx.fill();
+ cx.fillStyle='#223';cx.fillRect(W/2-4,cy-8,2,2);cx.fillRect(W/2+2,cy-8,2,2);
+ var n=-1;for(var i=0;i<M.length;i++)if(Math.abs(Math.log10(M[i][0])-L)<.04)n=i;
+ if(n>=0&&n!==cur){cur=n;$('info').innerHTML='<b>'+M[n][1]+'</b> <span class="mut">'+alt(M[n][0])+'</span><br>'+M[n][2];if(!seen[n]){seen[n]=1;LS.set('elev',seen);S.tone(500+n*30,.2,'triangle',.06)}upLog();if(n===M.length-1)end()}
+ $('alt').textContent=alt(km);$('slow').textContent='坐普通电梯要 '+dur(km*1000/5);
+ requestAnimationFrame(draw)}
+function upLog(){$('log').textContent='看到了 '+Object.keys(seen).length+' / '+M.length}
+function end(){setTimeout(function(){panel('<h3>到月亮了</h3><p>猫在月亮上踩了一个脚印，然后说：没有罐头，回家。</p><p>要是按普通电梯一秒五米的速度，从地面坐到这里，要坐两年多。</p><p>看到了 '+Object.keys(seen).length+' / '+M.length+' 个地方。</p>')},600)}
+function press(d){hold=d}
+[['up',1],['dn',-1]].forEach(function(p){var b=$(p[0]);b.onpointerdown=function(e){e.preventDefault();press(p[1])};b.onpointerup=b.onpointerleave=b.onpointercancel=function(){press(0)}});
+addEventListener('keydown',function(e){if(e.key==='ArrowUp'||e.key===' ')press(1);if(e.key==='ArrowDown')press(-1)});addEventListener('keyup',function(){press(0)});
+var drag=null;cv.onpointerdown=function(e){drag={y:e.clientY,l:L};cv.setPointerCapture(e.pointerId)};cv.onpointermove=function(e){if(!drag)return;L=cl(drag.l+(e.clientY-drag.y)/(H*.28),LMIN,LMAX);V=0};cv.onpointerup=cv.onpointercancel=function(){drag=null};
+$('log').onclick=function(){panel('<h3>看到了 '+Object.keys(seen).length+' / '+M.length+'</h3>'+M.map(function(m,i){return '<p class="'+(seen[i]?'':'mut')+'">'+(seen[i]?m[1]+'，'+alt(m[0]):'还没到')+'</p>'}).join(''))};
+size();addEventListener('resize',size);sndBtn();upLog();requestAnimationFrame(draw);
+</script></body></html>

@@ -1,0 +1,87 @@
+<!doctype html><html lang="zh"><head><title>凭记忆画国旗</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-right:80px}
+#top b{color:var(--g)}
+#task{text-align:center;font-size:20px;padding:6px 0 2px}#task b{color:var(--g)}
+#sub{text-align:center;font-size:13px;color:var(--d);min-height:20px}
+#wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0;padding:6px}
+canvas{touch-action:none;border-radius:4px;box-shadow:0 2px 10px #0008;max-width:100%}
+#pal{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:4px 10px}
+#pal button{width:36px;height:36px;padding:0;border-radius:50%;border:3px solid #ffffff33}
+#pal button.on{border-color:var(--g);transform:scale(1.12)}
+.row{display:flex;gap:6px;padding:6px 10px 12px;justify-content:center;flex-wrap:wrap}
+.row button.on{border-color:var(--g);background:#3a2f0c}
+</style></head><body>
+<div id="top"><b>凭记忆画国旗</b><span id="st" class="mut" style="font-size:13px"></span></div>
+<div id="task"></div><div id="sub">凭记忆画出来，画好了点对答案</div>
+<div id="wrap"><canvas id="c"></canvas><canvas id="ans" style="display:none"></canvas></div>
+<div id="pal"></div>
+<div class="row"><button id="pen" class="on">画笔</button><button id="fill">倒颜料</button><button id="clr">清空</button><button id="done" class="y">对答案</button><button id="skip">换一个</button></div>
+<script>
+var PAL=['#ffffff','#d52b1e','#0b3d91','#ffce00','#009246','#111111','#ff883e','#5bb5e6'];
+var GW=24,GH=16;function eq(a,b){return (a===7?2:a)===(b===7?2:b)}
+function H(){var c=arguments;return function(u,v){return c[Math.min(c.length-1,Math.floor(v*c.length))]}}
+function V(){var c=arguments;return function(u,v){return c[Math.min(c.length-1,Math.floor(u*c.length))]}}
+function cross(bg,fg,x0,x1,y0,y1){return function(u,v){return (u>=x0&&u<x1)||(v>=y0&&v<y1)?fg:bg}}
+function disc(bg,fg,cu,cvv,r){return function(u,v){var dx=(u-cu)*1.5,dy=v-cvv;return dx*dx+dy*dy<r*r?fg:bg}}
+var FL=[['日本',disc(0,1,.5,.5,.3)],['法国',V(2,0,1)],['意大利',V(4,0,1)],['德国',H(5,1,3)],['俄罗斯',H(0,2,1)],['乌克兰',H(7,3)],['波兰',H(0,1)],['印度尼西亚',H(1,0)],['奥地利',H(1,0,1)],['爱尔兰',V(4,0,6)],['比利时',V(5,3,1)],['尼日利亚',V(4,0,4)],
+['荷兰',H(1,0,2)],['匈牙利',H(1,0,4)],['爱沙尼亚',H(7,5,0)],['立陶宛',H(3,4,1)],['哥伦比亚',function(u,v){return v<.5?3:v<.75?2:1}],['泰国',function(u,v){var k=Math.floor(v*6);return [1,0,2,2,0,1][k]}],
+['瑞典',cross(2,3,5/16,7/16,4/10,6/10)],['丹麦',cross(1,0,12/37,16/37,12/28,16/28)],['芬兰',cross(0,2,5/18,8/18,4/11,7/11)],['孟加拉',disc(4,1,.45,.5,.3)],['老挝',function(u,v){if(v<.25||v>=.75)return 1;var dx=(u-.5)*1.5,dy=v-.5;return dx*dx+dy*dy<.2*.2?0:2}],['帕劳',disc(7,3,.45,.5,.3)]];
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),av=document.getElementById('ans'),ax=av.getContext('2d'),G=new Uint8Array(GW*GH),col=1,tool=0,cur=null,shown=false,best=LS.get('flag',{}),CS=12;
+function $(i){return document.getElementById(i)}
+function size(){var w=$('wrap').getBoundingClientRect();CS=Math.floor(Math.min((w.width-12)/GW,(w.height-12)/GH/(shown?2.1:1)));CS=Math.max(6,CS);[cv,av].forEach(function(c){c.width=GW*CS*devicePixelRatio;c.height=GH*CS*devicePixelRatio;c.style.width=GW*CS+'px';c.style.height=GH*CS+'px'});draw()}
+function paint(c,x,arr,mark){x.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);for(var y=0;y<GH;y++)for(var i=0;i<GW;i++){x.fillStyle=PAL[arr[y*GW+i]];x.fillRect(i*CS,y*CS,CS,CS)}
+ if(!mark){x.strokeStyle='rgba(0,0,0,.08)';x.lineWidth=1;for(var i=0;i<=GW;i++){x.beginPath();x.moveTo(i*CS+.5,0);x.lineTo(i*CS+.5,GH*CS);x.stroke()}for(var y=0;y<=GH;y++){x.beginPath();x.moveTo(0,y*CS+.5);x.lineTo(GW*CS,y*CS+.5);x.stroke()}}}
+function truth(){var a=new Uint8Array(GW*GH);for(var y=0;y<GH;y++)for(var i=0;i<GW;i++)a[y*GW+i]=cur[1]((i+.5)/GW,(y+.5)/GH);return a}
+function draw(){paint(cv,cx,G);if(shown){var T=truth();paint(av,ax,T,1);cx.strokeStyle='#ff2d55';cx.lineWidth=2;for(var k=0;k<G.length;k++)if(!eq(G[k],T[k])){var i=k%GW,y=(k/GW)|0;cx.beginPath();cx.moveTo(i*CS+3,y*CS+3);cx.lineTo(i*CS+CS-3,y*CS+CS-3);cx.stroke()}}}
+function next(){var pool=FL.filter(function(f){return f!==cur});cur=pool[ri(pool.length)];G.fill(0);shown=false;av.style.display='none';$('task').innerHTML='画 <b>'+cur[0]+'</b> 的国旗';$('sub').textContent='凭记忆画出来，画好了点对答案';$('done').textContent='对答案';size();stat()}
+function stat(){var n=Object.keys(best).length,a=0;Object.keys(best).forEach(function(k){a+=best[k]});$('st').textContent=n?'画过 '+n+' 面，平均 '+Math.round(a/n)+'%':''}
+function cell(e){var r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/CS),Math.floor((e.clientY-r.top)/CS)]}
+function fill(x,y,to){var from=G[y*GW+x];if(from===to)return;var st=[[x,y]];while(st.length){var p=st.pop(),X=p[0],Y=p[1];if(X<0||Y<0||X>=GW||Y>=GH||G[Y*GW+X]!==from)continue;G[Y*GW+X]=to;st.push([X+1,Y],[X-1,Y],[X,Y+1],[X,Y-1])}}
+var down=false;
+cv.onpointerdown=function(e){if(shown)return;var c=cell(e);if(c[0]<0||c[1]<0||c[0]>=GW||c[1]>=GH)return;cv.setPointerCapture(e.pointerId);if(tool===1){fill(c[0],c[1],col);S.tone(500,.08,'triangle',.06)}else{down=true;G[c[1]*GW+c[0]]=col}draw()};
+cv.onpointermove=function(e){if(!down)return;var c=cell(e);if(c[0]<0||c[1]<0||c[0]>=GW||c[1]>=GH)return;G[c[1]*GW+c[0]]=col;draw()};
+cv.onpointerup=cv.onpointercancel=function(){down=false};
+PAL.forEach(function(p,i){var b=document.createElement('button');b.style.background=p;if(i===col)b.className='on';b.onclick=function(){col=i;$('pal').querySelectorAll('button').forEach(function(z){z.className=''});b.className='on'};$('pal').appendChild(b)});
+$('pen').onclick=function(){tool=0;this.classList.add('on');$('fill').classList.remove('on')};$('fill').onclick=function(){tool=1;this.classList.add('on');$('pen').classList.remove('on')};
+$('clr').onclick=function(){if(!shown){G.fill(0);draw()}};$('skip').onclick=next;
+$('done').onclick=function(){if(shown){next();return}var T=truth(),ok=0;for(var k=0;k<G.length;k++)if(eq(G[k],T[k]))ok++;var pct=Math.round(ok/G.length*100);var nb=!best[cur[0]]||pct>best[cur[0]];if(nb){best[cur[0]]=pct;LS.set('flag',best)}
+ shown=true;av.style.display='block';size();$('sub').textContent=pct+'% 画对了'+(pct>=98?'，满分':pct>=85?'，记得很清楚':pct>=60?'，差一点':'，再看一眼记住它')+'。下面是正确答案，红叉是画错的格子。';$('done').textContent='下一面';stat();
+ S.tone(pct>=85?784:330,.2,'triangle',.08)};
+addEventListener('resize',size);sndBtn();next();
+</script></body></html>

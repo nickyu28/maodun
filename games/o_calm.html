@@ -5,12 +5,12 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans SC",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:14px 16px;pointer-events:none;color:var(--dim);font-size:14px}
-#hint{position:fixed;left:0;right:0;bottom:28px;text-align:center;color:var(--dim);transition:opacity 2s;pointer-events:none}
+#hint{position:fixed;left:0;right:0;bottom:28px;text-align:center;color:var(--dim);transition:opacity 1s;pointer-events:none;padding:0 20px}
 button{pointer-events:auto;background:#ffffff14;color:var(--fg);border:1px solid #ffffff30;border-radius:16px;padding:6px 14px;font:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 </style>
 <canvas id="c"></canvas>
-<div id="hud"><span id="n">花 0</span><button id="m" aria-label="声音开关">声音 关</button></div>
+<div id="hud"><span id="n">花 0</span><span><button id="g">客人 0 / 8</button> <button id="m" aria-label="声音开关">声音 关</button></span></div><div id="log" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:9"><div style="background:#14263a;border:1px solid #ffffff30;border-radius:14px;padding:14px 18px;max-width:320px;width:86%;line-height:1.9" id="logc"></div></div>
 <div id="hint">点一下池塘</div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');let W,H,dpr;
@@ -33,13 +33,41 @@ const COL=['#ff9fb8','#ffd29f','#c3a8ff','#9fe3ff','#ffffff','#b8ffd0'];
 for(let i=0;i<26;i++)ff.push({x:rnd(0,1),y:rnd(0,1),p:rnd(0,6),s:rnd(.02,.06),r:rnd(1,2.4)});
 function plant(x,y){fl.push({x,y,t:0,c:COL[Math.floor(Math.random()*COL.length)],n:5+Math.floor(Math.random()*4),sz:rnd(18,30),ph:rnd(0,6)});if(fl.length>40)fl.shift()}
 let down=false,lastAuto=0;
-function tap(x,y){audio();if(ac&&ac.state==='suspended')ac.resume();rip.push({x,y,t:0,R:rnd(110,170)});note(x/W);plant(x,y);total++;document.getElementById('n').textContent='花 '+total;document.getElementById('hint').style.opacity=0;try{localStorage.setItem('calmN',String(total))}catch(e){}}
-cv.addEventListener('pointerdown',e=>{down=true;tap(e.clientX,e.clientY)});
+function tap(x,y){still=0;const now=performance.now();taps.push(now);taps=taps.filter(t=>now-t<2500);if(taps.length>=10&&rainT<=0){rainT=8;meet('rain')}if(frogTap(x,y)||starTap(x,y)){audio();return}audio();if(ac&&ac.state==='suspended')ac.resume();rip.push({x,y,t:0,R:rnd(110,170)});note(x/W);plant(x,y);total++;document.getElementById('n').textContent='花 '+total;if(hintT<=0)document.getElementById('hint').style.opacity=0;try{localStorage.setItem('calmN',String(total))}catch(e){}}
+cv.addEventListener('pointerdown',e=>{down=true;const R0=Math.min(W,H)*.12;if(Math.hypot(e.clientX-W/2,e.clientY-H*.42)<R0*1.4&&T%10<1.2){holdIn=true;holdStart=performance.now()}tap(e.clientX,e.clientY)});
 cv.addEventListener('pointermove',e=>{if(down&&performance.now()-lastAuto>260){lastAuto=performance.now();rip.push({x:e.clientX,y:e.clientY,t:0,R:80});note(e.clientX/W,.07)}});
-addEventListener('pointerup',()=>down=false);addEventListener('pointercancel',()=>down=false);
+addEventListener('pointerup',()=>{down=false;holdIn=false});addEventListener('pointercancel',()=>down=false);
 document.getElementById('n').textContent='花 '+total;
+
+// ---- 来池塘的客人 ----
+const GUEST={frog:'一只青蛙跳上了荷叶。',koi:'两条锦鲤游了过来。',moon:'水面静下来，月亮落进了池塘里。',star:'你对着流星许了个愿。',rain:'下了一阵小雨。',cat:'一只猫坐在岸边，看了你很久。',breath:'你跟着慢慢吸了一口气。',full:'池塘开满了花。'};
+let met={};try{met=JSON.parse(localStorage.getItem('calmGuests')||'{}')}catch(e){}
+const gb=document.getElementById('g');function gcount(){gb.textContent='客人 '+Object.keys(met).filter(k=>GUEST[k]).length+' / 8'}gcount();
+let hintT=0;function say(t){const h=document.getElementById('hint');h.textContent=t;h.style.opacity=1;hintT=3.5}
+function meet(k){if(met[k])return;met[k]=1;try{localStorage.setItem('calmGuests',JSON.stringify(met))}catch(e){}gcount();say(GUEST[k]);note(.9,.08);setTimeout(()=>note(.7,.08),180)}
+gb.onclick=e=>{e.stopPropagation();const L=document.getElementById('log');document.getElementById('logc').innerHTML='<b>来过的客人</b><br>'+Object.keys(GUEST).map(k=>met[k]?GUEST[k]:'<span style="color:#8fa8c0">还没来</span>').join('<br>')+'<br><span style="color:#8fa8c0;font-size:13px">点空白处关掉</span>';L.style.display='flex'};
+document.getElementById('log').onclick=function(){this.style.display='none'};
+gb.addEventListener('pointerdown',e=>e.stopPropagation());
+const frog={on:false,f:null,jump:0,from:null};const koi=[{a:0,r:.22,s:.25},{a:2.5,r:.3,s:.18}];let koiOn=false,still=0,moonA=0,star=null,rainT=0,taps=[],holdStart=0,holdIn=false;
+function frogTap(x,y){if(!frog.on||!frog.f||frog.jump>0)return false;if(Math.hypot(x-frog.f.x,y-frog.f.y)>34)return false;const opts=fl.filter(f=>f!==frog.f&&f.t>2);if(!opts.length)return true;frog.from=frog.f;frog.f=opts[Math.floor(Math.random()*opts.length)];frog.jump=.6;note(.15,.1);return true}
+function starTap(x,y){if(!star)return false;const k=star.t/star.d,hx=star.x+star.vx*k,hy=star.y+star.vy*k;if(Math.hypot(x-hx,y-hy)<60){meet('star');star=null;return true}return false}
+function guestStep(dt){if(hintT>0){hintT-=dt;if(hintT<=0)document.getElementById('hint').style.opacity=0}
+ still+=dt;moonA=still>18?Math.min(1,moonA+dt*.3):Math.max(0,moonA-dt*1.5);if(moonA>.6)meet('moon');
+ if(!frog.on&&fl.length>=5&&Math.random()<dt*.25){const o=fl.filter(f=>f.t>2);if(o.length){frog.on=true;frog.f=o[Math.floor(Math.random()*o.length)];meet('frog')}}
+ if(frog.on&&!fl.includes(frog.f)){frog.on=false;frog.f=null}if(frog.jump>0)frog.jump=Math.max(0,frog.jump-dt);
+ if(!koiOn&&total>=20){koiOn=true;meet('koi')}if(koiOn)for(const k of koi)k.a+=dt*k.s;
+ if(!star&&(T>25&&!met.star&&T<27||Math.random()<dt/80)){const sx=rnd(.1,.6)*W,sy=rnd(.05,.2)*H;star={x:sx,y:sy,vx:W*.35,vy:H*.12,t:0,d:1.6}}if(star){star.t+=dt;if(star.t>star.d)star=null}
+ if(rainT>0){rainT-=dt;if(Math.random()<dt*7){const x=rnd(0,W),y=rnd(.15,1)*H;rip.push({x,y,t:0,R:rnd(30,60)});if(Math.random()<.3)note(x/W,.03)}}
+ if(total>=60)meet('cat');if(fl.length>=40)meet('full');
+ if(holdIn&&performance.now()-holdStart>3800){holdIn=false;meet('breath')}}
+function guestDraw(){
+ if(moonA>0){ctx.save();ctx.globalAlpha=moonA*.55;ctx.fillStyle='#dfe9ff';for(let i=0;i<7;i++){const w=34-i*3+Math.sin(T*1.5+i)*3;ctx.fillRect(W*.75-w/2,H*.62+i*7,w,3)}ctx.restore()}
+ if(koiOn)for(const k of koi){const x=W/2+Math.cos(k.a)*W*k.r,y=H*.62+Math.sin(k.a)*H*k.r*.5,ang=k.a+Math.PI/2;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.globalAlpha=.75;ctx.fillStyle='#ff8a4c';ctx.beginPath();ctx.ellipse(0,0,14,6,0,0,6.283);ctx.fill();ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-22,-6+Math.sin(T*8)*3);ctx.lineTo(-22,6+Math.sin(T*8)*3);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(4,-2,3,0,6.283);ctx.fill();ctx.restore()}
+ if(frog.on&&frog.f){let x=frog.f.x,y=frog.f.y-4;if(frog.jump>0&&frog.from){const k=1-frog.jump/.6;x=frog.from.x+(frog.f.x-frog.from.x)*k;y=frog.from.y+(frog.f.y-frog.from.y)*k-Math.sin(k*Math.PI)*60-4}ctx.fillStyle='#5fae5a';ctx.beginPath();ctx.ellipse(x,y,11,8,0,0,6.283);ctx.fill();ctx.fillStyle='#e8ffe0';ctx.beginPath();ctx.arc(x-5,y-7,3.2,0,6.283);ctx.arc(x+5,y-7,3.2,0,6.283);ctx.fill();ctx.fillStyle='#123';ctx.beginPath();ctx.arc(x-5,y-7,1.4,0,6.283);ctx.arc(x+5,y-7,1.4,0,6.283);ctx.fill()}
+ if(star){const k=star.t/star.d,hx=star.x+star.vx*k,hy=star.y+star.vy*k,g=ctx.createLinearGradient(hx-star.vx*.25,hy-star.vy*.25,hx,hy);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,'+(1-k*.6)+')');ctx.strokeStyle=g;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(hx-star.vx*.25,hy-star.vy*.25);ctx.lineTo(hx,hy);ctx.stroke()}
+ if(met.cat){const x=36,y=H-34;ctx.fillStyle='#050b14';ctx.beginPath();ctx.ellipse(x,y,18,14,0,0,6.283);ctx.fill();ctx.beginPath();ctx.arc(x+4,y-18,10,0,6.283);ctx.fill();ctx.beginPath();ctx.moveTo(x-4,y-24);ctx.lineTo(x-2,y-34);ctx.lineTo(x+4,y-27);ctx.moveTo(x+6,y-27);ctx.lineTo(x+12,y-34);ctx.lineTo(x+13,y-22);ctx.fill();ctx.strokeStyle='#050b14';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-16,y+6);ctx.quadraticCurveTo(x-34,y,x-28,y-14);ctx.stroke();ctx.fillStyle='rgba(255,230,120,'+(.5+.5*Math.sin(T*.7))+')';ctx.fillRect(x,y-20,2,2);ctx.fillRect(x+7,y-20,2,2)}}
 let T=0,last=performance.now(),idle=0,breathNote=-1;
-function step(dt){T+=dt;idle+=dt;for(const r of rip)r.t+=dt;for(let i=rip.length-1;i>=0;i--)if(rip[i].t>3)rip.splice(i,1);for(const f of fl)f.t+=dt;
+function step(dt){T+=dt;idle+=dt;guestStep(dt);for(const r of rip)r.t+=dt;for(let i=rip.length-1;i>=0;i--)if(rip[i].t>3)rip.splice(i,1);for(const f of fl)f.t+=dt;
 for(const f of ff){f.p+=dt*f.s*6;f.x+=Math.sin(f.p)*dt*.012;f.y+=Math.cos(f.p*.8)*dt*.01;if(f.x<0)f.x=1;if(f.x>1)f.x=0;if(f.y<0)f.y=1;if(f.y>1)f.y=0}
 // slow breath cycle 10s: in 4s, out 6s
 const c=T%10,ph=c<4?c/4:1-(c-4)/6;const bi=c<4?0:1;if(bi!==breathNote){breathNote=bi;if(T>2&&idle>3&&Math.random()<.7)note(bi?.2:.6,.05)}
@@ -54,8 +82,8 @@ const R0=Math.min(W,H)*.12,R=R0*(.7+.6*e);for(let i=3;i>=0;i--){ctx.fillStyle='r
 ctx.fillStyle='rgba(220,236,255,.8)';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText(c<4?'吸气':'呼气',W/2,H*.42+5);
 for(const r of rip){const k=r.t/3;ctx.strokeStyle='rgba(190,225,255,'+(1-k)*.55+')';ctx.lineWidth=2;for(let j=0;j<3;j++){const kk=Math.max(0,k-j*.1);if(kk<=0)continue;ctx.beginPath();ctx.ellipse(r.x,r.y,r.R*kk*1.1,r.R*kk*.5,0,0,6.283);ctx.globalAlpha=(1-kk);ctx.stroke()}ctx.globalAlpha=1}
 for(const f of fl){const k=Math.min(1,f.t/3),s=f.sz*(1-Math.pow(1-k,3)),sw=Math.sin(T*.8+f.ph)*.06;ctx.save();ctx.translate(f.x,f.y);ctx.scale(1,.55);ctx.rotate(sw);ctx.globalAlpha=.25+.7*k;ctx.fillStyle='#2e6b5a';ctx.beginPath();ctx.ellipse(0,0,s*1.15,s*1.15,0,0,6.283);ctx.fill();ctx.fillStyle=f.c;for(let i=0;i<f.n;i++){ctx.save();ctx.rotate(i/f.n*6.283);ctx.beginPath();ctx.ellipse(0,-s*.55,s*.3,s*.6,0,0,6.283);ctx.fill();ctx.restore()}ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(0,0,s*.22,0,6.283);ctx.fill();ctx.restore()}
-ctx.globalAlpha=1;for(const f of ff){const a=.35+.4*Math.sin(T*1.2+f.p);ctx.fillStyle='rgba(255,240,170,'+Math.max(0,a)+')';ctx.beginPath();ctx.arc(f.x*W,f.y*H,f.r,0,6.283);ctx.fill()}}
+guestDraw();ctx.globalAlpha=1;for(const f of ff){const a=.35+.4*Math.sin(T*1.2+f.p);ctx.fillStyle='rgba(255,240,170,'+Math.max(0,a)+')';ctx.beginPath();ctx.arc(f.x*W,f.y*H,f.r,0,6.283);ctx.fill()}}
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__dbg={tap,step,draw,get total(){return total},get fl(){return fl.length},get rip(){return rip.length}};
+window.__dbg={tap,step,draw,get met(){return met},get total(){return total},get fl(){return fl.length},get rip(){return rip.length}};
 </script>

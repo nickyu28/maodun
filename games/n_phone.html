@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh"><head><title>发明新手机</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{height:100%;overflow:hidden;display:flex;flex-direction:column}
+#top{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-right:80px}
+#top b{color:var(--g)}
+#pv{height:38%;min-height:180px;position:relative}
+#pv canvas{position:absolute;inset:0;width:100%;height:100%}
+#opt{flex:1;overflow-y:auto;padding:4px 12px 14px}
+.sec{margin:8px 0}.sec>div:first-child{font-size:13px;color:var(--d);margin-bottom:4px}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+.ch button{font-size:13px;padding:5px 10px}
+.ch button.on{border-color:var(--g);background:#3a2f0c}
+.sl{display:flex;align-items:center;gap:8px}.sl input{flex:1;accent-color:var(--g)}.sl em{font-style:normal;width:84px;text-align:right}
+#go{width:100%;margin-top:10px;padding:11px;font-size:16px}
+.rv{border-top:1px solid var(--l);padding:8px 0}.rv b{color:var(--g)}
+.big{font-size:22px;color:var(--g);font-weight:700}
+</style></head><body>
+<div id="top"><b>发明新手机</b><span id="cnt" class="mut" style="font-size:13px"></span></div>
+<div id="pv"><canvas id="c"></canvas></div>
+<div id="opt"></div>
+<script>
+var O={shape:0,color:0,fold:0,screen:80,cams:3,btns:3,price:3999,feat:{}};
+var SHAPES=['长方形','圆形','三角形','猫头形','超长条'],COLORS=[['黑','#1d1d22'],['白','#eceef3'],['橘','#f39a3c'],['粉','#f6a6c1'],['透明','rgba(180,220,255,.35)'],['金','#d8b24a']],FOLDS=['不折','折一次','折三次','卷起来'];
+var FEAT=[['ear','猫耳朵'],['tail','会摇的尾巴'],['fish','自带鱼干槽'],['paw','防猫踩模式'],['warm','能当暖手宝'],['meow','会喵喵叫'],['autocat','自动拍猫'],['laser','激光笔'],['deep','防水一万米'],['bat','电池用一个月'],['proj','投影仪'],['call','能打电话']];
+var END={camera:'太多摄像头：评测说它其实是个摄像头',clock:'圆的还有猫耳朵：大家以为是闹钟',brick:'最贵的板砖：什么都没有还特别贵',oldman:'老年机之王：便宜，能打电话，够了',pocket:'三角形：装不进任何口袋',tape:'卷起来的长条：这是一卷胶带吧',toy:'激光笔加自动拍猫：猫的玩具，顺便是手机',twin:'会叫还防猫踩：猫以为里面住着另一只猫',sub:'防水一万米：海底的鱼也想买',hot:'暖手宝加金色：冬天卖疯了',perfect:'猫镇评分满分',flop:'一台都没卖出去',nocall:'有十个功能，就是不能打电话'};
+var found=LS.get('phone',{});
+function $(i){return document.getElementById(i)}
+function ui(){var h='';
+ h+=sec('形状',ch('shape',SHAPES));h+=sec('颜色',ch('color',COLORS.map(function(c){return c[0]})));h+=sec('折叠',ch('fold',FOLDS));
+ h+=sec('屏幕占多少',sl('screen',10,100,1,'%'));h+=sec('摄像头',sl('cams',0,30,1,' 个'));h+=sec('按键',sl('btns',0,20,1,' 个'));h+=sec('价格',sl('price',99,49999,100,' 元'));
+ h+=sec('特别功能，可以多选','<div class="ch">'+FEAT.map(function(f){return '<button data-f="'+f[0]+'" class="'+(O.feat[f[0]]?'on':'')+'">'+f[1]+'</button>'}).join('')+'</div>');
+ h+='<button id="go" class="y">开发布会</button>';$('opt').innerHTML=h;
+ document.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){O[b.dataset.k]=+b.dataset.v;ui();S.tone(600,.05,'triangle',.06)}});
+ document.querySelectorAll('[data-s]').forEach(function(r){r.oninput=function(){O[r.dataset.s]=+r.value;r.nextSibling.textContent=r.value+r.dataset.u}});
+ document.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){O.feat[b.dataset.f]=!O.feat[b.dataset.f];b.classList.toggle('on');S.tone(700,.05,'triangle',.06)}});
+ $('go').onclick=launch;cnt()}
+function sec(t,b){return '<div class="sec"><div>'+t+'</div>'+b+'</div>'}
+function ch(k,arr){return '<div class="ch">'+arr.map(function(n,i){return '<button data-k="'+k+'" data-v="'+i+'" class="'+(O[k]===i?'on':'')+'">'+n+'</button>'}).join('')+'</div>'}
+function sl(k,a,b,st,u){return '<div class="sl"><input type="range" data-s="'+k+'" data-u="'+u+'" min="'+a+'" max="'+b+'" step="'+st+'" value="'+O[k]+'"><em>'+O[k]+u+'</em></div>'}
+function cnt(){$('cnt').textContent='特殊结局 '+Object.keys(found).length+' / '+Object.keys(END).length}
+var cv=$('c'),cx=cv.getContext('2d'),Wd,Hd;
+function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function shapePath(x,y,w,h){cx.beginPath();var s=O.shape;
+ if(s===1){cx.arc(x+w/2,y+h/2,Math.min(w,h)/2,0,7)}else if(s===2){cx.moveTo(x+w/2,y);cx.lineTo(x+w,y+h);cx.lineTo(x,y+h);cx.closePath()}
+ else if(s===3){cx.moveTo(x,y+h*.25);cx.lineTo(x+w*.15,y);cx.lineTo(x+w*.35,y+h*.15);cx.lineTo(x+w*.65,y+h*.15);cx.lineTo(x+w*.85,y);cx.lineTo(x+w,y+h*.25);cx.lineTo(x+w,y+h*.85);cx.quadraticCurveTo(x+w,y+h,x+w*.8,y+h);cx.lineTo(x+w*.2,y+h);cx.quadraticCurveTo(x,y+h,x,y+h*.85);cx.closePath()}
+ else{var r=Math.min(w,h)*.12;cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}}
+function draw(t){cx.clearRect(0,0,Wd,Hd);var s=t/1000;var h=Hd*.8,w=O.shape===4?h*.22:O.shape===1?h:h*.5;if(O.shape===2)w=h*.8;if(O.shape===3)w=h*.75;var x=Wd/2-w/2,y=Hd*.1;
+ cx.save();if(O.fold===1){cx.translate(Wd/2,Hd/2);cx.scale(1,1);cx.translate(-Wd/2,-Hd/2)}
+ if(O.feat.tail){cx.strokeStyle=COLORS[O.color][1];cx.lineWidth=7;cx.lineCap='round';cx.beginPath();cx.moveTo(x+w*.9,y+h*.8);cx.quadraticCurveTo(x+w+30,y+h*.6+Math.sin(s*4)*15,x+w+20+Math.sin(s*4)*12,y+h*.35);cx.stroke()}
+ if(O.feat.ear&&O.shape!==3){cx.fillStyle=COLORS[O.color][1];[[x+w*.2,1],[x+w*.8,-1]].forEach(function(e){cx.beginPath();cx.moveTo(e[0]-14,y+8);cx.lineTo(e[0],y-18);cx.lineTo(e[0]+14,y+8);cx.fill()})}
+ shapePath(x,y,w,h);cx.fillStyle=COLORS[O.color][1];cx.fill();cx.lineWidth=2;cx.strokeStyle='#ffffff55';cx.stroke();
+ var k=Math.sqrt(O.screen/100);var sw=w*k*.92,sh=h*k*.92;cx.save();shapePath(x,y,w,h);cx.clip();cx.fillStyle='#0b1a33';cx.fillRect(Wd/2-sw/2,y+h/2-sh/2,sw,sh);
+ var g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#3a6bd6');g.addColorStop(1,'#8e5bd6');cx.fillStyle=g;cx.globalAlpha=.6;cx.fillRect(Wd/2-sw/2+3,y+h/2-sh/2+3,sw-6,sh-6);cx.globalAlpha=1;cx.restore();
+ if(O.fold===1){cx.strokeStyle='#0008';cx.beginPath();cx.moveTo(x,y+h/2);cx.lineTo(x+w,y+h/2);cx.stroke()}
+ if(O.fold===2){cx.strokeStyle='#0008';for(var i=1;i<4;i++){cx.beginPath();cx.moveTo(x,y+h*i/4);cx.lineTo(x+w,y+h*i/4);cx.stroke()}}
+ if(O.fold===3){cx.strokeStyle='#0006';for(var i=0;i<6;i++){cx.beginPath();cx.ellipse(x+w/2,y+h*(i+.5)/6,w/2,3,0,0,Math.PI);cx.stroke()}}
+ for(var i=0;i<O.cams;i++){var cols=Math.ceil(Math.sqrt(O.cams)),cxp=x+w*.22+(i%cols)*10,cyp=y+h*.1+Math.floor(i/cols)*10;cx.fillStyle='#111';cx.beginPath();cx.arc(cxp,cyp,4,0,7);cx.fill();cx.fillStyle='#4a6';cx.beginPath();cx.arc(cxp,cyp,1.5,0,7);cx.fill()}
+ for(var i=0;i<O.btns;i++){var side=i%2,bi=Math.floor(i/2);cx.fillStyle='#888';cx.fillRect(side?x+w:x-4,y+h*.2+bi*12,4,9)}
+ if(O.feat.laser){cx.strokeStyle='rgba(255,40,40,'+(.5+.5*Math.sin(s*10))+')';cx.lineWidth=2;cx.beginPath();cx.moveTo(x+w/2,y);cx.lineTo(x+w/2+Math.sin(s)*60,0);cx.stroke()}
+ if(O.feat.meow&&Math.sin(s*2)>.9){cx.fillStyle='#fff';cx.font='14px system-ui';cx.fillText('喵',x+w+8,y+20)}
+ if(O.feat.proj){cx.fillStyle='rgba(255,255,200,.08)';cx.beginPath();cx.moveTo(x+w/2,y+h);cx.lineTo(Wd*.1,Hd);cx.lineTo(Wd*.9,Hd);cx.fill()}
+ cx.restore();requestAnimationFrame(draw)}
+function launch(){var f=O.feat,nf=FEAT.filter(function(q){return f[q[0]]}).length,catF=['ear','tail','fish','paw','meow','autocat','laser','warm'].filter(function(k){return f[k]}).length;
+ var sc=50;sc+=(O.screen-60)*.4;sc-=Math.abs(O.cams-3)*2.2;sc-=Math.max(0,O.btns-4)*2.5;sc+=catF*6;sc+=nf*1.5;if(!f.call)sc-=12;if(O.shape===2)sc-=15;if(O.shape===3)sc+=8;if(O.shape===4)sc-=6;if(O.fold===2)sc+=4;if(O.fold===3)sc+=6;
+ var value=2000+nf*500+O.cams*150+(O.fold?1500:0);sc-=Math.max(0,(O.price-value)/value)*14;sc+=Math.max(0,(value-O.price)/value)*10;sc=cl(Math.round(sc),0,100);
+ var stars=cl(Math.round(sc/20*10)/10,0,5);var sold=Math.round(Math.pow(10,sc/22+1)*Math.pow(4000/O.price,.7));if(sc<12)sold=0;
+ var E=[];if(O.cams>=15)E.push('camera');if(O.shape===1&&f.ear)E.push('clock');if(nf===0&&O.price>=20000)E.push('brick');if(f.call&&nf===1&&O.price<=300)E.push('oldman');if(O.shape===2)E.push('pocket');if(O.fold===3&&O.shape===4)E.push('tape');if(f.laser&&f.autocat)E.push('toy');if(f.meow&&f.paw)E.push('twin');if(f.deep)E.push('sub');if(f.warm&&O.color===5)E.push('hot');if(stars>=5)E.push('perfect');if(sold===0)E.push('flop');if(nf>=10&&!f.call)E.push('nocall');
+ var newE=E.filter(function(e){return !found[e]});E.forEach(function(e){found[e]=1});LS.set('phone',found);
+ var R=[];
+ R.push(['橘猫阿胖',f.fish?5:catF>2?4:2,f.fish?'终于有手机懂我了，鱼干槽是天才设计。':catF>2?'猫的功能不少，可惜不能吃。':'不能放吃的，没意思。']);
+ R.push(['黑猫小夜',O.cams>=15?3:O.cams>=3?4:O.cams===0?1:3,O.cams>=15?'摄像头比我的胡子还多，拍照的时候我数不过来。':O.cams===0?'没有摄像头，我的自拍怎么办？':O.cams>=3?'夜里拍我也拍得清楚，好评。':'拍照一般般。']);
+ R.push(['三花小美',O.color===5||O.color===4?5:O.shape===3?5:3,O.shape===3?'猫头形！我要买三台。':O.color===5?'金色很配我的毛。':O.color===4?'透明的，能看到里面的零件，好看。':'颜色还行吧。']);
+ R.push(['老猫阿福',O.price<1500?5:O.price>15000?1:3,O.price<1500?'便宜，按键大，我年纪大了就喜欢这种。':O.price>15000?'这个价钱，够我吃十年猫罐头。':'价格还能接受。']);
+ R.push(['科技猫',O.fold>=2?5:O.screen>90?4:2,O.fold===3?'能卷起来！未来已来。':O.fold===2?'折了三下，展开像一块地毯。':O.screen>90?'屏幕占满了，很高级。':'屏幕边框太宽了，像十年前的。']);
+ if(!f.call)R.push(['邮递员狗',1,'它不能打电话。它不能打电话！']);
+ var h='<h3>发布会结束</h3><p>猫镇评分 <span class="big">'+stars.toFixed(1)+'</span> 星</p><p>第一天卖出 <span class="big">'+fmt(sold)+'</span> 台</p>';
+ R.forEach(function(r){h+='<div class="rv"><b>'+r[0]+'</b>　'+r[1]+' 星<br>'+r[2]+'</div>'});
+ if(newE.length)h+='<div class="rv"><b>新结局</b><br>'+newE.map(function(e){return END[e]}).join('<br>')+'</div>';
+ panel(h);cnt();[392,523,659].forEach(function(q,i){S.tone(q,.25,'triangle',.08,i*.1)})}
+size();ui();sndBtn();addEventListener('resize',size);requestAnimationFrame(draw);
+</script></body></html>

@@ -1,0 +1,89 @@
+<!doctype html><html lang="zh"><head><title>水波池</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:8px;align-items:baseline;padding:8px 10px;padding-right:80px}#top b{color:var(--g)}
+#wrap{flex:1;position:relative;min-height:0;background:#04111f}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:auto}
+#ctl{padding:6px 10px 10px;background:var(--p);border-top:1px solid var(--l)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.chips button{padding:5px 10px;font-size:13px}.chips button.on{background:var(--g);color:#2a1d00;border-color:var(--g)}
+.lab{font-size:12px;color:var(--d);margin-right:2px;align-self:center}
+</style></head><body>
+<div id="top"><b>水波池</b><span class="mut" style="font-size:13px">点水面，看水波怎么跑</span></div>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="ctl">
+<div class="chips" id="tools"><span class="lab">工具</span><button data-t="drop" class="on">水滴</button><button data-t="paw">猫爪</button><button data-t="osc">波源</button><button data-t="wall">画墙</button><button data-t="erase">擦墙</button></div>
+<div class="chips" id="pre"><span class="lab">摆好</span><button data-p="one">一条缝</button><button data-p="two">两条缝</button><button data-p="pair">两个波源</button><button data-p="ring">圆水池</button><button data-p="clear">清空</button><button id="ds">发现 0</button></div>
+</div>
+<script>
+var DISC={first:'第一滴水，水波一圈一圈往外跑。',bounce:'水波撞到墙，又弹了回来。',pair:'两个波源叠在一起，有的地方浪更高，有的地方反而平了。',one:'水波从窄缝钻过去，又散开成半圆。',two:'穿过两条缝的水波，在后面排出一条一条的花纹。',rain:'下雨了，水面乱成一片。',paw:'猫拍了一下水，然后后悔了。',ring:'在圆水池中间滴一滴，波会撞到四周，再一起挤回中间。'};
+var found=LS.get('wave',{}),cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,GW=150,GH,U,V,P,WALL,img,off,octx,tool='drop',osc=[],plane=false,t=0,drops=[],preset='',ptime=0;
+function $(x){return document.getElementById(x)}
+function disc(k){if(found[k])return;found[k]=1;LS.set('wave',found);toast(DISC[k],2600);S.tone(660,.15,'triangle',.06);S.tone(990,.2,'triangle',.06,.12);$('ds').textContent='发现 '+Object.keys(found).length+' / '+Object.keys(DISC).length}
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;GH=Math.max(60,Math.round(GW*H/W));U=new Float32Array(GW*GH);V=new Float32Array(GW*GH);P=new Float32Array(GW*GH);WALL=new Uint8Array(GW*GH);off=document.createElement('canvas');off.width=GW;off.height=GH;octx=off.getContext('2d');img=octx.createImageData(GW,GH);osc=[];plane=false;preset=''}
+function idx(x,y){return y*GW+x}
+function splash(gx,gy,r,a){for(var y=-r;y<=r;y++)for(var x=-r;x<=r;x++){var X=gx+x,Y=gy+y;if(X<1||Y<1||X>=GW-1||Y>=GH-1)continue;var d=Math.sqrt(x*x+y*y);if(d<=r)U[idx(X,Y)]+=a*Math.cos(d/r*Math.PI/2)}}
+function wall(gx,gy,r,v){for(var y=-r;y<=r;y++)for(var x=-r;x<=r;x++){var X=gx+x,Y=gy+y;if(X<0||Y<0||X>=GW||Y>=GH)continue;if(x*x+y*y<=r*r){WALL[idx(X,Y)]=v;if(v){U[idx(X,Y)]=0;P[idx(X,Y)]=0}}}}
+function step(){t+=1;osc.forEach(function(o){U[idx(o[0],o[1])]=Math.sin(t*.25)*2.2});
+ if(plane)for(var y=1;y<GH-1;y++)if(!WALL[idx(2,y)])U[idx(2,y)]=Math.sin(t*.25)*1.2;
+ for(var y=1;y<GH-1;y++)for(var x=1;x<GW-1;x++){var i=y*GW+x;if(WALL[i]){V[i]=0;continue}var l=(WALL[i-1]?U[i]:U[i-1])+(WALL[i+1]?U[i]:U[i+1])+(WALL[i-GW]?U[i]:U[i-GW])+(WALL[i+GW]?U[i]:U[i+GW])-4*U[i];V[i]=(2*U[i]-P[i]+.24*l)*.997}
+ for(var x=0;x<GW;x++){V[x]=V[x+GW]*.5;V[(GH-1)*GW+x]=V[(GH-2)*GW+x]*.5}for(var y=0;y<GH;y++){V[y*GW]=V[y*GW+1]*.5;V[y*GW+GW-1]=V[y*GW+GW-2]*.5}
+ var tmp=P;P=U;U=V;V=tmp}
+function render(){var d=img.data;for(var i=0;i<GW*GH;i++){var k=i*4;if(WALL[i]){d[k]=120;d[k+1]=110;d[k+2]=100;d[k+3]=255;continue}var v=U[i]*90;d[k]=cl(20+v*.6,0,255);d[k+1]=cl(80+v,0,255);d[k+2]=cl(140+v*1.1,0,255);d[k+3]=255}
+ octx.putImageData(img,0,0);cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=true;cx.drawImage(off,0,0,cv.width,cv.height);
+ var sx=cv.width/GW,sy=cv.height/GH;cx.strokeStyle='#ffc857';cx.lineWidth=2*devicePixelRatio;osc.forEach(function(o){cx.beginPath();cx.arc((o[0]+.5)*sx,(o[1]+.5)*sy,5*devicePixelRatio,0,7);cx.stroke()});
+ if(plane){cx.fillStyle='rgba(255,200,87,.6)';cx.fillRect(1.5*sx,0,2*devicePixelRatio,cv.height)}}
+function loop(){step();step();render();if(preset&&performance.now()-ptime>3500){if(preset==='one'||preset==='two')disc(preset);preset=''}requestAnimationFrame(loop)}
+function g(e){var r=cv.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*GW),Math.floor((e.clientY-r.top)/r.height*GH)]}
+var down=false;
+function act(e,first){var p=g(e),x=cl(p[0],1,GW-2),y=cl(p[1],1,GH-2);
+ if(tool==='drop'&&first){splash(x,y,3,3);S.tone(700+Math.random()*300,.12,'sine',.06);disc('first');if(WALL.some(function(v){return v}))setTimeout(function(){disc('bounce')},1500);drops.push(performance.now());drops=drops.filter(function(t){return performance.now()-t<3000});if(drops.length>=15)disc('rain');
+  if(found.ring===undefined&&ringOn&&Math.hypot(x-GW/2,y-GH/2)<6)setTimeout(function(){disc('ring')},2500)}
+ else if(tool==='paw'&&first){splash(x,y,9,6);S.noise(.3,.1);disc('paw')}
+ else if(tool==='osc'&&first){var k=osc.findIndex(function(o){return Math.abs(o[0]-x)<4&&Math.abs(o[1]-y)<4});if(k>=0)osc.splice(k,1);else if(osc.length<4){osc.push([x,y]);S.tone(440,.15,'square',.04)}if(osc.length>=2)setTimeout(function(){if(osc.length>=2)disc('pair')},3000)}
+ else if(tool==='wall')wall(x,y,1,1);else if(tool==='erase')wall(x,y,3,0)}
+cv.onpointerdown=function(e){down=true;cv.setPointerCapture(e.pointerId);act(e,true)};cv.onpointermove=function(e){if(down&&(tool==='wall'||tool==='erase'))act(e,false)};cv.onpointerup=cv.onpointercancel=function(){down=false};
+$('tools').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;tool=b.dataset.t;$('tools').querySelectorAll('[data-t]').forEach(function(x){x.className=x===b?'on':''})};
+var ringOn=false;
+function clearAll(){U.fill(0);V.fill(0);P.fill(0);WALL.fill(0);osc=[];plane=false;ringOn=false;preset=''}
+$('pre').onclick=function(e){var b=e.target.closest('[data-p]');if(!b)return;var p=b.dataset.p;clearAll();var mx=Math.round(GW*.35),my=Math.round(GH/2);
+ if(p==='one'||p==='two'){for(var y=0;y<GH;y++)for(var x=mx;x<mx+2;x++)WALL[idx(x,y)]=1;var gaps=p==='one'?[my]:[my-9,my+9];gaps.forEach(function(gy){for(var y=gy-2;y<=gy+2;y++)for(var x=mx;x<mx+2;x++)WALL[idx(x,y)]=0});plane=true;preset=p;ptime=performance.now()}
+ else if(p==='pair'){osc=[[Math.round(GW*.4),my],[Math.round(GW*.6),my]];setTimeout(function(){if(osc.length>=2)disc('pair')},3000)}
+ else if(p==='ring'){var R=Math.min(GW,GH)*.44;for(var y=0;y<GH;y++)for(var x=0;x<GW;x++)if(Math.hypot(x-GW/2,y-GH/2)>R)WALL[idx(x,y)]=1;ringOn=true;toast('在正中间滴一滴试试')}
+ S.tone(520,.1,'triangle',.05)};
+$('ds').onclick=function(){panel(discList(DISC,found))};
+size();addEventListener('resize',size);$('ds').textContent='发现 '+Object.keys(found).length+' / '+Object.keys(DISC).length;sndBtn();requestAnimationFrame(loop);
+</script></body></html>

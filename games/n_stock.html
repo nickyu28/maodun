@@ -1,0 +1,87 @@
+<!doctype html><html lang="zh"><head><title>猫股市</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 12px 40px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+#bal{display:flex;justify-content:space-between;background:var(--p);border:1px solid var(--l);border-radius:14px;padding:8px 12px;margin-top:8px;font-size:14px}
+#bal b{color:var(--g);font-size:18px;font-variant-numeric:tabular-nums}
+#news{min-height:48px;margin:8px 0;padding:8px 12px;border-radius:12px;background:#0b0f22;font-size:14px}
+#news .r{color:var(--d)}
+.sk{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:8px 10px;margin:8px 0}
+.sk .h{display:flex;justify-content:space-between;align-items:baseline}
+.sk .h b{font-size:16px}.sk .h span{font-variant-numeric:tabular-nums}
+.up{color:var(--ok)}.dn{color:var(--r)}
+.sk canvas{width:100%;height:46px;display:block;margin:4px 0}
+.sk .a{display:flex;gap:6px;align-items:center;font-size:13px}.sk .a button{padding:5px 9px;font-size:13px}.sk .a .own{flex:1;color:var(--d)}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;padding:12px}
+</style></head><body><div id="app">
+<div id="top"><b>猫股市</b><span id="day" class="mut" style="font-size:13px"></span></div>
+<div id="bal"><span>现金 <b id="cash"></b></span><span>一共值 <b id="tot"></b></span></div>
+<div id="news"></div>
+<div id="list"></div>
+<div class="row"><button id="next" class="y">下一天</button></div>
+</div>
+<script>
+var N=[['罐头公司','#ff9f6b'],['纸箱公司','#c9a27a'],['猫薄荷农场','#6fe0a0'],['逗猫棒工厂','#b48cff']];
+var NEWS=[[0,.18,'新研究：吃罐头的猫更爱笑。'],[0,-.2,'一批罐头被查出不新鲜。'],[1,.22,'网上流行把猫装进纸箱拍照。'],[1,-.16,'猫突然都改睡洗衣篮了。'],[2,.25,'猫薄荷今年大丰收，还特别香。'],[2,-.22,'一场暴雨淹了猫薄荷田。'],[3,.2,'一只猫用逗猫棒跳出了新纪录。'],[3,-.18,'激光笔降价了，大家都去买激光笔。'],[-1,.08,'猫镇过节，大家都在买东西。'],[-1,-.1,'猫镇下大雪，没人出门买东西。']];
+var DAYS=30,best=LS.get('stock_best',0),st;
+function $(x){return document.getElementById(x)}
+function gauss(){return Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(2*Math.PI*Math.random())}
+function reset(){st={d:1,cash:1000,own:[0,0,0,0],p:[],h:[],rum:null,blind:{cash:1000,own:[0,0,0,0]},lazy:null};N.forEach(function(n,i){var p=Math.round(rnd(20,60));st.p.push(p);st.h.push([p])});
+ st.lazy=st.p.map(function(p){return 250/p});draw('猫股市开门了。你有 1000 鱼干，30 天后看看能变成多少。<br><span class="r">数字都是随机的，跟真的股市一样猜不准。</span>')}
+function val(c,o){return c+o.reduce(function(a,n,i){return a+n*st.p[i]},0)}
+function draw(msg){if(msg!=null)$('news').innerHTML=msg;$('day').textContent='第 '+st.d+' / '+DAYS+' 天';$('cash').textContent=Math.floor(st.cash);$('tot').textContent=Math.floor(val(st.cash,st.own));
+ $('list').innerHTML=N.map(function(n,i){var h=st.h[i],ch=h.length>1?(h[h.length-1]/h[h.length-2]-1)*100:0;return '<div class="sk"><div class="h"><b>'+n[0]+'</b><span>'+st.p[i].toFixed(1)+' <small class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'涨 ':'跌 ')+Math.abs(ch).toFixed(1)+'%</small></span></div><canvas id="g'+i+'"></canvas><div class="a"><span class="own">有 '+st.own[i]+' 股</span><button data-b="'+i+'" data-n="1">买 1</button><button data-b="'+i+'" data-n="10">买 10</button><button data-s="'+i+'">全卖</button></div></div>'}).join('');
+ N.forEach(function(n,i){var c=$('g'+i),w=c.clientWidth,hh=46;c.width=w*devicePixelRatio;c.height=hh*devicePixelRatio;var x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);var h=st.h[i],mn=Math.min.apply(0,h),mx=Math.max.apply(0,h);if(mx-mn<1){mx+=.5;mn-=.5}x.strokeStyle=n[1];x.lineWidth=2;x.beginPath();h.forEach(function(v,k){var px=k/(DAYS-1)*(w-4)+2,py=hh-4-(v-mn)/(mx-mn)*(hh-8);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+ $('list').querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){var i=+b.dataset.b,n=+b.dataset.n,c=n*st.p[i];if(st.d>DAYS)return;if(c>st.cash){n=Math.floor(st.cash/st.p[i]);c=n*st.p[i]}if(n<=0){toast('鱼干不够了');return}st.cash-=c;st.own[i]+=n;S.tone(520,.08,'triangle',.06);draw()}});
+ $('list').querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){var i=+b.dataset.s;if(!st.own[i]||st.d>DAYS)return;st.cash+=st.own[i]*st.p[i];st.own[i]=0;S.tone(380,.1,'triangle',.06);draw()}})}
+function next(){if(st.d>=DAYS){end();return}st.d++;var eff=[0,0,0,0],msg='';
+ if(st.rum){if(st.rum.real){eff[st.rum.i]+=st.rum.e;msg+='昨天的小道消息是真的。'}else msg+='昨天的小道消息是假的。';st.rum=null}
+ var r=Math.random();if(r<.35){var e=NEWS[ri(NEWS.length)];if(e[0]<0)eff=eff.map(function(v){return v+e[1]});else eff[e[0]]+=e[1];msg+=(msg?'<br>':'')+'今天的新闻：'+e[2]}
+ else if(r<.55){var e=NEWS[ri(8)];st.rum={i:e[0],e:e[1],real:Math.random()<.5};msg+=(msg?'<br>':'')+'<span class="r">小道消息：听说明天'+N[e[0]][0]+(e[1]>0?'要大涨':'要大跌')+'。不一定是真的。</span>'}
+ if(!msg)msg='今天没什么新闻。';
+ st.p=st.p.map(function(p,i){var np=p*Math.exp(.003+.06*gauss()+eff[i]);return Math.max(1,Math.round(np*10)/10)});st.h.forEach(function(h,i){h.push(st.p[i])});
+ var bl=st.blind,i=ri(4);if(Math.random()<.5){var n=Math.floor(bl.cash/st.p[i]*Math.random());bl.cash-=n*st.p[i];bl.own[i]+=n}else{bl.cash+=bl.own[i]*st.p[i];bl.own[i]=0}
+ S.tone(300+Math.random()*200,.06,'sine',.04);draw(msg);if(st.d>=DAYS)$('next').textContent='收盘，看结果'}
+function end(){var me=val(st.cash,st.own),bl=val(st.blind.cash,st.blind.own),lz=st.lazy.reduce(function(a,n,i){return a+n*st.p[i]},0);st.d=DAYS+1;
+ var rank=[['你',me],['闭着眼睛乱买的猫',bl],['买了就不管的懒猫',lz]].sort(function(a,b){return b[1]-a[1]});var place=rank.findIndex(function(r){return r[0]==='你'});
+ var t=place===0?'你赢了两只猫。':place===1?'你排第二。':'你输给了两只猫。别难过，很多真的大人也赢不了懒猫。';if(me>best){best=Math.floor(me);LS.set('stock_best',best)}
+ panel('<h3>收盘了</h3>'+rank.map(function(r,k){return '<p>'+(k+1)+'. '+r[0]+'：<b style="color:var(--g)">'+Math.floor(r[1])+'</b> 鱼干</p>'}).join('')+'<p>'+t+'</p><p class="mut">懒猫开头就把钱分成四份买好，然后去睡觉了。股价每天乱跳，追着新闻买卖，常常还不如懒猫。</p><p class="mut">最好成绩 '+best+' 鱼干</p>',function(){reset();$('next').textContent='下一天'});
+ S.tone(place===0?880:330,.4,'triangle',.06)}
+$('next').onclick=next;
+sndBtn();reset();
+</script></body></html>

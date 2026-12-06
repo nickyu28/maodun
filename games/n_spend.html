@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh"><head><title>花光猫老板的钱</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#hd{position:sticky;top:0;z-index:5;background:linear-gradient(#1b7a4a,#15603a);text-align:center;padding:10px 70px 10px 10px;box-shadow:0 3px 10px #0007}
+#hd div{font-size:12px;opacity:.85}
+#left{font-size:26px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+#pct{font-size:12px;opacity:.85}
+#intro{padding:12px 14px 4px;font-size:14px;color:var(--d);max-width:640px;margin:0 auto}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px;max-width:700px;margin:0 auto}
+.it{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:10px;text-align:center}
+.it svg{display:block;margin:0 auto 4px}
+.it b{display:block;font-size:14px}.it .pr{color:var(--g);font-size:13px;margin:2px 0 6px}
+.ctl{display:flex;gap:4px;align-items:center;justify-content:center}.ctl button{padding:4px 10px;font-size:13px}.ctl input{width:56px;text-align:center;padding:4px}
+.ctl .buy{background:#1b7a4a;border-color:#1b7a4a}.ctl .sell{background:#6b2330;border-color:#6b2330}
+#rc{max-width:340px;margin:16px auto 40px;background:#f6f3e8;color:#222;padding:14px 16px;font:13px/1.6 monospace;display:none;border-radius:4px}
+#rc h4{text-align:center;margin:0 0 6px}#rc .l{display:flex;justify-content:space-between}
+#fact{text-align:center;font-size:13px;color:var(--g);min-height:20px;padding:0 14px}
+</style></head><body>
+<div id="hd"><div>猫老板阿财的钱还剩</div><div id="left"></div><div id="pct"></div></div>
+<div id="intro">猫老板阿财有 2000 亿元，他说：随便花，花完为止。价格都是大概的。</div><div id="fact"></div>
+<div id="list"></div><div style="text-align:center"><button id="rcb">打印小票</button></div><div id="rc"></div>
+<script>
+var TOTAL=2e11;
+var IT=[['一个纸箱',50,'#c9a36b'],['一个猫罐头',8,'#f39a3c'],['一杯奶茶',15,'#d8b48a'],['一袋猫粮',120,'#e0c070'],['一个猫爬架',400,'#a0785a'],['一辆自行车',1000,'#5bb5e6'],['一辆电动车',3500,'#6fe0a0'],['一部手机',5000,'#333'],['一台电脑',8000,'#888'],['一吨鱼干',50000,'#e8a060'],['养一只猫一辈子',100000,'#f39a3c'],['一次环球旅行',100000,'#4a7fe0'],['一辆家用汽车',150000,'#c33'],['一张太空旅行的票',3000000,'#223'],['一套小房子',3000000,'#c86'],['一辆跑车',4000000,'#e22'],['包场一场演唱会',5000000,'#c7d'],['一座小岛',50000000,'#3a8'],['一栋大别墅',50000000,'#da8'],['一所学校',100000000,'#69c'],['一艘大游艇',200000000,'#fff'],['一座图书馆',200000000,'#a86'],['一架私人飞机',400000000,'#ccd'],['一座医院',1000000000,'#e88'],['一架大客机',2500000000,'#bcd'],['一支职业足球队',5000000000,'#2a6'],['一座摩天大楼',10000000000,'#89a'],['一座游乐园',30000000000,'#f6a'],['办一届奥运会',100000000000,'#fc3']];
+var cnt=LS.get('spend',{}),shown=0;
+function $(i){return document.getElementById(i)}
+function spent(){var s=0;IT.forEach(function(it,i){s+=(cnt[i]||0)*it[1]});return s}
+function money(n){var s=Math.round(n).toString();return s.replace(/\B(?=(\d{4})+(?!\d))/g,',')}
+function icon(i,c){var k=i%6;var s='<svg width="46" height="34" viewBox="0 0 46 34">';
+ if(k===0)s+='<rect x="8" y="8" width="30" height="22" rx="4" fill="'+c+'"/>';else if(k===1)s+='<circle cx="23" cy="17" r="14" fill="'+c+'"/>';else if(k===2)s+='<path d="M8 30 L23 4 L38 30Z" fill="'+c+'"/>';else if(k===3)s+='<rect x="6" y="12" width="34" height="14" rx="7" fill="'+c+'"/><circle cx="13" cy="27" r="4" fill="#222"/><circle cx="33" cy="27" r="4" fill="#222"/>';else if(k===4)s+='<path d="M6 18 L23 5 L40 18 V30 H6Z" fill="'+c+'"/>';else s+='<ellipse cx="23" cy="20" rx="17" ry="10" fill="'+c+'"/><circle cx="36" cy="12" r="6" fill="'+c+'"/>';
+ return s+'</svg>'}
+function render(){$('list').innerHTML=IT.map(function(it,i){return '<div class="it">'+icon(i,it[2])+'<b>'+it[0]+'</b><div class="pr">'+fmt(it[1])+' 元</div><div class="ctl"><button class="sell" data-s="'+i+'">卖</button><input type="number" min="0" value="'+(cnt[i]||0)+'" data-n="'+i+'"><button class="buy" data-b="'+i+'">买</button></div></div>'}).join('');
+ document.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){set(+b.dataset.b,(cnt[+b.dataset.b]||0)+1)}});
+ document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){set(+b.dataset.s,(cnt[+b.dataset.s]||0)-1)}});
+ document.querySelectorAll('[data-n]').forEach(function(x){x.onchange=function(){set(+x.dataset.n,Math.floor(+x.value)||0)}});upd()}
+function set(i,n){n=Math.max(0,n);var other=spent()-(cnt[i]||0)*IT[i][1];var max=Math.floor((TOTAL-other)/IT[i][1]);if(n>max){n=max;toast('钱不够了')}var up=n>(cnt[i]||0);cnt[i]=n;LS.set('spend',cnt);
+ document.querySelector('[data-n="'+i+'"]').value=n;S.tone(up?880:440,.06,'triangle',.05);upd()}
+var FACTS=[[0,'如果每秒花 1 块钱，要花六千多年才能花完。'],[.01,'已经花掉 1%。阿财没感觉。'],[.1,'花掉一成了。阿财还是没感觉。'],[.25,'花掉四分之一。阿财问：你还行吗？'],[.5,'花掉一半了。阿财有点心疼了。'],[.75,'还剩四分之一。阿财开始数鱼干了。'],[.9,'只剩一成了。阿财打开了冰箱，看看还有什么。'],[.99,'快花完了。阿财决定以后自己做饭。'],[1,'全部花光了。阿财变回了一只普通的猫，但他很开心。']];
+var lastLeft=TOTAL,shownLeft=TOTAL;
+function upd(){var s=spent(),l=TOTAL-s;lastLeft=l;var p=s/TOTAL;$('pct').textContent='花掉了 '+(p*100).toFixed(p<.01?4:2)+'%';var f='';FACTS.forEach(function(x){if(p>=x[0])f=x[1]});$('fact').textContent=f;
+ if(p>=1)[523,659,784,1046].forEach(function(q,i){S.tone(q,.3,'triangle',.08,i*.12)})}
+(function anim(){shownLeft+=(lastLeft-shownLeft)*.2;if(Math.abs(lastLeft-shownLeft)<1)shownLeft=lastLeft;$('left').textContent=money(shownLeft)+' 元';requestAnimationFrame(anim)})();
+$('rcb').onclick=function(){var h='<h4>猫老板阿财的购物小票</h4>';var any=false;IT.forEach(function(it,i){if(cnt[i]){any=true;h+='<div class="l"><span>'+it[0]+' × '+cnt[i]+'</span><span>'+fmt(it[1]*cnt[i])+'</span></div>'}});
+ if(!any)h+='<p>还什么都没买。</p>';h+='<hr><div class="l"><b>一共</b><b>'+fmt(spent())+' 元</b></div><div class="l"><span>还剩</span><span>'+fmt(TOTAL-spent())+' 元</span></div><p style="text-align:center">谢谢惠顾，喵。</p><p style="text-align:center"><button id="rst" style="background:#ddd;color:#222;border-color:#bbb">全部退掉重来</button></p>';
+ $('rc').innerHTML=h;$('rc').style.display='block';$('rc').scrollIntoView({behavior:'smooth'});$('rst').onclick=function(){cnt={};LS.set('spend',cnt);render();$('rc').style.display='none';scrollTo(0,0)}};
+sndBtn();render();
+</script></body></html>

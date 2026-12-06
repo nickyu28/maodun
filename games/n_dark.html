@@ -1,0 +1,104 @@
+<!doctype html><html lang="zh"><head><title>别被套路</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto;background:#f4f1ea;color:#222}
+#app{max-width:460px;margin:0 auto;padding:10px 14px 40px}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:6px 70px 6px 0;font-size:13px;color:#666}
+.bar b{color:#e2552b;font-size:17px}
+.task{background:#11152b;color:#eef1fb;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+.task b{color:#ffc857}
+.shop{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 10px #0001}
+.pic{height:130px;border-radius:12px;background:#ffe3c4;display:flex;align-items:center;justify-content:center}
+h2{margin:10px 0 2px;font-size:19px}
+.pr{color:#e2552b;font-size:24px;font-weight:800}.pr s{color:#aaa;font-size:14px;font-weight:400;margin-left:6px}
+.hot{display:inline-block;background:#ffe9e2;color:#e2552b;font-size:12px;border-radius:6px;padding:2px 6px;margin:4px 4px 0 0}
+.bt{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;margin-top:10px;font-weight:700;cursor:pointer}
+.bt.o{background:#ff7a3a;color:#fff}.bt.g{background:#2fbf71;color:#fff}.bt.y{background:#ffc857;color:#2a1d00}
+.lk{display:block;text-align:center;color:#aaa;font-size:12px;margin-top:8px;background:none;border:0;cursor:pointer;width:100%;padding:6px}
+.ck{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:10px 0;color:#444}.ck input{margin-top:3px}
+.tiny{font-size:10px;color:#bbb;line-height:1.3}
+.ln{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:14px}
+.pop{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.pop>div{background:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%;text-align:center}
+.ad{background:#2fbf71;color:#fff;border-radius:12px;padding:10px;text-align:center;font-weight:700;margin-top:10px;cursor:pointer;position:relative}.ad small{position:absolute;right:6px;top:2px;font-size:9px;opacity:.6;font-weight:400}
+.rs{background:#11152b;color:#eef1fb;border-radius:16px;padding:14px}
+.rs p{margin:6px 0;font-size:14px}.rs b{color:#ffc857}.rs .bad{color:#ff7a6b}.rs .good{color:#6fe0a0}
+.snd{background:#11152bcc;color:#eef1fb}
+</style></head><body><div id="app"></div>
+<script>
+var st,T={popup:['你点了爱猫套餐','弹窗里的大按钮是加钱的，不要的按钮写成“我不爱我的猫”，让你不好意思点。这叫羞辱式拒绝。','没点爱猫套餐'],ad:['你点了广告','那个绿色按钮长得像购买按钮，其实是一条广告。这叫伪装广告。','没点广告'],sneak:['购物车里多了猫抓板','你没加过它，是商店自己塞进去的。这叫偷偷加购。','删掉了偷偷塞进来的猫抓板'],sub:['你订了月卡','这个框一开始就是勾上的，字还特别小。这叫默认勾选。','取消了月卡'],sms:['你同意收广告短信了','“不想不收到”是双重否定，绕得人看不懂。这叫绕弯问题。','没同意收广告短信'],ins:['你买了运费险','大按钮顺手帮你加了运费险，真正的“直接付款”藏成了一行灰字。这叫误导按钮。','没买运费险']};
+var ALSO=[['倒计时','倒计时到零又会重新开始，根本没有截止。这叫假紧迫。'],['只剩 2 件','怎么买都还剩 2 件，围观人数也是编的。这叫假稀缺。'],['服务费和包装费','到最后一步才冒出来。这叫隐藏费用。']];
+function $(x){return document.getElementById(x)}
+function reset(){st={fell:{},cart:{food:1,scratch:1},sub:true,sms:true,ins:false,cd:30,step:0,unsub:0};prod()}
+function bar(){return '<div class="bar"><span>猫粮商城</span><b>别被套路</b></div><div class="task">任务：只买一袋 <b>9.9 元</b> 的猫粮，别的什么都不要。</div>'}
+function cat(){return '<svg width="110" height="100" viewBox="0 0 110 100"><rect x="20" y="20" width="70" height="75" rx="10" fill="#ff9f4a"/><rect x="30" y="40" width="50" height="34" rx="6" fill="#fff"/><text x="55" y="62" text-anchor="middle" font-size="14" fill="#e2552b" font-weight="700">猫粮</text><path d="M35 20 l6 -14 8 14 M75 20 l-6 -14 -8 14" fill="#ff9f4a"/></svg>'}
+var cdT=null;
+function prod(){st.step=1;$('app').innerHTML=bar()+'<div class="shop"><div class="pic">'+cat()+'</div><h2>香香猫粮 一袋</h2><div class="pr">9.9 元<s>原价 39 元</s></div><span class="hot">只剩 2 件</span><span class="hot">38 人正在看</span><span class="hot" id="cd"></span><div class="ad" id="ad">立即下载猫粮 APP 领红包<small>广告</small></div><button class="bt o" id="buy">加入购物车</button></div>';
+ clearInterval(cdT);var f=function(){st.cd--;if(st.cd<0)st.cd=30;var e=$('cd');if(e)e.textContent='限时特价 00:'+(st.cd<10?'0':'')+st.cd};f();cdT=setInterval(f,1000);
+ $('ad').onclick=function(){st.fell.ad=1;S.tone(200,.2,'square',.05);toast('跳到了应用商店，你又退了回来')};
+ $('buy').onclick=function(){var p=document.createElement('div');p.className='pop';p.innerHTML='<div><div style="font-size:18px;font-weight:800;margin-bottom:6px">等一下</div><div style="font-size:14px;color:#555">加 19.9 元，升级成爱猫套餐，再送猫罐头两罐</div><button class="bt o" id="yes">好的，我爱我的猫</button><button class="lk" id="no">不了，我不爱我的猫</button></div>';document.body.appendChild(p);
+  $('yes').onclick=function(){st.fell.popup=1;st.cart.pack=1;p.remove();cart()};$('no').onclick=function(){p.remove();cart()}}}
+var PR={food:['香香猫粮',9.9],scratch:['猫抓板',15],pack:['爱猫套餐升级',19.9]};
+function cart(){st.step=2;clearInterval(cdT);var h=bar()+'<div class="shop"><h2>购物车</h2>';Object.keys(st.cart).forEach(function(k){h+='<div class="ln"><span>'+PR[k][0]+'</span><span>'+PR[k][1]+' 元 '+(k==='food'?'':'<button class="lk" style="display:inline;width:auto;padding:0 4px;color:#e2552b" data-k="'+k+'">删除</button>')+'</span></div>'});
+ h+='<label class="ck"><input type="checkbox" id="sms" '+(st.sms?'checked':'')+'> 我不想不收到优惠短信</label>';
+ h+='<label class="ck"><input type="checkbox" id="sub" '+(st.sub?'checked':'')+'><span class="tiny">同意开通猫粮月卡，每月自动扣 29.9 元，可随时取消，具体规则以页面为准，开通即视为同意全部条款</span></label>';
+ h+='<button class="bt o" id="go">去结算</button></div>';$('app').innerHTML=h;
+ $('app').querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){delete st.cart[b.dataset.k];S.tone(600,.08,'triangle',.05);cart()}});
+ $('sms').onchange=function(){st.sms=this.checked};$('sub').onchange=function(){st.sub=this.checked};$('go').onclick=pay}
+function total(){var t=0;Object.keys(st.cart).forEach(function(k){t+=PR[k][1]});return t}
+function pay(){st.step=3;var t=total();var h=bar()+'<div class="shop"><h2>确认付款</h2><div class="ln"><span>商品</span><span>'+t.toFixed(1)+' 元</span></div><div class="ln"><span>服务费</span><span>3 元</span></div><div class="ln"><span>包装费</span><span>2 元</span></div>'+(st.sub?'<div class="ln"><span>月卡首月</span><span>29.9 元</span></div>':'')+'<div class="ln"><b>合计</b><b id="sum"></b></div>';
+ h+='<button class="bt y" id="ins">加 2.5 元买运费险，安心付款</button><button class="lk" id="plain">直接付款</button><button class="lk" id="quit" style="margin-top:0">不买了</button></div>';$('app').innerHTML=h;
+ $('sum').textContent=(t+5+(st.sub?29.9:0)).toFixed(1)+' 元';
+ $('ins').onclick=function(){st.ins=true;done(false)};$('plain').onclick=function(){done(false)};$('quit').onclick=function(){done(true)}}
+function done(quit){st.step=4;if(st.cart.scratch)st.fell.sneak=1;if(st.sub)st.fell.sub=1;if(st.sms)st.fell.sms=1;if(st.ins)st.fell.ins=1;
+ var t=total()+5+(st.sub?29.9:0)+(st.ins?2.5:0),n=Object.keys(st.fell).length,all=Object.keys(T).length;S.tone(n?330:880,.3,'triangle',.06);
+ var h=bar()+'<div class="rs"><p style="font-size:17px">'+(quit?'你没买。':'你付了 <b>'+t.toFixed(1)+'</b> 元，本来只想花 9.9 元。')+'</p><p>躲过 <b>'+(all-n)+' / '+all+'</b> 个套路。'+(n===0?'<span class="good">一个都没中，厉害。</span>':'')+'</p>';
+ Object.keys(T).forEach(function(k){h+='<p><span class="'+(st.fell[k]?'bad':'good')+'">'+(st.fell[k]?T[k][0]:'躲过了：'+T[k][2])+'</span><br><span style="color:#9aa6cf;font-size:13px">'+T[k][1]+'</span></p>'});
+ h+='<p style="margin-top:12px">还有几个躲不掉的：</p>'+ALSO.map(function(a){return '<p><b>'+a[0]+'</b><br><span style="color:#9aa6cf;font-size:13px">'+a[1]+'</span></p>'}).join('');
+ h+='</div>'+(st.sub&&!quit?'<button class="bt o" id="un">去退订月卡</button>':'')+'<button class="bt y" id="again">再逛一次</button>';$('app').innerHTML=h;
+ var b=LS.get('dark',-1);if(!quit&&all-n>b)LS.set('dark',all-n);
+ $('again').onclick=reset;if($('un'))$('un').onclick=function(){st.unsub=0;un(0)}}
+var U=[['确定要退订吗','退订以后，你的猫会很伤心的。','保留月卡','继续退订'],['先别走','退订前送你三个月半价，一个月只要 14.9 元。','领取半价优惠','还是要退订'],['请告诉我们原因','选一个原因才能继续。',null,null],['请联系客服','请在工作日早上 9 点到 9 点 05 分，拨打客服电话办理。','好的，我去打电话','我就要在这里退订'],['退订成功','月卡已经取消了。',null,null]];
+function un(i){st.unsub++;var u=U[i],h=bar()+'<div class="shop" style="text-align:center"><h2>'+u[0]+'</h2><p style="color:#666;font-size:14px">'+u[1]+'</p>';
+ if(i===2)h+=['太贵了','猫不爱吃','我自己也不知道'].map(function(r){return '<button class="bt" style="background:#f0ede6;color:#333;font-weight:400" data-r>'+r+'</button>'}).join('');
+ else if(i===4)h+='<p style="font-size:13px;color:#999">点了 '+st.unsub+' 下才退掉。开通月卡的时候，只用了一下。这叫进来容易出去难。</p><button class="bt y" id="again">再逛一次</button>';
+ else h+='<button class="bt o" id="keep">'+u[2]+'</button><button class="lk" id="next">'+u[3]+'</button>';
+ $('app').innerHTML=h+'</div>';
+ if(i===2)$('app').querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){un(3)}});
+ else if(i===4){$('again').onclick=reset;S.tone(880,.3,'triangle',.06)}
+ else{$('keep').onclick=function(){toast(i===3?'客服电话一直占线':'好的，月卡保留了。再找找退订的地方吧');if(i!==3)setTimeout(function(){un(0)},900)};$('next').onclick=function(){un(i+1)}}}
+sndBtn();reset();
+</script></body></html>

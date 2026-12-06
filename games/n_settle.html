@@ -1,0 +1,96 @@
+<!doctype html><html lang="zh"><head><title>来评评理</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+#q{font-size:22px;line-height:1.45;text-align:center;margin:26px 6px 18px;min-height:64px}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch button{padding:22px 8px;font-size:17px;border-radius:16px;position:relative;overflow:hidden}
+.ch button .f{position:absolute;left:0;bottom:0;top:0;background:#ffc85733;width:0;transition:width .7s}
+.ch button span{position:relative}
+.ch button em{display:block;font-style:normal;font-size:22px;font-weight:800;color:var(--g);position:relative}
+.ch button.me{border-color:var(--g)}
+#quote{margin-top:14px;font-size:14px;display:none}
+#quote p{background:var(--p);border-radius:12px;padding:8px 12px;margin:6px 0}
+#nx{width:100%;padding:12px;margin-top:12px;display:none}
+#stat{font-size:13px;color:var(--d);text-align:center;margin-top:8px}
+</style></head><body><div id="app">
+<div id="top"><b>来评评理</b><span id="n" class="mut" style="font-size:13px"></span></div>
+<div id="q"></div>
+<div class="ch"><button id="a"></button><button id="b"></button></div>
+<div id="quote"></div><button id="nx" class="y">下一个</button><div id="stat"></div>
+</div>
+<script>
+var D=[['猫是液体吗','是','不是',72,'橘猫阿胖：给我一个碗，我就是碗的形状。','黑猫小夜：液体会自己跳上冰箱吗？'],
+['豆腐脑是甜的还是咸的','甜','咸',41,'三花小美：加糖水，清清爽爽。','老猫阿福：浇卤子才叫豆腐脑。'],
+['粽子吃甜的还是咸的','甜','咸',46,'奶茶猫：红枣豆沙最好吃。','狸花阿虎：里面得有肉。'],
+['刷牙先挤牙膏再沾水，还是先沾水再挤牙膏','先挤牙膏','先沾水',52,'白猫雪球：牙膏要干干的才好挤。','灰猫阿灰：牙刷湿了，牙膏才挂得住。'],
+['吃西瓜吐籽还是直接吞','吐籽','直接吞',70,'橘猫阿胖：吐籽比赛我没输过。','黑猫小夜：吐籽太累了，吞了算了。'],
+['被子要叠还是不叠','叠','不叠',38,'老猫阿福：叠好了一天都舒服。','三花小美：晚上还要睡，叠它干嘛。'],
+['睡觉的时候门开着还是关着','开着','关着',86,'全体猫：门必须开着。猫要随时进出。','人类代表：关着，不然猫半夜会进来踩我。'],
+['番茄是水果还是蔬菜','水果','蔬菜',34,'科学猫：从植物学说，它是果实。','厨师猫：它进的是炒锅，不是果盘。'],
+['洗澡早上洗还是晚上洗','早上','晚上',29,'狸花阿虎：早上洗，一整天都精神。','白猫雪球：晚上洗干净再上床。'],
+['先吃好吃的还是留到最后吃','先吃','留到最后',44,'橘猫阿胖：先吃，免得被别人抢走。','奶茶猫：最后一口要是最好吃的。'],
+['作业先写完再玩，还是先玩再写','先写','先玩',61,'老猫阿福：写完了玩得才安心。','黑猫小夜：玩完了才有力气写。'],
+['猫和狗，谁更好','猫','狗',97,'全体猫：这还用问？','一只路过的狗：汪。'],
+['早点起床还是晚点睡觉','早起','晚睡',33,'公鸡：早起的鸟儿有虫吃。','夜猫子：早起的虫子被鸟吃。'],
+['卷纸挂在外面还是贴着墙','挂外面','贴着墙',63,'白猫雪球：挂外面好拿。','灰猫阿灰：贴着墙，猫就扒拉不下来了。'],
+['吃橘子要不要撕掉白丝','撕掉','不撕',48,'三花小美：白丝苦苦的，要撕干净。','科学猫：白丝有营养，不用撕。'],
+['猫打翻了杯子，是猫的错还是杯子的错','猫的错','杯子的错',8,'人类代表：是猫推的。','全体猫：杯子不该放在桌边。'],
+['冬天的被窝和夏天的空调，哪个更好','被窝','空调',57,'橘猫阿胖：被窝里出不来，太幸福了。','狸花阿虎：吹着空调盖被子才是最好的。'],
+['下雪天堆雪人还是打雪仗','堆雪人','打雪仗',43,'白猫雪球：雪人可以陪我一整个冬天。','黑猫小夜：雪球扔出去，快乐也扔出去。'],
+['薯条蘸番茄酱还是什么都不蘸','蘸','不蘸',74,'奶茶猫：不蘸酱的薯条没有灵魂。','老猫阿福：原味才吃得出土豆香。'],
+['生日蛋糕先吃奶油还是先吃蛋糕','先吃奶油','先吃蛋糕',55,'橘猫阿胖：奶油最好吃，当然先吃。','三花小美：一口下去，奶油和蛋糕一起。'],
+['坐车选靠窗还是靠过道','靠窗','靠过道',79,'黑猫小夜：窗外的风景最好看。','灰猫阿灰：靠过道，上厕所不用叫人。'],
+['吃面条要咬断还是一口吸进去','咬断','吸进去',36,'老猫阿福：咬断，斯斯文文。','狸花阿虎：吸溜一下，最香。'],
+['电梯门关的时候，要不要按关门键','按','不按',58,'狸花阿虎：按了心里踏实。','科学猫：很多关门键其实没用。'],
+['一个人去吃火锅行不行','行','不行',68,'黑猫小夜：一个人一锅，想吃什么点什么。','三花小美：火锅就是要热热闹闹的。'],
+['看书的时候猫坐在书上，要不要把它抱走','抱走','让它坐',11,'人类代表：我要看书。','全体猫：书哪有猫好看。']];
+var i=0,order=[],agree=0,cnt=0;
+function $(x){return document.getElementById(x)}
+function shuffle(){order=D.map(function(d,k){return k}).sort(function(){return Math.random()-.5});i=0;agree=0;cnt=0}
+function show(){var d=D[order[i]];$('n').textContent=(i+1)+' / '+D.length;$('q').textContent=d[0]+'？';['a','b'].forEach(function(k,j){var b=$(k);b.className='';b.disabled=false;b.innerHTML='<div class="f"></div><span>'+d[1+j]+'</span>'});$('quote').style.display='none';$('nx').style.display='none'}
+function pick(j){var d=D[order[i]];var p=[d[3],100-d[3]];['a','b'].forEach(function(k,m){var b=$(k);b.disabled=true;b.innerHTML='<div class="f"></div><span>'+d[1+m]+'</span><em>'+p[m]+'%</em>';if(m===j)b.classList.add('me');setTimeout(function(){b.querySelector('.f').style.width=p[m]+'%'},30)});
+ cnt++;if(p[j]>=50)agree++;S.tone(p[j]>=50?660:330,.12,'triangle',.07);
+ $('quote').innerHTML='<p>'+d[4]+'</p><p>'+d[5]+'</p><p class="mut" style="background:none;padding:0 4px;font-size:12px">'+(p[j]>=50?'你站在多数这边。':'你是少数派。')+' 数字是猫镇居民的投票。</p>';$('quote').style.display='block';$('nx').style.display='block';$('nx').textContent=i+1>=D.length?'看结果':'下一个';
+ $('stat').textContent='你和多数猫站在一起 '+agree+' / '+cnt+' 次'}
+$('a').onclick=function(){pick(0)};$('b').onclick=function(){pick(1)};
+function nx(){i++;if(i<D.length){show();return}var pc=Math.round(agree/cnt*100);$('q').innerHTML='评完了<br><span style="font-size:16px;color:var(--d)">你有 '+pc+'% 的时候和多数猫一样。'+(pc>=80?'你是猫镇最懂猫的人。':pc>=55?'你和猫镇挺合得来。':pc>=35?'你有很多自己的想法。':'你是猫镇最特别的居民。')+'</span>';
+ document.querySelector('.ch').style.display='none';$('quote').style.display='none';$('nx').textContent='再评一遍';$('nx').onclick=function(){document.querySelector('.ch').style.display='';$('stat').textContent='';shuffle();show();$('nx').onclick=nx}}
+$('nx').onclick=nx;
+sndBtn();shuffle();show();
+</script></body></html>

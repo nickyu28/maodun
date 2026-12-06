@@ -1,0 +1,94 @@
+<!doctype html><html lang="zh"><head><title>给地球打分</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:20px 16px;margin-top:12px;text-align:center}
+#name{font-size:30px;font-weight:800;margin:4px 0}
+#hint{font-size:13px;color:var(--d)}
+#stars{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}
+#stars svg{width:44px;height:44px;cursor:pointer}
+#cat{display:none;margin-top:12px;text-align:left}
+.avg{text-align:center;font-size:15px;margin-bottom:6px}.avg b{color:var(--g);font-size:20px}
+.rv{background:#0b0f22;border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px}
+.rv small{display:block;color:var(--d);margin-top:3px}
+#nx{width:100%;padding:12px;margin-top:10px;display:none}
+</style></head><body><div id="app">
+<div id="top"><b>给地球打分</b><span id="n" class="mut" style="font-size:13px"></span></div>
+<div class="card"><div id="hint">你觉得这个东西怎么样</div><div id="name"></div><div id="stars"></div><div id="cat"></div></div>
+<button id="nx" class="y">下一个</button>
+</div>
+<script>
+var R=[['太阳',4.6,['晒着很舒服，可惜会动，一下午要挪五次窝。','橘猫阿胖'],['太亮了，看一眼就后悔。','黑猫小夜']],
+['纸箱',5,['地球上最好的东西，没有之一。','全体猫'],['再小的箱子我也挤得进去。','橘猫阿胖']],
+['吸尘器',1.1,['会吼的怪物。','灰猫阿灰'],['它一响，我就上了衣柜顶。','狸花阿虎']],
+['鱼',4.9,['好吃。','橘猫阿胖'],['有刺，扣零点一星。','老猫阿福']],
+['雨',2.1,['下雨天就是睡觉天。','三花小美'],['毛湿了。一星都不想给。','白猫雪球']],
+['星期一',3.9,['人出门了，家里归我了。','黑猫小夜'],['猫不知道星期一是什么，但人看起来很难过。','科学猫']],
+['镜子',3,['里面那只猫一直学我。','三花小美'],['打不过它，也赢不了它。','狸花阿虎']],
+['键盘',4.2,['又暖又软，人还一直盯着它，所以我要坐上去。','橘猫阿胖'],['坐上去会发出声音，很好玩。','灰猫阿灰']],
+['窗户',4.8,['猫电视，二十四小时都有鸟。','黑猫小夜'],['打不开的时候很气人。','狸花阿虎']],
+['洗澡',1,['不。','全体猫'],['不。','全体猫']],
+['人类',3.8,['会开罐头，会铲屎，还算有用。','橘猫阿胖'],['总在我睡觉的时候来抱我。','黑猫小夜']],
+['狗',2.7,['太吵了，不过它的饭盆很大。','橘猫阿胖'],['其实我家那只狗还行，别告诉它。','灰猫阿灰']],
+['猫薄荷',4.7,['闻一下，世界都变好了。','狸花阿虎'],['我对它没反应，不懂你们在疯什么。','老猫阿福']],
+['激光笔的红点',3.9,['追了三年，一次都没抓到。','奶茶猫'],['我怀疑它根本不存在。','科学猫']],
+['闹钟',1.4,['人被它叫醒，就会来烦我。','黑猫小夜'],['我五点就会叫醒你，要它干嘛。','橘猫阿胖']],
+['打雷',1.2,['床底下见。','白猫雪球'],['不怕，我只是刚好想去床底下。','狸花阿虎']],
+['塑料袋',4.4,['听起来就很好玩。','三花小美'],['钻进去出不来了，扣一星。','灰猫阿灰']],
+['体重秤',1.8,['数字一定是坏了。','橘猫阿胖'],['人每次看完都叹气，我也不知道为什么。','奶茶猫']],
+['暖气片',4.9,['冬天的天堂。','白猫雪球'],['唯一的缺点是只有一个。','三花小美']],
+['宠物医院',1,['门口闻到那个味道，我就知道了。','全体猫'],['医生人很好，但我还是要哈他。','老猫阿福']],
+['冰箱',4,['里面有好吃的，上面能睡觉。','橘猫阿胖'],['人开冰箱的时候，我一定要在。','黑猫小夜']],
+['床',4.8,['人的床比我的窝舒服十倍。','三花小美'],['正中间是我的。','橘猫阿胖']],
+['太空',3.5,['听说有一只猫上过太空，可惜它没写评价。','科学猫'],['没有空气，没有罐头，不去。','老猫阿福']],
+['地球',4.3,['总的来说，是个能睡觉的好地方。','全体猫'],['给四星，留一星让它继续努力。','老猫阿福']]];
+var i=0,mine=[];
+function $(x){return document.getElementById(x)}
+function star(fill){return '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="'+(fill?'#ffc857':'none')+'" stroke="#ffc857" stroke-width="1.5"/></svg>'}
+function stars(n,clickable){var h='';for(var k=1;k<=5;k++)h+='<span data-k="'+k+'">'+star(k<=n)+'</span>';$('stars').innerHTML=h;if(clickable)$('stars').querySelectorAll('span').forEach(function(s){s.onclick=function(){rate(+s.dataset.k)};s.onmouseenter=function(){fillTo(+s.dataset.k)}});$('stars').onmouseleave=clickable?function(){fillTo(0)}:null}
+function fillTo(n){$('stars').querySelectorAll('path').forEach(function(p,k){p.setAttribute('fill',k<n?'#ffc857':'none')})}
+function show(){var r=R[i];$('n').textContent=(i+1)+' / '+R.length;$('name').textContent=r[0];$('hint').textContent=i===R.length-1?'最后一个':'你觉得这个东西怎么样';stars(0,true);$('cat').style.display='none';$('nx').style.display='none'}
+function rate(k){var r=R[i];if(mine.length>i)return;mine.push(k);stars(k,false);S.tone(400+k*100,.12,'triangle',.07);
+ $('cat').innerHTML='<div class="avg">猫镇居民平均给了 <b>'+r[1].toFixed(1)+'</b> 星'+(Math.abs(k-r[1])<=.6?'，和你差不多':k>r[1]?'，你比猫们喜欢它':'，猫们比你喜欢它')+'</div>'+[r[2],r[3]].map(function(v){return '<div class="rv">'+v[0]+'<small>'+v[1]+'</small></div>'}).join('');
+ $('cat').style.display='block';$('nx').style.display='block';$('nx').textContent=i+1>=R.length?'看看你的评分':'下一个'}
+function nx(){i++;if(i<R.length){show();return}var avg=mine.reduce(function(a,b){return a+b},0)/mine.length,diff=0;mine.forEach(function(m,k){diff+=Math.abs(m-R[k][1])});diff/=mine.length;
+ $('name').textContent='评完了';$('hint').textContent='';stars(Math.round(avg),false);$('cat').innerHTML='<div class="avg">你平均打了 <b>'+avg.toFixed(1)+'</b> 星</div><div class="rv">'+(diff<.8?'你的口味和猫一模一样。你可能就是一只猫。':diff<1.4?'你和猫们挺合得来，就是对洗澡的看法不太一样。':'你的口味和猫很不一样。猫们决定多观察你一阵。')+'</div>';$('cat').style.display='block';
+ $('nx').textContent='再评一遍';$('nx').onclick=function(){i=0;mine=[];$('nx').onclick=nx;show()}}
+$('nx').onclick=nx;
+sndBtn();show();
+</script></body></html>

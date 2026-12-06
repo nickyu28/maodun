@@ -1,0 +1,101 @@
+<!doctype html><html lang="zh"><head><title>猫镇电车</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+#rule{font-size:13px;color:var(--d);margin:4px 0 8px}
+#q{font-size:18px;line-height:1.55;min-height:84px;margin:8px 0}
+svg{width:100%;height:auto;display:block;background:#0b0f22;border-radius:14px}
+.ch{display:flex;gap:10px;margin-top:12px}.ch button{flex:1;padding:14px;font-size:16px}
+#res{margin-top:12px;display:none}
+.bar{height:30px;border-radius:8px;overflow:hidden;display:flex;font-size:13px;line-height:30px;color:#111;font-weight:600}
+.bar div{white-space:nowrap;overflow:hidden;padding:0 8px;transition:width .6s}
+#say{margin:8px 0;font-size:15px}
+#nx{width:100%;padding:12px;margin-top:6px}
+</style></head><body><div id="app">
+<div id="top"><b>猫镇电车</b><span id="n" class="mut" style="font-size:13px"></span></div>
+<div id="rule">电车上装满了冷水，开到哪里就泼到哪里。你站在拉杆旁边。</div>
+<svg id="sv" viewBox="0 0 320 156"></svg>
+<div id="q"></div>
+<div class="ch" id="ch"><button id="no">不拉</button><button id="yes" class="y">拉</button></div>
+<div id="res"><div class="bar"><div id="b1" style="background:#ffc857"></div><div id="b2" style="background:#6fb6ff"></div></div><div id="say"></div><button id="nx">下一题</button></div>
+</div>
+<script>
+var Q=[['前面有 5 只猫，另一条路上有 1 只猫。','5 只猫','1 只猫',81],
+['前面有 1 只猫，另一条路上什么都没有。但是拉杆上全是猫毛，拉了会粘一手毛。','1 只猫','空的',93],
+['前面是 5 个猫罐头，会被泡坏。另一条路上是你的作业本。','5 个罐头','你的作业',64],
+['前面是一只在睡觉的猫，另一条路上是一只醒着的狗。','睡觉的猫','醒着的狗',77],
+['前面是你最喜欢的玩具，另一条路上是你最喜欢的零食。','玩具','零食',38],
+['前面是一只猫，另一条路上是一只一模一样的猫，但它刚才抓了你一下。','一只猫','抓你的猫',56],
+['电车会泼到你自己。拉的话，会泼到 5 个陌生的猫。','你自己','5 只陌生猫',27],
+['前面是一只说会报答你的猫，另一条路上是一只说不会报答你的猫。','会报答的','不会报答的',62],
+['前面有一个箱子，里面装着一百万鱼干，会被泡烂。另一条路上是一只猫。','一百万鱼干','一只猫',22],
+['你不知道前面有什么。另一条路上挂着一个牌子，写着：什么都没有。','不知道','什么都没有',58],
+['前面有 5 只猫。拉的话，电车会掉头泼到你。','5 只猫','你',44],
+['前面是一只机器猫，另一条路上是一只真猫。','机器猫','真猫',12],
+['电车本来要停了。拉一下，它能再开十分钟，车上的乘客会很开心，但会泼到 1 只猫。','电车停下','多开十分钟',9],
+['前面是今天的你，另一条路上是明天的你。','今天的你','明天的你',71],
+['前面有 5 只蚊子，另一条路上有 1 只蝴蝶。','5 只蚊子','1 只蝴蝶',8],
+['前面是猫镇唯一的鱼店，另一条路上是猫镇唯一的游乐场。','鱼店','游乐场',67],
+['前面是一只每天半夜叫的猫，另一条路上是一只很安静的猫。','半夜叫的猫','安静的猫',31],
+['拉杆会发出很大的声音，把全镇的猫吵醒。前面只有 1 只猫。','1 只猫','全镇被吵醒',35],
+['前面是一只很有钱的猫。它说：你不拉，我就给你一千鱼干。','有钱的猫','空的',49],
+['前面有 5 只猫，另一条路上有 4 只猫和你自己的猫。','5 只猫','4 只加你的猫',23],
+['前面是一只猫，另一条路上是那只猫的照片。','一只猫','猫的照片',96],
+['前面是一个雪人，另一条路上是一座沙堡。','雪人','沙堡',47],
+['电车已经泼过你一次了。现在前面有一只猫，另一条路上是你。','一只猫','又是你',52],
+['你可以拉，也可以不拉。不过这次电车不会动了：开车的是一只猫，它睡着了。','睡着的司机','睡着的司机',50]];
+var i=0,picks=[],agree=0;
+function $(x){return document.getElementById(x)}
+function svg(q,anim,pull){var a=q[1],b=q[2];var s='<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#34407a"/><stop offset="1" stop-color="#4a5aa0"/></linearGradient></defs>';
+ s+='<path d="M10 75 H150 L300 30" stroke="url(#g)" stroke-width="6" fill="none"/><path d="M150 75 L300 120" stroke="url(#g)" stroke-width="6" fill="none"/>';
+ s+='<rect x="140" y="'+(pull?'86':'92')+'" width="6" height="30" fill="#c33" transform="rotate('+(pull?25:-25)+' 143 116)"/><circle cx="143" cy="116" r="5" fill="#888"/>';
+ s+=lab(288,18,a,!pull&&anim)+lab(288,134,b,pull&&anim);
+ var tx=anim?(pull?'260,112':'260,38'):'40,75';s+='<g id="tr" style="transition:transform 1.2s ease-in;transform:translate('+(anim?(pull?'200px,28px':'200px,-28px'):'0px,0px')+')"><rect x="20" y="62" width="44" height="24" rx="5" fill="#ffc857"/><rect x="26" y="66" width="10" height="8" fill="#0b0f22"/><rect x="40" y="66" width="10" height="8" fill="#0b0f22"/><path d="M64 70 q10 -6 14 4" stroke="#6fb6ff" stroke-width="3" fill="none"/></g>';
+ return s}
+function lab(x,y,t,hit){return '<text x="'+x+'" y="'+y+'" fill="'+(hit?'#6fb6ff':'#eef1fb')+'" font-size="13" text-anchor="middle">'+t+'</text>'+(hit?'<text x="'+x+'" y="'+(y+16)+'" fill="#6fb6ff" font-size="11" text-anchor="middle">被泼了一身水</text>':'')}
+function show(){var q=Q[i];$('n').textContent=(i+1)+' / '+Q.length;$('q').textContent=q[0];$('sv').innerHTML=svg(q,false,false);$('ch').style.display='flex';$('res').style.display='none'}
+function choose(pull){var q=Q[i];picks.push(pull);$('sv').innerHTML=svg(q,false,pull);requestAnimationFrame(function(){requestAnimationFrame(function(){$('tr').style.transform='translate(200px,'+(pull?28:-28)+'px)';setTimeout(function(){if(Q[i]===q)$('sv').innerHTML=svg(q,true,pull)},1250)})});S.noise(.4,.08);
+ var p=q[3],mine=pull?p:100-p;if(mine>=50)agree++;
+ $('ch').style.display='none';$('res').style.display='block';$('b1').style.width='0';$('b2').style.width='0';setTimeout(function(){$('b1').style.width=p+'%';$('b1').textContent=p>10?'拉 '+p+'%':'';$('b2').style.width=(100-p)+'%';$('b2').textContent=100-p>10?'不拉 '+(100-p)+'%':''},50);
+ $('say').innerHTML=(i===Q.length-1?'镇上的猫一半拉了，一半没拉，反正电车也没动。':(mine>=50?'你和 '+mine+'% 的猫想的一样。':'只有 '+mine+'% 的猫和你选的一样。'))+'<br><span class="mut" style="font-size:12px">这是猫镇居民的投票，猫们说了算。</span>';$('nx').textContent=i+1>=Q.length?'看看你是哪种猫':'下一题'}
+function end(){var n=picks.filter(Boolean).length,pc=Math.round(agree/Q.length*100);var t=n>=18?'拉杆猫：你一直在拉，拉杆都快被你拉断了。':n<=6?'看戏猫：你基本不动手，让电车自己决定。':pc>=75?'随大流猫：你和镇上大多数猫想的一样。':pc<=40?'独行猫：你的想法和大家很不一样。':'纠结猫：你每次都想了很久。';
+ $('q').innerHTML='<b style="color:var(--g)">'+t.split('：')[0]+'</b><br>'+t.split('：')[1]+'<br><span class="mut">你拉了 '+n+' 次，有 '+pc+'% 的题和大多数猫一样。</span>';$('sv').innerHTML=svg(['','','',0],false,false);$('res').style.display='none';$('ch').style.display='none';
+ var b=document.createElement('button');b.className='y';b.textContent='再来一遍';b.style.cssText='width:100%;padding:12px;margin-top:10px';b.onclick=function(){i=0;picks=[];agree=0;b.remove();show()};$('app').appendChild(b)}
+$('yes').onclick=function(){choose(true)};$('no').onclick=function(){choose(false)};$('nx').onclick=function(){i++;if(i>=Q.length)end();else show()};
+sndBtn();show();
+</script></body></html>

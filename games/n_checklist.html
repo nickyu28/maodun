@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh"><head><title>人生清单</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 14px 40px}
+#top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:baseline;padding:6px 70px 8px 0}#top b{color:var(--g);font-size:18px}
+#cnt{font-size:14px}#cnt b{color:var(--g);font-size:18px}
+#pg{height:8px;border-radius:4px;background:var(--p);overflow:hidden;margin-bottom:8px;position:sticky;top:40px;z-index:5}#pg i{display:block;height:100%;background:var(--g);transition:width .3s}
+.it{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #ffffff10;cursor:pointer;font-size:15px}
+.it .bx{flex:0 0 22px;height:22px;border-radius:7px;border:2px solid var(--l);display:flex;align-items:center;justify-content:center}
+.it.on .bx{background:var(--g);border-color:var(--g)}
+.it.on .bx::after{content:'';width:6px;height:11px;border:solid #2a1d00;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.it span{flex:1}.it em{font-style:normal;font-size:12px;color:var(--d);white-space:nowrap}
+.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:12px 14px;margin-top:16px;font-size:14px}
+.card b{color:var(--g)}
+</style></head><body><div id="app">
+<div id="top"><b>人生清单</b><span id="cnt"></span></div><div id="pg"><i></i></div>
+<p class="mut" style="font-size:13px;margin:4px 0 6px">做过的就点一下。右边是猫镇居民里做过这件事的比例。</p>
+<div id="list"></div><div class="card" id="sum"></div>
+</div>
+<script>
+var I=[['看过日出',62],['看过流星',21],['放过风筝',70],['堆过雪人',48],['在海里游过泳',45],['爬上过一座山的山顶',66],['坐过飞机',58],['坐过火车',80],['养过小动物',55],['种的东西发芽了',60],['自己做过一顿饭',35],['熬夜到半夜十二点以后',72],['看过日食或者月食',30],['在帐篷里睡过一晚',27],['抓到过一只萤火虫',18],['去过别的国家',25],['学会骑自行车',85],['学会游泳',60],['在舞台上表演过',40],['得过一张奖状',75],
+['写过一封真正的信',33],['收到过一封手写的信',40],['交过一个外地的朋友',38],['帮陌生人指过路',45],['掉过一颗牙',92],['坐过过山车',55],['吃过榴莲',50],['读完过一本很厚的书',52],['拼完过一千块的拼图',20],['用纸箱搭过房子',45],['下雨天故意踩水坑',80],['认出过北斗七星',40],['爬上过一棵树',55],['用放大镜看过蚂蚁',58],['一口气跑完一千米',50],['早上五点起床看天亮',30],['自己坐过公交车',60],['亲手做过礼物送人',62],['给一盆植物取过名字',22],['和一只猫对视超过一分钟',33],
+['被猫选中，坐在你腿上睡着',47],['摸过一匹真的马',25],['去过博物馆',75],['听过一场现场音乐会',28],['在海边捡过贝壳',50],['用望远镜看过月亮',35],['坐过船',65],['一整天没看任何屏幕',40],['会用一种乐器弹完一首曲子',45],['背出圆周率小数点后十位',12],['一口气说完一段绕口令',40],['下棋赢过大人',48],['自己赚到过钱',22],['把存钱罐存满过',30],['做过一次志愿者',26],['在雪地上写过自己的名字',35],['看到过彩虹',78],['救过一只小动物',20],['一个人在家待过一整天',44],['把一本书看哭了',37]];
+var on=LS.get('check',{});function $(x){return document.getElementById(x)}
+function draw(){$('list').innerHTML=I.map(function(it,i){return '<div class="it'+(on[i]?' on':'')+'" data-i="'+i+'"><div class="bx"></div><span>'+it[0]+'</span><em>'+(on[i]?it[1]+'% 的猫做过':'')+'</em></div>'}).join('');sum()}
+function sum(){var ks=Object.keys(on).map(Number),n=ks.length;$('cnt').innerHTML='做过 <b>'+n+'</b> / '+I.length;document.querySelector('#pg i').style.width=(n/I.length*100)+'%';
+ if(!n){$('sum').innerHTML='<span class="mut">点几个试试。</span>';return}
+ var rare=ks.slice().sort(function(a,b){return I[a][1]-I[b][1]})[0],todo=I.map(function(x,i){return i}).filter(function(i){return !on[i]}).sort(function(a,b){return I[b][1]-I[a][1]}),avg=I.reduce(function(a,x){return a+x[1]},0)/100;
+ var h='<p>你做过 <b>'+n+'</b> 件。猫镇居民平均做过 <b>'+Math.round(avg)+'</b> 件。'+(n>avg+8?'你的经历比大多数猫都丰富。':n<avg-8?'还有好多好玩的事等着你。':'和大家差不多。')+'</p>';
+ h+='<p>你最特别的经历：<b>'+I[rare][0]+'</b>，猫镇只有 '+I[rare][1]+'% 的居民做过。</p>';
+ if(todo.length)h+='<p>还没做过、但大家都做过的：<b>'+todo.slice(0,3).map(function(i){return I[i][0]}).join('，')+'</b>。</p>';else h+='<p>全都做过了。猫镇决定给你发一个奖状。</p>';
+ h+='<p class="mut" style="font-size:12px">比例是猫镇居民的投票，不是真的统计。</p>';$('sum').innerHTML=h}
+$('list').onclick=function(e){var el=e.target.closest('.it');if(!el)return;var i=+el.dataset.i;if(on[i])delete on[i];else{on[i]=1;S.tone(500+I[i][1]*3,.1,'triangle',.06)}LS.set('check',on);el.className='it'+(on[i]?' on':'');el.querySelector('em').textContent=on[i]?I[i][1]+'% 的猫做过':'';sum();if(Object.keys(on).length===I.length)toast('全部做过了')};
+draw();sndBtn();
+</script></body></html>

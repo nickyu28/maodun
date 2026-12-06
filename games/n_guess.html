@@ -1,0 +1,116 @@
+<!doctype html><html lang="zh"><head><title>估一估</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:480px;margin:0 auto;padding:12px 14px 30px}
+h1{font-size:19px;color:var(--g);margin:2px 0 8px}
+#bar{display:flex;justify-content:space-between;font-size:13px;color:var(--d)}
+.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:18px 16px;margin-top:10px}
+#q{font-size:19px;line-height:1.5;min-height:58px}
+#val{font-size:34px;font-weight:700;text-align:center;color:var(--g);margin:16px 0 4px}
+#unit{text-align:center;color:var(--d);font-size:14px}
+input[type=range]{width:100%;margin:14px 0 6px;accent-color:var(--g);height:28px}
+#go{width:100%;padding:12px;font-size:16px;margin-top:6px}
+#res{display:none;margin-top:12px;font-size:15px}
+#res .s{font-size:26px;font-weight:700}
+#fine{display:flex;gap:6px;justify-content:center}#fine button{padding:4px 12px}
+</style></head><body><div id="app">
+<h1>估一估</h1><div id="bar"><span id="n"></span><span id="tot"></span></div>
+<div class="card"><div id="q"></div><div id="val"></div><div id="unit"></div>
+<input type="range" id="sl" min="0" max="1000" value="500"><div id="fine"><button data-d="-1">少一点</button><button data-d="1">多一点</button></div>
+<button class="y" id="go">就这个数</button><div id="res"></div></div>
+</div>
+<script>
+var Q=[
+['一只家猫一天大概睡几个小时',14,'小时','猫一天要睡 12 到 16 个小时。','lin',1,24,5],
+['成年人身上有多少块骨头',206,'块','刚出生的小宝宝骨头更多，长大后有些会长到一起。'],
+['地球到月亮平均有多远',384400,'公里','差不多能并排放下 30 个地球。'],
+['珠穆朗玛峰有多高',8849,'米','2020 年中国和尼泊尔一起测的，8848.86 米。'],
+['太阳光照到地球要几分钟',8.3,'分钟','你看到的太阳，是 8 分多钟以前的样子。'],
+['猫脸上一般有多少根胡子',24,'根','一边大约 12 根。胡子能帮它量洞口宽不宽。'],
+['明长城有多长',8852,'公里','如果算上历代所有长城，有两万多公里。'],
+['一年有多少个小时',8760,'小时','闰年再多 24 个。'],
+['蓝鲸最长能长到多少米',30,'米','是地球上出现过的最大的动物，比恐龙还大。'],
+['地球赤道绕一圈有多长',40075,'公里','坐飞机不停地飞，大概要两天。'],
+['一只成年猫有多少颗牙',30,'颗','小猫只有 26 颗乳牙。'],
+['马拉松全程有多长',42.195,'公里','这个奇怪的零头，是从 1908 年伦敦奥运会定下来的。'],
+['哈利法塔有多高',828,'米','在迪拜，是世界上最高的楼。'],
+['地球大约多少岁',45,'亿年','最古老的岩石有 40 亿岁左右。'],
+['宇宙大约多少岁',138,'亿年','比地球老三倍多。'],
+['光一秒钟能走多远',299792,'公里','一秒钟能绕地球七圈半。'],
+['中国有多少个省级行政区',34,'个','23 个省、5 个自治区、4 个直辖市、2 个特别行政区。','lin',1,80,4],
+['猫的正常体温大约多少度',38.5,'度','比人高一度多，所以猫摸起来暖暖的。','lin',30,45,2],
+['一张 A4 纸有多宽',210,'毫米','长是 297 毫米。对折以后长宽比例不变。'],
+['标准足球场一般有多长',105,'米','国际比赛的球场大多是 105 米长、68 米宽。'],
+['马里亚纳海沟最深的地方有多深',10935,'米','把珠穆朗玛峰放进去，上面还有两千多米水。'],
+['声音在空气里一秒走多远',343,'米','看到闪电后数几秒，乘 343，就知道雷离你多远。'],
+['海洋占地球表面的百分之多少',71,'%','从太空看，地球是一颗蓝色的星球。','lin',1,100,10],
+['地球绕太阳一圈要走多远',9.4,'亿公里','也就是一秒钟大约 30 公里。'],
+['人的大脑大约有多少个神经元',860,'亿个','银河系里的星星比这还多，大约一两千亿颗。'],
+['国际空间站绕地球一圈要多少分钟',92,'分钟','空间站上的人一天能看到十几次日出。'],
+['龘 这个字有多少笔',48,'画','三个龙叠在一起，念 dá。'],
+['一架钢琴有多少个键',88,'个','52 个白键，36 个黑键。'],
+['一副扑克牌带大小王有多少张',54,'张','去掉大小王是 52 张，正好对应一年 52 个星期。','lin',10,120,10],
+['尼罗河有多长',6650,'公里','和亚马孙河争世界第一长。'],
+['长江有多长',6300,'公里','是亚洲第一长河。'],
+['地球到太阳平均有多远',14960,'万公里','叫一个天文单位。'],
+['月球的直径有多长',3474,'公里','差不多是地球的四分之一。'],
+['三阶魔方一共有多少种不同的样子',4.3e19,'种','四千三百亿亿种。每秒转一种，要转一万多亿年。'],
+['一天有多少秒',86400,'秒','你读完这句话，大概用了 3 秒。'],
+['一个人身上大约有多少个细胞',30,'万亿个','而且身上的细菌数量，和这差不多一样多。'],
+['人第一次登上月球是哪一年',1969,'年','阿姆斯特朗是第一个踩上去的人。','lin',1900,2020,20],
+['胡夫金字塔刚建成时有多高',146,'米','后来顶上的石头掉了，现在大约 138 米。'],
+['猎豹跑起来时速大约多少公里',100,'公里','但它只能冲刺几百米，跑久了会太热。'],
+['地球上测到过最冷的气温是多少度',-89.2,'度','1983 年在南极的东方站。','lin',-120,0,20]];
+var order=[],qi=0,cur,lo,hi,tot=0,round=10,best=LS.get('guess',0);
+function $(i){return document.getElementById(i)}
+function val(){var t=+$('sl').value/1000;if(cur[4]==='lin')return lo+(hi-lo)*t;return Math.pow(10,Math.log10(lo)+(Math.log10(hi)-Math.log10(lo))*t)}
+function nice(v){var a=Math.abs(v);if(cur[4]==='lin'){return (a>=100?Math.round(v):Math.round(v*10)/10)+''}if(a<10)return (Math.round(v*10)/10)+'';if(a<1e4)return Math.round(v)+'';return fmt(v)}
+function upd(){$('val').textContent=nice(val())}
+function start(){order=Q.map(function(q,i){return i}).sort(function(){return Math.random()-.5}).slice(0,round);qi=0;tot=0;show()}
+function show(){cur=Q[order[qi]];var a=cur[1];if(cur[4]==='lin'){lo=cur[5];hi=cur[6]}else{var D=3+Math.random(),t=.08+Math.random()*.84;lo=a/Math.pow(10,D*t);hi=a*Math.pow(10,D*(1-t))}
+ $('sl').value=500;$('q').textContent=cur[0]+'？';$('unit').textContent=cur[2];$('res').style.display='none';$('go').textContent='就这个数';$('go').dataset.s='0';$('n').textContent='第 '+(qi+1)+' / '+round+' 题';$('tot').textContent='总分 '+Math.round(tot)+(best?' · 最高 '+Math.round(best):'');upd()}
+function score(g){var a=cur[1];if(cur[4]==='lin'){return Math.max(0,100-Math.abs(g-a)/cur[7]*25)}var r=Math.abs(Math.log10(g/a));return Math.max(0,100-r*80)}
+$('sl').oninput=upd;
+document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){$('sl').value=cl(+$('sl').value+ +b.dataset.d*4,0,1000);upd()}});
+$('go').onclick=function(){if(this.dataset.s==='1'){qi++;if(qi>=round){end();return}show();return}var g=val(),s=score(g);tot+=s;
+ var col=s>=90?'var(--ok)':s>=60?'var(--g)':'var(--r)',say=s>=95?'几乎一模一样':s>=80?'很接近':s>=60?'差不多':s>=30?'差得有点远':'差了十万八千里';
+ $('res').innerHTML='<div class="s" style="color:'+col+'">'+Math.round(s)+' 分　<span style="font-size:15px">'+say+'</span></div><p>正确答案：<b>'+(cur[4]==='lin'||Math.abs(cur[1])<1e6?cur[1]:fmt(cur[1]))+' '+cur[2]+'</b></p><p class="mut">'+cur[3]+'</p>';
+ $('res').style.display='block';this.textContent=qi+1>=round?'看总分':'下一题';this.dataset.s='1';$('tot').textContent='总分 '+Math.round(tot);S.tone(s>=80?880:s>=40?520:200,.15,'triangle',.08)};
+function end(){var nb=tot>best;if(nb){best=tot;LS.set('guess',best)}$('q').innerHTML='十道题答完了';$('val').textContent=Math.round(tot)+' 分';$('unit').textContent=(nb?'新纪录！':'最高 '+Math.round(best)+' 分')+' 满分 1000';$('res').style.display='none';$('go').textContent='再来十道';$('go').dataset.s='2';$('sl').style.visibility='hidden';$('fine').style.visibility='hidden';}
+var go0=$('go').onclick;$('go').onclick=function(){if(this.dataset.s==='2'){$('sl').style.visibility='';$('fine').style.visibility='';start();return}go0.call(this)};
+sndBtn();start();
+</script></body></html>

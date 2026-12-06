@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh"><head><title>人生统计</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 14px 40px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:12px 14px;margin-top:12px}
+input[type=date]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:7px 10px;color:var(--f);font:inherit;color-scheme:dark}
+.st{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff10;font-size:14px}
+.st:last-child{border:0}
+.st b{color:var(--g);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+h3{margin:0 0 4px;font-size:15px;color:var(--d);font-weight:400}
+#big{font-size:30px;font-weight:800;color:var(--g);font-variant-numeric:tabular-nums}
+.pb{margin:8px 0}.pb div{display:flex;justify-content:space-between;font-size:13px}
+.pb i{display:block;height:10px;border-radius:5px;background:#0b0f22;overflow:hidden;margin-top:3px}
+.pb i s{display:block;height:100%;background:var(--g)}
+#moon{width:44px;height:44px;vertical-align:middle;margin-right:8px}
+</style></head><body><div id="app">
+<div id="top"><b>人生统计</b></div>
+<div class="card">你的生日 <input type="date" id="bd"> <span class="mut" style="font-size:13px">只存在这台设备上</span></div>
+<div id="out" style="display:none">
+<div class="card"><h3>你已经活了</h3><div id="big"></div><div class="mut" id="big2" style="font-size:13px"></div></div>
+<div class="card"><h3>这些时间里</h3><div id="live"></div></div>
+<div class="card"><h3>你出生的那天</h3><div id="born"></div></div>
+<div class="card"><h3>换个地方算</h3><div id="else"></div></div>
+<div class="card"><h3>进度条</h3><div id="pbs"></div></div>
+</div>
+<div id="none" class="card mut">填上生日，看看你这一辈子到现在都发生了些什么。</div>
+</div>
+<script>
+var B=null;function $(x){return document.getElementById(x)}
+function nf(n,d){return n.toLocaleString('zh-CN',{maximumFractionDigits:d||0})}
+function row(a,b){return '<div class="st"><span>'+a+'</span><b>'+b+'</b></div>'}
+function catAge(h){var c=h<=15?h/15:h<=24?1+(h-15)/9:2+(h-24)/4;return c<1?Math.max(1,Math.round(c*12))+' 个月大的小猫':c.toFixed(1).replace(/\.0$/,'')+' 岁的猫'}
+function moonSvg(f){var r=20,k=Math.cos(f*2*Math.PI)*r,w=f<.5;var p='M22 2 A20 20 0 0 '+(w?1:0)+' 22 42 A'+Math.abs(k)+' 20 0 0 '+((f<.25||f>.75)===w?0:1)+' 22 2';return '<svg id="moon" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#2a3058"/>'+(f>.02&&f<.98?'<path d="'+p+'" fill="#f2efd8"/>':'')+'</svg>'}
+function phase(d){var f=((d-Date.UTC(2000,0,6,18,14))/864e5/29.530588)%1;if(f<0)f+=1;return f}
+function phName(f){return f<.03||f>.97?'新月，看不到月亮':f<.22?'娥眉月':f<.28?'上弦月':f<.47?'凸月':f<.53?'满月':f<.72?'凸月':f<.78?'下弦月':'残月'}
+function setB(v){var t=new Date(v+'T00:00:00');if(isNaN(t)||t>new Date()){$('out').style.display='none';$('none').style.display='';return}B=t;LS.set('bday',v);$('out').style.display='';$('none').style.display='none';once();tick()}
+function next10k(days){var n=Math.ceil((days+1)/5000)*5000;var d=new Date(B.getTime()+n*864e5);return [n,d]}
+function once(){var wd='日一二三四五六'[B.getDay()],f=phase(B.getTime());var now=new Date(),y=now.getFullYear(),nb=new Date(y,B.getMonth(),B.getDate());if(nb<new Date(y,now.getMonth(),now.getDate()))nb=new Date(y+1,B.getMonth(),B.getDate());var left=Math.round((nb-new Date(y,now.getMonth(),now.getDate()))/864e5);
+ var days=(now-B)/864e5,n=next10k(days);
+ $('born').innerHTML=row('那天是','星期'+wd)+'<div class="st"><span>'+moonSvg(f)+'那天晚上的月亮</span><b>'+phName(f)+'</b></div>'+row('离下一个生日',left?'还有 '+left+' 天':'就是今天')+row('你会在这天满 '+nf(n[0])+' 天',n[1].getFullYear()+' 年 '+(n[1].getMonth()+1)+' 月 '+n[1].getDate()+' 日');
+ var yrs=days/365.2425;$('else').innerHTML=row('在水星上，你',nf(days/87.97,1)+' 岁')+row('在火星上，你',nf(days/686.98,1)+' 岁')+row('在木星上，你',nf(days/4332.6,2)+' 岁')+row('换成猫的年纪，你是一只',catAge(yrs))}
+function tick(){if(!B)return;var now=new Date(),ms=now-B,s=ms/1000,days=s/86400,yrs=days/365.2425,awake=s*2/3;
+ $('big').textContent=nf(Math.floor(days))+' 天';$('big2').textContent='也就是 '+nf(Math.floor(s/3600))+' 小时，'+nf(Math.floor(s))+' 秒';
+ $('live').innerHTML=row('心跳了大约',nf(s/60*80)+' 次')+row('呼吸了大约',nf(s/60*18)+' 次')+row('眨眼大约',nf(awake/60*15)+' 次')+row('睡觉睡了大约',nf(yrs/3,1)+' 年')+row('地球带着你绕太阳跑了',nf(s*29.78)+' 公里')+row('太阳带着你在银河里跑了',nf(s*230)+' 公里')+row('地球转了',nf(Math.floor(days))+' 圈')+row('天上出现过的满月',nf(Math.floor(days/29.53))+' 次')+row('十根手指甲一共长了大约',nf(days/30.44*3.5*10/1000,2)+' 米');
+ var d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dw=(now.getDay()+6)%7,w0=new Date(d0-dw*864e5),m0=new Date(now.getFullYear(),now.getMonth(),1),m1=new Date(now.getFullYear(),now.getMonth()+1,1),y0=new Date(now.getFullYear(),0,1),y1=new Date(now.getFullYear()+1,0,1),c0=new Date(2001,0,1),c1=new Date(2101,0,1),l1=new Date(B.getFullYear()+80,B.getMonth(),B.getDate());
+ var P=[['今天',(now-d0)/864e5],['这个星期',(now-w0)/(7*864e5)],['这个月',(now-m0)/(m1-m0)],['今年',(now-y0)/(y1-y0)],['这个世纪',(now-c0)/(c1-c0)],['如果活到 80 岁',Math.min(1,(now-B)/(l1-B))],['太阳的一辈子',.46]];
+ $('pbs').innerHTML=P.map(function(p){return '<div class="pb"><div><span>'+p[0]+'</span><span>'+(p[1]*100).toFixed(p[0]==='今天'?4:2)+'%</span></div><i><s style="width:'+(p[1]*100)+'%"></s></i></div>'}).join('')}
+$('bd').max=new Date().toISOString().slice(0,10);$('bd').onchange=function(){setB(this.value)};
+var sv=LS.get('bday',null);if(sv){$('bd').value=sv;setB(sv)}
+setInterval(tick,200);sndBtn();
+</script></body></html>

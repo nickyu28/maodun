@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh"><head><title>此刻地球</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 14px 40px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+#cv{display:block;width:240px;height:240px;margin:6px auto}
+#since{text-align:center;font-size:14px;color:var(--d)}#since b{color:var(--f);font-size:20px;font-variant-numeric:tabular-nums}
+.lg{display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--d);margin:4px 0}.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:8px 14px;margin-top:12px}
+.card h3{margin:4px 0;font-size:14px;color:var(--d);font-weight:400}
+.st{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff10;font-size:14px}.st:last-child{border:0}
+.st b{color:var(--g);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.st b.f{color:#fff}
+</style></head><body><div id="app">
+<div id="top"><b>此刻地球</b><span class="mut" style="font-size:13px">数字都是大约</span></div>
+<canvas id="cv"></canvas>
+<div class="lg"><span><i style="background:#ffe066"></i>闪电</span><span><i style="background:#ff9fc8"></i>新出生的宝宝</span><span><i style="background:#ff6b5a"></i>地震</span></div>
+<div id="since">你打开这一页已经 <b id="t">0</b> 秒，这段时间里</div>
+<div class="card"><h3>地球上</h3><div id="g1"></div></div>
+<div class="card"><h3>天上</h3><div id="g2"></div></div>
+<div class="card"><h3>你自己</h3><div id="g3"></div></div>
+</div>
+<script>
+var R=[['g1','出生的宝宝',4.2,'个',0],['g1','打的闪电',44,'次',0],['g1','能测到的地震',1/63,'次',0],['g1','被砍掉的树',480,'棵',0],['g1','下的雨和雪',1.6e7,'吨',0],['g1','睡着的猫',null,'只',0],
+['g2','太阳烧掉的质量',4.26e6,'吨',0],['g2','落到地球上的太空尘埃',.5,'千克',1],['g2','地球绕着太阳跑了',29.78,'公里',0],['g2','光跑了',299792,'公里',0],['g2','赤道上的人跟着地球转了',.465,'公里',2]];
+var M=[['g3','你的心跳',1.2,'下',0],['g3','你身体里换掉的旧细胞',3.8e6,'个',0],['g3','你的心脏泵出的血',.083,'升',1],['g3','你眨眼',.25,'下',0]];
+var T0=performance.now(),cv=document.getElementById('cv'),cx=cv.getContext('2d'),fx=[],last=0,said={};
+cv.width=240*devicePixelRatio;cv.height=240*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+function $(x){return document.getElementById(x)}
+var ALL=R.filter(function(r){return r[1]}).concat(M);
+ALL.forEach(function(r,i){r.id='r'+i;$(r[0]).insertAdjacentHTML('beforeend','<div class="st"><span>'+r[1]+'</span><b id="r'+i+'"></b></div>')});
+function nf(n,d){return n.toLocaleString('zh-CN',{maximumFractionDigits:d,minimumFractionDigits:d})}
+function big(n,d){return n>=1e8?fmt(n):nf(n,d)}
+var land=[];(function(){for(var i=0;i<26;i++)land.push([rnd(-1,1),rnd(-1,1),rnd(.12,.3)])})();
+function onLand(x,y){for(var i=0;i<land.length;i++){var l=land[i];if((x-l[0])*(x-l[0])+(y-l[1])*(y-l[1])<l[2]*l[2])return true}return false}
+function spawn(c,life){for(var k=0;k<20;k++){var a=Math.random()*7,r=Math.sqrt(Math.random())*.95,x=Math.cos(a)*r,y=Math.sin(a)*r;if(onLand(x,y)||k===19){fx.push([x,y,c,0,life]);return}}}
+function frame(now){var s=(now-T0)/1000,dt=Math.min(.1,(now-(last||now))/1000);last=now;
+ [[44,'#ffe066',.25],[4.2,'#ff9fc8',1.2],[1/63,'#ff6b5a',3]].forEach(function(e){var n=e[0]*dt;while(n>1){spawn(e[1],e[2]);n--}if(Math.random()<n)spawn(e[1],e[2])});
+ cx.clearRect(0,0,240,240);var g=cx.createRadialGradient(95,95,10,120,120,112);g.addColorStop(0,'#1d3a6e');g.addColorStop(1,'#0a1530');cx.fillStyle=g;cx.beginPath();cx.arc(120,120,110,0,7);cx.fill();
+ cx.fillStyle='#163a2a';land.forEach(function(l){var x=120+l[0]*110,y=120+l[1]*110,d=Math.hypot(l[0],l[1]);if(d<1.05){cx.save();cx.beginPath();cx.arc(120,120,110,0,7);cx.clip();cx.beginPath();cx.arc(x,y,l[2]*110,0,7);cx.fill();cx.restore()}});
+ fx=fx.filter(function(f){f[3]+=dt;return f[3]<f[4]});fx.forEach(function(f){var t=f[3]/f[4],x=120+f[0]*110,y=120+f[1]*110;cx.globalAlpha=1-t;if(f[2]==='#ff6b5a'){cx.strokeStyle=f[2];cx.lineWidth=2;cx.beginPath();cx.arc(x,y,4+t*30,0,7);cx.stroke()}else{cx.fillStyle=f[2];cx.beginPath();cx.arc(x,y,f[2]==='#ffe066'?2.2:3,0,7);cx.fill()}cx.globalAlpha=1});
+ $('t').textContent=Math.floor(s);
+ ALL.forEach(function(r){var v=r[2]===null?6e8*2/3:r[2]*s;$(r.id).textContent=(r[2]===null?'大约 ':'')+big(r[2]===null?v:Math.floor(v*Math.pow(10,r[4]))/Math.pow(10,r[4]),r[4])+' '+r[3]});
+ [[60,'一分钟过去了。这一分钟里，世界上多了两百多个宝宝。'],[300,'五分钟了。太阳已经烧掉了十几亿吨。'],[600,'十分钟了。你的身体换掉了二十多亿个旧细胞。']].forEach(function(m){if(s>=m[0]&&!said[m[0]]){said[m[0]]=1;toast(m[1],3500);S.tone(520,.3,'sine',.05)}});
+ requestAnimationFrame(frame)}
+sndBtn();requestAnimationFrame(frame);
+</script></body></html>

@@ -1,0 +1,123 @@
+<!doctype html><html lang="zh"><head><title>猫猫炼金</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#top{padding:10px 12px 0;display:flex;gap:10px;align-items:baseline;padding-right:80px}
+#top b{font-size:17px;color:var(--g)}
+#goals{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px 0;font-size:12px}
+#goals span{padding:2px 8px;border-radius:10px;background:var(--p);color:var(--d)}
+#goals span.ok{background:#1f4a35;color:var(--ok)}
+#bench{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 8px 10px}
+.slot{flex:0 1 92px;min-width:0;height:62px;border:2px dashed var(--l);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:16px;text-align:center;padding:4px;cursor:pointer;background:#0b0f22}
+.slot.f{border-style:solid;border-color:var(--g);background:var(--p)}
+#res{flex:0 1 120px;min-width:0;height:72px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#0b0f22;border:2px solid var(--l);font-size:17px;transition:transform .2s}
+#res.new{border-color:var(--g);background:#3a2f0c;transform:scale(1.08)}
+#res small{font-size:11px;color:var(--d)}
+.op{color:var(--d);font-size:20px}
+#note{min-height:44px;text-align:center;padding:0 16px;color:var(--d);font-size:14px}
+#tools{display:flex;gap:6px;padding:0 10px 8px}
+#tools input{flex:1;min-width:0}
+#inv{flex:1;overflow-y:auto;padding:4px 10px 20px;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start}
+.it{padding:6px 11px;border-radius:10px;background:var(--p);border:1px solid var(--l);border-left-width:5px;font-size:15px}
+.it.fresh{animation:fl 1.2s 2}
+@keyframes fl{50%{background:#5a4610}}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style></head><body>
+<div id="top"><b>猫猫炼金</b><span id="cnt" class="mut"></span></div>
+<div id="goals"></div>
+<div id="bench"><div class="slot" id="sa"></div><span class="op">+</span><div class="slot" id="sb"></div><span class="op">=</span><div id="res"><span>?</span></div></div>
+<div id="note">点下面两样东西，把它们合在一起。</div>
+<div id="tools"><input type="text" id="q" placeholder="找一找"><button id="hint">提示</button><button id="sort">按顺序</button></div>
+<div id="inv"></div>
+<script>
+var R=`水+火=蒸汽 水+土=泥 火+土=岩浆 风+火=烟 风+水=雨 风+土=沙尘 水+水=湖 火+火=太阳 风+风=龙卷风 土+土=山 湖+湖=海
+岩浆+水=石头 岩浆+风=石头 石头+风=沙 沙尘+水=泥 沙+火=玻璃 泥+火=砖 砖+砖=墙 墙+墙=房子 房子+房子=村子 村子+村子=城市
+蒸汽+风=云 云+水=雨 云+火=闪电 云+云=天空 天空+太阳=白天 太阳+山=夜晚 夜晚+石头=月亮 雨+太阳=彩虹 雨+土=植物 植物+土=树
+树+树=森林 植物+水=海藻 海+风=浪 海+太阳=盐 山+风=冷 冷+水=冰 冰+雨=雪 石头+火=金属 石头+石头=工具 工具+树=木头 木头+水=纸
+纸+纸=盒子 工具+石头=轮子 工具+土=田 田+植物=麦子 麦子+火=面包 金属+工具=齿轮 齿轮+齿轮=机器 金属+闪电=电 电+玻璃=灯泡
+机器+电=电脑 电脑+电脑=互联网 机器+风=风车 机器+轮子=车 车+车=堵车 车+天空=飞机 天空+天空=太空 太空+石头=陨石 太空+机器=火箭
+金属+木头=盾 闪电+泥=生命 闪电+海=生命 生命+海=鱼 生命+土=虫子 生命+泥=人 生命+房子=猫 生命+沙=蜥蜴 生命+森林=狼 生命+墙=老鼠
+生命+天空=鸟 生命+云=羊 生命+田=牛 虫子+风=蝴蝶 虫子+夜晚=萤火虫 蜥蜴+山=恐龙 恐龙+陨石=灭绝 陨石+土=坑 狼+人=狗 羊+工具=毛线
+牛+工具=牛奶 沙+玻璃=沙漏 沙漏+太阳=时间 时间+石头=化石 时间+恐龙=化石 人+人=朋友 人+房子=家 人+工具=工匠 人+互联网=网友 网友+网友=吵架
+人+雪=雪人 人+太空=宇航员 人+火=厨师 鱼+火=烤鱼 厨师+鱼=烤鱼 纸+人=书 书+书=图书馆 火箭+月亮=登月 宇航员+月亮=登月 人+灯泡=好主意
+人+电脑=程序员 程序员+猫=键盘上的猫 电脑+猫=键盘上的猫 人+猫=铲屎官 猫+猫=一窝小猫 猫+鱼=猫饭 猫+烤鱼=满足的猫 猫+盒子=猫盒 猫+水=湿猫
+湿猫+风=生气的猫 猫+面包=揣手猫 猫+植物=猫薄荷 猫薄荷+猫=疯猫 猫+老鼠=追逐 猫+鸟=窗边的猫 猫+狗=宿敌 猫+毛线=毛线球大战 猫+牛奶=拉肚子
+猫+太阳=晒太阳的猫 猫+雨=不出门 猫+雪=梅花脚印 猫+夜晚=夜猫子 猫+月亮=夜猫子 猫+时间=九条命 猫+互联网=猫片 猫+火箭=太空猫 猫+宇航员=太空猫
+猫+盾=猫盾 玻璃+金属=镜子 镜子+猫=另一只猫 猫+书=压在书上的猫 猫+冷=猫团子 猫+车=车底的猫 猫+森林=老虎 猫+沙=狮子 猫+山=雪豹
+猫+萤火虫=扑空的猫 猫+蝴蝶=扑空的猫 猫+纸=碎纸 工匠+猫=猫爬架 铲屎官+盒子=快递 快递+猫=猫盒 冰+冰=冰川 岩浆+山=火山 火山+海=岛
+岛+树=椰子树 海+沙=沙滩 沙滩+太阳=假期 人+假期=晒伤 齿轮+时间=钟 灯泡+海=灯塔 木头+海=船 船+风=帆船 船+机器=轮船 鱼+鱼=鱼群
+鱼+山=鲸 太空+太阳=恒星 恒星+恒星=星系 星系+星系=宇宙 太空+土=行星 行星+生命=外星人 外星人+猫=和平 太空+冰=彗星 牛奶+冷=冰淇淋
+面包+鱼=三明治 牛奶+时间=奶酪 老鼠+奶酪=开心的老鼠 电脑+电=手机 手机+人=低头族 机器+人=机器人 机器人+猫=扫地机上的猫 龙卷风+海=台风
+雨+风=暴风雨 植物+太阳=花 花+虫子=蜜蜂 蜜蜂+花=蜂蜜 蜂蜜+森林=熊 熊+冰=北极熊 树+火=炭 炭+岩浆=钻石 玻璃+玻璃=窗户 窗户+猫=窗边的猫
+钻石+人=戒指 戒指+人=婚礼 婚礼+猫=花童猫 城市+夜晚=霓虹灯 城市+人=上班族 上班族+猫=想回家 风车+田=磨坊 麦子+机器=面粉 面粉+水=面团 面团+火=面包
+雪+山=雪山 雪+雪=雪球 雪球+猫=雪地猫 鸟+冷=企鹅 企鹅+猫=打不过 鲸+猫=吃不完 猫+灯泡=追光点 猫+镜子=另一只猫 猫+钟=五点的猫 猫+熊=猫熊`;
+var NOTE={'猫':'有了房子，就有了猫。','揣手猫':'前爪收进去，看起来就是一条面包。','猫饭':'吃完就睡。','拉肚子':'很多猫喝牛奶会拉肚子，别喂。','梅花脚印':'猫在雪地上踩出一朵一朵的花。','九条命':'传说猫有九条命。真的只有一条，要好好对它。','猫片':'网上的视频，一大半是猫。','车底的猫':'冬天开车前，先拍拍车头，把猫叫出来。','猫盾':'恭喜，你造出了猫盾。','猫盒':'再贵的猫窝，也比不上一个纸盒。','湿猫':'猫很不高兴。','生气的猫':'毛吹干了，仇还记着。','猫薄荷':'一种草，很多猫闻了会发疯。','疯猫':'过十分钟自己就好了。','宿敌':'其实很多猫和狗处得挺好。','老虎':'森林里的大猫。','狮子':'草原上的大猫。','雪豹':'山上的大猫，尾巴特别长。','扑空的猫':'没抓到。下次一定。','另一只猫':'猫对着镜子哈了一口气。','压在书上的猫':'你想看书，它就坐上去。','猫团子':'一冷就把自己卷成一个球。','满足的猫':'吃饱了，开始舔爪子。','铲屎官':'负责开罐头和铲屎的人。','快递':'东西归你，盒子归猫。','猫爬架':'猫挺喜欢，但更喜欢装它的箱子。','夜猫子':'半夜在家里跑酷。','一窝小猫':'一窝常常有三到五只。','不出门':'下雨天，猫只在窗边看。','窗边的猫':'对着窗外的鸟，嘴里咔咔咔。','晒太阳的猫':'跟着太阳挪窝，一下午挪了五次。','键盘上的猫':'打出了一大串 jjjjjjjjjj。','太空猫':'1963 年，法国真的把一只猫送上了太空，它平安回来了。','扫地机上的猫':'坐着车巡逻。','灭绝':'一块大石头，结束了恐龙的时代。','登月':'1969 年，人第一次踩上月亮。','宇宙':'你从四样东西开始，造出了整个宇宙。','外星人':'它们来了。','和平':'外星人看到了猫，决定不打了。','钻石':'炭在高温高压下会变成钻石。','彩虹':'阳光穿过雨滴，被分成好几种颜色。','化石':'很久以前的东西，慢慢变成了石头。','彗星':'一个脏雪球，靠近太阳会长出尾巴。','生命':'闪电打进泥里，有东西动了。','人':'用泥捏出来的。','企鹅':'不会飞，但游得很快。','打不过':'企鹅比你想的凶。','吃不完':'猫看着鲸，陷入了沉思。','追光点':'墙上有个红点，猫追了一下午。','五点的猫':'每天早上五点，准时踩你的脸。','猫熊':'大熊猫也叫猫熊，但它其实是熊。','花童猫':'走了两步，躺下了。','想回家':'上班的时候，满脑子都是家里的猫。','雪地猫':'玩了一会儿，冻得直抖脚。','碎纸':'作业没了。','冰淇淋':'猫舔了一口，冻得脑袋疼。','晒伤':'记得涂防晒。','低头族':'猫在旁边叫了三声，没人理。','追逐':'追到了，又放了，又追。','毛线球大战':'毛线缠满了整个客厅。'};
+var REC={},ALL={},ORDER=[];
+R.split(/\s+/).forEach(function(t){if(!t)return;var m=t.split('=');var ab=m[0].split('+');var k=[ab[0],ab[1]].sort().join('+');REC[k]=m[1];ALL[ab[0]]=1;ALL[ab[1]]=1;ALL[m[1]]=1});
+var TOTAL=Object.keys(ALL).length;
+var BASE=['水','火','土','风'];
+var GOALS=[['猫','造出一只猫'],['揣手猫','让猫变成面包'],['太空猫','把猫送上太空'],['宇宙','造出宇宙'],['猫盾','造出猫盾']];
+var have=LS.get('craft',null);if(!have||!have.length)have=BASE.slice();
+var A=null,B=null,sortMode=0,lastHint=0,fresh=null;
+var MISS=['没反应。','冒了一点烟，什么都没变。','猫看了一眼，走了。','好像不太对。','这两样不想在一起。','嗯，再想想。'];
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+function $(i){return document.getElementById(i)}
+function drawGoals(){$('goals').innerHTML=GOALS.map(function(g){var ok=have.indexOf(g[0])>=0;return '<span class="'+(ok?'ok':'')+'">'+(ok?'做到了 ':'')+g[1]+'</span>'}).join('')}
+function drawInv(){var q=$('q').value.trim();var list=have.slice();if(sortMode)list.sort(function(a,b){return a.localeCompare(b,'zh')});
+ if(q)list=list.filter(function(n){return n.indexOf(q)>=0});
+ $('inv').innerHTML=list.map(function(n){return '<button class="it'+(n===fresh?' fresh':'')+'" style="border-left-color:hsl('+hue(n)+',70%,60%)">'+n+'</button>'}).join('');
+ $('inv').querySelectorAll('.it').forEach(function(b){b.onclick=function(){pick(b.textContent)}});
+ $('cnt').textContent='发现了 '+have.length+' / '+TOTAL;drawGoals()}
+function drawBench(){var a=$('sa'),b=$('sb');a.textContent=A||'';b.textContent=B||'';a.classList.toggle('f',!!A);b.classList.toggle('f',!!B)}
+function setRes(t,sub,isNew){$('res').innerHTML='<span>'+t+'</span>'+(sub?'<small>'+sub+'</small>':'');$('res').classList.toggle('new',!!isNew)}
+function pick(n){S.tone(520+hue(n),.07,'triangle',.08);if(!A){A=n;drawBench();setRes('?');return}B=n;drawBench();setTimeout(mix,260)}
+function mix(){var k=[A,B].sort().join('+');var r=REC[k];
+ if(!r){$('bench').classList.remove('shake');void $('bench').offsetWidth;$('bench').classList.add('shake');setRes('没反应');$('note').textContent=MISS[ri(MISS.length)];S.tone(160,.18,'sawtooth',.06)}
+ else if(have.indexOf(r)>=0){setRes(r,'已经有了');$('note').textContent=NOTE[r]||'这个你已经有了。';S.tone(440,.1,'sine',.08)}
+ else{have.push(r);fresh=r;LS.set('craft',have);setRes(r,'新发现',true);$('note').textContent=NOTE[r]||'新东西。它能和什么合在一起？';
+  [523,659,784].forEach(function(f,i){S.tone(f,.18,'triangle',.1,i*.08)});
+  var g=GOALS.filter(function(g){return g[0]===r})[0];if(g)toast('目标完成：'+g[1],2600);
+  if(have.length===TOTAL)toast('全部 '+TOTAL+' 样都找到了',4000);drawInv()}
+ A=null;B=null;setTimeout(drawBench,500)}
+$('sa').onclick=function(){A=B;B=null;drawBench()};$('sb').onclick=function(){B=null;drawBench()};
+$('q').oninput=drawInv;
+$('sort').onclick=function(){sortMode=1-sortMode;this.textContent=sortMode?'按名字':'按顺序';drawInv()};
+$('hint').onclick=function(){var now=Date.now();if(now-lastHint<15000){$('note').textContent='提示还要等 '+Math.ceil((15000-now+lastHint)/1000)+' 秒。';return}
+ var c=[];for(var k in REC){var p=k.split('+');if(have.indexOf(REC[k])<0&&have.indexOf(p[0])>=0&&have.indexOf(p[1])>=0)c.push(p)}
+ if(!c.length){$('note').textContent='现在没有能合的了。';return}lastHint=now;var p=c[ri(c.length)];var x=p[ri(2)];$('note').textContent='试试拿 '+x+' 去和别的东西合。'};
+sndBtn();drawInv();drawBench();
+</script></body></html>

@@ -1,0 +1,101 @@
+<!doctype html><html lang="zh"><head><title>密码关</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:20px;color:var(--g);margin:4px 0 2px}
+#pw{width:100%;min-height:64px;font-size:18px;resize:vertical;background:#0b0f22;color:var(--f);border:2px solid var(--l);border-radius:12px;padding:10px;outline:none;font-family:inherit;word-break:break-all}
+#pw:focus{border-color:var(--g)}
+#len{text-align:right;font-size:12px;color:var(--d);margin:2px 2px 8px}
+.r{border-radius:12px;padding:9px 12px;margin:8px 0;font-size:14px;border:1px solid;animation:in .3s}
+.r.bad{background:#3a1820;border-color:#7a3040}.r.ok{background:#16352a;border-color:#2f6b50}
+.r small{display:block;color:var(--d);margin-bottom:2px}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+#win{display:none;text-align:center;padding:20px;background:var(--p);border-radius:14px;margin-top:10px}
+#win b{font-size:22px;color:var(--g)}
+</style></head><body><div id="app">
+<h1>密码关</h1><div class="mut" style="font-size:13px;margin-bottom:10px">请设置一个密码。规则会越来越多。</div>
+<textarea id="pw" placeholder="在这里输入密码" spellcheck="false" autocomplete="off"></textarea>
+<div id="len"></div><div id="rules"></div>
+<div id="win"><b>密码设置成功</b><p id="wt"></p><button class="y" id="again">再来一次</button></div>
+</div>
+<script>
+var WEEK=['周日','周一','周二','周三','周四','周五','周六'],ZH=['','一','二','三','四','五','六','七','八','九','十','十一','十二'];
+var now=new Date(),wk=WEEK[now.getDay()],hr=now.getHours()%12||12,yr=now.getFullYear();
+var qa,qb;function newQ(){do{qa=2+ri(8);qb=3+ri(7)}while(String(qa*qb).split('').reduce(function(a,b){return a+ +b},0)>8)}newQ();
+function chars(s){return Array.from(s)}
+function digits(s){return (s.match(/[0-9]/g)||[]).map(Number)}
+function romanVals(s){var m=s.match(/[IVXLCDM]+/g)||[],V={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};return m.map(function(r){var t=0;for(var i=0;i<r.length;i++){var a=V[r[i]],b=V[r[i+1]]||0;t+=a<b?-a:a}return t})}
+var RULES=[
+['至少要有 6 个字',function(s){return chars(s).length>=6}],
+['要有一个数字',function(s){return /[0-9]/.test(s)}],
+['要有一个大写英文字母',function(s){return /[A-Z]/.test(s)}],
+['所有数字加起来要正好是 20',function(s){return digits(s).reduce(function(a,b){return a+b},0)===20}],
+['要有一种猫的毛色：橘、黑、白、三花、狸花、奶牛、玳瑁',function(s){return /橘|黑|白|三花|狸花|奶牛|玳瑁/.test(s)}],
+['要写上今天星期几，像 '+wk+' 这样',function(s){return s.indexOf(wk)>=0}],
+['要有一个生肖',function(s){return /[鼠牛虎兔龙蛇马羊猴鸡狗猪]/.test(s)}],
+['不能有 狗 字，猫不喜欢',function(s){return s.indexOf('狗')<0}],
+['总字数要是双数',function(s){return chars(s).length%2===0}],
+['要有一个 喵',function(s){return s.indexOf('喵')>=0}],
+['要写上现在几点，用中文，像 '+ZH[hr]+'点 这样',function(s){return s.indexOf(ZH[hr]+'点')>=0}],
+['第一个字和最后一个字要一样',function(s){var c=chars(s);return c.length>1&&c[0]===c[c.length-1]}],
+['要有这道题的答案：'+qa+' 乘 '+qb,function(s){return new RegExp('(^|[^0-9])'+(qa*qb)+'([^0-9]|$)').test(s)}],
+['要有一个罗马数字，比如 V 或者 XI',function(s){return romanVals(s).length>0}],
+['所有罗马数字乘起来要等于 35',function(s){var v=romanVals(s);return v.length>0&&v.reduce(function(a,b){return a*b},1)===35}],
+['要有今年的年份',function(s){return s.indexOf(String(yr))>=0}],
+['要有 猫盾 两个字',function(s){return s.indexOf('猫盾')>=0}],
+['总字数要是 5 的倍数',function(s){return chars(s).length%5===0}],
+['不能有空格',function(s){return !/\s/.test(s)}],
+['喵 的个数要和 猫 的个数一样多',function(s){return (s.match(/喵/g)||[]).length===(s.match(/猫/g)||[]).length}],
+['密码里要有一个字出现正好三次',function(s){var c={};chars(s).forEach(function(x){c[x]=(c[x]||0)+1});return Object.keys(c).some(function(k){return c[k]===3})}],
+['再看一眼，确定要用这个密码吗？在最后加一个 是',function(s){return /是$/.test(s)&&false}]];
+RULES[RULES.length-1][1]=function(s){return false};
+var shown=0,t0=Date.now(),done=false;
+var pw=document.getElementById('pw');
+function check(){if(done)return;var s=pw.value;document.getElementById('len').textContent=chars(s).length+' 个字';
+ var res=RULES.map(function(r){return r[1](s)});
+ while(shown<RULES.length-1&&res.slice(0,shown).every(Boolean)&&shown<RULES.length){shown++;if(shown>1)S.tone(440+shown*20,.1,'triangle',.06)}
+ var final=shown>=RULES.length-1&&res.slice(0,RULES.length-1).every(Boolean);
+ var h='';for(var i=shown-1;i>=0;i--){if(i===RULES.length-1)continue;h+='<div class="r '+(res[i]?'ok':'bad')+'"><small>规则 '+(i+1)+(res[i]?' 做到了':'')+'</small>'+RULES[i][0]+'</div>'}
+ if(final){h='<div class="r ok"><small>最后一条</small>所有规则都满足了。点下面的按钮确认。<br><button class="y" id="fin" style="margin-top:6px">就用这个密码</button></div>'+h}
+ document.getElementById('rules').innerHTML=h;var f=document.getElementById('fin');if(f)f.onclick=win}
+function win(){done=true;var sec=Math.round((Date.now()-t0)/1000);var best=LS.get('passbest',0);if(!best||sec<best)LS.set('passbest',sec);
+ document.getElementById('rules').innerHTML='';document.getElementById('win').style.display='block';
+ document.getElementById('wt').innerHTML='你的密码是：<br><b style="font-size:15px;word-break:break-all">'+pw.value.replace(/[<>&]/g,'')+'</b><br>用了 '+sec+' 秒'+(best?'，最快 '+Math.min(best,sec)+' 秒':'')+'。<br>请牢牢记住它。我们不会帮你找回。';
+ [523,659,784,1046].forEach(function(f,i){S.tone(f,.3,'triangle',.08,i*.12)})}
+document.getElementById('again').onclick=function(){done=false;shown=0;pw.value='';t0=Date.now();newQ();RULES[12][0]='要有这道题的答案：'+qa+' 乘 '+qb;document.getElementById('win').style.display='none';check()};
+pw.oninput=check;sndBtn();check();
+</script></body></html>

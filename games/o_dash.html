@@ -56,7 +56,8 @@ const CFG=[
 {name:'短跑',n:10,tier:3,kinds:['gap','saw','laser','mover','fall','mix'],X:1,T:1,hard:1},
 {name:'混沌',n:26,tier:3,kinds:['gap','spike','up','mon','saw','crumb','mover','arch','fall','laser','mix'],X:3,T:3,hard:1},
 {name:'终点站',n:34,tier:3,kinds:['gap','spike','up','mon','saw','crumb','mover','arch','fall','laser'],X:3,T:3,hard:1}];
-function genLevel(i){const C=CFG[i],R=rng(i*7919+13);const pool=SEGS.filter(x=>x[0]<=C.tier&&C.kinds.includes(x[1])&&(!C.hard||x[0]>=2));
+function genLevel(i){return genC(CFG[i],i*7919+13)}
+function genC(C,seed){const R=rng(seed);const pool=SEGS.filter(x=>x[0]<=C.tier&&C.kinds.includes(x[1])&&(!C.hard||x[0]>=2));
 const out=[];let lastK='',rep=0;const recent=[];
 for(let j=0;j<C.n;j++){let p,t=0;do{p=pool[Math.floor(R()*pool.length)];t++}while(t<30&&(recent.includes(p[2])||(p[1]===lastK&&rep>=1)));
 rep=p[1]===lastK?rep+1:0;lastK=p[1];recent.push(p[2]);if(recent.length>4)recent.shift();out.push(p[2])}
@@ -67,7 +68,16 @@ const gap=Math.floor(C.n/(units.length+1));const toks=['f8'];let u=0;
 for(let j=0;j<out.length;j++){toks.push(out[j]);if(j%3===2&&!(u<units.length&&j>=gap*(u+1)-1))toks.push('c');if(u<units.length&&j>=gap*(u+1)-1){toks.push(units[u++])}}
 while(u<units.length)toks.push(units[u++]);
 toks.push('c f4 F');return toks.join(' ')}
-const LEVELS=CFG.map((c,i)=>({name:c.name,t:genLevel(i)}));
+const LEVELS=CFG.map((c,i)=>({name:c.name,t:genLevel(i)})),NLV=CFG.length;
+const DK=(()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()})();
+{const R=rng(DK*31+7),all=['gap','spike','up','mon','saw','crumb','mover','arch','fall','laser','mix'],ks=all.filter(()=>R()<.55);if(ks.length<4)ks.push('gap','saw','up');LEVELS.push({name:'今日关',t:genC({name:'今日关',n:16+Math.floor(R()*10),tier:3,kinds:ks,X:1+Math.floor(R()*2),T:1+Math.floor(R()*2)},DK),daily:true})}
+const DAILY=LEVELS.length-1;
+let rec=[],recT=0,ghost=null;
+function gkey(i){return i===DAILY?'d'+DK:''+i}
+function ghosts(){try{return JSON.parse(localStorage.getItem('dashGhost')||'{}')||{}}catch(e){return {}}}
+function saveGhost(i,arr){const g=ghosts();for(const k in g)if(k[0]==='d'&&k!=='d'+DK)delete g[k];g[gkey(i)]=arr;try{localStorage.setItem('dashGhost',JSON.stringify(g))}catch(e){}}
+function bestOf(i){return i===DAILY?(save.dk===DK?save.db:0):save.best[i]}
+function setBest(i,t){if(i===DAILY){save.dk=DK;save.db=t}else save.best[i]=t}
 let L,P,GRID,COLS,saws,azs,arrows,checks,fin,lasers,movers,falls,orbs,crum=[],parts=[],star=null,gatesArr=[],monsters=[],hints=[],hintCd=0,keys={},cam={x:0,y:0},time=0,state='menu',lvIdx=0,deaths=0,ptime=0,deadT=0,msg='',msgT=0,sh=0;
 function build(i){fin=null;const toks=LEVELS[i].t.split(' ');const grid=Array.from({length:ROWS},()=>new Array(MAXC).fill('.'));let c=0,g=36;const sw=[],az=[],ck=[],lz=[],mv=[],fl=[],ob=[],gts=[],hts=[],mons=[];let finC=0,starPos=null;
 const fill=(c0,c1,row)=>{for(let x=c0;x<c1&&x<MAXC;x++)for(let r=row;r<ROWS;r++)grid[r][x]='#'};
@@ -97,9 +107,9 @@ if(!fin)fin={x:c*T,y:g*T};
 return{mons,gates:gts,hints:hts,star:starPos,grid,cols:c+1,sw,az,ck,lz,mv,fl,ob,fin,start:{x:2*T,y:36*T-PH}}}
 
 function solid(c,r){if(c<0)return true;if(c>=COLS||r<0||r>=ROWS)return false;const ch=GRID[r][c];return ch==='#'||ch==='x'||ch==='|'}
-function load(i){lvIdx=i;L=build(i);GRID=L.grid;COLS=L.cols;saws=L.sw;azs=L.az;arrows=[];checks=L.ck.map(c=>({...c,on:false}));fin=L.fin;lasers=L.lz;movers=L.mv;falls=L.fl;orbs=L.ob;star=L.star;gatesArr=L.gates;monsters=L.mons.map(m=>({...m}));hints=L.hints;hintCd=0;crum=[];parts=[];deaths=0;ptime=0;
+function load(i){lvIdx=i;L=build(i);GRID=L.grid;COLS=L.cols;saws=L.sw;azs=L.az;arrows=[];checks=L.ck.map(c=>({...c,on:false}));fin=L.fin;lasers=L.lz;movers=L.mv;falls=L.fl;orbs=L.ob;star=L.star;gatesArr=L.gates;monsters=L.mons.map(m=>({...m}));hints=L.hints;hintCd=0;crum=[];parts=[];deaths=0;ptime=0;rec=[];recT=0;ghost=ghosts()[gkey(i)]||null;
 P={trail:[],dashD:.24,x:L.start.x,y:L.start.y,vx:0,vy:0,face:1,ground:false,coy:0,jb:0,shield:0,shOk:false,bcd:0,chr:0,cd3:0,swCd:0,combo:null,noCut:false,dashes:0,dashT:0,dvx:0,dvy:0,sup:false,inv:0,spawn:{x:L.start.x,y:L.start.y},stand:null};
-cam.x=P.x-200;cam.y=P.y-200;camA=null;camSnap=true;state='play';ov.style.display='none';document.getElementById('pad').style.display=('ontouchstart' in window)?'flex':'none';deadT=0;say('第 '+(i+1)+' 关 '+LEVELS[i].name)}
+cam.x=P.x-200;cam.y=P.y-200;camA=null;camSnap=true;state='play';ov.style.display='none';document.getElementById('pad').style.display=('ontouchstart' in window)?'flex':'none';deadT=0;say(i===DAILY?'今日关':'第 '+(i+1)+' 关 '+LEVELS[i].name)}
 function say(m){msg=m;msgT=2.5}
 let rings=[];function dust(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*PW,y:y-2,vx:(Math.random()-.5)*120,vy:-Math.random()*50,l:.25+Math.random()*.25,c:'#dfe9f5',r:3+Math.random()*3})}
 function ring(x,y,c,R0=60){rings.push({x,y,c,t:0,R:R0})}
@@ -132,7 +142,7 @@ hold('bc','c2',switchChr);hold('bl','l');hold('br','r');{const el=document.getEl
 function update(dt){if(msgT>0)msgT-=dt;sh*=.88;
 for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
 if(state==='dead'){deadT-=dt;if(deadT<=0)respawn();return}if(state!=='play')return;
-ptime+=dt;if(P.bcd>0)P.bcd-=dt;if(P.cd3>0)P.cd3-=dt;if(P.swCd>0)P.swCd-=dt;if(P.inv>0)P.inv-=dt;
+ptime+=dt;recT+=dt;while(recT>=.05){recT-=.05;if(rec.length<6000)rec.push([Math.round(P.x),Math.round(P.y),P.chr?1:0])}if(P.bcd>0)P.bcd-=dt;if(P.cd3>0)P.cd3-=dt;if(P.swCd>0)P.swCd-=dt;if(P.inv>0)P.inv-=dt;
 if(P.shield>0){P.shield-=dt;if(P.shield<=0&&!P.shOk)P.bcd=1.2}
 for(const m of movers){const nx=m.cx-m.w/2+Math.sin(time*.75+m.cx)*m.amp;m.dx=nx-m.x;m.x=nx}
 if(P.stand){P.x+=P.stand.dx}
@@ -170,11 +180,11 @@ for(const a of azs){if(cx<a.tx+30&&cx>a.x0-5*T){a.t-=dt;a.warn=a.t<.75;if(a.t<=0
 for(const r of arrows){r.x+=r.vx*dt;if(Math.abs(r.x-cx)<18&&Math.abs(r.y-cyy)<PH/2){r.dead=1;die('arrow')}}arrows=arrows.filter(r=>!r.dead&&r.x>r.x0-420);
 for(const c of checks){if(!c.on&&cx>c.x&&Math.abs(P.y+PH-c.y)<120){c.on=true;P.spawn={x:c.x-PW/2,y:c.y-PH-2};say('存档点');beep(700,.1,.06)}}
 if(cx>fin.x+T/2&&Math.abs(P.y+PH-fin.y)<T*3&&P.ground)win()}
-function win(){state='win';const t=ptime;const b=save.best[lvIdx];if(!b||t<b)save.best[lvIdx]=t;persist();beep(784,.15,.1);setTimeout(()=>beep(1046,.3,.1),160);
-setTimeout(()=>{ov.innerHTML='<h1>过关</h1><p>用时 '+t.toFixed(1)+' 秒，摔了 '+deaths+' 次。'+(star&&star.got?'<br>找到了隐藏星星。':'')+'<br>本关最快 '+save.best[lvIdx].toFixed(1)+' 秒</p>'+(lvIdx+1<LEVELS.length?'<button class="big" id="nx">下一关</button>':'<p>八关全部通关了。</p>')+'<button class="big" id="rt">重玩</button><button class="big" id="mn">选关</button>';ov.style.display='flex';
+function win(){state='win';const t=ptime;const b=bestOf(lvIdx);if(!b||t<b){setBest(lvIdx,t);saveGhost(lvIdx,rec)}persist();const df=b?(t<b?'<br>比之前最快快了 '+(b-t).toFixed(1)+' 秒，影子换成这一次。':'<br>比最快慢了 '+(t-b).toFixed(1)+' 秒。'):'<br>下次会有个影子陪你跑。';beep(784,.15,.1);setTimeout(()=>beep(1046,.3,.1),160);
+setTimeout(()=>{ov.innerHTML='<h1>过关</h1><p>用时 '+t.toFixed(1)+' 秒，摔了 '+deaths+' 次。'+(star&&star.got?'<br>找到了隐藏星星。':'')+df+'<br>本关最快 '+bestOf(lvIdx).toFixed(1)+' 秒</p>'+(lvIdx===DAILY?'<p>明天还有新的今日关。</p>':lvIdx+1<NLV?'<button class="big" id="nx">下一关</button>':'<p>全部通关了。</p>')+'<button class="big" id="rt">重玩</button><button class="big" id="mn">选关</button>';ov.style.display='flex';
 const nx=document.getElementById('nx');if(nx)nx.onclick=()=>load(lvIdx+1);document.getElementById('rt').onclick=()=>load(lvIdx);document.getElementById('mn').onclick=menu},700)}
-function menu(){state='menu';let h='<h1>冲刺猫闯关</h1><p>走到旗子就过关，会往上爬也会往下掉。<br>C 键换角色，踩弹簧的时候按住跳跃会弹得更高，再接弹跳猫的三连跳能飞得更高，这是特性。弹跳猫的 E 是自动跳、冲、再跳，冷却 3 秒。怪：从上面踩下去能踩死，也可以用格挡反杀，从侧面碰到就死。弓箭手站在远处，射箭前会出现红虚线和感叹号，箭飞一段就消失。有的墙只有弹跳猫上得去，有的紫色门只有猫盾格挡才打得开，要来回换。A D 移动，空格跳，W 或上键也是跳，W S 瞄冲刺方向。E 键格挡 0.75 秒，E 就在 W 旁边，左手不用挪，Q、F、Shift 也行，挡住箭、锯这些伤害才算成功。成功后 E 就变成瞬移，空中也能用，朝你按的方向瞬移最远 3.5 格，撞到墙就停在墙前，不会穿墙。这时 W 只用来瞄准，跳用空格。瞬移用掉后 E 变回格挡。Esc 回到选关。</p><div class="lv">';
-LEVELS.forEach((l,i)=>{const b=save.best[i];h+='<button class="lb" data-i="'+i+'"><b>'+(i+1)+'</b>'+l.name+'<br><small>'+(b?b.toFixed(1)+' 秒':'')+((save.stars||{})[i]?' 星':'')+'</small></button>'});h+='</div>';ov.innerHTML=h;ov.style.display='flex';ov.querySelectorAll('.lb').forEach(b=>b.onclick=()=>load(+b.dataset.i))}
+function menu(){state='menu';const db=bestOf(DAILY);let h='<h1>冲刺猫闯关</h1><p>跑到旗子就过关。每关记下你最快的那一次，下次有个影子陪你跑。</p><button class="big" id="dly">今日关'+(db?' 最快 '+db.toFixed(1)+' 秒':'')+'</button><p style="font-size:13px">今日关每天换一张新图。</p><details><summary>怎么玩</summary><p>走到旗子就过关，会往上爬也会往下掉。<br>C 键换角色，踩弹簧的时候按住跳跃会弹得更高，再接弹跳猫的三连跳能飞得更高，这是特性。弹跳猫的 E 是自动跳、冲、再跳，冷却 3 秒。怪：从上面踩下去能踩死，也可以用格挡反杀，从侧面碰到就死。弓箭手站在远处，射箭前会出现红虚线和感叹号，箭飞一段就消失。有的墙只有弹跳猫上得去，有的紫色门只有猫盾格挡才打得开，要来回换。A D 移动，空格跳，W 或上键也是跳，W S 瞄冲刺方向。E 键格挡 0.75 秒，E 就在 W 旁边，左手不用挪，Q、F、Shift 也行，挡住箭、锯这些伤害才算成功。成功后 E 就变成瞬移，空中也能用，朝你按的方向瞬移最远 3.5 格，撞到墙就停在墙前，不会穿墙。这时 W 只用来瞄准，跳用空格。瞬移用掉后 E 变回格挡。Esc 回到选关。</p></details><div class="lv">';
+LEVELS.slice(0,NLV).forEach((l,i)=>{const b=save.best[i];h+='<button class="lb" data-i="'+i+'"><b>'+(i+1)+'</b>'+l.name+'<br><small>'+(b?b.toFixed(1)+' 秒':'')+((save.stars||{})[i]?' 星':'')+'</small></button>'});h+='</div>';ov.innerHTML=h;ov.style.display='flex';ov.querySelectorAll('.lb').forEach(b=>b.onclick=()=>load(+b.dataset.i));document.getElementById('dly').onclick=()=>load(DAILY)}
 let zs=0;function sc(){return zs||H/(15*T)}
 let gyb=0,camA=null,camSnap=false;
 function draw(){if(state!=='menu'&&P){const base=H/(15*T);if(!zs)zs=base;gyb=P.y+PH;let gfound=false;{const c=Math.floor((P.x+PW/2)/T);let r=Math.floor((P.y+PH-1)/T)+1;for(let k=0;k<30&&r<ROWS;k++,r++){gyb=r*T+T;if(solid(c,r)){gyb=r*T;gfound=true;break}}if(!gfound)gyb=P.y+PH}
@@ -204,6 +214,7 @@ else{ctx.fillStyle='#6a3fb0';const w=Math.sin(time*18+m.ph)*8;ctx.beginPath();ct
 for(const r of arrows){ctx.fillStyle='#ff6b8a';ctx.fillRect(r.x-16,r.y-3,32,6);ctx.beginPath();ctx.moveTo(r.x-16,r.y-8);ctx.lineTo(r.x-28,r.y);ctx.lineTo(r.x-16,r.y+8);ctx.fill()}
 for(const a of azs){if(a.tx<cam.x-60||a.tx>cam.x+vw+60)continue;ctx.fillStyle='#6a4a28';ctx.fillRect(a.tx-5,a.gy-T*1.05,10,T*1.05);ctx.fillStyle='#8a5a2a';ctx.fillRect(a.tx-16,a.gy-T*1.05,32,8);ctx.strokeStyle='#e8d8b0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(a.tx-4,a.gy-T*.65,14,1.9,4.4);ctx.stroke();
 if(a.warn){ctx.strokeStyle='rgba(255,70,90,'+(.45+.4*Math.sin(time*30))+')';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(a.tx-20,a.gy-T*.65);ctx.lineTo(a.tx-320,a.gy-T*.65);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff4a5e';ctx.font='700 22px system-ui';ctx.textAlign='center';ctx.fillText('!',a.tx-6,a.gy-T*1.25)}}
+if(ghost&&ghost.length){const g=ghost[Math.min(ghost.length-1,Math.floor(ptime*20))];ctx.globalAlpha=.32;ctx.fillStyle=g[2]?'#9fd0ff':'#ffffff';ctx.fillRect(g[0],g[1]+8,PW,PH-8);ctx.beginPath();ctx.moveTo(g[0]+1,g[1]+9);ctx.lineTo(g[0]+5,g[1]);ctx.lineTo(g[0]+11,g[1]+9);ctx.moveTo(g[0]+PW-1,g[1]+9);ctx.lineTo(g[0]+PW-5,g[1]);ctx.lineTo(g[0]+PW-11,g[1]+9);ctx.fill();ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('影子',g[0]+PW/2,g[1]-6);ctx.globalAlpha=1}
 for(const t of P.trail){ctx.globalAlpha=t.a;ctx.fillStyle=P.chr?'#9fd0ff':'#ffe2a6';ctx.fillRect(t.x,t.y+8,PW,PH-8);t.a-=.035}P.trail=P.trail.filter(t=>t.a>0);ctx.globalAlpha=1;
 if(state!=='dead'){ctx.save();{const q=P.sq||0,st=P.ground?0:Math.min(.18,Math.abs(P.vy)/5500);const sy=1-q+st,sx=1+q-st*.6;ctx.translate(P.x+PW/2,P.y+PH);ctx.scale(P.face*sx,sy);ctx.translate(0,-PH/2)}if(P.inv>0&&Math.floor(time*20)%2)ctx.globalAlpha=.5;
 ctx.fillStyle=P.dashT>0?'#ffffff':P.chr?(P.cd3>0?'#6fa3d8':'#9fd0ff'):P.dashes>0?'#ffe14d':'#ffd9a6';ctx.fillRect(-PW/2,-PH/2+8,PW,PH-8);ctx.beginPath();ctx.moveTo(-PW/2,-PH/2+8);ctx.lineTo(-PW/2+2,-PH/2-4);ctx.lineTo(-PW/2+9,-PH/2+8);ctx.moveTo(PW/2,-PH/2+8);ctx.lineTo(PW/2-2,-PH/2-4);ctx.lineTo(PW/2-9,-PH/2+8);ctx.fill();
@@ -211,8 +222,8 @@ ctx.fillStyle='#223';ctx.fillRect(3,-PH/2+14,4,4);ctx.fillRect(-7,-PH/2+14,4,4);
 if(P.dashT>0){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(P.x+PW/2,P.y+PH/2);ctx.lineTo(P.x+PW/2-P.dvx*.06,P.y+PH/2-P.dvy*.06);ctx.stroke()}
 if(P.shield>0){ctx.strokeStyle='#ffe2c2';ctx.fillStyle='#ffe2c233';ctx.lineWidth=3;ctx.beginPath();ctx.arc(P.x+PW/2,P.y+PH/2,34,0,6.28);ctx.fill();ctx.stroke()}}
 for(const p of parts){ctx.globalAlpha=Math.max(0,Math.min(1,p.l*2));ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.r,p.r)}ctx.globalAlpha=1;for(const r of rings){r.t+=.03;ctx.globalAlpha=Math.max(0,1-r.t*2.2);ctx.strokeStyle=r.c;ctx.lineWidth=4;ctx.beginPath();ctx.arc(r.x,r.y,r.R*Math.min(1,r.t*2.2),0,6.28);ctx.stroke()}rings=rings.filter(r=>r.t<.46);ctx.globalAlpha=1;ctx.fillStyle='#ffffffcc';for(let i=0;i<46;i++){const sx=cam.x+(((i*173.7+time*(14+i%5*6)*-1+Math.sin(time*.7+i)*20)%vw)+vw)%vw,sy=cam.y+(((i*91.3+time*(40+i%4*18))%vh)+vh)%vh;ctx.fillRect(sx,sy,2+i%3,2+i%3)}ctx.restore();
-ctx.fillStyle='#fff';ctx.font='700 17px system-ui';ctx.textAlign='left';ctx.fillText('第 '+(lvIdx+1)+' 关  '+ptime.toFixed(1)+' 秒  摔 '+deaths,14,26);
-ctx.font='14px system-ui';ctx.fillStyle=P.chr?(P.cd3>0?'#ffffff88':'#9fd0ff'):P.dashes>0?'#ffe14d':'#ffffff88';ctx.fillText(P.chr?(P.cd3>0?'三连跳 冷却 '+P.cd3.toFixed(1):'E 三连跳 就绪'):P.dashes>0?'E 现在是瞬移，W A S D 瞄方向':'E 格挡',14,48);ctx.fillStyle='#fff';ctx.fillText('角色：'+(P.chr?'弹跳猫':'猫盾')+'，按 C 换'+(P.swCd>0?'（等 '+P.swCd.toFixed(1)+' 秒）':''),14,88);
+ctx.fillStyle='#fff';ctx.font='700 17px system-ui';ctx.textAlign='left';ctx.fillText((lvIdx===DAILY?'今日关':'第 '+(lvIdx+1)+' 关')+'  '+ptime.toFixed(1)+' 秒  摔 '+deaths+(bestOf(lvIdx)?'  最快 '+bestOf(lvIdx).toFixed(1):''),14,26);
+ctx.font='14px system-ui';ctx.fillStyle=P.chr?(P.cd3>0?'#ffffff88':'#9fd0ff'):P.dashes>0?'#ffe14d':'#ffffff88';ctx.fillText(P.chr?(P.cd3>0?'三连跳 冷却 '+P.cd3.toFixed(1):'E 三连跳 就绪'):P.dashes>0?'E 现在是瞬移，W A S D 瞄方向':'E 格挡',14,48);ctx.fillStyle='#fff';ctx.fillText('角色：'+(P.chr?'弹跳猫':'猫盾')+'，按 C 换'+(P.swCd>0?'，等 '+P.swCd.toFixed(1)+' 秒':''),14,88);
 ctx.fillStyle=P.bcd>0?'#ffffff66':'#ffe2c2';ctx.fillText(P.bcd>0?'格挡 冷却 '+P.bcd.toFixed(1):'',14,68);
 if(msgT>0){ctx.globalAlpha=Math.min(1,msgT);ctx.textAlign='center';ctx.font='700 24px system-ui';ctx.fillStyle='#fff';ctx.fillText(msg,W/2,H*.25);ctx.globalAlpha=1}}
 let last=performance.now();function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;time+=dt;update(dt);draw();requestAnimationFrame(loop)}

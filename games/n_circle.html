@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh"><head><title>画个正圆</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-right:80px}
+#top b{color:var(--g)}
+#wrap{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#score{position:absolute;left:0;right:0;top:18%;text-align:center;pointer-events:none}
+#score b{font-size:64px;display:block;line-height:1}
+#score span{font-size:15px;color:var(--d)}
+.row{display:flex;gap:6px;padding:8px 10px 12px;justify-content:center}
+.row button.on{border-color:var(--g);background:#3a2f0c}
+</style></head><body>
+<div id="top"><b>画个正圆</b><span id="best" class="mut" style="font-size:13px"></span></div>
+<div id="wrap"><canvas id="c"></canvas><div id="score"><span id="say">绕着中间的点，一笔画一个圆</span></div></div>
+<div class="row"><button data-m="0" class="on">圆</button><button data-m="1">正方形</button><button data-m="2">直线</button><button data-m="3">正三角形</button></div>
+<script>
+var NAMES=['圆','正方形','直线','正三角形'],mode=0,best=LS.get('circ',[0,0,0,0]);
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),Wd,Hd,pts=[],drawing=false,res=null;
+function $(i){return document.getElementById(i)}
+function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);draw()}
+function C(){return[Wd/2,Hd*.55]}
+function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+cv.onpointerdown=function(e){cv.setPointerCapture(e.pointerId);pts=[pos(e)];drawing=true;res=null;$('score').innerHTML='';draw()};
+cv.onpointermove=function(e){if(!drawing)return;var p=pos(e),l=pts[pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<2)return;pts.push(p);
+ if(mode===0&&pts.length%6===0){var c=C(),r=Math.hypot(p[0]-c[0],p[1]-c[1]);S.tone(300+r*2,.04,'sine',.03)}
+ if(mode===0&&pts.length>20){var c=C();var r=Math.hypot(p[0]-c[0],p[1]-c[1]);if(r<25){drawing=false;finish('离中间太近了');return}}draw()};
+cv.onpointerup=cv.onpointercancel=function(){if(!drawing)return;drawing=false;finish()};
+function err(p){if(!res||!res.f)return 0;return res.f(p)}
+function finish(why){if(why){show(null,why);return}if(pts.length<10){show(null,'再画长一点');return}var R=[score0,score1,score2,score3][mode]();if(typeof R==='string'){show(null,R);return}res=R;draw();show(R.s)}
+function show(s,txt){var h='';if(s==null){h='<span>'+txt+'</span>'}else{var col=s>=95?'var(--ok)':s>=85?'var(--g)':s>=70?'#ffa64d':'var(--r)';
+ var say=s>=99?'这不是人能画出来的':s>=96?'太圆了，可以去当圆规':s>=92?'非常厉害':s>=85?'很不错':s>=75?'还行吧':s>=60?'有点歪':'这是一个土豆';if(mode!==0)say=s>=95?'尺子都没你直':s>=85?'很不错':s>=70?'还行吧':'再练练';
+ var nb=s>best[mode];if(nb){best[mode]=s;LS.set('circ',best)}h='<b style="color:'+col+'">'+s.toFixed(1)+'%</b><span>'+say+(nb?'，新纪录':'')+'</span>';
+ if(nb&&s>=90)[523,659,784].forEach(function(f,i){S.tone(f,.2,'triangle',.08,i*.1)});else S.tone(s>=80?660:220,.15,'triangle',.08)}
+ $('score').innerHTML=h;$('best').textContent='最好 '+(best[mode]?best[mode].toFixed(1)+'%':'还没有')}
+function score0(){var c=C(),rs=pts.map(function(p){return Math.hypot(p[0]-c[0],p[1]-c[1])}),m=rs.reduce(function(a,b){return a+b},0)/rs.length;if(m<40)return '太小了，画大一点';
+ var tot=0;for(var i=1;i<pts.length;i++){var a1=Math.atan2(pts[i-1][1]-c[1],pts[i-1][0]-c[0]),a2=Math.atan2(pts[i][1]-c[1],pts[i][0]-c[0]),d=a2-a1;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;tot+=d}
+ if(Math.abs(tot)<Math.PI*1.8)return '要绕一整圈';var e=0;rs.forEach(function(r){e+=Math.abs(r-m)});e/=rs.length;var s=Math.max(0,100-e/m*100*2.2);
+ var end=Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1]);if(end>m*.35)s*=.9;return{s:s,f:function(p){return Math.abs(Math.hypot(p[0]-c[0],p[1]-c[1])-m)/m},guide:function(){cx.beginPath();cx.arc(c[0],c[1],m,0,7)}}}
+function score2(){var n=pts.length,mx=0,my=0;pts.forEach(function(p){mx+=p[0];my+=p[1]});mx/=n;my/=n;var sxx=0,syy=0,sxy=0;pts.forEach(function(p){var x=p[0]-mx,y=p[1]-my;sxx+=x*x;syy+=y*y;sxy+=x*y});
+ var th=.5*Math.atan2(2*sxy,sxx-syy),ux=Math.cos(th),uy=Math.sin(th);var L=Math.hypot(pts[0][0]-pts[n-1][0],pts[0][1]-pts[n-1][1]);if(L<80)return '画长一点';
+ var e=0;pts.forEach(function(p){e+=Math.abs(-(p[0]-mx)*uy+(p[1]-my)*ux)});e/=n;var s=Math.max(0,100-e/L*100*8);
+ return{s:s,f:function(p){return Math.abs(-(p[0]-mx)*uy+(p[1]-my)*ux)/L*6},guide:function(){cx.beginPath();cx.moveTo(mx-ux*L*.6,my-uy*L*.6);cx.lineTo(mx+ux*L*.6,my+uy*L*.6)}}}
+function poly(k){var n=pts.length,mx=0,my=0;pts.forEach(function(p){mx+=p[0];my+=p[1]});mx/=n;my/=n;
+ function dist(p,th,a){var x=p[0]-mx,y=p[1]-my,ang=Math.atan2(y,x)-th,r=Math.hypot(x,y);var sec=Math.PI*2/k;ang=((ang%sec)+sec)%sec-sec/2;return r*Math.cos(ang)}
+ var bt=0,be=1e9,ba=0;for(var d=0;d<360/k;d+=1){var th=d*Math.PI/180;var ds=pts.map(function(p){return dist(p,th)});var a=ds.reduce(function(x,y){return x+y},0)/n;var e=0;ds.forEach(function(v){e+=Math.abs(v-a)});if(e<be){be=e;bt=th;ba=a}}
+ if(ba<35)return '太小了，画大一点';var e=be/n;var s=Math.max(0,100-e/ba*100*3);var end=Math.hypot(pts[0][0]-pts[n-1][0],pts[0][1]-pts[n-1][1]);if(end>ba*.5)s*=.85;
+ return{s:s,f:function(p){return Math.abs(dist(p,bt)-ba)/ba},guide:function(){cx.beginPath();var R=ba/Math.cos(Math.PI/k);for(var i=0;i<=k;i++){var a=bt+Math.PI/k+i*Math.PI*2/k;var x=mx+Math.cos(a)*R,y=my+Math.sin(a)*R;i?cx.lineTo(x,y):cx.moveTo(x,y)}}}}
+function score1(){return poly(4)}function score3(){return poly(3)}
+function draw(){cx.fillStyle='#0d1126';cx.fillRect(0,0,Wd,Hd);if(mode===0){var c=C();cx.fillStyle='#fff';cx.beginPath();cx.arc(c[0],c[1],4,0,7);cx.fill()}
+ if(res&&res.guide){cx.strokeStyle='rgba(255,255,255,.18)';cx.lineWidth=2;cx.setLineDash([5,6]);res.guide();cx.stroke();cx.setLineDash([])}
+ cx.lineWidth=5;cx.lineCap='round';for(var i=1;i<pts.length;i++){var e=Math.min(1,err(pts[i])*6);cx.strokeStyle=res?'hsl('+(120-120*e)+',80%,60%)':'#fff';cx.beginPath();cx.moveTo(pts[i-1][0],pts[i-1][1]);cx.lineTo(pts[i][0],pts[i][1]);cx.stroke()}}
+document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){mode=+b.dataset.m;document.querySelectorAll('[data-m]').forEach(function(z){z.classList.remove('on')});b.classList.add('on');document.querySelector('#top b').textContent='画个'+NAMES[mode];pts=[];res=null;draw();
+ $('score').innerHTML='<span>'+(mode===0?'绕着中间的点，一笔画一个圆':'一笔画一个'+NAMES[mode])+'</span>';$('best').textContent='最好 '+(best[mode]?best[mode].toFixed(1)+'%':'还没有')}});
+size();sndBtn();$('best').textContent='最好 '+(best[0]?best[0].toFixed(1)+'%':'还没有');addEventListener('resize',size);
+</script></body></html>

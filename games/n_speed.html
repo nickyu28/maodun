@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh"><head><title>比比谁快</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--d);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:5px 11px;font-size:14px}.chips button.on{background:var(--g);color:#2a1d00;border-color:var(--g)}
+#race{margin-top:14px;background:#0b0f22;border-radius:14px;padding:10px 10px 6px}
+.lane{position:relative;height:42px;border-bottom:1px dashed #ffffff18}
+.lane .nm{position:absolute;left:4px;top:2px;font-size:12px;color:var(--d)}
+.lane .tk{position:absolute;top:16px;width:22px;height:22px;border-radius:50%;margin-left:-11px;font-size:11px;line-height:22px;text-align:center;color:#111;font-weight:700}
+.lane .tm{position:absolute;right:4px;top:2px;font-size:12px;color:var(--g)}
+.fin{position:absolute;right:16px;top:0;bottom:0;border-right:2px solid #fff6}
+#clock{font-size:13px;color:var(--d);margin-top:6px;min-height:20px}
+#say{margin-top:10px;font-size:15px;min-height:24px}
+#go{width:100%;padding:12px;margin-top:12px}
+</style></head><body><div id="app">
+<div id="top"><b>比比谁快</b><span id="fd" class="mut" style="font-size:13px"></span></div>
+<h4>跑多远</h4><div class="chips" id="ds"></div>
+<h4>谁来跑，最多选四个</h4><div class="chips" id="rs"></div>
+<div id="race"></div><div id="clock"></div>
+<button id="go" class="y">开跑</button>
+<div id="say"></div>
+</div>
+<script>
+var D=[['100 米跑道',100],['绕操场一圈',400],['北京到上海',1.2e6],['绕地球一圈',4.0075e7],['到月亮',3.844e8],['到太阳',1.496e11]];
+var R=[['蜗牛',.001,'#c9a27a'],['乌龟',.075,'#6a9a5a'],['人走路',1.4,'#eef1fb'],['博尔特',10.44,'#ffc857'],['家猫',13,'#f39a3c'],['猎豹',29,'#e8c060'],['游隼俯冲',89,'#9aa6cf'],['高铁',97,'#ffffff'],['客机',250,'#6fb6ff'],['声音',343,'#b48cff'],['步枪子弹',900,'#c0c0c0'],['空间站',7660,'#6fe0a0'],['地球公转',29800,'#4aa3df'],['帕克探测器',192000,'#ff7a6b'],['光',299792458,'#fff7c2']];
+var NOTE={'博尔特,家猫':'家猫冲刺比博尔特还快。可惜它跑不了几秒就躺下了。','光,绕地球一圈':'光一秒钟能绕地球七圈半。','蜗牛,绕地球一圈':'蜗牛绕地球一圈，要爬一千二百多年。','声音,到月亮':'可是太空里没有空气，声音根本传不过去。','声音,到太阳':'可是太空里没有空气，声音根本传不过去。','高铁,到月亮':'坐高铁去月亮，不停站也要一个半月。','客机,到太阳':'坐飞机去太阳，要飞将近二十年。','光,到太阳':'你现在看到的阳光，是八分多钟以前出发的。','光,到月亮':'月光到地球只要一秒多。','人走路,北京到上海':'一直不停地走，也要走十天左右。','空间站,绕地球一圈':'空间站大约一个半小时绕地球一圈。','乌龟,100 米跑道':'乌龟走一百米，大概要二十分钟。','帕克探测器,到月亮':'人造的东西里，它跑得最快，去月亮只要半个多小时。'};
+var di=3,sel=[0,7,14],run=null,found=LS.get('speed',{});
+function $(x){return document.getElementById(x)}
+function tm(s){if(s<1)return (s*1000<10?(s*1000).toFixed(2):Math.round(s*1000))+' 毫秒';if(s<60)return (s<10?s.toFixed(2):Math.round(s))+' 秒';if(s<3600)return Math.round(s/60)+' 分钟';if(s<86400)return (s/3600).toFixed(1).replace(/\.0$/,'')+' 小时';if(s<86400*365)return Math.round(s/86400)+' 天';return fmt(Math.round(s/86400/365))+' 年'}
+function ln(m){if(m<1e-6)return (m*1e9).toFixed(1).replace(/\.0$/,'')+' 纳米';if(m<1e-3)return (m*1e6).toFixed(1).replace(/\.0$/,'')+' 微米';if(m<.01)return (m*1e3).toFixed(1).replace(/\.0$/,'')+' 毫米';if(m<1)return (m*100).toFixed(1).replace(/\.0$/,'')+' 厘米';if(m<1000)return (m<10?m.toFixed(1):Math.round(m))+' 米';return fmt(Math.round(m/1000))+' 公里'}
+function chips(){$('ds').innerHTML=D.map(function(d,i){return '<button data-i="'+i+'" class="'+(i===di?'on':'')+'">'+d[0]+'</button>'}).join('');$('rs').innerHTML=R.map(function(r,i){return '<button data-i="'+i+'" class="'+(sel.indexOf(i)>=0?'on':'')+'">'+r[0]+'</button>'}).join('');
+ $('fd').textContent='发现 '+Object.keys(found).length+' / '+Object.keys(NOTE).length;lanes(0)}
+$('ds').onclick=function(e){var i=e.target.dataset.i;if(i==null||run)return;di=+i;chips()};
+$('rs').onclick=function(e){var i=e.target.dataset.i;if(i==null||run)return;i=+i;var k=sel.indexOf(i);if(k>=0){if(sel.length>1)sel.splice(k,1)}else{if(sel.length>=4)sel.shift();sel.push(i)}sel.sort(function(a,b){return a-b});chips()};
+function lanes(t,all){var d=D[di][1];$('race').innerHTML=sel.map(function(i){var r=R[i],p=Math.min(1,r[1]*t/d),done=p>=1;return '<div class="lane"><span class="nm">'+r[0]+'</span>'+(done||all?'<span class="tm">'+(done?'':'要 ')+tm(d/r[1])+'</span>':'')+'<div class="fin"></div><div class="tk" style="left:calc(14px + (100% - 32px) * '+p+');background:'+r[2]+'">'+r[0][0]+'</div></div>'}).join('')}
+$('go').onclick=function(){if(run)return;var d=D[di][1],vs=sel.map(function(i){return R[i][1]}),vmax=Math.max.apply(0,vs),vmin=Math.min.apply(0,vs),k=d/vmax/2.5,t0=performance.now();$('say').textContent='';$('go').disabled=true;S.tone(440,.1,'square',.05);S.tone(880,.2,'square',.05,.15);
+ var fin={};run=function(){var el=(performance.now()-t0)/1000,t=el*k;lanes(t);sel.forEach(function(i){if(!fin[i]&&R[i][1]*t>=d){fin[i]=1;S.tone(500+Object.keys(fin).length*120,.12,'triangle',.06)}});$('clock').textContent=(k>=1?'快进了 '+fmt(Math.round(k)):'慢放了 '+fmt(Math.round(1/k)))+' 倍，真实时间过了 '+tm(t);
+  if(el<4.2)requestAnimationFrame(run);else{run=null;$('go').disabled=false;lanes(t,true);end(d,vmax,vmin)}};requestAnimationFrame(run)};
+function end(d,vmax,vmin){var f=R.find(function(r){return r[1]===vmax}),s=R.find(function(r){return r[1]===vmin}),h=f[0]+'先到，用了 '+tm(d/vmax)+'。';
+ if(vmax!==vmin){var sd=vmin*d/vmax;h+=sd>=d?'':'这时候'+s[0]+'才跑了 '+ln(sd)+'，它要 '+tm(d/vmin)+' 才到。'}
+ sel.forEach(function(i){var key=R[i][0]+','+D[di][0];if(NOTE[key]){h+='<br><b style="color:var(--g)">'+NOTE[key]+'</b>';if(!found[key]){found[key]=1;LS.set('speed',found);toast('新发现')}}});
+ $('say').innerHTML=h;$('fd').textContent='发现 '+Object.keys(found).length+' / '+Object.keys(NOTE).length}
+sndBtn();chips();
+</script></body></html>

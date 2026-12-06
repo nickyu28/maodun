@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh"><head><title>谁偷了鱼</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{overflow-y:auto}
+#app{max-width:520px;margin:0 auto;padding:10px 12px 30px}
+#top{display:flex;gap:8px;align-items:baseline;padding-right:70px}
+#top b{color:var(--g);font-size:18px}
+#case{margin:6px 0;font-size:14px;color:var(--d)}
+#line{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#line .s{background:var(--p);border:2px solid var(--l);border-radius:12px;padding:2px;cursor:pointer;position:relative;text-align:center;font-size:12px}
+#line .s.out{opacity:.25}
+#line .s.mark{border-color:var(--r)}
+#line canvas{width:100%;display:block}
+#clues{background:#0b0f22;border:1px solid var(--l);border-radius:12px;padding:8px 12px;min-height:60px;font-size:15px}
+#clues p{margin:4px 0}#clues p:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--g);margin-right:8px;vertical-align:3px}
+.btns{display:flex;gap:8px;margin-top:10px}.btns button{flex:1;padding:10px}
+#msg{margin-top:8px;font-size:15px;min-height:24px}
+</style></head><body><div id="app">
+<div id="top"><b>谁偷了鱼</b><span id="lv" class="mut" style="font-size:13px"></span></div>
+<div id="case">有猫偷吃了厨房的鱼。证人一条一条说出线索。线索越少就抓到，分越高。点一只猫，就是指认它。</div>
+<div id="clues"></div>
+<div class="btns"><button id="more">再要一条线索</button><button id="tag">标记模式 关</button></div>
+<div id="line"></div><div id="msg"></div>
+</div>
+<script>
+var COL=[['橘','#f39a3c'],['黑','#2b2b2e'],['白','#f2f2f2'],['灰','#8f949c'],['奶茶','#d8b48a']];
+var HAT=[['没戴帽子',null],['戴红帽子','#e33'],['戴蓝帽子','#36c'],['戴黄帽子','#ec3']];
+var ACC=[['什么都没戴',0],['戴眼镜',1],['系领结',2],['戴铃铛',3]];
+var TAIL=[['短尾巴',0],['长尾巴',1]];
+var EYE=[['眼睛是绿色的','#4c4'],['眼睛是蓝色的','#49f'],['眼睛是黄色的','#fc3']];
+var level=1,sus=[],culprit,clues=[],shown=0,score=LS.get('susbest',0),tot=0,tagMode=false,marked={};
+function $(i){return document.getElementById(i)}
+function mkCat(){return{c:ri(COL.length),h:ri(HAT.length),a:ri(ACC.length),t:ri(2),e:ri(EYE.length)}}
+var ATTR=[['c',COL,function(v){return '它是'+COL[v][0]+'色的'},function(v){return '它不是'+COL[v][0]+'色的'}],['h',HAT,function(v){return '它'+HAT[v][0]},function(v){return v===0?'它戴着帽子':'它没有'+HAT[v][0]}],['a',ACC,function(v){return '它'+ACC[v][0]},function(v){return v===0?'它身上戴着东西':'它没有'+ACC[v][0]}],['t',TAIL,function(v){return '它是'+TAIL[v][0]},function(v){return '它不是'+TAIL[v][0]}],['e',EYE,function(v){return EYE[v][0].replace('眼睛','它的眼睛')},function(v){return EYE[v][0].replace('眼睛是','它的眼睛不是')}]];
+function draw(cv,k,big){var c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);var x=W/2,y=H*.58,s=W*.26;var col=COL[k.c][1];
+ c.fillStyle=col;c.strokeStyle='#0005';c.lineWidth=2;
+ c.beginPath();c.ellipse(x,y+s*1.05,s*.9,s*.55,0,0,7);c.fill();
+ c.strokeStyle=col;c.lineWidth=s*.22;c.lineCap='round';c.beginPath();if(k.t){c.moveTo(x+s*.8,y+s*1.2);c.quadraticCurveTo(x+s*1.6,y+s*.9,x+s*1.4,y+s*.1)}else{c.moveTo(x+s*.8,y+s*1.2);c.lineTo(x+s*1.1,y+s*1.05)}c.stroke();
+ c.fillStyle=col;c.beginPath();c.moveTo(x-s*.95,y-s*.25);c.lineTo(x-s*.75,y-s*1.25);c.lineTo(x-s*.2,y-s*.85);c.lineTo(x+s*.2,y-s*.85);c.lineTo(x+s*.75,y-s*1.25);c.lineTo(x+s*.95,y-s*.25);c.fill();c.beginPath();c.arc(x,y,s,0,7);c.fill();
+ if(k.c===2){c.strokeStyle='#bbb';c.lineWidth=1;c.beginPath();c.arc(x,y,s,0,7);c.stroke()}
+ c.fillStyle=EYE[k.e][1];[[-1],[1]].forEach(function(d){c.beginPath();c.ellipse(x+d[0]*s*.38,y-s*.1,s*.17,s*.2,0,0,7);c.fill()});c.fillStyle='#111';[[-1],[1]].forEach(function(d){c.beginPath();c.ellipse(x+d[0]*s*.38,y-s*.1,s*.06,s*.16,0,0,7);c.fill()});
+ c.fillStyle='#f58ca0';c.beginPath();c.moveTo(x-s*.1,y+s*.18);c.lineTo(x+s*.1,y+s*.18);c.lineTo(x,y+s*.3);c.fill();
+ if(k.a===1){c.strokeStyle='#111';c.lineWidth=2.5;[[-1],[1]].forEach(function(d){c.beginPath();c.arc(x+d[0]*s*.38,y-s*.1,s*.27,0,7);c.stroke()});c.beginPath();c.moveTo(x-s*.11,y-s*.1);c.lineTo(x+s*.11,y-s*.1);c.stroke()}
+ if(k.a===2){c.fillStyle='#c22';c.beginPath();c.moveTo(x,y+s*.85);c.lineTo(x-s*.35,y+s*.65);c.lineTo(x-s*.35,y+s*1.05);c.closePath();c.moveTo(x,y+s*.85);c.lineTo(x+s*.35,y+s*.65);c.lineTo(x+s*.35,y+s*1.05);c.closePath();c.fill()}
+ if(k.a===3){c.fillStyle='#f5c518';c.beginPath();c.arc(x,y+s*.95,s*.17,0,7);c.fill();c.strokeStyle='#a80';c.lineWidth=1.5;c.stroke()}
+ if(HAT[k.h][1]){c.fillStyle=HAT[k.h][1];c.fillRect(x-s*.6,y-s*1.05,s*1.2,s*.22);c.fillRect(x-s*.4,y-s*1.55,s*.8,s*.55)}}
+function setup(){var n=Math.min(16,4+level*2);sus=[];for(var i=0;i<n;i++){var k;do{k=mkCat()}while(sus.some(function(o){return same(o,k)}));sus.push(k)}culprit=ri(n);clues=makeClues();shown=1;marked={};$('msg').textContent='';render()}
+function same(a,b){return a.c===b.c&&a.h===b.h&&a.a===b.a&&a.t===b.t&&a.e===b.e}
+function makeClues(){var C=sus[culprit],left=sus.map(function(s,i){return i}),out=[];var guard=0;
+ while(left.length>1&&guard++<60){var best=null,bs=-1;for(var t=0;t<12;t++){var A=ATTR[ri(ATTR.length)],neg=level>2&&Math.random()<.4,v;
+   if(neg){do{v=ri(A[1].length)}while(v===C[A[0]]);var f=function(A,v){return function(s){return s[A[0]]!==v}}(A,v),txt=A[3](v)}else{v=C[A[0]];var f=function(A,v){return function(s){return s[A[0]]===v}}(A,v),txt=A[2](v)}
+   var rem=left.filter(function(i){return f(sus[i])}).length;var cut=left.length-rem;if(out.some(function(o){return o.t===txt}))continue;var sc=cut>0?(level<3?cut:Math.min(cut,Math.max(1,left.length/3))+Math.random()):-1;if(sc>bs){bs=sc;best={t:txt,f:f}}}
+  if(!best||bs<0){ATTR.some(function(A){var v=C[A[0]];if(left.some(function(i){return sus[i][A[0]]!==v})&&!out.some(function(o){return o.t===A[2](v)})){best={t:A[2](v),f:function(s){return s[A[0]]===v}};return true}})}
+  if(!best)break;out.push(best);left=left.filter(function(i){return best.f(sus[i])})}return out}
+function render(){$('lv').textContent='第 '+level+' 案 · '+sus.length+' 只猫 · 总分 '+tot+(score?' · 最高 '+score:'');
+ $('clues').innerHTML=clues.slice(0,shown).map(function(c){return '<p>'+c.t+'</p>'}).join('');$('more').disabled=shown>=clues.length;$('more').textContent=shown>=clues.length?'线索说完了':'再要一条线索';
+ var L=$('line');L.innerHTML='';L.style.gridTemplateColumns='repeat('+(sus.length>12?5:4)+',1fr)';sus.forEach(function(k,i){var d=document.createElement('div');d.className='s'+(marked[i]?' out':'');var cv=document.createElement('canvas');cv.width=cv.height=120;draw(cv,k);d.appendChild(cv);d.appendChild(document.createTextNode((i+1)+' 号'));d.onclick=function(){pick(i)};L.appendChild(d)})}
+function pick(i){if(tagMode){marked[i]=!marked[i];render();return}
+ if(i===culprit){var pts=Math.max(10,100-(shown-1)*25)+level*10;tot+=pts;S.tone(659,.15,'triangle',.08);S.tone(988,.25,'triangle',.08,.12);$('msg').innerHTML='<b style="color:var(--ok)">抓到了！</b>就是 '+(i+1)+' 号。用了 '+shown+' 条线索，得 '+pts+' 分。';level++;setTimeout(setup,1800)}
+ else{S.tone(160,.3,'sawtooth',.07);var cnt=0;$('msg').innerHTML='<b style="color:var(--r)">抓错了。</b>真正的小偷是 '+(culprit+1)+' 号。这一轮结束，总分 '+tot+'。';if(tot>score){score=tot;LS.set('susbest',score);$('msg').innerHTML+=' 新纪录。'}level=1;tot=0;setTimeout(setup,2600);
+  var L=$('line').children;L[culprit].classList.add('mark')}}
+$('more').onclick=function(){if(shown<clues.length){shown++;render();S.tone(520,.08,'triangle',.06)}};
+$('tag').onclick=function(){tagMode=!tagMode;this.textContent='标记模式 '+(tagMode?'开':'关');this.classList.toggle('y',tagMode);$('case').textContent=tagMode?'标记模式：点一只猫把它划掉，再点一下取消。关掉以后点猫就是指认。':'点一只猫，就是指认它。线索越少就抓到，分越高。'};
+sndBtn();setup();
+</script></body></html>

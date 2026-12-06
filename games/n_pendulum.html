@@ -1,0 +1,93 @@
+<!doctype html><html lang="zh"><head><title>摆来摆去</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--f);font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--l);background:var(--p);border-radius:10px;padding:7px 13px}
+button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}
+button.y{background:var(--g);color:#2a1d00;border-color:var(--g);font-weight:600}
+input[type=text],input[type=number]{background:#0b0f22;border:1px solid var(--l);border-radius:10px;padding:8px 10px;outline:none}
+input[type=text]:focus{border-color:var(--g)}
+.snd{position:fixed;right:8px;top:8px;z-index:90;font-size:12px;padding:3px 10px;border-radius:14px;background:rgba(10,14,30,.6)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:95;background:var(--g);color:#2a1d00;padding:8px 16px;border-radius:12px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.mut{color:var(--d)}
+#top b{white-space:nowrap}
+.pnl{position:fixed;inset:0;z-index:92;background:rgba(6,8,20,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
+.pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
+</style>
+<script>
+var S={on:false,c:null,
+ init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
+ tone:function(f,d,type,v,delay){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(d||0.15));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||0.15)+0.02)}catch(e){}},
+ noise:function(d,v){if(!this.on)return;this.init();var c=this.c;if(!c)return;try{var n=Math.floor(c.sampleRate*(d||.2)),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=c.createBufferSource(),g=c.createGain();g.gain.value=v||.15;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()}catch(e){}}};
+var LS={get:function(k,d){try{var v=localStorage.getItem('nf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('nf_'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms){var e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||1800)}
+function panel(h,onClose){var d=document.createElement('div');d.className='pnl';d.innerHTML='<div>'+h+'<p class="mut" style="text-align:center;margin-top:12px">点空白处关掉</p></div>';d.onclick=function(e){if(e.target===d||e.target.dataset.close!=null){d.remove();if(onClose)onClose()}};document.body.appendChild(d);return d}
+function discList(DISC,found){return '<h3>发现 '+Object.keys(found).filter(function(k){return DISC[k]}).length+' / '+Object.keys(DISC).length+'</h3>'+Object.keys(DISC).map(function(k){return '<p class="'+(found[k]?'':'mut')+'">'+(found[k]?DISC[k]:'还没发现')+'</p>'}).join('')}
+function sndBtn(){var b=document.createElement('button');b.className='snd';var f=function(){b.textContent=S.on?'声音 开':'声音 关'};f();b.onclick=function(){S.on=!S.on;if(S.on){S.init();if(S.c&&S.c.resume)S.c.resume()}f()};document.body.appendChild(b)}
+function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(Math.random()*n)}function cl(v,a,b){return v<a?a:v>b?b:v}
+function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
+</script>
+
+<style>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:8px;align-items:baseline;padding:8px 10px;padding-right:80px}#top b{color:var(--g)}
+.tabs{display:flex;gap:6px;padding:0 10px 6px}.tabs button{flex:1;font-size:14px;padding:6px}.tabs button.on{border-color:var(--g);color:var(--g)}
+#wrap{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#info{padding:6px 12px;font-size:13px;color:var(--d);min-height:40px;background:var(--p);border-top:1px solid var(--l)}
+#ctl{padding:4px 12px 10px;background:var(--p)}
+.sl{display:grid;grid-template-columns:52px 1fr 84px;gap:8px;align-items:center;font-size:13px}.sl input{accent-color:var(--g);width:100%}
+.row{display:flex;gap:6px;margin-top:6px}.row button{flex:1;font-size:13px;padding:7px 4px}
+</style></head><body>
+<div id="top"><b>摆来摆去</b><span class="mut" style="font-size:13px">三种摆，三种好看</span></div>
+<div class="tabs"><button data-m="0" class="on">混沌双摆</button><button data-m="1">摆波</button><button data-m="2">沙摆画画</button></div>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="info"></div><div id="ctl"></div>
+<script>
+var DISC={split:'五十个几乎一样的双摆，过一会儿就各走各的了。',tiny:'差别小到一亿分之一，最后还是分开了。',snake:'摆波排成了一条蛇。',rows:'摆波分成了两排，你一下我一下。',back:'六十秒到了，所有的摆又排成了一条直线。',circle:'左右和前后一样快，沙子画出了一圈一圈的圆。',eight:'沙子画出了一个八字。',knot:'沙子画出了一个打结的花。',full:'沙摆停下来了，一整幅画画完了。'};
+var found=LS.get('pend',{}),cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,mode=0,T=0,last=0;
+function $(x){return document.getElementById(x)}
+function disc(k){if(found[k])return;found[k]=1;LS.set('pend',found);toast(DISC[k],2600);S.tone(660,.15,'triangle',.06);S.tone(990,.2,'triangle',.06,.12);upd()}
+function upd(){var b=$('ds');if(b)b.textContent='发现 '+Object.keys(found).length+' / '+Object.keys(DISC).length}
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);if(mode===2)sandClear()}
+/* 混沌双摆 */
+var DP=[],eps=-4,sp=false,FR=['一万分之一','十万分之一','百万分之一','千万分之一','一亿分之一','十亿分之一'];
+function dpInit(){DP=[];var a=rnd(2,2.8)*(Math.random()<.5?-1:1),b=rnd(1.5,3);for(var i=0;i<50;i++)DP.push([a+i*Math.pow(10,eps),b,0,0]);T=0;sp=false}
+function acc(s){var t1=s[0],t2=s[1],w1=s[2],w2=s[3],g=9.81,d=t1-t2,den=3-Math.cos(2*d);return [(-g*3*Math.sin(t1)-g*Math.sin(t1-2*t2)-2*Math.sin(d)*(w2*w2+w1*w1*Math.cos(d)))/den,(2*Math.sin(d)*(w1*w1*2+g*2*Math.cos(t1)+w2*w2*Math.cos(d)))/den]}
+function rk(s,h){function f(s){var a=acc(s);return [s[2],s[3],a[0],a[1]]}var k1=f(s),k2=f(s.map(function(v,i){return v+k1[i]*h/2})),k3=f(s.map(function(v,i){return v+k2[i]*h/2})),k4=f(s.map(function(v,i){return v+k3[i]*h}));for(var i=0;i<4;i++)s[i]+=h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i])}
+function dpDraw(dt){for(var n=0;n<8;n++)DP.forEach(function(s){rk(s,dt/8)});T+=dt;var ox=W/2,oy=H*.38,L=Math.min(W,H)*.22;
+ cx.fillStyle='rgba(17,21,43,1)';cx.fillRect(0,0,W,H);var xs=[];
+ DP.forEach(function(s,i){var x1=ox+L*Math.sin(s[0]),y1=oy+L*Math.cos(s[0]),x2=x1+L*Math.sin(s[1]),y2=y1+L*Math.cos(s[1]);xs.push([x2,y2]);cx.strokeStyle='hsla('+(i*7)+',85%,65%,.55)';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.fillStyle='hsl('+(i*7)+',85%,65%)';cx.beginPath();cx.arc(x2,y2,3.5,0,7);cx.fill()});
+ cx.fillStyle='#fff';cx.beginPath();cx.arc(ox,oy,4,0,7);cx.fill();
+ var sx=Math.max.apply(0,xs.map(function(p){return p[0]}))-Math.min.apply(0,xs.map(function(p){return p[0]}));if(!sp&&sx>L*.9){sp=true;disc('split');if(eps<=-8)disc('tiny');$('info').innerHTML='过了 <b style="color:var(--g)">'+T.toFixed(1)+'</b> 秒，它们分开了。一开始只差 '+['一万分之一','十万分之一','百万分之一','千万分之一','一亿分之一','十亿分之一'][-eps-4]+'。'}}
+/* 摆波 */
+var PW=[],pwT=0,pwA=1,sr={};
+function pwInit(){pwT=0;sr={};PW=[];for(var k=0;k<15;k++)PW.push(2*Math.PI*(51+k)/60)}
+function pwDraw(dt){pwT+=dt;var top=H*.08,sp=(H*.84)/14,cxm=W/2,A=W*.36;cx.fillStyle='#11152b';cx.fillRect(0,0,W,H);cx.strokeStyle='#ffffff18';cx.beginPath();cx.moveTo(cxm,0);cx.lineTo(cxm,H);cx.stroke();
+ var xs=[];PW.forEach(function(w,k){var x=cxm+A*Math.cos(w*pwT),y=top+k*sp;xs.push(x);cx.strokeStyle='#34407a';cx.beginPath();cx.moveTo(cxm,y);cx.lineTo(x,y);cx.stroke();cx.fillStyle='hsl('+(30+k*18)+',85%,62%)';cx.beginPath();cx.arc(x,y,9,0,7);cx.fill()});
+ var t=pwT%60;$('info').innerHTML='过了 '+Math.floor(t)+' 秒。每个摆长短不一样，六十秒里分别摆 51 到 65 次。';
+ if(pwT>8&&pwT<14)disc('snake');if(Math.abs(t-30)<.3&&pwT>25)disc('rows');if(pwT>=59.8)disc('back')}
+/* 沙摆 */
+function gcd(a,b){return b?gcd(b,a%b):a}function goodPh(j){var g=gcd(sa,sb),a=sa/g,b=sb/g;return .5-(a-1)/(2*b)+(j||0)/(4*b)}
+var sa=2,sb=3,sph=1/3,sT=0,sPrev=null,sDone=false;
+function sandClear(){cx.fillStyle='#1d1a14';cx.fillRect(0,0,W,H);sT=0;sPrev=null;sDone=false}
+function sandDraw(dt){var amp=Math.exp(-sT*.015),R=Math.min(W,H)*.42;for(var i=0;i<12;i++){sT+=dt/12*6;var x=W/2+R*amp*Math.sin(sa*sT+sph*Math.PI),y=H/2+R*amp*Math.sin(sb*sT);if(sPrev){cx.strokeStyle='rgba(240,220,170,.55)';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(sPrev[0],sPrev[1]);cx.lineTo(x,y);cx.stroke()}sPrev=[x,y]}
+ if(!sDone&&amp<.03){sDone=true;disc('full');var g=gcd(sa,sb),a=sa/g,b=sb/g;if(a===b)disc('circle');else if(a*b===2)disc('eight');else if(Math.min(a,b)>=2)disc('knot')}
+ $('info').textContent=sDone?'画完了。换个比例再画一张。':'左右摆 '+sa+' 下的时候，前后摆 '+sb+' 下。'}
+function frame(now){var dt=Math.min(.033,(now-(last||now))/1000);last=now;if(mode===0)dpDraw(dt);else if(mode===1)pwDraw(dt);else if(!sDone)sandDraw(dt);requestAnimationFrame(frame)}
+function ctl(){var h='';if(mode===0)h='<div class="sl"><span>差多少</span><input type="range" id="eps" min="4" max="9" value="'+(-eps)+'"><b id="ev"></b></div><div class="row"><button id="go" class="y">再放一次</button><button id="ds"></button></div>';
+ else if(mode===1)h='<div class="row"><button id="go" class="y">从头开始</button><button id="ds"></button></div>';
+ else h='<div class="sl"><span>左右</span><input type="range" id="sa" min="1" max="6" value="'+sa+'"><b id="sav">'+sa+'</b></div><div class="sl"><span>前后</span><input type="range" id="sb" min="1" max="6" value="'+sb+'"><b id="sbv">'+sb+'</b></div><div class="row"><button id="go" class="y">重新画</button><button id="ds"></button></div>';
+ $('ctl').innerHTML=h;upd();$('ds').onclick=function(){panel(discList(DISC,found))};
+ if(mode===0){var e=$('eps'),f=function(){$('ev').textContent=FR[e.value-4]};f();e.oninput=function(){eps=-this.value;f();dpInit();$('info').textContent='五十个双摆，起点只差一点点。看它们什么时候分开。'};$('go').onclick=function(){dpInit();$('info').textContent='五十个双摆，起点只差一点点。看它们什么时候分开。'}}
+ else if(mode===1)$('go').onclick=pwInit;
+ else{['sa','sb'].forEach(function(id){$(id).oninput=function(){if(id==='sa')sa=+this.value;else sb=+this.value;sph=goodPh(0);$(id+'v').textContent=this.value;sandClear()}});$('go').onclick=function(){sph=goodPh(rnd(-1,1));sandClear()}}}
+function setMode(m){mode=m;document.querySelectorAll('.tabs button').forEach(function(b){b.className=+b.dataset.m===m?'on':''});if(m===0){dpInit();$('info').textContent='五十个双摆，起点只差一点点。看它们什么时候分开。'}else if(m===1)pwInit();else sandClear();ctl();S.tone(400+m*100,.1,'triangle',.05)}
+document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[data-m]');if(b)setMode(+b.dataset.m)};
+size();addEventListener('resize',size);sndBtn();setMode(0);requestAnimationFrame(frame);
+</script></body></html>
