@@ -13696,6 +13696,39 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND251')) {
+            // IND251 荒野 W7：火箭部件和发射台用量减半（荒野里只显示减半的）、基地里不变、在荒野里能装配点火入轨
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                let b = await J(`(function(){ let o = {}; ['eng_kero', 'tank_fuel', 'capsule', 'fairing', 'dev_pad'].forEach(function (k) { let r = IND_CRAFT.filter(function (c) { return c.out === k && c.hard && !c.wild; })[0], w = IND_CRAFT.filter(function (c) { return c.out === k && c.wild; })[0]; o[k] = { base: indCraftShow(r), wild: w ? indCraftShow(w) : null }; }); return o; })()`);
+                if (Object.keys(b).some(function (k) { return !b[k].base || b[k].wild !== false; })) bad.push('基地里该显示原来的、不显示减半的 ' + JSON.stringify(b));
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; ['eng_kero', 'eng_h2', 'tank_fuel', 'capsule', 'fairing', 'dev_pad'].forEach(function (k) {
+                            let r0 = IND_CRAFT.filter(function (c) { return c.out === k && c.noWild; })[0], w = IND_CRAFT.filter(function (c) { return c.out === k && c.wild; })[0];
+                            o[k] = !!r0 && !!w && !indCraftShow(r0) && indCraftShow(w) && Object.keys(r0.in).every(function (m) { return w.in[m] === Math.max(1, Math.ceil(r0.in[m] / 2)); }); });
+                        camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.p.y = indHeight(ind.map, 0, 9); ind.bag = { dev_pad: 1 }; o.padPlaced = indPlaceDev('dev_pad'); let pad = ind.base.devs.filter(function (d) { return d.ty === 'pad'; })[0]; o.hasPad = !!pad;
+                        if (pad) { let B = ind.base; pad.st = { eng_kero: 2, eng_h2: 1, tank_fuel: 4, capsule: 1, fairing: 1, kerosene: 20, tank_lox: 20, tank_lh2: 20 }; pad.cfg = { t1: 1, f1: 1, f2: 1 };
+                            o.html = IND_DEV_HTML.pad(pad).indexOf('发射台') >= 0; rkLaunch(pad.id); o.cd = ind.rkL ? ind.rkL.t : -1; if (ind.rkL) { ind.rkL.t = 0.01; indTick(0.05); } o.win = !!B.rocket && !!(B.ach && B.ach.rocket); o.end = !!document.getElementById('ind-end'); rkEndClose(); }
+                        return o; })()`);
+                    ['eng_kero', 'eng_h2', 'tank_fuel', 'capsule', 'fairing', 'dev_pad'].forEach(function (k) { if (!r[k]) bad.push(k + ' 荒野配方没减半或没隐藏原配方 ' + JSON.stringify(r)); });
+                    if (!r.padPlaced || !r.hasPad || !r.html) bad.push('发射台放不下 ' + JSON.stringify(r));
+                    if (!r.win || !r.end) bad.push('荒野里点火没入轨 ' + JSON.stringify(r));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND251 荒野火箭缩小版：部件和发射台用量减半、基地不变、荒野里装配点火入轨出结算页', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND250')) {
             // IND250 荒野 W5e：设备放在任何平地、画得出来、点得到、接电线通电、存档读回来
             const bad = [];

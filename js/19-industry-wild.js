@@ -624,3 +624,15 @@
             B.devs.push(nd); ind.devDirty = true; indSave(); indFlash('放好了' + IND_DEVS[ty].name);
             return true;
         }
+
+        // ══ 荒野 W7：火箭缩小版。发动机、燃料罐、舱体、整流罩、发射台的用量减半（向上取整），Δv 门槛和推重比不变，发射和结算沿用 ══
+        (function () {
+            let ks = ['eng_kero', 'eng_kero_s', 'eng_vac', 'eng_h2', 'tank_fuel', 'capsule', 'fairing', 'dev_pad'], L = IND_CRAFT.length;
+            for (let i = 0; i < L; i++) {
+                let r = IND_CRAFT[i]; if (ks.indexOf(r.out) < 0 || !r.hard || r.wild || r.fix) continue;
+                let half = {}; Object.keys(r.in).forEach(function (k) { half[k] = Math.max(1, Math.ceil(r.in[k] / 2)); });
+                r.noWild = true;
+                let w = { out: r.out, in: half, hard: true, wild: true }; if (r.need) w.need = r.need; if (r.n) w.n = r.n;
+                IND_CRAFT.push(w);
+            }
+        })();
