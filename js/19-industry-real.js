@@ -338,7 +338,7 @@
         }
         function rlSyncPipes() {
             if (!ind.pipeLine) return;
-            let P = ind.where === 'base' ? (ind.base.pipes || []) : [], arr = new Float32Array(Math.max(1, P.length) * 6), k = 0;
+            let P = ind.where === 'base' || ind.wildMode ? (ind.base.pipes || []) : [], arr = new Float32Array(Math.max(1, P.length) * 6), k = 0;
             P.forEach(function (p) { let a = rlNode(p[0]), b = rlNode(p[1]); if (!a || !b) return; arr.set([a.x, rlHigh(a) ? IND_DEVS.tower.size[1] : 0.4, a.z, b.x, rlHigh(b) ? IND_DEVS.tower.size[1] : 0.4, b.z], k); k += 6; });
             ind.pipeLine.geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
             ind.pipeLine.geometry.setDrawRange(0, k / 3);

@@ -13696,6 +13696,43 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND250')) {
+            // IND250 荒野 W5e：设备放在任何平地、画得出来、点得到、接电线通电、存档读回来
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; camera.rotation.y = 0; ind.p.x = 0; ind.p.z = 9; ind.p.y = indHeight(ind.map, 0, 9); ind.bag = { dev_bank: 1, dev_lamp: 1 };
+                        o.a = indPlaceDev('dev_bank'); ind.p.z = 14; o.b = indPlaceDev('dev_lamp'); o.n = ind.base.devs.length; let bk = ind.base.devs[0], lp = ind.base.devs[1]; if (!bk || !lp) return o;
+                        ind.devDirty = true; indSyncDevs(); o.mesh = ind.devMesh.count; ind.p.x = bk.x; ind.p.z = bk.z + 2; camera.rotation.y = 0; let ai = indAim(); o.aim = ai && ai.kind;
+                        ind.base.wires.push([bk.id, lp.id]); bk.bats = 4; bk.u = 400; o.wasPw = !!lp.pw; indElecTick(1); indElecTick(1); o.pw = !!lp.pw; o.bank = bk.u;
+                        ind.p.x = bk.x - 0.3; ind.p.z = bk.z + 0.5; let fl = [], f0 = indFlash; indFlash = function (t) { fl.push(t); }; ind.bag = { dev_bank: 1 }; o.near = indPlaceDev('dev_bank'); indFlash = f0; o.msg = fl.join('|');
+                        return o; })()`);
+                    if (!r.a || !r.b || r.n !== 2) bad.push('设备放不下 ' + JSON.stringify(r));
+                    if (r.mesh !== 2) bad.push('设备没画出来 ' + JSON.stringify(r));
+                    if (r.aim !== 'dev') bad.push('对着设备点不到 ' + JSON.stringify(r));
+                    if (!r.pw) bad.push('接了电线没通电 ' + JSON.stringify(r));
+                    if (r.near || !/设备太近/.test(r.msg)) bad.push('叠着放了或没提示 ' + JSON.stringify(r));
+                    await T.eval(`wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
+                    await T.eval(`ind.base.devs = []; ind.base.wires = []; indWildGo(); true;`);
+                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.base.devs.length === 2`, 10000);
+                    let q = await J(`({ n: ind.base.devs.length, w: ind.base.wires.length, seq: ind.base.dseq })`);
+                    if (!(q.n === 2 && q.w === 1 && q.seq >= 2)) bad.push('设备电线存档读不回来 ' + JSON.stringify(q));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND250 荒野设备：放在任何平地、画得出来、点得到、接电线通电、离太近有提示、存档读回来', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND249')) {
             // IND249 荒野 W5d：石炉放在任何平地、画得出来、点得开、存档读得回来、离别的炉子太近有提示
             const bad = [];

@@ -19,7 +19,7 @@
         function wlSave(cb) {
             if (!ind || !ind.wl || window.__saveportReload) { if (cb) cb(false); return; }
             wlFlushNodes(); wlFlushGround(); wlFlushAnimals();
-            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), wet: Math.round(ind.wl.wet), wound: ind.wl.wound, fever: ind.wl.fever, beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), cookers: JSON.parse(JSON.stringify(ind.base.cookers)), fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
+            let d = Object.assign({}, ind.wl.sv || {}, { v: WL.ver, gen: ind.wl.gen, seed: ind.wl.seed, x: Math.round(ind.p.x * 100) / 100, z: Math.round(ind.p.z * 100) / 100, mods: ind.wl.mods, nmods: ind.wl.nmods, houses: ind.wl.houses, bag: JSON.parse(JSON.stringify(ind.bag || {})), base: JSON.parse(JSON.stringify(ind.base)), gmods: ind.wl.gmods, amods: ind.wl.amods, pets: wlPets(), wet: Math.round(ind.wl.wet), wound: ind.wl.wound, fever: ind.wl.fever, beds: ind.wl.beds.map(function (b) { return { id: b.id, x: b.x, z: b.z }; }), chests: JSON.parse(JSON.stringify(ind.base.chests)), cookers: JSON.parse(JSON.stringify(ind.base.cookers)), devs: JSON.parse(JSON.stringify(ind.base.devs)), wires: JSON.parse(JSON.stringify(ind.base.wires)), pipes: JSON.parse(JSON.stringify(ind.base.pipes || [])), dseq: ind.base.dseq, fires: JSON.parse(JSON.stringify(ind.tripFires || [])), respawn: ind.wl.respawn || null, ground: JSON.parse(JSON.stringify((ind.tripGround || []).filter(function (o) { return !o.wk; }))) });
             wlDb(function (db) {
                 if (!db) { if (cb) cb(false); return; }
                 try { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).put(d, wlKey()); tx.oncomplete = function () { db.close(); if (cb) cb(true); }; tx.onerror = function () { db.close(); if (cb) cb(false); }; } catch (e) { if (cb) cb(false); }
@@ -50,6 +50,9 @@
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
             wat.rotation.x = -Math.PI / 2; wat.position.y = IND_WATER_Y; indAdd(wat); ind.wl.water = wat;
             ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), WL.cap); ind.nodeDirty = true; wdMakeMeshes(WL.cap);
+            ind.devMesh = indInst(new THREE.BoxGeometry(1, 1, 1), IND_DEV_CAP); ind.devDirty = true;   // 设备、电线、管道
+            ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;
+            ind.pipeLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0x29b6f6 }))); ind.pipeLine.frustumCulled = false; indAdd(ind.pipeLine);
             ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;   // 地上的东西（丢出去的、死了散落的）要有网格才看得见
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 400);
@@ -454,6 +457,9 @@
             ind.base.box = {};
             ind.base.cookers = (sv && Array.isArray(sv.cookers) ? sv.cookers : []).filter(function (c) { return c && IND_COOK[c.ty] && isFinite(c.x) && isFinite(c.z); });
             ind.base.cookers.forEach(function (c) { c.id = c.id | 0; ind.base.cseq = Math.max(ind.base.cseq || 0, c.id); });
+            ind.base.devs = (sv && Array.isArray(sv.devs) ? sv.devs : []).filter(function (d) { return d && IND_DEVS[d.ty] && isFinite(d.x) && isFinite(d.z) && d.id; });
+            ind.base.wires = (sv && Array.isArray(sv.wires) ? sv.wires : []); ind.base.pipes = (sv && Array.isArray(sv.pipes) ? sv.pipes : []);
+            ind.base.dseq = Math.max(+(sv && sv.dseq) || 0, ind.base.devs.reduce(function (m, d) { return Math.max(m, d.id); }, 0));
             ind.tripFires = (sv && Array.isArray(sv.fires)) ? sv.fires.filter(function (f) { return f && isFinite(f.x) && isFinite(f.z); }) : [];
             ind.wl.beds.forEach(function (b) { wlBedDraw(b); });
             ind.furnDirty = true; ind.fireDirty = true;
@@ -590,5 +596,31 @@
             indBagDel(k, 1);
             ind.base.cookers.push(Object.assign({ id: ++ind.base.cseq, ty: ty, x: x, z: z }, ckNewState()));
             ind.furnDirty = true; indSave(); indFlash('放好了' + D.name + '：左键打开，加燃料调火候');
+            return true;
+        }
+
+        // ══ 荒野 W5e：设备（发电机、电池、电解槽、分馏塔、发射台……）放在任何平地，电线管道照接，通电照算 ══
+        function wlPlaceDev(k) {
+            let B = ind.base, ty = IND_ITEMS[k].dev;
+            if (B.devs.length >= IND_DEV_CAP) { indFlash('设备太多了'); return false; }
+            if (ty === 'anchor') { indFlash('锚只能放在出门的地图上'); return false; }
+            if (!rcPlaceOk(ty)) return false;
+            let f = indFace(), x = ind.p.x + f.x * 1.6, z = ind.p.z + f.z * 1.6, size = IND_DEVS[ty].size, r = Math.max(0.8, size[0] / 2 + 0.3), ok = true, why = '';
+            if (indHeight(ind.map, x, z) < IND_WATER_Y + 0.3) { indFlash('水里放不了'); return false; }
+            B.houses.forEach(function (h) { indHouseRects(h).forEach(function (rc) { if (indRectDist(x, z, rc) < r + 0.1) ok = false; }); });
+            B.chests.forEach(function (c) { if (Math.hypot(x - c.x, z - c.z) < r + 1.0) ok = false; });
+            ind.wl.beds.forEach(function (b) { if (Math.hypot(x - b.x, z - b.z) < r + 1.4) ok = false; });
+            B.cookers.forEach(function (c) { if (Math.hypot(x - c.x, z - c.z) < r + IND_COOK[c.ty].r + 0.2) ok = false; });
+            B.devs.forEach(function (d) { if (Math.hypot(x - d.x, z - d.z) < r + IND_DEVS[d.ty].size[0] / 2 + 0.2) { ok = false; why = '离别的设备太近了'; } });
+            if (ty === 'pad') {
+                if (B.devs.some(function (d) { return d.ty === 'pad'; })) { indFlash('已经有一个发射台了'); return false; }
+                if (B.devs.some(function (d) { return Math.hypot(d.x - x, d.z - z) < RK5.clear; }) || B.cookers.some(function (c) { return Math.hypot(c.x - x, c.z - z) < RK5.clear; })) { indFlash('发射台周围 8 米内不能有别的东西'); return false; }
+            }
+            if (!ok) { indFlash(why || '这里放不下，换个空地'); return false; }
+            indBagDel(k, 1);
+            let nd = { id: ++B.dseq, ty: ty, x: x, z: z, bats: 0, u: 0, on: true, ft: 20, st: {} };
+            if (nd.ty === 'fan' && typeof fnPlaced === 'function') fnPlaced(nd, f);
+            if (nd.ty === 'gen') { nd.self = true; nd.fi = {}; nd.fu = 0; nd.lit = false; nd.wt = 0; nd.wm = 'wood'; }
+            B.devs.push(nd); ind.devDirty = true; indSave(); indFlash('放好了' + IND_DEVS[ty].name);
             return true;
         }

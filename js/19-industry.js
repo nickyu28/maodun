@@ -2297,7 +2297,7 @@
             if (!ind.sleeping) indFlash('电池组烧坏了，' + n + ' 节电池报废' + (r.fire ? '，旁边起火了' : ''));
         }
         function indElecTick(dt) {
-            if (ind.where !== 'base') return;
+            if (ind.where !== 'base' && !ind.wildMode) return;   // 荒野里设备也通电
             let B = ind.base, booms = [];
             B.devs.forEach(function (d) { d.pwPrev = d.pw; d.pw = false; d.lowNow = false; });
             B.devs.forEach(function (d) { if (d.burn > 0) { d.burn -= dt; if (d.burn <= 0) booms.push({ end: d }); } });   // 任务 69：过压的设备冒烟 3 秒后烧坏
@@ -2407,6 +2407,7 @@
             if (ind.booms) ind.booms = ind.booms.filter(function (b) { return b.t < 0.5; });
         }
         function indPlaceDev(k) {
+            if (ind.wildMode) return wlPlaceDev(k);   // 荒野：设备放在任何平地（19-industry-wild.js）
             if (ind.where !== 'base') { indFlash('设备只能放在基地里'); return false; }
             if (ind.base.devs.length >= IND_DEV_CAP) { indFlash('设备太多了'); return false; }
             if (IND_ITEMS[k].dev === 'anchor') { indFlash('只能放在出门的地图上'); return false; }
@@ -2831,10 +2832,10 @@
         function indSyncDevs() {
             if (!ind.devMesh || !ind.devDirty) return;
             indDummy();
-            let A = ind.where === 'base' ? ind.base.devs : [], n = Math.min(A.length, IND_DEV_CAP);
+            let A = ind.where === 'base' || ind.wildMode ? ind.base.devs : [], n = Math.min(A.length, IND_DEV_CAP), wy = ind.wildMode;
             for (let i = 0; i < n; i++) {
                 let d = A[i], D = IND_DEVS[d.ty];
-                IND_DUMMY.position.set(d.x, D.size[1] / 2, d.z); IND_DUMMY.rotation.set(0, 0, 0); IND_DUMMY.scale.set(D.size[0], D.size[1], D.size[2]); IND_DUMMY.updateMatrix();
+                IND_DUMMY.position.set(d.x, D.size[1] / 2 + (wy ? indGround(d.x, d.z) : 0), d.z); IND_DUMMY.rotation.set(0, 0, 0); IND_DUMMY.scale.set(D.size[0], D.size[1], D.size[2]); IND_DUMMY.updateMatrix();
                 ind.devMesh.setMatrixAt(i, IND_DUMMY.matrix);
                 let c = D.col; if (!D.src && !d.pw && !D.always) c = 0x757575; if (ind.wirePend === d.id || ind.pipePend === d.id) c = 0xe040fb;
                 ind.devMesh.setColorAt(i, IND_COL.setHex(c));
@@ -2843,8 +2844,8 @@
             if (ind.devMesh.instanceColor) ind.devMesh.instanceColor.needsUpdate = true;
             ind.devDirty = false;
             if (ind.wireDirty && ind.wireLine) {
-                let W = ind.where === 'base' ? ind.base.wires : [], arr = new Float32Array(Math.max(1, W.length) * 6), k = 0;
-                W.forEach(function (w) { let a = indDev(w[0]), b = indDev(w[1]); if (!a || !b) return; arr.set([a.x, 0.15, a.z, b.x, 0.15, b.z], k); k += 6; });
+                let W = ind.where === 'base' || ind.wildMode ? ind.base.wires : [], arr = new Float32Array(Math.max(1, W.length) * 6), k = 0;
+                W.forEach(function (w) { let a = indDev(w[0]), b = indDev(w[1]); if (!a || !b) return; arr.set([a.x, 0.15 + (wy ? indGround(a.x, a.z) : 0), a.z, b.x, 0.15 + (wy ? indGround(b.x, b.z) : 0), b.z], k); k += 6; });
                 ind.wireLine.geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
                 ind.wireLine.geometry.setDrawRange(0, k / 3);
                 rlSyncPipes();
