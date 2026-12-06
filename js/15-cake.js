@@ -26,13 +26,38 @@
             { key: 'shield', label: '护盾', color: 0x81c784 }
         ];
         const CAKE_LINES = {
-            catch: ['拍到一个！', '出局一个，稳了', '别想跑']
+            catch: ['拍到一个！', '出局一个，稳了', '别想跑'],
+            last: '只剩一位没被拍出局。',
+            time: '时间到，按拍出局数和存活情况判定。'
         };
 
         function cakeBuffMesh(kind) {
             let g = new THREE.Group();
-            let m = new THREE.Mesh(new THREE.OctahedronGeometry(3.4, 0),
-                new THREE.MeshLambertMaterial({ color: kind.color, emissive: kind.color }));
+            let geo = maModelGeo(function (p) {
+                const rim = 0x374350, light = 0xfff5e3;
+                p.tube(rim, 0, -2.7, 0, 2.45, 2.72, 0.5, 0, 0, 8);
+                p.tube(kind.color, 0, -2.35, 0, 2.28, 2.45, 0.28, 0, 0, 8);
+                if (kind.key === 'speed') {
+                    [0, 1.65].forEach(function (y) {
+                        p.box(kind.color, -0.79, y, 0, 2.32, 0.85, 1.0, 0, Math.PI / 5);
+                        p.box(kind.color, 0.79, y, 0, 2.32, 0.85, 1.0, 0, -Math.PI / 5);
+                    });
+                    p.box(light, 0, 0.55, 0.53, 0.7, 0.36, 0.12);
+                } else if (kind.key === 'reach') {
+                    p.box(rim, 0, -1.3, 0, 1.7, 1.38, 1.45);
+                    p.box(kind.color, 0.12, -0.08, 0, 2.52, 1.76, 1.32);
+                    [0, 1, 2, 3].forEach(function (finger) {
+                        p.box(kind.color, -0.76 + finger * 0.63, 1.25 + (finger === 1 ? 0.25 : 0), 0, 0.51, 1.45, 1.1);
+                    });
+                    p.box(light, -1.32, -0.18, 0, 0.78, 1.43, 1.14, 0, 0.58);
+                } else {
+                    p.tube(rim, 0, 0.15, 0, 2.55, 2.55, 0.74, Math.PI / 2, 0, 7);
+                    p.tube(kind.color, 0, 0.15, 0.39, 2.21, 2.21, 0.32, Math.PI / 2, 0, 7);
+                    p.box(light, 0, 0.15, 0.6, 0.5, 2.25, 0.15);
+                    p.box(light, 0, 0.15, 0.6, 1.55, 0.5, 0.15);
+                }
+            });
+            let m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
             m.position.y = 5; g.add(m);
             g.userData.spin = m;
             return g;
@@ -55,7 +80,7 @@
             (list || []).forEach(function (b) { seen[b.id] = 1; });
             cake.buffs = cake.buffs.filter(function (b) {
                 if (seen[b.id]) return true;
-                scene.remove(b.mesh); return false;
+                scene.remove(b.mesh); disposeObject(b.mesh); return false;
             });
             let have = {};
             cake.buffs.forEach(function (b) { have[b.id] = 1; });
@@ -80,21 +105,22 @@
             }
         }
         function cakeBuffTick(dt) {
+            cake.buffs.forEach(function (b) { b.mesh.userData.spin.rotation.y += dt * 2; });
             if (cake.net && !cakeIsHost()) return;   // 联机时刷新/判定归房主，其他人靠世界同步对齐
             cake.buffTimer -= dt;
             if (cake.buffTimer <= 0 && cake.buffs.length < CAKE.buffMaxOnField) {
                 cakeSpawnBuff(); cake.buffTimer = CAKE.buffEvery;
             }
             cake.buffs = cake.buffs.filter(function (b) {
-                b.mesh.userData.spin.rotation.y += dt * 2;
                 b.life -= dt;
-                if (b.life <= 0) { scene.remove(b.mesh); return false; }
+                if (b.life <= 0) { scene.remove(b.mesh); disposeObject(b.mesh); return false; }
                 let hit = cake.actors.find(function (a) { return !a.out && Math.hypot(a.p.x - b.x, a.p.z - b.z) < 6; });
-                if (hit) { cakeApplyBuff(hit, b.kind); scene.remove(b.mesh); return false; }
+                if (hit) { cakeApplyBuff(hit, b.kind); scene.remove(b.mesh); disposeObject(b.mesh); return false; }
                 return true;
             });
         }
         function cakeHandRange(a) { return CAKE.handRange + (a.reachT > 0 ? CAKE.buffReachAdd : 0); }
+        function cakeTagHalfAngle() { return CAKE.tagConeDeg * Math.PI / 180; }
         function cakeSpeedMul(a) { return a.speedT > 0 ? CAKE.buffSpeedMul : 1; }
 
         function cakeBurst(x, z, color) {
@@ -172,7 +198,7 @@
         function cakeFacingAt(from, tx, tz) {
             let dx = tx - from.p.x, dz = tz - from.p.z, n = Math.hypot(dx, dz) || 1;
             let fx = Math.sin(from.facing || 0), fz = Math.cos(from.facing || 0);
-            return (dx / n) * fx + (dz / n) * fz > Math.cos(CAKE.tagConeDeg * Math.PI / 180);
+            return (dx / n) * fx + (dz / n) * fz >= Math.cos(cakeTagHalfAngle());
         }
         // 没人真的要抓自己的时候就主动追最近的目标——不然大家都在安全距离外
         // 互相盯着，永远不会有人真正凑近，一整局都抓不到人。
@@ -236,16 +262,12 @@
         function cakeTagCheck() {
             if (cake.net && !cakeIsHost()) return;   // 联机时谁出局归房主判定，其他人靠世界同步对齐
             let live = cake.actors.filter(function (a) { return !a.out; });
-            let coneCos = Math.cos(CAKE.tagConeDeg * Math.PI / 180);
             live.forEach(function (b) {
                 if (b.out) return;
                 live.forEach(function (a) {
                     if (a === b || a.out || b.out) return;
                     let d = Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
-                    if (d > cakeHandRange(b)) return;
-                    let dx = (a.p.x - b.p.x) / (d || 1), dz = (a.p.z - b.p.z) / (d || 1);
-                    let fx = Math.sin(b.facing || 0), fz = Math.cos(b.facing || 0);
-                    if (dx * fx + dz * fz < coneCos) return;
+                    if (d > cakeHandRange(b) || !cakeFacingAt(b, a.p.x, a.p.z)) return;
                     // 护盾只挡一下：真的要被拍出局时才用掉（以前放在距离/朝向判断前面，
                     // 随便哪个人在不在身边都会把护盾当场耗掉）。（B2，重做夜间 PR #12）
                     if (a.shieldT > 0) {
@@ -270,24 +292,26 @@
             cakeCheckWin();
         }
         function cakeCheckWin() {
-            if (!cake || cake.over) return;
+            if (!cake || cake.over || !cakeIsHost()) return;
             let live = cake.actors.filter(function (a) { return !a.out; });
-            if (live.length <= 1) cakeEndMatch(live[0] || null, '只剩一位没被拍出局。');
+            if (live.length <= 1) cakeEndMatch(live[0] || null, 'last');
         }
         function cakeTimeUp() {
-            let best = null;
+            if (!cakeIsHost()) return;
+            let best = null, tied = false;
             cake.actors.forEach(function (a) {
-                if (!best) { best = a; return; }
-                let ak = a.kills || 0, bk = best.kills || 0;
-                if (ak > bk || (ak === bk && !a.out && best.out)) best = a;
+                let cmp = best ? (a.kills || 0) - (best.kills || 0) || Number(!a.out) - Number(!best.out) : 1;
+                if (cmp > 0) { best = a; tied = false; }
+                if (cmp === 0) tied = true;
             });
-            cakeEndMatch(best, '时间到，按拍出局数和存活情况判定。');
+            cakeEndMatch(tied ? null : best, 'time');
         }
         function cakeEndMatch(winner, reason) {
             if (!cake || cake.over) return;
             cake.over = true;
+            if (cake.net && cakeIsHost()) cakeSendWorld({ winner: winner ? winner.idx : null, reason: reason });
             let me = cake.me;
-            let text = (reason ? reason + '<br>' : '') + '你一共拍出局 ' + (me.kills || 0) + ' 人。';
+            let text = CAKE_LINES[reason] + '<br>你一共拍出局 ' + (me.kills || 0) + ' 人。';
             let title = !winner ? '平局' : (winner === me ? '你赢了！' : winner.name + ' 获胜');
             coinsSettle('cake', winner === me); text += coinsLine();
             showSysModal(title, text, [{ label: '返回大厅', color: '#5cb85c', onClick: function () { cakeExit(); } }]);
@@ -364,6 +388,9 @@
             cake.sendWorld -= dt;
             if (cake.sendWorld > 0) return;
             cake.sendWorld = 1 / 10;
+            cakeSendWorld();
+        }
+        function cakeSendWorld(result) {
             bc.postMessage({
                 type: 'CK_W', target: '*', sender: gState.id,
                 a: cake.actors.map(function (a) {
@@ -374,7 +401,8 @@
                         reachT: a.reachT > 0 ? 1 : 0, shieldT: a.shieldT > 0 ? 1 : 0
                     };
                 }),
-                buffs: cake.buffs.map(function (b) { return { id: b.id, x: b.x, z: b.z, k: b.kind.key }; })
+                buffs: cake.buffs.map(function (b) { return { id: b.id, x: b.x, z: b.z, k: b.kind.key }; }),
+                result: result
             });
         }
         function cakeOnMe(m) {
@@ -386,7 +414,7 @@
             a.facing = m.facing;
         }
         function cakeOnWorld(m) {
-            if (!cake || cakeIsHost()) return;
+            if (!cake || cake.over || cakeIsHost() || m.sender !== cake.host) return;
             (m.a || []).forEach(function (o) {
                 let a = cake.actors[o.i]; if (!a) return;
                 if (!a.netId) { a.target = { x: o.x, y: o.y, z: o.z }; a.facing = o.facing; }
@@ -404,7 +432,11 @@
                 }
             });
             cakeSyncBuffs(m.buffs);
-            cakeCheckWin();
+            let result = m.result;
+            if (result && (result.reason === 'last' || result.reason === 'time')) {
+                let winner = result.winner === null ? null : cake.actors[result.winner];
+                if (winner !== undefined) cakeEndMatch(winner, result.reason);
+            }
         }
         // 远端的人（真人队友 + 非房主视角下的机器人）按收到的坐标平滑过去，
         // 不然 10~15Hz 的更新会看着一跳一跳的。
@@ -436,8 +468,11 @@
                 if (a.speedT > 0) a.speedT -= dt;   // 长手/护盾捡到是永久的，不用倒计时
             });
             cakeTagCheck();
-            cakeBuffTick(dt);
-            cakeNetTick(dt);
+            if (!cake.over && cake.clock >= CAKE.matchTime) cakeTimeUp();
+            if (!cake.over) {
+                cakeBuffTick(dt);
+                cakeNetTick(dt);
+            }
             cakeFxTick(dt);
             cake.actors.forEach(function (a) {
                 a.mesh.position.set(a.p.x, a.p.y, a.p.z);
@@ -452,13 +487,15 @@
                     if (a.gestureT > 0) { a.gestureT -= dt; bodyGesture(u, a.gestureKind, Math.max(0, a.gestureT) / 0.35); }
                     else { u.arms[0].rotation.x = -Math.sin(a.animT) * 0.7 * run; u.arms[1].rotation.x = Math.sin(a.animT) * 0.7 * run; }
                 }
-                if (u.reach) u.reach.material.opacity = a.reachT > 0 ? 0.7 : 0.35;
+                if (u.reach) {
+                    u.reach.scale.setScalar(cakeHandRange(a) / CAKE.handRange);
+                    u.reach.userData.fill.opacity = a.reachT > 0 ? 0.25 : 0.15;
+                }
                 if (u.ring) u.ring.material.color.setHex(a.shieldT > 0 ? 0x81c784 : a.col);
             });
             let me = cake.me;
             let camPos = cakeCameraPos(me);
             camera.position.set(camPos.x, camPos.y, camPos.z);
-            if (!cake.over && cake.clock >= CAKE.matchTime) cakeTimeUp();
             cakeHud();
             renderer.render(scene, camera);
         }
@@ -572,14 +609,13 @@
         // 只留边界，剩下的障碍物全部交给下面 cakeAddBuildings/cakeAddPlatforms
         // （两个都用 seededRandom，同一个种子在谁的屏幕上都长一样）。
         function cakeClearRandomWalls() {
-            const floorTex = createProceduralTexture('floor', '#cfe8a8', '#b7d98e');
+            const floor = walkableMeshes[0];
             for (let z = 1; z < mSize - 1; z++) {
                 for (let x = 1; x < mSize - 1; x++) {
                     let c = maze[0][z][x];
                     if (!c || c.type !== 1) continue;
                     if (c.mesh) scene.remove(c.mesh);
-                    let f = new THREE.Mesh(new THREE.PlaneGeometry(TILE, TILE),
-                        new THREE.MeshLambertMaterial({ map: floorTex }));
+                    let f = new THREE.Mesh(floor.geometry, floor.material);
                     f.rotation.x = -Math.PI / 2; f.position.set(x * TILE, 0, z * TILE); scene.add(f);
                     maze[0][z][x] = { type: 0, mesh: f };
                     walkableMeshes.push(f);
@@ -599,13 +635,13 @@
         function cakeMakeBody(col, handRange, hideRing, acc, faceKey) {
             let g = new THREE.Group();
             let mat = new THREE.MeshLambertMaterial({ color: col });
-            let body = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 10, 18), mat);
+            let body = new THREE.Mesh(catRoundedBodyGeometry(8, 10, 8), new THREE.MeshLambertMaterial({ color: col, vertexColors: true }));
             body.position.y = 5; g.add(body);
             addCatFace(g, 7, 4.05, faceKey);
-            let earGeo = new THREE.ConeGeometry(1.6, 3.2, 8);
+            let earGeo = catEarGeometry();
             let ears = [];
             [-1, 1].forEach(function (sdir) {
-                let ear = new THREE.Mesh(earGeo, mat);
+                let ear = new THREE.Mesh(earGeo, body.material);
                 ear.position.set(sdir * 2.1, 11.2, 0); g.add(ear); ears.push(ear);
             });
             g.userData.ears = ears;
@@ -650,11 +686,16 @@
                 new THREE.MeshBasicMaterial({ color: col }));
             ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6; ring.visible = !hideRing; g.add(ring);
             g.userData.ring = ring;
-            // 手能摸到多远——常驻显示，不用等你伸手才知道范围
+            // 扇形跟着身体朝向转，外沿就是当下能抓到的距离。
             if (handRange) {
-                let reach = new THREE.Mesh(new THREE.TorusGeometry(handRange, 0.35, 6, 24),
-                    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-                reach.rotation.x = -Math.PI / 2; reach.position.y = 0.4; g.add(reach);
+                let reach = new THREE.Group(), half = cakeTagHalfAngle(), start = -Math.PI / 2 - half;
+                let fill = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.15, depthWrite: false });
+                let edge = new THREE.MeshBasicMaterial({ color: 0xfff5d7, transparent: true, opacity: 0.6, depthWrite: false });
+                reach.add(new THREE.Mesh(new THREE.CircleGeometry(handRange, 24, start, half * 2), fill));
+                let arc = new THREE.Mesh(new THREE.RingGeometry(handRange * 0.96, handRange, 24, 1, start, half * 2), edge);
+                arc.position.z = 0.015; reach.add(arc);
+                reach.rotation.x = -Math.PI / 2; reach.position.y = 0.23; g.add(reach);
+                reach.userData.fill = fill;
                 g.userData.reach = reach;
             }
             if (acc) addAccessories(g, 7, 4.05, 11.6, 3.6, acc);
@@ -754,7 +795,7 @@
             showModeIntroIfFirstTime('cake');
             plan = plan || [{ id: gState.id }];
             hostId = hostId || gState.id;
-            seed = seed || Math.floor(Math.random() * 1000000);
+            if (seed == null) seed = Math.floor(Math.random() * 1000000);
             nav('none');
             document.getElementById('ui-layer').classList.add('hidden');
             document.getElementById('night-hud').classList.add('hidden');
@@ -824,7 +865,7 @@
             if (cake.raf) cancelAnimationFrame(cake.raf);
             if (document.pointerLockElement) document.exitPointerLock();
             cake.actors.forEach(function (a) { scene.remove(a.mesh); });
-            cake.buffs.forEach(function (b) { scene.remove(b.mesh); });
+            cake.buffs.forEach(function (b) { scene.remove(b.mesh); disposeObject(b.mesh); });
             cake.fx.forEach(function (f) { scene.remove(f.o); f.mat.dispose(); });
             clearMazeMeshes();   // 松饼地图自己搭的楼房/跳台也在这一并清掉，不然回大厅还看得见
             cake = null;

@@ -43,10 +43,11 @@
                 hubBgSeed = 20261016;
                 const N = 2048, S = N / (HUB.plazaHalf * 2), cv = document.createElement('canvas'); cv.width = cv.height = N;
                 const c = cv.getContext('2d'), P = function (v) { return (v + HUB.plazaHalf) * S; };
-                c.fillStyle = '#74ae48'; c.fillRect(0, 0, N, N);   // 灯光比 1 亮，贴图颜色要比想看到的深一档
+                c.fillStyle = '#648e48'; c.fillRect(0, 0, N, N);   // 灯光比 1 亮，贴图颜色要比想看到的深一档
                 for (let i = 0; i < 1100; i++) {   // 深浅两种草的大斑块
-                    c.globalAlpha = 0.25 + hubBgRand() * 0.3; c.fillStyle = hubBgRand() < 0.5 ? '#86c056' : '#5d9a38';
-                    c.beginPath(); c.arc(hubBgRand() * N, hubBgRand() * N, 18 + hubBgRand() * 80, 0, Math.PI * 2); c.fill();
+                    c.globalAlpha = 0.16 + hubBgRand() * 0.23; c.fillStyle = hubBgRand() < 0.5 ? '#8eab60' : '#527e47';
+                    const x = hubBgRand() * N, z = hubBgRand() * N, r = 18 + hubBgRand() * 80;
+                    c.beginPath(); c.ellipse(x, z, r, r * 0.63, i * 0.37, 0, Math.PI * 2); c.fill();
                 }
                 c.globalAlpha = 1;
                 for (let i = 0; i < 700; i++) {   // 小花点
@@ -65,15 +66,22 @@
                 });
                 // 中间的石砖广场
                 c.save(); c.beginPath(); c.arc(P(0), P(0), 112 * S, 0, Math.PI * 2); c.clip();
-                c.fillStyle = '#7d756b'; c.fillRect(0, 0, N, N);
-                const T = 9 * S;
-                for (let gx = -130; gx < 130; gx += 9) for (let gz = -130; gz < 130; gz += 9) {
-                    const sh = 0.9 + hubBgRand() * 0.14;
-                    c.fillStyle = 'rgb(' + Math.round(168 * sh) + ',' + Math.round(160 * sh) + ',' + Math.round(150 * sh) + ')';
-                    c.fillRect(P(gx) + 1, P(gz) + 1, T - 2, T - 2);
+                c.fillStyle = '#796e60'; c.fillRect(0, 0, N, N);
+                for (let gz = -126, row = 0; gz < 130; gz += 8, row++) for (let gx = -136 + row % 2 * 7; gx < 130; gx += 14) {
+                    const sh = 0.94 + hubBgRand() * 0.14, x = P(gx), z = P(gz), w = 14 * S, h = 8 * S;
+                    c.fillStyle = 'rgb(' + Math.round(166 * sh) + ',' + Math.round(154 * sh) + ',' + Math.round(141 * sh) + ')';
+                    c.fillRect(x + 0.7, z + 0.7, w - 1.4, h - 1.4);
+                    c.fillStyle = 'rgba(255,248,217,0.21)'; c.fillRect(x + 1, z + 1, w - 2, 1.2);
                 }
                 c.restore();
-                c.strokeStyle = '#6d5a50'; c.lineWidth = 5 * S; c.beginPath(); c.arc(P(0), P(0), 112 * S, 0, Math.PI * 2); c.stroke();
+                [[112, 4, '#66594d'], [106, 1.6, '#ceba99'], [26, 2.2, '#6f776c'], [22, 1.4, '#dbcaac']].forEach(function (ring) {
+                    c.strokeStyle = ring[2]; c.lineWidth = ring[1] * S; c.beginPath(); c.arc(P(0), P(0), ring[0] * S, 0, Math.PI * 2); c.stroke();
+                });
+                c.fillStyle = '#6d8277';
+                c.beginPath(); c.ellipse(P(0), P(4), 10 * S, 7 * S, 0, 0, Math.PI * 2); c.fill();
+                for (let i = 0; i < 4; i++) {
+                    c.beginPath(); c.ellipse(P((i - 1.5) * 7.4), P(-7 - (i === 1 || i === 2 ? 4 : 0)), 2.8 * S, 4.2 * S, (i - 1.5) * 0.14, 0, Math.PI * 2); c.fill();
+                }
                 hubGroundCv = cv;
             }
             const tex = new THREE.CanvasTexture(hubGroundCv);
@@ -107,7 +115,7 @@
             const R = hubBgRand, out = {};
             const add = function (m, name) { m.name = name; m.frustumCulled = false; scene.add(m); hub.meshes.push(m); out[name] = m; return m; };
             // 1) 天空：上面深蓝、下面浅蓝的大球（只画里面），跟着玩家走，永远够不着
-            const sg = new THREE.SphereGeometry(1400, 24, 14), cols = [], top = new THREE.Color(0x2a5db0), mid = new THREE.Color(0x6fb7ec), hor = new THREE.Color(0xbfe6fb), cc = new THREE.Color();
+            const sg = new THREE.SphereGeometry(1400, 24, 14), cols = [], top = new THREE.Color(0x3d71ac), mid = new THREE.Color(0x91c5eb), hor = new THREE.Color(0xdbeee9), cc = new THREE.Color();
             const pa = sg.attributes.position;
             for (let i = 0; i < pa.count; i++) {
                 const h = pa.getY(i) / 1400;
@@ -128,7 +136,7 @@
             }
             add(new THREE.Mesh(hubMergeParts(cloudParts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })), 'clouds');
             // 3) 山丘：围墙外面一圈矮矮圆圆的小山（半个椭球），一个模型
-            const hillParts = [], hills = [], greens = [0x8bc34a, 0x7cb342, 0xa5d66b, 0x6aa84f, 0x9ccc65];
+            const hillParts = [], hills = [], greens = [0x739a53, 0x6a8e57, 0x96ad6a, 0x62916c, 0x89a25d];
             for (let i = 0; i < 30; i++) {
                 const a = (i / 30) * Math.PI * 2 + (R() - 0.5) * 0.08, rx = 110 + R() * 90, d = HUB.plazaHalf + 20 + rx + R() * 40, h = 38 + R() * 42;   // 山脚离围墙至少 20，不进广场
                 hills.push({ x: Math.sin(a) * d, z: -Math.cos(a) * d, rx: rx, h: h });
@@ -136,10 +144,13 @@
             }
             HUB_HILLS = hills;
             add(new THREE.Mesh(hubMergeParts(hillParts), new THREE.MeshLambertMaterial({ vertexColors: true })), 'hills');
-            // 4) 棒棒糖树：细细的杆子 + 圆圆的树冠，种在小山顶上，实例化一次画完
+            // 4) 层叠树冠和分叉树干合成后实例化绘制
             const tg = hubMergeParts([
-                { geo: new THREE.CylinderGeometry(1.3, 1.7, 16, 6), x: 0, y: 8, z: 0, color: 0xd7b99a },
-                { geo: new THREE.SphereGeometry(8.5, 10, 8), x: 0, y: 22, z: 0, color: 0x5fbf6a }
+                { geo: new THREE.CylinderGeometry(1.15, 2.0, 18, 6), x: 0, y: 9, z: 0, color: 0x9d7857 },
+                { geo: new THREE.CylinderGeometry(0.6, 1.1, 10, 5), x: 2.5, y: 15.5, z: 0, rz: -0.5, color: 0xa98665 },
+                { geo: new THREE.IcosahedronGeometry(1, 0), x: -4, y: 20, z: 0.7, sx: 7, sy: 6, sz: 6, color: 0x54865e },
+                { geo: new THREE.IcosahedronGeometry(1, 0), x: 5, y: 22, z: -0.8, sx: 7.8, sy: 6.8, sz: 6.6, color: 0x6f9e6a },
+                { geo: new THREE.IcosahedronGeometry(1, 0), x: -0.8, y: 26, z: 1.7, sx: 8.4, sy: 8.1, sz: 6.9, color: 0x85ad75 }
             ]);
             const trees = [];
             hills.forEach(function (hl) { for (let k = 0, n = 2 + Math.floor(R() * 3); k < n; k++) { const ang = R() * Math.PI * 2, rr = R() * 0.55; trees.push({ x: hl.x + Math.cos(ang) * rr * hl.rx, z: hl.z + Math.sin(ang) * rr * hl.rx * 0.9, y: hl.h * Math.sqrt(1 - rr * rr) * 0.96, s: 1.4 + R() * 1.0 }); } });
@@ -150,10 +161,20 @@
             const houseParts = [], walls = [0xffcdd2, 0xfff3c4, 0xc8e6c9, 0xbbdefb, 0xf8bbd0, 0xffe0b2], roofs = [0xef9a9a, 0xffb74d, 0x81c784, 0x64b5f6, 0xf06292];
             for (let i = 0; i < 16; i++) {
                 const a = (i / 16) * Math.PI * 2 + (R() - 0.5) * 0.2, d = 980 + R() * 150, hx = Math.sin(a) * d, hz = -Math.cos(a) * d, w = 36 + R() * 20, hgt = 30 + R() * 16, ry = -a + (R() - 0.5) * 0.4, rc = roofs[Math.floor(R() * roofs.length)];
-                houseParts.push({ geo: new THREE.BoxGeometry(1, 1, 1), x: hx, y: hgt / 2, z: hz, sx: w, sy: hgt, sz: w * 0.85, ry: ry, color: walls[Math.floor(R() * walls.length)] });
-                houseParts.push({ geo: new THREE.BoxGeometry(1, 1, 1), x: hx, y: hgt + 3, z: hz, sx: w * 1.12, sy: 6, sz: w * 0.97, ry: ry, color: rc });
-                [-1, 1].forEach(function (sd) {   // 两只猫耳朵
-                    houseParts.push({ geo: new THREE.ConeGeometry(1, 1, 3), x: hx + Math.cos(ry) * sd * w * 0.38, y: hgt + 12, z: hz - Math.sin(ry) * sd * w * 0.38, sx: w * 0.2, sy: 14, sz: w * 0.2, ry: ry, color: rc });
+                const cos = Math.cos(ry), sin = Math.sin(ry);
+                const part = function (dx, y, dz, sx, sy, sz, color) {
+                    houseParts.push({ geo: new THREE.BoxGeometry(1, 1, 1), x: hx + cos * dx + sin * dz,
+                        y: y, z: hz - sin * dx + cos * dz, sx: sx, sy: sy, sz: sz, ry: ry, color: color });
+                };
+                part(0, hgt / 2, 0, w, hgt, w * 0.85, walls[Math.floor(R() * walls.length)]);
+                part(0, hgt + 1.2, 0, w * 1.17, 2.4, w * 0.99, 0xeee0bf);
+                part(0, hgt + 4.8, 0, w * 1.11, 5.2, w * 0.94, rc);
+                part(0, 7, w * 0.427, 9, 14, 1.3, 0x6e5a55);
+                [-1, 1].forEach(function (sd) {
+                    houseParts.push({ geo: new THREE.ConeGeometry(1, 1, 4), x: hx + cos * sd * w * 0.37, y: hgt + 13,
+                        z: hz - sin * sd * w * 0.37, sx: w * 0.17, sy: 16, sz: w * 0.17, ry: ry, color: rc });
+                    part(sd * w * 0.27, hgt * 0.48, w * 0.427, w * 0.24, 10, 1.6, 0xe7dbbb);
+                    part(sd * w * 0.27, hgt * 0.48, w * 0.454, w * 0.17, 6.8, 1.2, 0x637d8b);
                 });
             }
             add(new THREE.Mesh(hubMergeParts(houseParts), new THREE.MeshLambertMaterial({ vertexColors: true })), 'houses');
@@ -165,6 +186,19 @@
             hub.bg.clouds.position.set(hub.p.x * 0.9, 0, hub.p.z * 0.9);   // 云比人走得慢一点，有点远近的感觉
             hub.bg.clouds.rotation.y += dt * 0.012;
         }
+        function hubParkourDeck(width, last) {
+            const parts = [
+                { geo: new THREE.BoxGeometry(width * 0.82, 0.90, width * 0.82), x: 0, y: -0.55, z: 0, color: last ? 0x856044 : 0x35565d },
+                { geo: new THREE.BoxGeometry(width, 0.70, width), x: 0, y: 0.25, z: 0, color: last ? 0xcd9555 : 0x597a79 },
+                { geo: new THREE.BoxGeometry(width, 0.40, width), x: 0, y: 0.8, z: 0, color: last ? 0xdca861 : 0x85a6a1 }
+            ];
+            [-1, 1].forEach(function (side) {
+                parts.push({ geo: new THREE.BoxGeometry(width * 0.82, 0.025, 0.26), x: 0, y: 1, z: width * 0.38 * side,
+                    color: last ? 0xffe2a0 : 0xc6ded2 });
+            });
+            return new THREE.Mesh(hubMergeParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
+        }
+
         function hubBuildWorld() {
             let floor = new THREE.Mesh(new THREE.PlaneGeometry(HUB.plazaHalf * 2, HUB.plazaHalf * 2),
                 new THREE.MeshLambertMaterial({ map: hubGroundTexture() }));
@@ -183,8 +217,8 @@
                 z = (i === 0) ? baseZ : (z - prevHalf - half - gapVoid);
                 let x = baseX + xOffsets[i], y = 4 + i * stepRise;
                 let isLast = i === widths.length - 1;
-                let m = new THREE.Mesh(new THREE.BoxGeometry(widths[i], 2, widths[i]),
-                    new THREE.MeshLambertMaterial({ color: isLast ? 0xffd54f : 0x90a4ae }));
+                let m = hubParkourDeck(widths[i], isLast);
+                m.userData.hubStatic = true;
                 m.position.set(x, y, z); scene.add(m); hub.meshes.push(m);
                 hub.platforms.push({ x: x, y: y + 1, z: z, half: half, mesh: m, meshBaseY: y, solid: true });
                 prevHalf = half;
@@ -199,12 +233,22 @@
 
             // 公告板：走近了能直接看更新公告，顺便让广场不那么空——之前除了跑酷/路人
             // 什么装饰都没有，站在原地看四周全是空地。
-            let boardCv = document.createElement('canvas'); boardCv.width = 256; boardCv.height = 128;
+            let boardCv = document.createElement('canvas'); boardCv.width = 512; boardCv.height = 256;
             let bctx = boardCv.getContext('2d');
-            bctx.fillStyle = '#fff8e1'; bctx.fillRect(0, 0, 256, 128);
-            bctx.strokeStyle = '#8d6e63'; bctx.lineWidth = 8; bctx.strokeRect(4, 4, 248, 120);
-            bctx.fillStyle = '#5d4037'; bctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
-            bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText('公告板', 128, 64);
+            bctx.fillStyle = '#59483d'; bctx.fillRect(0, 0, 512, 256);
+            bctx.fillStyle = '#a47e58'; bctx.fillRect(6, 6, 500, 244);
+            bctx.fillStyle = '#354e51'; bctx.fillRect(16, 16, 480, 224);
+            bctx.fillStyle = '#d6bc89'; bctx.fillRect(28, 29, 456, 198);
+            const parchment = bctx.createLinearGradient(0, 29, 0, 227);
+            parchment.addColorStop(0, '#fff6dc'); parchment.addColorStop(1, '#e6d8af');
+            bctx.fillStyle = parchment; bctx.fillRect(32, 33, 448, 190);
+            bctx.strokeStyle = '#ad8c5f'; bctx.lineWidth = 3;
+            bctx.beginPath(); bctx.moveTo(92, 186); bctx.lineTo(420, 186); bctx.stroke();
+            [44, 468].forEach(function (x) {
+                [45, 210].forEach(function (y) { bctx.fillStyle = '#b28751'; bctx.beginPath(); bctx.arc(x, y, 4.5, 0, Math.PI * 2); bctx.fill(); });
+            });
+            bctx.fillStyle = '#34494a'; bctx.font = 'bold 82px "Microsoft YaHei", sans-serif';
+            bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText('公告板', 256, 122);
             let boardTex = new THREE.CanvasTexture(boardCv);
             // 放在广场正中间、出生点正前方——一进大厅抬头就能看见，不用到处找。
             // 只用正面（去掉 DoubleSide）：之前背面也贴着同一张贴图，绕到背后看字是镜像反的。
@@ -541,13 +585,15 @@
         // ── L2 大厅减负 ──
         // 1) 不动的装饰按颜色合并成一个网格（墙、台阶），少几十次绘制
         function hubMergeMeshes(list) {
-            let pos = [], nor = [], uv = [], idx = [], base = 0;
+            let pos = [], nor = [], uv = [], col = [], idx = [], base = 0;
             list.forEach(function (m) {
                 m.updateMatrix();
                 let g = m.geometry.clone(); g.applyMatrix4(m.matrix);
                 let p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv ? g.attributes.uv.array : null;
                 for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
                 if (u) for (let i = 0; i < u.length; i++) uv.push(u[i]);
+                let colors = g.attributes.color;
+                if (colors) for (let i = 0; i < colors.array.length; i++) col.push(colors.array[i]);
                 let ix = g.index ? g.index.array : null;
                 if (ix) for (let i = 0; i < ix.length; i++) idx.push(ix[i] + base);
                 else for (let i = 0; i < p.length / 3; i++) idx.push(i + base);
@@ -557,6 +603,7 @@
             geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
             geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
             if (uv.length) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+            if (col.length) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
             geo.setIndex(new THREE.BufferAttribute(base > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
             return new THREE.Mesh(geo, list[0].material);
         }
@@ -565,8 +612,8 @@
             hub.platforms.forEach(function (p) { if (p.mover || p.crumble) moving[p.mesh.uuid] = 1; });   // 会动、会塌的不合并
             let groups = {};
             hub.meshes.forEach(function (m) {
-                if (!m.geometry || m.geometry.type !== 'BoxGeometry' || Array.isArray(m.material) || m.material.map || moving[m.uuid]) return;
-                let k = m.material.color.getHex(); (groups[k] = groups[k] || []).push(m);
+                if (!m.geometry || (m.geometry.type !== 'BoxGeometry' && !m.userData.hubStatic) || Array.isArray(m.material) || m.material.map || moving[m.uuid]) return;
+                let k = (m.material.vertexColors ? 'vertex-' : '') + m.material.color.getHex(); (groups[k] = groups[k] || []).push(m);
             });
             Object.keys(groups).forEach(function (k) {
                 let list = groups[k]; if (list.length < 2) return;
@@ -575,11 +622,16 @@
                 scene.add(merged); hub.meshes.push(merged);
             });
         }
-        // 2) 远处的路人换成一块带颜色的方块，所有远的合成一次绘制；近处和真人还是完整的猫盾
+        // 2) 远处的路人用带耳朵的轻量轮廓一次画完；近处和真人还是完整的猫盾
         const HUB_LOD_NEAR = 60;
         let hubLodDummy = null;
         function hubLodSetup() {
-            hub.far = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 11, 4).translate(0, 5.5, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), HUB.wanderCount + 4);
+            const silhouette = hubMergeParts([
+                { geo: new THREE.CylinderGeometry(3.05, 3.22, 10.8, 8), x: 0, y: 5.4, z: 0, sz: 0.70, color: 0xffffff },
+                { geo: new THREE.ConeGeometry(1.36, 3.2, 4), x: -1.38, y: 11.1, z: 0, color: 0xffffff },
+                { geo: new THREE.ConeGeometry(1.36, 3.2, 4), x: 1.38, y: 11.1, z: 0, color: 0xffffff }
+            ]);
+            hub.far = new THREE.InstancedMesh(silhouette, new THREE.MeshLambertMaterial({ vertexColors: true }), HUB.wanderCount + 4);
             hub.far.frustumCulled = false; scene.add(hub.far);
             // 实例颜色要在第一次画之前就建好：着色器按"有没有实例颜色"编译，第一帧一个都没有的话后面设的颜色全不生效，远处的人就成了黑块
             let white = new THREE.Color(0xffffff); for (let i = 0; i < hub.far.instanceMatrix.count; i++) hub.far.setColorAt(i, white);

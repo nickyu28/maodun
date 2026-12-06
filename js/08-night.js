@@ -53,11 +53,180 @@
         const PALLET_HARD_MAX = 1;
         const PALLET_GAP = 2 * TILE - CRATE_SIDE;
 
+        // 把铆钉、边框、木条合成一份几何体，保留道具网格上的原有状态。
+        function nightPropGeometry(draw) {
+            let vertices = [], normals = [], colors = [];
+            let add = function (geo, color, x, y, z) {
+                let a = geo.attributes.position, n = geo.attributes.normal;
+                let index = geo.index, count = index ? index.count : a.count;
+                let c = new THREE.Color(color);
+                for (let i = 0; i < count; i++) {
+                    let j = index ? index.getX(i) : i;
+                    vertices.push(a.getX(j) + x, a.getY(j) + y, a.getZ(j) + z);
+                    normals.push(n.getX(j), n.getY(j), n.getZ(j));
+                    colors.push(c.r, c.g, c.b);
+                }
+                geo.dispose();
+            };
+            draw(function (w, h, d, x, y, z, color, angle) {
+                let g = new THREE.BoxGeometry(w, h, d);
+                if (angle) g.rotateZ(angle);
+                add(g, color, x, y, z);
+            }, add);
+            let geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            return geo;
+        }
+
+        function nightDressProp(mesh, geometry) {
+            mesh.geometry.dispose();
+            mesh.geometry = geometry;
+            mesh.material.map = null;
+            mesh.material.color.setHex(0xffffff);
+            mesh.material.vertexColors = true;
+            mesh.material.needsUpdate = true;
+        }
+
+        function nightGeneratorGeometry() {
+            return nightPropGeometry(function (box, add) {
+                let dark = 0x283d48, steel = 0x526976, light = 0xb6c8c4, amber = 0xffb86a;
+                box(9.6, 1.15, 9.6, 0, -5.42, 0, dark);
+                box(9, 0.7, 8.9, 0, -4.55, 0, light);
+                box(8.2, 6.4, 8.1, 0, -1.1, 0, steel);
+                box(8.9, 0.85, 8.6, 0, 2.3, 0, dark);
+                add(new THREE.CylinderGeometry(2.55, 2.94, 1.25, 8), light, 0, 3.3, 0);
+                add(new THREE.CylinderGeometry(1.88, 2.15, 1.35, 8), dark, 0, 4.55, 0);
+                add(new THREE.CylinderGeometry(1.24, 1.35, 0.64, 8), amber, 0, 5.49, 0);
+                for (let s of [-1, 1]) {
+                    box(6, 2.3, 0.4, 0, 0.7, s * 4.1, dark);
+                    box(2.3, 1.1, 0.25, -1, 0.7, s * 4.35, 0xddeddf);
+                    box(0.8, 0.8, 0.4, 1.5, 0.7, s * 4.39, amber);
+                    for (let x of [-2.35, -1.18, 0, 1.18, 2.35]) box(0.55, 1.7, 0.35, x, -2.1, s * 4.14, 0x354954);
+                    box(0.4, 4.6, 2.9, s * 4.17, -1.02, 0, dark);
+                    box(0.5, 0.68, 2.7, s * 4.4, 0.49, 0, amber);
+                }
+            });
+        }
+
+        function nightChairGeometry() {
+            return nightPropGeometry(function (box, add) {
+                let iron = 0x323640, cloth = 0xa3384a, edge = 0xe36a63, buckle = 0xd2b4a4;
+                box(8.5, 1.1, 8.5, 0, -10.45, 0, iron);
+                box(6.7, 1.3, 6.8, 0, -7.1, 0.58, cloth);
+                box(5.7, 12.3, 1.55, 0, -0.95, -3.2, iron);
+                box(4.8, 10, 1.1, 0, -0.45, -2.23, cloth);
+                box(6.55, 3.7, 1.75, 0, 6.85, -2.83, edge);
+                box(2.44, 1.6, 1.02, 0, 9.31, -2.99, buckle);
+                for (let s of [-1, 1]) {
+                    box(1.05, 5.5, 5.8, s * 3.43, -6, 0, iron);
+                    box(0.95, 0.58, 5.2, s * 3.43, -2.95, 0.18, edge);
+                    box(0.68, 2.1, 0.9, s * 2.91, 1.6, -2.13, buckle, -s * 0.34);
+                    add(new THREE.CylinderGeometry(0.61, 0.61, 0.3, 6).rotateX(Math.PI / 2), buckle, s * 2.55, 6.85, -1.86);
+                }
+            });
+        }
+
+        function nightDoorGeometry(open) {
+            let w = TILE - 3, z = TILE / 2 - 2.5;
+            return nightPropGeometry(function (box) {
+                if (open) {
+                    box(w, 3.8, 2.2, 0, 8.06, z, 0x99c0aa);
+                    for (let s of [-1, 1]) box(4.2, 0.88, 0.5, s * 1.72, 8.04, z + 1.28, 0xe3faed, s * 0.57);
+                    return;
+                }
+                box(w, 20, 2.1, 0, 0, z, 0x395052);
+                for (let i = 0; i < 6; i++) {
+                    let y = -8.2 + i * 3.27;
+                    box(w - 1.2, 2.88, 0.65, 0, y, z + 1.17, i % 2 ? 0x823d59 : 0x974965);
+                    box(w - 1.7, 0.28, 0.31, 0, y + 1.22, z + 1.53, 0xe5a894);
+                }
+                box(6.5, 4.8, 0.68, 0, -0.55, z + 1.44, 0x472634);
+                box(4.56, 1.2, 0.29, 0, -0.55, z + 1.91, 0xe5a894);
+            });
+        }
+
+        function nightDoorFrameGeometry() {
+            let w = TILE - 1, z = TILE / 2 - 2.5;
+            return nightPropGeometry(function (box) {
+                box(w, 3, 4.9, 0, 0, z, 0x324651);
+                box(w - 4.1, 0.8, 0.37, 0, 0.05, z + 2.55, 0xd1e4dd);
+                for (let s of [-1, 1]) {
+                    box(1.85, 22.5, 4.3, s * (w / 2 - 0.97), -11.25, z, 0x324651);
+                    box(0.5, 14.4, 0.54, s * (w / 2 - 0.97), -9.4, z + 2.25, 0xd1e4dd);
+                }
+            });
+        }
+
+        function nightYardTexture(which) {
+            let canvas = document.createElement('canvas'), size = 128;
+            canvas.width = size; canvas.height = size;
+            let g = canvas.getContext('2d');
+            let wall = which === 'wall', crate = which === 'crate';
+            g.fillStyle = wall ? '#5a6f78' : crate ? '#8f6760' : '#85969c';
+            g.fillRect(0, 0, size, size);
+            g.fillStyle = 'rgba(255,255,255,.10)';
+            for (let i = 0; i < 153; i++) g.fillRect((i * 29) % size, (i * 67 + (i % 11) * 13) % size, 2, 1);
+            g.strokeStyle = wall ? '#40555f' : crate ? '#45535a' : '#697e86';
+            g.lineWidth = crate ? 13 : 4; g.strokeRect(0, 0, size, size);
+            if (wall || crate) {
+                g.beginPath();
+                for (let y of [32, 64, 96]) { g.moveTo(0, y); g.lineTo(size, y); }
+                g.lineWidth = 2.5; g.stroke();
+            }
+            if (crate) {
+                g.beginPath(); g.moveTo(11, 15); g.lineTo(117, 113); g.moveTo(117, 15); g.lineTo(11, 113);
+                g.lineWidth = 10; g.stroke();
+            }
+            g.fillStyle = wall ? '#99adb0' : '#b5c8c8';
+            for (let x of [9, 118]) for (let y of [9, 118]) g.fillRect(x - 1, y - 1, 3, 3);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function nightInstallPropVisuals() {
+            scene.background = new THREE.Color(0x889eaf);
+            scene.fog = new THREE.FogExp2(0x889eaf, 0.0014);
+            let wall = nightYardTexture('wall'), floor = nightYardTexture('floor'), crate = nightYardTexture('crate');
+            maze[0].forEach(function (row) {
+                row.forEach(function (cell) {
+                    if (!cell) return;
+                    let map = cell.crate ? crate : cell.type === 1 ? wall : floor;
+                    if (cell.mesh) {
+                        cell.mesh.material.map = map;
+                        if (cell.crate) cell.mesh.material.color.setHex(0xffffff);
+                    }
+                    if (cell.roof && cell.roof.material.map) cell.roof.material.map = floor;
+                    if (cell.roof2 && cell.roof2.material.map) cell.roof2.material.map = map;
+                    if (cell.roof4 && cell.roof4.material.map) cell.roof4.material.map = floor;
+                });
+            });
+            let machineParts = nightGeneratorGeometry(), chairParts = nightChairGeometry(), frame = nightDoorFrameGeometry();
+            gState.machines.forEach(function (m) { nightDressProp(m.mesh, machineParts); });
+            gState.chairs.forEach(function (c) { nightDressProp(c.mesh, chairParts); });
+            gState.doors.forEach(function (d) {
+                let heading = d.x === 0 ? Math.PI / 2 : d.x === mSize - 1 ? -Math.PI / 2 : d.z === 0 ? 0 : Math.PI;
+                nightDressProp(d.mesh, nightDoorGeometry(false));
+                nightDressProp(d.lintel, frame);
+                d.mesh.rotation.y = heading; d.lintel.rotation.y = heading;
+                d.lintel.material.emissive.setHex(0x0d1520);
+            });
+        }
+
         function nightMakePallet(axis, indoor) {
             let g = new THREE.Group();
 
-            let plank = new THREE.Mesh(new THREE.BoxGeometry(PALLET_LEN, PALLET_TALL, PALLET_THIN),
-                new THREE.MeshLambertMaterial({ color: 0x6b3f1d }));
+            let geometry = nightPropGeometry(function (box) {
+                let slat = PALLET_TALL / 5, d = PALLET_THIN;
+                for (let i = 0; i < 5; i++) {
+                    box(PALLET_LEN, slat * 0.91, d * 0.64, 0, (i - 2) * slat, 0, i % 2 ? 0xc28853 : 0xa16842);
+                }
+                for (let x of [-PALLET_LEN * 0.35, PALLET_LEN * 0.35]) {
+                    box(0.78, PALLET_TALL, d, x, 0, 0, 0x4b6769);
+                    for (let y of [-3.7, 0, 3.7]) for (let s of [-1, 1]) box(0.45, 0.42, 0.14, x, y, s * d * 0.48, 0xc9d0b4);
+                }
+            });
+            let plank = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
             plank.position.y = PALLET_TALL / 2;
 
             plank.position.z = indoor ? -(TILE / 2 - PALLET_THIN / 2 - 0.5) : PALLET_STAND_Z;
@@ -72,7 +241,7 @@
             if (netOn() && !fromNet) netEvent('pallet', { i: gState.pallets.indexOf(p), st: 1 });
             p.state = 'down';
             let plank = p.mesh.userData.plank;
-            plank.material.color.setHex(0x4e2d15);
+            plank.material.color.setHex(0xd5b596);
 
             p.fall = { t: 0 };
 
@@ -746,7 +915,7 @@
             } else if (hc === 'hmeow') {
                 if (!night.spear && night.throwCd <= 0 && bestD > NIGHT.atkRange && bestD < SKILL.hmeowThrowRange) {
                     let dir = new THREE.Vector3().subVectors(tgt.p, h.p).setY(0).normalize();
-                    let m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 12), new THREE.MeshLambertMaterial({ color: 0xcfcfcf }));
+                    let m = nightSpearMesh();
                     m.position.set(h.p.x, 8, h.p.z); scene.add(m);
                     night.spear = { p: m.position, dir: dir, left: SKILL.hmeowThrowRange, mesh: m };
                     night.throwCd = nightCd(SKILL.hmeowThrowCd);
@@ -1506,6 +1675,7 @@
         function nightOpenDoor(d) {
             if (d.open) return;
             d.open = true;
+            nightDressProp(d.mesh, nightDoorGeometry(true));
             d.mesh.material.color.setHex(0x2ecc71);
             if (d.lintel) { d.lintel.material.color.setHex(0x69f0ae); d.lintel.material.emissive.setHex(0x00391c); }
             nightFlash('逃生门已开启！走进去撤离'); sfxMechanism();
@@ -1826,7 +1996,13 @@
                 let old = night.spikes.shift(); scene.remove(old.mesh);
             }
             let h = night.hunter;
-            let m = new THREE.Mesh(new THREE.ConeGeometry(3, 6, 5), new THREE.MeshLambertMaterial({ color: 0x555555 }));
+            let geo = nightPropGeometry(function (box, add) {
+                add(new THREE.CylinderGeometry(2.94, 3, 0.8, 8), 0x343347, 0, -2.55, 0);
+                add(new THREE.CylinderGeometry(1.80, 2.25, 0.7, 8), 0xa895bf, 0, -1.8, 0);
+                add(new THREE.ConeGeometry(1.62, 4.8, 5), 0x68538f, 0, 0.25, 0);
+                add(new THREE.TorusGeometry(2.33, 0.21, 5, 12).rotateX(Math.PI / 2), 0xe8b66f, 0, -2.14, 0);
+            });
+            let m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
             m.position.set(h.p.x, 3, h.p.z); scene.add(m);
             night.spikes.push({ p: h.p.clone(), mesh: m, life: SKILL.hgouSpikeLife, rearm: 0 });
             night.spikeCd = nightCd(SKILL.hgouSpikeCd);
@@ -1943,11 +2119,22 @@
             nightFlashHunter('跃迁完成 —— 加速 ' + SKILL.hmiTpBoostTime + ' 秒');
         }
 
+        function nightSpearMesh() {
+            let geo = nightPropGeometry(function (box, add) {
+                let shaft = new THREE.CylinderGeometry(0.35, 0.45, 8.4, 6).rotateX(Math.PI / 2);
+                add(shaft, 0x334952, 0, 0, -1.17);
+                add(new THREE.ConeGeometry(0.92, 3.35, 4).rotateX(Math.PI / 2), 0xb4f1ee, 0, 0, 4.19);
+                box(1.42, 0.64, 0.82, 0, 0, 2.66, 0xf6d28c);
+                box(0.84, 0.64, 2.12, 0, 0, -4.05, 0x9aabac);
+            });
+            return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        }
+
         function nightThrowSpear() {
             if (night.spear) { nightFlashHunter('长矛还在外面'); return; }
             if (night.throwCd > 0) { nightFlashHunter('投矛冷却 ' + night.throwCd.toFixed(0) + 's'); return; }
             let dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
-            let m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 12), new THREE.MeshLambertMaterial({ color: 0xcfcfcf }));
+            let m = nightSpearMesh();
             m.position.set(night.hunter.p.x, 8, night.hunter.p.z); scene.add(m);
             night.spear = { p: m.position, dir: dir, left: SKILL.hmeowThrowRange, mesh: m };
             night.throwCd = nightCd(SKILL.hmeowThrowCd);
@@ -2224,9 +2411,16 @@
                 }
 
                 let mine = a.isPlayer;
-                let fm = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 6),
+                let geo = nightPropGeometry(function (box, add) {
+                    add(new THREE.SphereGeometry(1, 8, 6).scale(1.6, 0.72, 2.2), 0xffbd65, 0, 0, 0.57);
+                    add(new THREE.ConeGeometry(1.72, 1.8, 3).scale(1.13, 1, 0.28).rotateX(Math.PI / 2), 0xe8914e, 0, 0, -2.28);
+                    box(0.97, 0.18, 0.48, 0, 0.74, 0.04, 0xffe9a8);
+                    add(new THREE.SphereGeometry(0.29, 6, 5), 0x3a3535, 0.62, 0.54, 1.72);
+                    add(new THREE.SphereGeometry(0.29, 6, 5), 0x3a3535, -0.62, 0.54, 1.72);
+                });
+                let fm = new THREE.Mesh(geo,
                     new THREE.MeshBasicMaterial({
-                        color: 0xffb74d, depthTest: false, transparent: true, opacity: 0.95
+                        vertexColors: true, depthTest: false, transparent: true, opacity: 0.95
                     }));
                 fm.renderOrder = 998;
                 fm.visible = mine;
@@ -3470,14 +3664,14 @@
             let old = mesh.children.filter(function (c) { return c.name === 'glow'; })[0];
             if (old) { mesh.remove(old); disposeObject(old); }
             let tier = slotTier(mesh.userData); if (!tier) return;
-            let r = (mesh.geometry && mesh.geometry.parameters && mesh.geometry.parameters.width || 3) * 1.05;
-            let g = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: HUNT_GLOW[tier], transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
+            let g = huntRarityRing(mesh, HUNT_GLOW[tier]);
             g.name = 'glow'; mesh.add(g);
         }
         function huntGroundMesh(it, size) {
             size = size || 3;
             let m = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshLambertMaterial({ map: createProceduralTexture(it.tex || 'generic', (it.c !== undefined && it.c !== null) ? it.c : 0x9b59b6, '#ffffff') }));
             m.userData = { type: it.type, v: it.v, n: it.n, isShop: it.isShop };   // 先带上算颜色要的字段，调用方随后会换成完整的 userData
+            huntDressGround(m, it, size);
             huntItemGlow(m); return m;
         }
         function executeThrow(idx) {
@@ -3821,6 +4015,7 @@
                     if (completes && huntCraftBigLeft <= 0) { huntBigNoteOnce(bi, gi); return; }
                     if (completes && !huntMergeWait(bi, gi, 'crown', HUNT_MERGE_BIG_SECS, dt, seen)) return;
                     if (!crownSocketGem(bi.userData, gi.userData.gem)) return;
+                    huntDressGround(bi, bi.userData); huntItemGlow(bi);
                     if (completes) huntBigCraftTake();
                     consumed.push(gi); scene.remove(gi);
                     huntMergeBoom(bi.position, bi.userData.v, bi.userData.n);
@@ -3837,8 +4032,7 @@
                 if (huntRecipeBigCost(rec) && !huntBigCraftTake()) break;   // H28（不会发生：huntBestMerge 已经排除了）
                 consumed.push(ai, bi); scene.remove(ai); scene.remove(bi);
                 let up = rec.out;
-                let ns = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4),
-                    new THREE.MeshLambertMaterial({ map: createProceduralTexture('gold_chest', up.main, up.detail) }));
+                let ns = huntGroundMesh(up, 4);
                 ns.position.copy(ai.position);
                 ns.userData = { n: up.n, v: up.v, w: up.w, tex: up.tex, c: up.c, isItem: true, feeds: 0 };
                 if (up.type) { ns.userData.type = up.type; ns.userData.dmg = up.dmg; ns.userData.spd = up.spd; ns.userData.hp = up.hp; }
@@ -4415,7 +4609,7 @@
                         }
                     }
                     else if (activeObj.userData.isChest && !activeObj.userData.opened) {
-                        activeObj.userData.opened = true; activeObj.material.color.setHex(0x1a1a1a);
+                        huntOpenChestVisual(activeObj);
                         tutEvent('chest');
                         if (gState.chemHunt) chemOnChestOpened(activeObj);
                         bc.postMessage({ type: 'CHEST_OPENED', target: '*', cx: Math.floor(activeObj.position.x / TILE), cz: Math.floor(activeObj.position.z / TILE), cf: Math.floor(activeObj.position.y / TILE) });

@@ -465,17 +465,45 @@
 
         function sumoItemMesh(kind) {
             let grp = new THREE.Group(), sym = new THREE.Group(), c = SUMO_ITEMS[kind].c;
-            let mat = function (col, o) { return new THREE.MeshLambertMaterial(Object.assign({ color: col }, o || {})); };
+            let part = function (geo, col, x = 0, y = 0, z = 0) {
+                let m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col }));
+                m.position.set(x, y, z); sym.add(m); return m;
+            };
             if (kind === 'hammer') {
-                let h = new THREE.Mesh(new THREE.BoxGeometry(0.9, 7, 0.9), mat(0x8d6e63)); sym.add(h);
-                let hd = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3), mat(c)); hd.position.y = 3.5; sym.add(hd);
+                part(new THREE.CylinderGeometry(0.48, 0.73, 7, 8), 0xae794c);
+                part(new THREE.CylinderGeometry(0.73, 0.82, 2.25, 8), 0x395a69, 0, -2.3, 0);
+                part(new THREE.CylinderGeometry(2.22, 2.22, 4.5, 8).rotateZ(Math.PI / 2), c, 0, 3.45, 0);
+                for (let x of [-2.4, 2.4]) part(new THREE.CylinderGeometry(2.15, 2.25, 0.53, 8).rotateZ(Math.PI / 2), 0xf9d7a1, x, 3.45, 0);
                 sym.rotation.z = 0.5;
             } else if (kind === 'banana') {
-                let b = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.9, 6, 14, Math.PI * 1.25), mat(c)); b.rotation.z = Math.PI * 0.4; sym.add(b);
+                let curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0.4), new THREE.Vector3(0.79, 1.28, 0.1),
+                    new THREE.Vector3(0.31, 2.74, 0.05), new THREE.Vector3(-0.63, 3.75, 0.48)
+                ]);
+                let tail = new THREE.TubeGeometry(curve, 10, 0.58, 5, false);
+                for (let i = 0; i < 3; i++) {
+                    let angle = i * Math.PI * 2 / 3;
+                    part(tail.clone().rotateZ(angle), i === 0 ? 0xffd45d : c);
+                    let tip = curve.points[3].clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), angle);
+                    part(new THREE.IcosahedronGeometry(0.45, 0), 0x8f6943, tip.x, tip.y, tip.z);
+                }
+                part(new THREE.IcosahedronGeometry(0.86, 0), 0xffeda7, 0, 0, 0.42);
             } else if (kind === 'shield') {
-                let b = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 8), mat(c, { transparent: true, opacity: 0.8 })); sym.add(b);
+                let path = new THREE.Shape();
+                path.moveTo(-2.8, 2); path.lineTo(0, 3.16); path.lineTo(2.8, 2);
+                path.lineTo(2.46, -1.25); path.quadraticCurveTo(1.4, -2.64, 0, -3.32);
+                path.quadraticCurveTo(-1.4, -2.64, -2.46, -1.25); path.closePath();
+                let panel = new THREE.ExtrudeGeometry(path, { depth: 0.7, bevelThickness: 0.25, bevelSize: 0.24, bevelSegments: 1, curveSegments: 5 });
+                part(panel, 0xd8e8e4, 0, 0, -0.35);
+                for (let d of [-1, 1]) {
+                    part(panel.clone().scale(0.8, 0.8, 0.48), c, 0, 0, d * 0.5 - 0.17);
+                    part(new THREE.OctahedronGeometry(1.2).scale(0.88, 1.26, 0.19), 0xcaf4ee, 0, 0.24, d * 0.91);
+                }
             } else {
-                for (let i = 0; i < 3; i++) { let t = new THREE.Mesh(new THREE.TorusGeometry(2, 0.55, 6, 12), mat(c)); t.rotation.x = Math.PI / 2; t.position.y = -2 + i * 2; sym.add(t); }
+                let rings = [];
+                for (let i = 0; i <= 36; i++) rings.push(new THREE.Vector3(Math.cos(i * Math.PI / 6) * 2, -2.55 + 5.1 * i / 36, Math.sin(i * Math.PI / 6) * 2));
+                part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rings), 36, 0.5, 5, false), c);
+                for (let y of [-2.8, 2.8]) part(new THREE.CylinderGeometry(2.52, 2.52, 0.51, 10), 0xaed5ad, 0, y, 0);
             }
             sym.position.y = 5; grp.add(sym); grp.userData.sym = sym;
             let base = new THREE.Mesh(new THREE.RingGeometry(3.2, 4.4, 20), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
@@ -592,6 +620,51 @@
         }
         function sumoGroundY(g, x, z) { let y = NM_DEFS.sumo.groundAt(g, x, z); return y > -1e8 ? y : 0; }
 
+        function sumoDeckMap(kind) {
+            const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+            const ctx = cv.getContext('2d'), ice = kind === 'ice', seesaw = kind === 'seesaw';
+            const grad = ctx.createRadialGradient(256, 256, 15, 256, 256, 260);
+            grad.addColorStop(0, ice ? '#d9f5f8' : '#e2cb91');
+            grad.addColorStop(1, ice ? '#8cbccf' : '#ae8b62');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 512);
+            ctx.strokeStyle = ice ? 'rgba(68,128,153,.4)' : 'rgba(105,80,60,.38)';
+            ctx.lineWidth = 2;
+            if (ice) {
+                for (let i = 0; i < 8; i++) {
+                    ctx.save(); ctx.translate(256, 256); ctx.rotate(i * Math.PI / 4 + 0.21);
+                    ctx.beginPath(); ctx.moveTo(4, 31); ctx.lineTo(24, 106); ctx.lineTo(-4, 157); ctx.lineTo(48, 250);
+                    ctx.moveTo(24, 106); ctx.lineTo(71, 128); ctx.lineTo(94, 168); ctx.stroke(); ctx.restore();
+                }
+            } else {
+                if (seesaw) { ctx.fillStyle = 'rgba(74,133,151,.45)'; ctx.fillRect(0, 0, 256, 512); }
+                for (let y = 32; y < 512; y += 32) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y);
+                    for (let x = y % 64; x < 512; x += 96) { ctx.moveTo(x, y - 32); ctx.lineTo(x, y); }
+                    ctx.stroke();
+                }
+            }
+            ctx.strokeStyle = ice ? '#ebfcff' : '#f4e6b3'; ctx.lineWidth = 5;
+            for (let r of [65, 176, 233]) { ctx.beginPath(); ctx.arc(256, 256, r, 0, Math.PI * 2); ctx.stroke(); }
+            for (let i = 0; i < 24; i++) {
+                let a = i * Math.PI / 12;
+                ctx.beginPath(); ctx.moveTo(256 + 217 * Math.cos(a), 256 + 217 * Math.sin(a));
+                ctx.lineTo(256 + 240 * Math.cos(a), 256 + 240 * Math.sin(a)); ctx.stroke();
+            }
+            if (seesaw) ctx.fillRect(254, 15, 4, 482);
+            return new THREE.CanvasTexture(cv);
+        }
+        function sumoWaterMap() {
+            const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+            const ctx = cv.getContext('2d'); ctx.fillStyle = '#4489a5'; ctx.fillRect(0, 0, 128, 128);
+            for (let i = 0; i < 8; i++) {
+                let x = (i * 37) % 77, z = i * 16 + 4;
+                ctx.strokeStyle = i % 2 ? '#559db3' : '#4c95af'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(x, z); ctx.quadraticCurveTo(x + 19, z + 6, x + 49, z); ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(cv);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 14);
+            return tex;
+        }
         NM_DEFS.sumo = {
             sky: 0xb3e5fc, fog: 0.0016, speed: SUMO.speed, jumpV: SUMO.jumpV, gravity: SUMO.gravity,
             camBack: 34, camUp: 20, actLabel: '推', fxY: 0, actHold: true, charge: SUMO.charge,
@@ -602,32 +675,38 @@
                 g.tilt = 0; g.tiltDx = 1; g.tiltDz = 0; g.tvx = 0; g.tvz = 0;
                 g.items = []; g.bananas = []; g.taken = {}; g.itemSeq = 0; g.itemT = SUMO.itemFirst; g.hinted = false;
                 let pg = new THREE.Group(); nmAdd(pg); g.pg = pg;   // 台子和台子上的东西挂在一起，跷跷板整个一起歪
-                let ice = g.kind === 'ice', top = ice ? 0xd9f2fb : (g.kind === 'seesaw' ? 0xffcc80 : 0xffe0b2);
+                let ice = g.kind === 'ice';
                 if (g.kind === 'hole') {
-                    g.holeMat = new THREE.MeshLambertMaterial({ color: top }); g.holeFlash = new THREE.MeshLambertMaterial({ color: 0xffeb3b });
+                    let rock = [0xb08e6a, 0xc9a97a].map(color => new THREE.MeshLambertMaterial({ color: color }));
                     g.holeRings = [];
                     for (let i = 0; i < SUMO.r0 / SUMO.holeW; i++) {
                         let a0 = i * SUMO.holeW, a1 = (i + 1) * SUMO.holeW;
                         let pts = [new THREE.Vector2(a0, 0), new THREE.Vector2(a1, 0), new THREE.Vector2(a1, -8), new THREE.Vector2(a0, -8), new THREE.Vector2(a0, 0)];
-                        let m = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), g.holeMat);
+                        let m = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), rock[i % 2]);
                         pg.add(m); g.holeRings.push(m);
                     }
+                    g.holeEdge = new THREE.Mesh(new THREE.TorusGeometry(1, 0.017, 6, 64), new THREE.MeshBasicMaterial({ color: 0xff965d }));
+                    g.holeEdge.rotation.x = -Math.PI / 2; g.holeEdge.position.y = 0.28; pg.add(g.holeEdge);
                     g.holeLast = -1;
                 } else {
-                    let plat = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 8, 64), new THREE.MeshLambertMaterial({ color: top }));
+                    let side = new THREE.MeshLambertMaterial({ color: ice ? 0x538ca2 : 0x775747 });
+                    let plat = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 8, 64), [
+                        side, new THREE.MeshLambertMaterial({ map: sumoDeckMap(g.kind) }), side
+                    ]);
                     plat.position.y = -4; pg.add(plat); g.plat = plat;
                 }
                 let ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 64), new THREE.MeshBasicMaterial({ color: 0xe53935 }));
                 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3; pg.add(ring); g.ring = ring;
                 if (g.kind === 'hole') ring.scale.set(SUMO.r0, SUMO.r0, 1);
-                let rings = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.24, 48), new THREE.MeshBasicMaterial({ color: ice ? 0xffffff : 0xffcc80, side: THREE.DoubleSide }));
-                rings.rotation.x = -Math.PI / 2; rings.position.y = 0.05; rings.scale.setScalar(SUMO.r0); pg.add(rings);
                 if (g.kind === 'seesaw') {   // 台子底下的支点，让人一眼看出它会歪
-                    let fu = new THREE.Mesh(new THREE.ConeGeometry(22, 34, 20), new THREE.MeshLambertMaterial({ color: 0x8d6e63 }));
+                    let fu = new THREE.Mesh(new THREE.CylinderGeometry(5, 23, 34, 14), new THREE.MeshLambertMaterial({ color: 0x475b70 }));
                     fu.position.y = -25; nmAdd(fu);
+                    let pin = new THREE.Mesh(new THREE.SphereGeometry(5.7, 12, 8), new THREE.MeshLambertMaterial({ color: 0xd2a65c }));
+                    pin.position.y = -10; nmAdd(pin);
                 }
-                let sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: 0x4fc3f7 }));
+                let sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ map: sumoWaterMap() }));
                 sea.rotation.x = -Math.PI / 2; sea.position.y = -70; nmAdd(sea);
+                g.sea = sea;
             },
             spawns: function (g, n) {
                 let out = [];
@@ -710,14 +789,17 @@
                     let k = sumoHoleK(t);
                     if (k !== g.holeLast) { g.holeRings.forEach(function (m, i) { m.visible = i >= k; }); g.holeLast = k; }
                     let u = (t - SUMO.shrinkAt) * SUMO.holeRate / SUMO.holeW, frac = u - Math.floor(u);
-                    let blink = k < SUMO.holeMaxK && frac > 0.75 && Math.sin(t * 10) > 0;
-                    g.holeRings[k].material = blink ? g.holeFlash : g.holeMat;
+                    let blink = t >= SUMO.shrinkAt && k < SUMO.holeMaxK && frac > 0.75 && Math.sin(t * 10) > 0;
+                    let r = k * SUMO.holeW;
+                    g.holeEdge.scale.set(r, r, 1);
+                    g.holeEdge.material.color.setHex(blink ? 0xffe971 : 0xff965d);
                 } else {
                     let r = sumoRadius(t);
                     g.plat.scale.set(r, 1, r);
                     g.ring.scale.set(r, r, 1);
                     g.ring.material.color.setHex(t > SUMO.shrinkAt - 3 && Math.sin(t * 8) > 0 ? 0xffeb3b : 0xe53935);
                 }
+                g.sea.material.map.offset.set(t * 0.021, t * 0.012);
                 if (g.kind === 'seesaw') {   // 人多的那边往下沉，最多 12 度
                     let sx = 0, sz = 0, n = 0;
                     g.actors.forEach(function (a) { if (!a.out) { sx += a.p.x; sz += a.p.z; n++; } });
@@ -876,8 +958,94 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
             }
         }
         function towerLoseWord(g) { return g.opt.kind === 'solo' ? '就结束了' : g.opt.kind === 'duo' ? '就倒下了，等队友救' : '就出局了'; }
+        const TOWER_DECK_COLORS = {
+            normal: ['#756a98', '#afa1c3', '#463a61'], route: ['#677895', '#b2c1d8', '#3b4d66'],
+            start: ['#556486', '#ddd4ae', '#354766'], finish: ['#bd863f', '#ffde94', '#6a5147'],
+            flag: ['#547786', '#a1dca7', '#36556b'], detour: ['#655884', '#dfb5ea', '#483855'],
+            move: ['#578f9f', '#b8e3e5', '#395b6d'], crumble: ['#b69071', '#663e4d', '#765757'],
+            spring: ['#a9645f', '#f8ca86', '#6b404a'], belt: ['#4c6771', '#c7e8c4', '#344451'],
+            bar: ['#815e6d', '#ffc98e', '#554153']
+        };
+        const towerDeckMaps = new Map();
+        function towerDeckMap(kind) {
+            if (towerDeckMaps.has(kind)) return towerDeckMaps.get(kind);
+            const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+            const ctx = cv.getContext('2d'), [main, trim, side] = TOWER_DECK_COLORS[kind];
+            ctx.fillStyle = main; ctx.fillRect(0, 0, 256, 256);
+            ctx.fillStyle = side; ctx.fillRect(256, 0, 256, 256);
+            ctx.fillStyle = trim; ctx.fillRect(256, 11, 256, 25);
+            ctx.fillStyle = 'rgba(255,238,201,.21)';
+            for (let x = 278; x < 512; x += 42) ctx.fillRect(x, 53, 4, 146);
+            ctx.strokeStyle = trim; ctx.lineWidth = 4; ctx.strokeRect(11, 11, 234, 234);
+            ctx.lineWidth = 7; ctx.lineJoin = ctx.lineCap = 'round';
+            if (['flag', 'detour', 'start', 'finish', 'spring'].includes(kind)) {
+                let radii = kind === 'detour' ? [43, 83] : kind === 'spring' ? [29, 58, 91] : [86];
+                for (let r of radii) { ctx.beginPath(); ctx.arc(128, 128, r, 0, 2 * Math.PI); ctx.stroke(); }
+                if (kind === 'start') {
+                    ctx.beginPath(); ctx.moveTo(96, 128); ctx.lineTo(160, 128); ctx.moveTo(128, 96); ctx.lineTo(128, 160); ctx.stroke();
+                }
+            } else if (kind === 'move') {
+                ctx.beginPath(); ctx.moveTo(56, 128); ctx.lineTo(200, 128);
+                ctx.moveTo(81, 103); ctx.lineTo(56, 128); ctx.lineTo(81, 153);
+                ctx.moveTo(175, 103); ctx.lineTo(200, 128); ctx.lineTo(175, 153); ctx.stroke();
+            } else if (kind === 'crumble') {
+                ctx.beginPath(); ctx.moveTo(15, 183); ctx.lineTo(80, 156); ctx.lineTo(101, 174); ctx.lineTo(150, 116);
+                ctx.lineTo(177, 125); ctx.lineTo(242, 50); ctx.moveTo(70, 15); ctx.lineTo(88, 106); ctx.lineTo(127, 143);
+                ctx.moveTo(150, 116); ctx.lineTo(193, 183); ctx.lineTo(242, 201); ctx.moveTo(101, 174); ctx.lineTo(85, 220); ctx.stroke();
+            } else if (kind === 'belt' || kind === 'bar') {
+                ctx.lineWidth = 4;
+                for (let x = 43; x < 226; x += 25) { ctx.beginPath(); ctx.moveTo(x, 31); ctx.lineTo(x - 11, 49); ctx.moveTo(x, 203); ctx.lineTo(x - 11, 223); ctx.stroke(); }
+            } else {
+                ctx.strokeStyle = side; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(27, 82); ctx.lineTo(224, 82); ctx.moveTo(27, 171); ctx.lineTo(224, 171);
+                ctx.moveTo(80, 27); ctx.lineTo(80, 82); ctx.moveTo(167, 82); ctx.lineTo(167, 171); ctx.moveTo(112, 171); ctx.lineTo(112, 223); ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(cv); towerDeckMaps.set(kind, tex); return tex;
+        }
+        function towerDeck(s, kind) {
+            let geo = new THREE.BoxGeometry(s.half * 2, 3, s.half * 2);
+            let uv = geo.attributes.uv, n = geo.attributes.normal;
+            for (let i = 0; i < uv.count; i++) uv.setX(i, (n.getY(i) > 0.8 ? 0.006 : 0.506) + 0.488 * uv.getX(i));
+            return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: towerDeckMap(kind) }));
+        }
+        function towerCoinModel() {
+            if (!towerDeckMaps.has('coin')) {
+                const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+                const ctx = cv.getContext('2d');
+                ctx.fillStyle = '#f8c566'; ctx.fillRect(0, 0, 128, 128);
+                ctx.strokeStyle = '#955d38'; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.arc(64, 64, 53, 0, 2 * Math.PI); ctx.stroke();
+                ctx.fillStyle = '#9b6339'; ctx.beginPath();
+                ctx.moveTo(36, 69); ctx.lineTo(35, 38); ctx.lineTo(56, 48); ctx.lineTo(72, 48); ctx.lineTo(92, 38); ctx.lineTo(91, 69);
+                ctx.quadraticCurveTo(89, 93, 64, 93); ctx.quadraticCurveTo(39, 93, 36, 69); ctx.fill();
+                ctx.fillStyle = '#ffedaf'; ctx.fillRect(49, 64, 8, 8); ctx.fillRect(71, 64, 8, 8);
+                towerDeckMaps.set('coin', new THREE.CanvasTexture(cv));
+            }
+            let rim = new THREE.MeshLambertMaterial({ color: 0xb97c40 });
+            let face = new THREE.MeshBasicMaterial({ map: towerDeckMaps.get('coin') });
+            let medal = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.66, 16), [rim, face, face]);
+            medal.rotation.x = Math.PI / 2;
+            let group = new THREE.Group(); group.add(medal); return group;
+        }
+        function towerLavaMap() {
+            if (towerDeckMaps.has('lava')) return towerDeckMaps.get('lava');
+            const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = '#ec6c36'; ctx.fillRect(0, 0, 256, 256);
+            // 纹理四边的热缝对齐，重复铺开也没有接缝。
+            for (let row = -1; row <= 4; row++) for (let col = -1; col <= 4; col++) {
+                ctx.save(); ctx.translate(col * 64 + (row % 2 ? 32 : 0), row * 64);
+                ctx.fillStyle = (row + col + 8) % 2 ? '#aa4a38' : '#88403f';
+                ctx.beginPath(); ctx.moveTo(5, 6); ctx.lineTo(42, 5); ctx.lineTo(65, 25);
+                ctx.lineTo(52, 54); ctx.lineTo(16, 58); ctx.lineTo(-1, 37); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#f6a24d'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+            }
+            const tex = new THREE.CanvasTexture(cv);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(8, 8);
+            towerDeckMaps.set('lava', tex); return tex;
+        }
         NM_DEFS.tower = {
-            sky: 0x311b92, fog: 0.0016, speed: TOWER.speed, jumpV: TOWER.jumpV, gravity: TOWER.gravity,
+            sky: 0x3e3455, fog: 0.0016, speed: TOWER.speed, jumpV: TOWER.jumpV, gravity: TOWER.gravity,
             camBack: 36, camUp: 16, fxY: 0,
             count: function (opt) { return opt.kind === 'solo' ? 1 : opt.kind === 'duo' ? 2 : 6; },
             build: function (g) {
@@ -971,16 +1139,24 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     let nx = g.steps[i + 1], dx = nx.x - s.x, dz = nx.z - s.z, d = Math.hypot(dx, dz) || 1, sg = seededRandom() < 0.6 ? 1 : -1;
                     s.bx = dx / d * sg; s.bz = dz / d * sg;
                 });
-                let KIND_COL = { move: 0x80deea, crumble: 0xd7b98e, spring: 0xff8a65, belt: 0x546e7a };
                 g.steps.forEach(function (s, i) {
                     let top = i === g.steps.length - 1;
-                    let m = new THREE.Mesh(new THREE.BoxGeometry(s.half * 2, 3, s.half * 2), new THREE.MeshLambertMaterial({ color: top ? 0xffd54f : (KIND_COL[s.kind] || (i % 2 ? 0xb39ddb : 0x9575cd)) }));
+                    let skin = top ? 'finish' : i === 0 ? 'start' : s.flag ? 'flag' : s.ring || s.scEnd ? 'detour' :
+                        s.kind === 'normal' && i % 2 ? 'route' : s.kind;
+                    let m = towerDeck(s, skin);
                     m.position.set(s.x, s.y - 1.5, s.z); nmAdd(m); s.mesh = m; s.x0 = s.x;
                     if (s.flag) {
                         let pole = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 12), new THREE.MeshLambertMaterial({ color: 0xeeeeee }));
                         pole.position.set(0, 7.5, 0); m.add(pole);
-                        let fl = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 0.4), new THREE.MeshBasicMaterial({ color: 0x66bb6a }));
-                        fl.position.set(2.5, 12, 0); m.add(fl); s.flagMesh = fl;
+                        let flag = new THREE.Shape(); flag.moveTo(0, -1.7); flag.lineTo(6, 0.35); flag.lineTo(0, 2.1); flag.closePath();
+                        let fl = new THREE.Mesh(new THREE.ShapeGeometry(flag), new THREE.MeshBasicMaterial({ color: 0x91e2a1, side: THREE.DoubleSide }));
+                        fl.position.set(0, 11.5, 0); m.add(fl); s.flagMesh = fl;
+                    }
+                    if (top) {
+                        let base = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 4, 1.6, 8), new THREE.MeshLambertMaterial({ color: 0xc6944f }));
+                        base.position.set(0, 2.25, -s.half * 0.23); m.add(base);
+                        let prize = new THREE.Mesh(new THREE.OctahedronGeometry(4.05), new THREE.MeshLambertMaterial({ color: 0xffd980, emissive: 0xc07a34, emissiveIntensity: 0.35 }));
+                        prize.position.set(0, 7.1, -s.half * 0.23); m.add(prize);
                     }
                     if (s.kind === 'spring') {
                         let rg = new THREE.Mesh(new THREE.TorusGeometry(s.half * 0.45, 0.7, 6, 20), new THREE.MeshBasicMaterial({ color: 0xffeb3b }));
@@ -995,6 +1171,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     } else if (s.kind === 'bar') {
                         let bar = new THREE.Mesh(new THREE.BoxGeometry(s.half * 2, 3, 1.4), new THREE.MeshLambertMaterial({ color: 0xef5350 }));
                         bar.position.y = 3; m.add(bar); s.bar = bar;
+                        bar.add(new THREE.Mesh(new THREE.BoxGeometry(s.half * 1.93, 0.38, 1.43), new THREE.MeshLambertMaterial({ color: 0xffcf7c })));
                     }
                 });
                 // 路上的币：10 个，从下往上大致均匀撒在台子上（每人自己捡）
@@ -1003,14 +1180,13 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     let idx = Math.min(TOWER.steps - 2, Math.max(3, Math.round(3 + k * 5.6 + seededRandom() * 3)));
                     while (used[idx] && idx < TOWER.steps - 1) idx++;
                     used[idx] = 1;
-                    let grp = new THREE.Group(), disc = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.6, 16), new THREE.MeshBasicMaterial({ color: 0xffca28 }));
-                    disc.rotation.x = Math.PI / 2; grp.add(disc); nmAdd(grp);
+                    let grp = towerCoinModel(); nmAdd(grp);
                     g.coins.push({ i: idx, grp: grp, got: false });
                 }
-                let pillar = new THREE.Mesh(new THREE.CylinderGeometry(30, 34, towerTop(g).y + 60, 24), new THREE.MeshLambertMaterial({ color: 0x4527a0 }));
+                let pillar = new THREE.Mesh(new THREE.CylinderGeometry(30, 34, towerTop(g).y + 60, 24), new THREE.MeshLambertMaterial({ color: 0x534861 }));
                 pillar.position.y = (towerTop(g).y + 60) / 2 - 40; nmAdd(pillar);
                 g.lavaY = TOWER.lava0 * sc.h;
-                let lava = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshBasicMaterial({ color: 0xff5722 }));
+                let lava = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshBasicMaterial({ map: towerLavaMap() }));
                 lava.rotation.x = -Math.PI / 2; lava.position.y = g.lavaY; nmAdd(lava); g.lava = lava;
                 let glow = new THREE.PointLight(0xff7043, 1.2, 160); nmAdd(glow); g.glow = glow;
             },
@@ -1084,6 +1260,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     g.lavaY += (TOWER.rise0 + (TOWER.rise1 - TOWER.rise0) * k) * (g.sc ? g.sc.lava : 1) * dt;
                 }
                 g.lava.position.y = g.lavaY;
+                g.lava.material.map.offset.set(g.clock * 0.014, -g.clock * 0.008);
                 g.glow.position.set(g.me.p.x, g.lavaY + 20, g.me.p.z);
                 // 易碎台：踩上去 1 秒后掉，再过 5 秒长回来（掉落时间按局内时钟算，大家看到的一样）
                 g.steps.forEach(function (s) {
@@ -1091,7 +1268,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                         let d = s.cs === undefined ? -1 : g.clock - s.cs, gone = towerGone(g, s), shake = d >= 0 && d < TOWER.crumbleT;
                         s.mesh.visible = !gone;
                         s.mesh.position.x = s.x + (shake ? Math.sin(g.clock * 70) * 0.5 : 0);
-                        if (s.shaking !== shake) { s.shaking = shake; s.mesh.material.color.setHex(shake ? 0xe57373 : 0xd7b98e); }
+                        if (s.shaking !== shake) { s.shaking = shake; s.mesh.material.color.setHex(shake ? 0xff8587 : 0xffffff); }
                     } else if (s.kind === 'bar') {
                         let th = g.clock * s.w + s.ph; s.bar.rotation.y = -th;
                         g.actors.forEach(function (a) {
@@ -1279,8 +1456,8 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     if (!Array.isArray(gState.parkDraft)) gState.parkDraft = parkEditorBlocks.slice();
                     return gState.parkDraft;
                 },
-                test: function (list) { parkBegin({ name: makerName() || '我做的小游戏', blocks: list.slice() }); },
-                code: function (list) { return parkEncode(gState.id, list); }
+                test: function (list) { parkBegin({ name: gState.parkDraftName || '我做的小游戏', blocks: list.slice(), goal: gState.parkDraftGoal }); },
+                code: function (list) { return parkEncode(gState.id, list, { name: gState.parkDraftName, goal: gState.parkDraftGoal }); }
             },
             escape: {
                 title: '合作密室 · 创作', max: ESC_ROOM_MAX, hat: '从起点出发', cap: '到终点',
@@ -1310,6 +1487,9 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
             document.getElementById('mk-title').innerText = D.title;
             let nm = document.getElementById('mk-name');
             nm.value = kind === 'escape' ? (escDraft().n || '') : (gState.parkDraftName || '');
+            let goal = document.getElementById('mk-goal');
+            goal.classList.toggle('hidden', kind !== 'park');
+            goal.value = kind === 'park' ? parkCleanGoal(gState.parkDraftGoal) : '';
             document.getElementById('mk-share').innerText = '';
             makerRenderPalette(); makerRender();
             document.getElementById('maker').classList.remove('hidden');
@@ -1323,7 +1503,11 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
         }
         function makerSave() {
             if (!maker) return;
-            if (maker.kind === 'escape') escDraft().n = makerName(); else gState.parkDraftName = makerName();
+            if (maker.kind === 'escape') escDraft().n = makerName();
+            else {
+                gState.parkDraftName = makerName();
+                gState.parkDraftGoal = parkCleanGoal(document.getElementById('mk-goal').value);
+            }
             saveProgress();
         }
         // 一块积木的 HTML。live=true 是右边真的积木（输入框能改），false 是左边的样品
@@ -1353,9 +1537,13 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
         function makerRender() {
             let el = document.getElementById('mk-stack');
             let L = maker.list;
-            // 警告（只提醒，不拦着）：「碰到某色」的积木，这局没有生成、掉落或追人的那个颜色，规则永远碰不上
-            let made = {}; L.forEach(function (b) { if ((b.type === 'spawn' || b.type === 'fall' || b.type === 'chase') && b.color) made[b.color] = 1; });
-            let warn = function (b) { return maker.kind === 'park' && b.type === 'touch' && b.color && !made[b.color] ? '<div class="mk-warn" style="width:100%; font-size:12px; color:#b71c1c; background:#ffebee; border-radius:4px; padding:2px 6px; margin-top:2px;">这局没有生成' + (MK_COLOR_OPTS[b.color] || b.color) + '物体</div>' : ''; };
+            // 用试玩实际生成的颜色检查。下落和追人只改变已有物体的动作。
+            let colors = maker.kind === 'park' ? new Set(parkCompile(L).spawners.map(function (s) { return s.color; })) : null;
+            let warn = function (b) {
+                let color = b.color || 'orange';
+                if (!colors || b.type !== 'touch' || colors.has(color)) return '';
+                return '<div class="mk-warn">这局没有生成' + (MK_COLOR_OPTS[color] || '这种颜色的') + '物体</div>';
+            };
             el.innerHTML = '<div class="mk-blk mk-hat">' + maker.D.hat + '</div>' +
                 L.map(function (b, i) { return makerBlockHtml(b, i, true).replace(/<\/div>$/, warn(b) + '</div>'); }).join('') +
                 (L.length ? '' : '<div class="mk-empty">把左边的积木拖到这里，点一下也行</div>') +

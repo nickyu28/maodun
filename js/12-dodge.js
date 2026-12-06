@@ -37,44 +37,141 @@
             else a.p.z = Math.max(1, Math.min(halfL, a.p.z));
         }
 
-        // ── 场地：一整块地板 + 四周矮墙 + 中线 + 中场悬空的篮筐/篮板 ──
+        function dodgeCourtTexture() {
+            let canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 128;
+            let ctx = canvas.getContext('2d');
+            let boards = ['#c39466', '#bb8758', '#c18f5d', '#c99a6b'];
+            for (let i = 0; i < 8; i++) {
+                let x = i * 16, seam = (i * 29) % 128;
+                ctx.fillStyle = '#936747'; ctx.fillRect(x, 0, 16, 128);
+                ctx.fillStyle = boards[i % boards.length]; ctx.fillRect(x + 1, 0, 15, 128);
+                ctx.fillStyle = '#ad7953'; ctx.fillRect(x, seam, 16, 1);
+                ctx.fillStyle = '#e0b487'; ctx.fillRect(x + 4, (seam + 38) % 105, 1, 18);
+                ctx.fillRect(x + 10, (seam + 62) % 105, 1, 13);
+            }
+            let tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(DODGE.courtW / 64, DODGE.courtL / 96);
+            return tex;
+        }
+
+        // ── 场地：拼木地板、回线区和两边都能看见的篮筐 ──
         function dodgeBuildCourt() {
             let W = DODGE.courtW, L = DODGE.courtL;
-            let floor = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshLambertMaterial({ color: 0xdcedc1 }));
-            floor.rotation.x = -Math.PI / 2; scene.add(floor); dodge.meshes.push(floor);
-            let line = new THREE.Mesh(new THREE.PlaneGeometry(W, 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-            line.rotation.x = -Math.PI / 2; line.position.y = 0.05; scene.add(line); dodge.meshes.push(line);
-            function wall(x, z, w, d) {
-                let m = new THREE.Mesh(new THREE.BoxGeometry(w, 16, d), new THREE.MeshLambertMaterial({ color: 0x90a4ae }));
-                m.position.set(x, 8, z); scene.add(m); dodge.meshes.push(m);
+            let court = new THREE.Group();
+            let ivory = new THREE.MeshBasicMaterial({ color: 0xffedd3 });
+            let wall = new THREE.MeshLambertMaterial({ color: 0x354c5b });
+            let trim = new THREE.MeshLambertMaterial({ color: 0x577b86 });
+            let playingSurface = new THREE.MeshLambertMaterial({ map: dodgeCourtTexture() });
+            function part(geo, mat, x, y, z) {
+                let m = new THREE.Mesh(geo, mat);
+                m.position.set(x, y, z); court.add(m);
+                return m;
             }
-            wall(0, -L / 2, W, 3); wall(0, L / 2, W, 3);
-            wall(-W / 2, 0, 3, L); wall(W / 2, 0, 3, L);
-            // 篮筐：环 + 立柱；篮板：贴在环后面的一块板
-            let rim = new THREE.Mesh(new THREE.TorusGeometry(DODGE.hoopR * 0.7, 0.8, 8, 20),
-                new THREE.MeshLambertMaterial({ color: 0xff7043, emissive: 0x7f2200 }));
-            rim.rotation.x = Math.PI / 2; rim.position.set(DODGE.hoopPos.x, DODGE.hoopPos.y, DODGE.hoopPos.z);
-            scene.add(rim); dodge.meshes.push(rim);
-            let pole = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, DODGE.hoopPos.y, 10),
-                new THREE.MeshLambertMaterial({ color: 0x78909c }));
-            pole.position.set(DODGE.hoopPos.x, DODGE.hoopPos.y / 2, DODGE.hoopPos.z);
-            scene.add(pole); dodge.meshes.push(pole);
-            // 篮板两边各摆一块，两队往中间投都有板可以打——对称
+            function paint(w, l, mat, x, y, z) {
+                part(new THREE.PlaneGeometry(w, l), mat, x, y, z).rotation.x = -Math.PI / 2;
+            }
+            paint(W, L, playingSurface, 0, 0, 0);
+            paint(W, 1.2, ivory, 0, 0.06, 0);
+            part(new THREE.RingGeometry(18.8, 20, 36), ivory, 0, 0.08, 0).rotation.x = -Math.PI / 2;
             [-1, 1].forEach(function (side) {
-                let board = new THREE.Mesh(new THREE.BoxGeometry(16, 12, 1.2),
-                    new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 }));
-                board.position.set(DODGE.hoopPos.x, DODGE.hoopPos.y + 3, DODGE.hoopPos.z + side * DODGE.boardOffset);
-                scene.add(board); dodge.meshes.push(board);
+                let end = side * L / 2;
+                let team = new THREE.MeshLambertMaterial({ color: side < 0 ? 0x42758b : 0xae655a });
+                part(new THREE.BoxGeometry(W, 16, 3), wall, 0, 8, end);
+                part(new THREE.BoxGeometry(W, 1.25, 3.3), team, 0, 15.35, end);
+                part(new THREE.BoxGeometry(3, 16, L), wall, side * W / 2, 8, 0);
+                part(new THREE.BoxGeometry(3.35, 1.25, L), trim, side * W / 2, 15.35, 0);
+                paint(0.85, L - 6, ivory, side * (W / 2 - 3), 0.055, 0);
+                paint(W - 6, 8, team, 0, 0.045, end - side * 4);
+                paint(W - 6, 1, ivory, 0, 0.07, end - side * 8);
+                paint(W - 6, 4, team, 0, 0.044, side * 2.5);
             });
+
+            let { x, y, z } = DODGE.hoopPos, hoopR = DODGE.hoopR - 0.46;
+            let rim = new THREE.MeshLambertMaterial({ color: 0xf26f43, emissive: 0x562318 });
+            part(new THREE.TorusGeometry(hoopR, 0.46, 6, 32), rim, x, y, z).rotation.x = Math.PI / 2;
+            part(new THREE.CylinderGeometry(1.1, 1.55, y + 2, 8), trim, x, (y + 2) / 2, z);
+            part(new THREE.CylinderGeometry(2, 2.35, 1.2, 8), wall, x, 0.6, z);
+            let pane = new THREE.MeshLambertMaterial({ color: 0xb9d9df, transparent: true, opacity: 0.22, depthWrite: false });
+            [-1, 1].forEach(function (side) {
+                let boardZ = z + side * DODGE.boardOffset;
+                let by = y + 2.65, targetY = y + 1.05;
+                part(new THREE.BoxGeometry(1.15, 1.2, DODGE.boardOffset), wall, x, y + 2.8, z + side * DODGE.boardOffset / 2);
+                part(new THREE.BoxGeometry(17.6, 11.75, 0.35), pane, x, by, boardZ);
+                for (let edge of [-1, 1]) {
+                    part(new THREE.BoxGeometry(19, 0.78, 0.9), wall, x, by + edge * 6.06, boardZ);
+                    part(new THREE.BoxGeometry(0.78, 11.75, 0.9), wall, x + edge * 9.1, by, boardZ);
+                    part(new THREE.BoxGeometry(8.3, 0.55, 0.52), rim, x, targetY + edge * 2.6, boardZ);
+                    part(new THREE.BoxGeometry(0.55, 4.67, 0.52), rim, x + edge * 3.88, targetY, boardZ);
+                }
+            });
+            // 收口的网用一批线段画，篮球判定仍在筐心。
+            let net = [], bands = [[1, -0.16], [0.83, -3.25], [0.66, -6.7]];
+            function knot(level, index) {
+                let [width, height] = bands[level], a = Math.PI * (index + level * 0.5) / 7;
+                return [x + Math.cos(a) * hoopR * width, y + height, z + Math.sin(a) * hoopR * width];
+            }
+            for (let i = 0; i < 14; i++) {
+                net.push(...knot(0, i), ...knot(1, i), ...knot(0, i + 1), ...knot(1, i));
+                net.push(...knot(1, i), ...knot(2, i), ...knot(1, i + 1), ...knot(2, i));
+                net.push(...knot(2, i), ...knot(2, i + 1));
+            }
+            let strands = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(net, 3));
+            court.add(new THREE.LineSegments(strands, new THREE.LineBasicMaterial({ color: 0xf6e6d6, transparent: true, opacity: 0.75, depthWrite: false })));
+            scene.add(court); dodge.meshes.push(court);
         }
 
         // ── 球 ──
         function dodgeBallColor(kind) { return kind === 'revival' ? 0xffd700 : kind === 'kill' ? 0x212121 : 0xff8a65; }
+        function dodgeBallTexture(kind) {
+            let canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 128;
+            let ctx = canvas.getContext('2d');
+            ctx.fillStyle = kind === 'revival' ? '#e7bf48' : kind === 'kill' ? '#313643' : '#dc7446';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (kind === 'normal') {
+                ctx.strokeStyle = '#603e31'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.moveTo(0, 64); ctx.lineTo(256, 64); ctx.stroke();
+                for (let x = 0; x < 256; x += 64) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.bezierCurveTo(x + 28, 26, x + 28, 102, x, 128); ctx.stroke();
+                }
+            } else {
+                ctx.fillStyle = kind === 'revival' ? '#388575' : '#91495b';
+                ctx.fillRect(0, 45, 256, 38);
+                for (let x = 32; x < 256; x += 64) {
+                    ctx.fillStyle = kind === 'revival' ? '#fff1bc' : '#f4beaa';
+                    if (kind === 'revival') {
+                        ctx.fillRect(x - 4, 52, 8, 24);
+                        ctx.fillRect(x - 11, 60, 22, 8);
+                    } else {
+                        ctx.beginPath(); ctx.moveTo(x, 51); ctx.lineTo(x + 13, 64);
+                        ctx.lineTo(x, 77); ctx.lineTo(x - 13, 64); ctx.closePath(); ctx.fill();
+                        ctx.fillStyle = '#313643'; ctx.fillRect(x - 2, 58, 4, 8); ctx.fillRect(x - 2, 68, 4, 3);
+                    }
+                }
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
         function dodgeMakeBallMesh(kind) {
             let g = new THREE.Group();
-            let ball = new THREE.Mesh(new THREE.SphereGeometry(3.5, 12, 10),
-                new THREE.MeshLambertMaterial({ color: dodgeBallColor(kind), emissive: kind === 'kill' ? 0x5c0000 : 0x000000 }));
+            let maps = dodge.ballMaps || (dodge.ballMaps = {});
+            let map = maps[kind] || (maps[kind] = dodgeBallTexture(kind));
+            let ball = new THREE.Mesh(new THREE.SphereGeometry(kind === 'kill' ? 3.12 : 3.5, 16, 12),
+                new THREE.MeshLambertMaterial({ map: map, emissive: kind === 'kill' ? 0x220910 : 0x000000 }));
             g.add(ball);
+            if (kind === 'kill') {
+                let prongs = new THREE.InstancedMesh(new THREE.ConeGeometry(0.75, 0.74, 5),
+                    new THREE.MeshLambertMaterial({ color: 0xc46b71 }), 6);
+                let up = new THREE.Vector3(0, 1, 0), scale = new THREE.Vector3(1, 1, 1), index = 0;
+                for (let axis of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+                    let dir = new THREE.Vector3(...axis);
+                    let q = new THREE.Quaternion().setFromUnitVectors(up, dir);
+                    prongs.setMatrixAt(index++, new THREE.Matrix4().compose(dir.multiplyScalar(3.13), q, scale));
+                }
+                g.add(prongs);
+            }
             return g;
         }
         function dodgeSpawnBall(kind, x, y, z) {
@@ -814,7 +911,10 @@
                     b.mesh.position.set(h.p.x + fd.x * 10, h.p.y + 8, h.p.z + fd.z * 10);
                 } else {
                     b.mesh.position.set(b.p.x, b.p.y, b.p.z);
+                    if (b.state === 'flying') b.mesh.rotation.x += dt * 7;
                 }
+                if (b.state !== 'flying') b.mesh.rotation.x *= Math.max(0, 1 - dt * 5);
+                b.mesh.rotation.y += dt * (b.state === 'flying' ? 3 : 0.5);
             });
             if (dodge.spectating) {
                 // 第三人称跟拍，跟自己打球时同一个机位公式——这样能看见正在观战的

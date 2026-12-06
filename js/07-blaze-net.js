@@ -447,16 +447,16 @@
             let col = isHunter ? (HUNTER_BODY[charKey] || 0xffd21e) : (NIGHT_BODY[charKey] || 0x3498db);
             let h = isHunter ? HUNTER_H : SURV_H;
 
-            let bodyMat = new THREE.MeshLambertMaterial({ color: col });
+            let bodyMat = new THREE.MeshLambertMaterial({ color: col, vertexColors: true });
             if (isHunter) bodyMat.emissive = new THREE.Color(col).multiplyScalar(0.22);
-            let body = new THREE.Mesh(new THREE.BoxGeometry(isHunter ? 9 : 6, h, isHunter ? 6 : 4), bodyMat);
+            let body = new THREE.Mesh(catRoundedBodyGeometry(isHunter ? 9 : 6, h, isHunter ? 6 : 4), bodyMat);
             body.position.y = h / 2; g.add(body);
 
             let hornMat = new THREE.MeshLambertMaterial({
-                color: isHunter ? (HUNTER_HORN[charKey] || 0xa1671b) : col, emissive: 0x000000
+                color: isHunter ? (HUNTER_HORN[charKey] || 0xa1671b) : col, emissive: 0x000000, vertexColors: !isHunter
             });
             if (!isHunter) {
-                let hornGeo = new THREE.ConeGeometry(1.6, 3.4, 8);
+                let hornGeo = catEarGeometry();
                 [-1, 1].forEach(function (s) {
                     let horn = new THREE.Mesh(hornGeo, hornMat);
                     // 身体半宽 3，角/耳朵半径 1.6，偏移收到 1.2 避免外沿(2.8)超出身体边缘。

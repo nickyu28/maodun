@@ -50,31 +50,109 @@
             return pts;
         }
 
+        function jailPart(group, geometry, material, x, y, z) {
+            let part = new THREE.Mesh(geometry, material);
+            part.position.set(x, y, z);
+            group.add(part);
+            return part;
+        }
+
+        // 开口朝场内，脚下亮边标出救援范围。
         function jailMakeMarker(gx, gz, color) {
             let g = new THREE.Group();
-            let cage = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 20, 10, 1, true),
-                new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.35, side: THREE.DoubleSide, wireframe: true }));
-            cage.position.y = 10; g.add(cage);
-            let base = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 1, 20),
-                new THREE.MeshLambertMaterial({ color: color, emissive: color }));
-            base.position.y = 0.5; g.add(base);
+            let frame = new THREE.MeshLambertMaterial({ color: 0x34424e });
+            let metal = new THREE.MeshLambertMaterial({ color: 0x8396a1 });
+            let accent = new THREE.MeshBasicMaterial({ color: color });
+            let light = new THREE.MeshBasicMaterial({ color: 0xe0eee9 });
+            jailPart(g, new THREE.CylinderGeometry(13.65, 14.4, 0.68, 20), frame, 0, 0.18, 0);
+            let ring = jailPart(g, new THREE.RingGeometry(JAIL.rescueRange - 0.9, JAIL.rescueRange, 32),
+                new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.85, depthWrite: false }), 0, 0.57, 0);
+            ring.rotation.x = -Math.PI / 2;
+            g.userData.rescueRing = ring;
+            jailPart(g, new THREE.BoxGeometry(21, 1.65, 21), frame, 0, 18.55, 0);
+            jailPart(g, new THREE.BoxGeometry(21.6, 0.6, 21.6), accent, 0, 19.65, 0);
+            for (let x of [-9.85, 9.85]) for (let z of [-9.85, 9.85]) {
+                jailPart(g, new THREE.BoxGeometry(1.55, 18.1, 1.55), frame, x, 9.55, z);
+                jailPart(g, new THREE.BoxGeometry(2, 1.1, 2), accent, x, 1, z);
+            }
+            let bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.58, 15.6, 0.58), metal, 21);
+            let bar = 0;
+            for (let p = -7.5; p <= 7.5; p += 2.5) {
+                bars.setMatrixAt(bar++, new THREE.Matrix4().makeTranslation(p, 9, -9.85));
+                bars.setMatrixAt(bar++, new THREE.Matrix4().makeTranslation(-9.85, 9, p));
+                bars.setMatrixAt(bar++, new THREE.Matrix4().makeTranslation(9.85, 9, p));
+            }
+            g.add(bars);
+            jailPart(g, new THREE.BoxGeometry(7.2, 5.7, 0.9), frame, 0, 18.35, 10.6);
+            jailPart(g, new THREE.BoxGeometry(2.6, 1.9, 0.3), light, 0, 17.85, 11.22);
+            jailPart(g, new THREE.TorusGeometry(0.87, 0.26, 5, 16, Math.PI), light, 0, 18.77, 11.23);
+            jailPart(g, new THREE.BoxGeometry(0.42, 0.68, 0.09), frame, 0, 17.8, 11.4);
+            let middle = (mSize - 1) / 2;
+            g.rotation.y = Math.atan2(middle - gx, middle - gz);
             g.position.set(gx * TILE, 0, gz * TILE);
             scene.add(g);
             return g;
         }
 
-        // 物品：一颗立在小底座上的宝石，颜色跟着「现在归哪队」变，
-        // 底座本身不换色（中立的台子），只有宝石染成物主的队伍色。
+        // 带手柄的箱芯用队伍色，抢走时只拿箱芯，交回去才变色。
         function jailItemMesh(color) {
-            let g = new THREE.Group();
-            let gemMat = new THREE.MeshLambertMaterial({ color: color, emissive: color });
-            let gem = new THREE.Mesh(new THREE.OctahedronGeometry(4, 0), gemMat);
-            gem.position.y = 6; g.add(gem);
-            let base = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.6, 1.4, 12),
-                new THREE.MeshLambertMaterial({ color: 0x4a4a4a }));
-            base.position.y = 0.7; g.add(base);
+            let g = new THREE.Group(), core = new THREE.Group();
+            let gemMat = new THREE.MeshLambertMaterial({ color: color, emissive: color, emissiveIntensity: 0.38 });
+            let frame = new THREE.MeshLambertMaterial({ color: 0x374552 });
+            let light = new THREE.MeshLambertMaterial({ color: 0xe1dfcb });
+            let base = jailPart(g, new THREE.CylinderGeometry(4.1, 4.9, 1.1, 12), frame, 0, 0.55, 0);
+            let gem = jailPart(core, new THREE.CylinderGeometry(3.1, 3.1, 4.75, 6), gemMat, 0, 4.45, 0);
+            jailPart(core, new THREE.CylinderGeometry(3.45, 3.0, 0.65, 6), frame, 0, 2, 0);
+            jailPart(core, new THREE.CylinderGeometry(2.6, 3.38, 0.95, 6), frame, 0, 7.05, 0);
+            jailPart(core, new THREE.TorusGeometry(1.25, 0.35, 5, 14, Math.PI), light, 0, 7.44, 0);
+            jailPart(core, new THREE.CylinderGeometry(3.14, 3.14, 0.32, 6), light, 0, 4.4, 0);
+            g.add(core);
             g.userData.gem = gem;
+            g.userData.core = core;
+            g.userData.base = base;
             return g;
+        }
+
+        function jailFloorTextures() {
+            let palettes = [['#355166', '#3e6078', '#74b9ec'], ['#674452', '#765260', '#f09591']];
+            return [0, 1, 2].map(function (kind) {
+                let canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 128;
+                let ctx = canvas.getContext('2d');
+                let draw = function (t) {
+                    let [seam, panel, accent] = palettes[t];
+                    ctx.fillStyle = seam; ctx.fillRect(0, 0, 128, 128);
+                    ctx.fillStyle = panel; ctx.fillRect(2, 2, 124, 124);
+                    ctx.fillStyle = accent;
+                    [[9, 9], [119, 9], [9, 119], [119, 119]].forEach(function ([x, z]) { ctx.fillRect(x - 2, z - 2, 4, 4); });
+                    ctx.fillRect(26, 13, 26, 2); ctx.fillRect(76, 113, 26, 2);
+                };
+                draw(kind === 1 ? 1 : 0);
+                if (kind === 2) {
+                    ctx.save();
+                    ctx.beginPath(); ctx.moveTo(128, 0); ctx.lineTo(128, 128); ctx.lineTo(0, 128); ctx.closePath(); ctx.clip();
+                    draw(1);
+                    ctx.restore();
+                    ctx.strokeStyle = '#eddab1'; ctx.lineWidth = 7;
+                    ctx.beginPath(); ctx.moveTo(128, 0); ctx.lineTo(0, 128); ctx.stroke();
+                }
+                return new THREE.CanvasTexture(canvas);
+            });
+        }
+
+        function jailWallTexture() {
+            let canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 128;
+            let ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#42525f'; ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = '#5c6e7b'; ctx.fillRect(4, 5, 120, 112);
+            ctx.fillStyle = '#687e8a'; ctx.fillRect(4, 5, 120, 10);
+            ctx.fillStyle = '#394955'; ctx.fillRect(4, 104, 120, 13);
+            ctx.fillRect(23, 41, 82, 17);
+            ctx.fillStyle = '#91a6ad';
+            for (let x of [12, 116]) for (let y of [22, 96]) ctx.fillRect(x - 2, y, 4, 4);
+            for (let x = 28; x < 103; x += 9) ctx.fillRect(x, 45, 3, 9);
+            return new THREE.CanvasTexture(canvas);
         }
 
         // 物品被抢：换主人、挪到新主人家门口、重新染色
@@ -107,6 +185,10 @@
         // 3）交：扛着东西的人回到自己地盘，这一趟才算数，物品才真正换主人
         function jailItemTick() {
             jail.items.forEach(function (it) {
+                let model = it.mesh.userData;
+                model.base.visible = !it.carrier;
+                model.core.position.y = it.carrier ? it.carrier.p.y - 2.2 : 0;
+                model.core.rotation.y = it.carrier ? it.carrier.mesh.rotation.y : jail.clock * 0.7 + it.idx;
                 // 抱在胸前——贴着朝向往前挪一点、卡在胸口高度，不再举在头顶上飘着
                 if (it.carrier) {
                     let ry = it.carrier.mesh.rotation.y;
@@ -501,6 +583,10 @@
             jailCaptureTick(dt);
             jailRescueTick(dt);
             jailItemTick();
+            jail.markers.forEach(function (marker, team) {
+                let occupied = jail.actors.some(function (a) { return a.team === team && a.jailed; });
+                marker.userData.rescueRing.material.opacity = occupied ? 0.84 + 0.15 * Math.sin(jail.clock * 5) : 0.44;
+            });
             jailFxTick(dt);
             if (jail.netOn) jailNetTick(dt);
             jail.actors.forEach(function (a) {
@@ -589,12 +675,25 @@
             let jailPosA = jailOpenCellsNear(mSize - 10, mSize - 10, 1)[0];   // 队伍0 的监狱：深在队伍1 地盘
             let jailPosB = jailOpenCellsNear(9, 9, 1)[0];                    // 队伍1 的监狱：深在队伍0 地盘
 
-            // 地板按地盘染色，一眼看出哪边是谁的家
-            for (let z = 1; z < mSize - 1; z++) for (let x = 1; x < mSize - 1; x++) {
+            // 地板按地盘铺板。斜线那格一半一队，分界跟 jailHome 一致。
+            let floorTextures = jailFloorTextures(), wallTexture = jailWallTexture(), boundary = mSize - 1;
+            for (let z = 0; z < mSize; z++) for (let x = 0; x < mSize; x++) {
                 let c = maze[0][z][x];
-                if (c && c.type === 0 && c.mesh) {
-                    let home = (x + z) < (mSize - 1) ? 0 : 1;
-                    c.mesh.material.color.setHex(home === 0 ? 0xbbdefb : 0xffcdd2);
+                if (!c || !c.mesh) continue;
+                let home = x + z === boundary ? 2 : x + z < boundary ? 0 : 1;
+                if (c.type === 0) {
+                    c.mesh.material.map = floorTextures[home];
+                    c.mesh.material.color.setHex(0xffffff);
+                } else if (c.type === 1 && c.mesh.isMesh) {
+                    c.mesh.material.map = wallTexture;
+                    c.mesh.material.color.setHex(0xffffff);
+                    c.mesh.material.needsUpdate = true;
+                } else if (c.type === 1 && c.mesh.isGroup) {
+                    c.mesh.children.forEach(function (part, i) {
+                        if (!part.material || !part.material.color) return;
+                        part.material.color.setHex(i === 0 ? 0x5c6e7b : home === 0 ? 0x81bacb : home === 1 ? 0xe3aa9b : 0xc6d2d1);
+                        if (part.material.emissive) part.material.emissive.setHex(0x111c25);
+                    });
                 }
             }
 

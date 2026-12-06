@@ -241,6 +241,151 @@
             if (huntNavRoute.mesh) huntNavRoute.mesh.visible = !(gState.debuff && gState.debuff.type === 1);
         }
 
+        function huntDressGround(root, item, size) {
+            const old = root.getObjectByName('hunt_loot_model');
+            if (old) { root.remove(old); disposeObject(old); }
+            const tint = item.c == null ? 0xa169c7 : item.c;
+            const dark = 0x384147, light = 0xe1e4cc, brass = 0xe4b570, iron = 0x7f9aab;
+            const key = item.id === 'spring' ? 'shoe' : item.type === 'base' || item.n === '皇冠' ? 'crown' :
+                item.type === 'potion' || item.chem ? 'bottle' : item.tex;
+            const mesh = huntAsset(function ({ part, box, tube, gem, ring }) {
+                const ellipse = (c, x, y, z, w, h, d) => part(new THREE.SphereGeometry(0.5, 10, 8).scale(w, h, d), c, x, y, z);
+                if (key === 'cup' || key === 'glass') {
+                    tube(brass, 0, -1.30, 0, 0.71, 0.91, 0.37);
+                    if (key === 'cup') {
+                        tube(brass, 0, -0.80, 0, 0.20, 0.31, 0.72);
+                        tube(tint, 0, 0.13, 0, 0.96, 0.35, 1.18);
+                        tube(dark, 0, 0.73, 0, 0.75, 0.75, 0.03);
+                        ring(brass, 0, 0.75, 0, 0.91, 0.087, Math.PI / 2);
+                        for (const s of [-1, 1]) ring(brass, s * 0.79, 0.20, 0, 0.48, 0.15);
+                    } else {
+                        tube(tint, 0, -0.49, 0, 0.16, 0.64, 1.33);
+                        tube(tint, 0, 0.76, 0, 0.64, 0.16, 1.17);
+                        tube(brass, 0, 1.40, 0, 0.91, 0.71, 0.19);
+                        for (const x of [-0.68, 0.68]) box(dark, x, 0.03, 0, 0.09, 2.62, 0.13);
+                    }
+                } else if (key === 'apple') {
+                    const fruit = item.n === '金苹果' ? 0xe9a936 : tint;
+                    for (const x of [-0.29, 0.29]) ellipse(fruit, x, -0.21, 0, 1.98, 2.16, 2.07);
+                    box(0x795337, 0.03, 1.00, 0, 0.14, 0.63, 0.15, 0.12, 0, -0.15);
+                    gem(0x88a36a, 0.38, 1.13, 0.08, 0.84, 0.24, 0.48, 0, 0, 0.25);
+                } else if (key === 'book') {
+                    box(dark, -0.98, -0.81, 0, 0.36, 1.04, 2.82);
+                    box(light, 0.10, -0.79, 0, 2.09, 0.70, 2.60);
+                    for (const y of [-1.24, -0.28]) box(tint, 0, y, 0, 2.45, 0.20, 2.88);
+                    box(brass, 0.03, -0.14, 0, 0.26, 0.10, 2.14);
+                    gem(dark, 0.03, -0.10, 0, 0.75, 0.15, 0.78);
+                } else if (key === 'sword' || key === 'wep') {
+                    box(dark, 0, -1.08, 1.05, 0.24, 0.27, 0.96);
+                    gem(brass, 0, -1.06, 1.53, 0.48, 0.44, 0.31);
+                    box(brass, 0, -1.02, 0.57, 1.20, 0.24, 0.22);
+                    if (key === 'sword') gem(tint, 0, -0.98, -0.62, 0.79, 0.43, 2.76);
+                    else {
+                        box(iron, 0, -1.04, -0.26, 0.25, 0.23, 1.48);
+                        for (const x of [-0.35, 0, 0.35]) gem(light, x, -1.02, -1.12, 0.26, 0.19, 1.16);
+                    }
+                } else if (key === 'cat_shield' || key === 'heart') {
+                    const points = key === 'heart' ? [[0, -0.98], [-1.17, -0.24], [-1.21, 0.29], [-0.81, 0.63], [-0.37, 0.65], [0, 0.40],
+                        [0.37, 0.65], [0.81, 0.63], [1.21, 0.29], [1.17, -0.24]]
+                        : [[0, -1.10], [-0.94, -0.73], [-1.13, -0.28], [-1.05, 1.02], [-0.49, 0.62], [0.49, 0.62], [1.05, 1.02], [1.13, -0.28], [0.94, -0.73]];
+                    const shape = new THREE.Shape(points.map(p => new THREE.Vector2(...p)));
+                    const layers = { depth: 0.28, bevelSegments: 1, bevelThickness: 0.05, bevelSize: 0.07 };
+                    part(new THREE.ExtrudeGeometry(shape, layers).rotateX(-0.65), brass, 0, -0.39, 0);
+                    part(new THREE.ExtrudeGeometry(shape, layers).scale(0.84, 0.84, 0.26).rotateX(-0.65), tint, 0, -0.22, 0.22);
+                    if (key === 'cat_shield') for (const s of [-1, 1]) gem(light, s * 0.34, -0.20, 0.49, 0.21, 0.12, 0.12);
+                } else if (key === 'disc' || key === 'watch' || key === 'badge') {
+                    tube(dark, 0, -0.88, 0, 1.05, 1.05, 0.32, 0.39);
+                    tube(tint, 0, -0.68, 0.07, 0.98, 0.98, 0.18, 0.39);
+                    ring(brass, 0, -0.57, 0.11, 1.02, 0.09, -Math.PI / 2 + 0.39);
+                    if (key === 'watch') {
+                        ring(brass, 0, -0.14, -1.02, 0.25, 0.09, -0.9);
+                        box(light, 0, -0.48, -0.06, 0.10, 0.065, 0.93);
+                        box(light, 0.28, -0.44, 0.25, 0.63, 0.07, 0.13);
+                    } else for (let i = 0; i < 6; i++) {
+                        const a = i * Math.PI / 3;
+                        gem(i % 2 ? light : brass, Math.cos(a) * 0.63, -0.55 + 0.23 * Math.sin(a), Math.sin(a) * 0.57, 0.38, 0.16, 0.38);
+                    }
+                } else if (key === 'jade' || key === 'gem') {
+                    gem(tint, 0, -0.43, 0, 2.25, 2.23, 2.23, 0.16, 0.2);
+                    gem(0xb9e9cf, -0.31, 0.47, 0.12, 0.58, 0.32, 0.58);
+                } else if (key === 'crown') {
+                    ring(brass, 0, -1.06, 0, 1.02, 0.24, -Math.PI / 2);
+                    HUNT_GEMS.forEach(function (g, i) {
+                        const a = i * Math.PI / 3, x = 0.98 * Math.sin(a), z = 0.98 * Math.cos(a), filled = item.sock && item.sock[g.id];
+                        gem(brass, x, -0.35, z, 0.61, 1.42, 0.58);
+                        gem(filled ? g.c : dark, x * 1.06, -0.27, z * 1.06, 0.38, 0.44, 0.37);
+                    });
+                } else if (key === 'pouch' || key === 'med' || key === 'signal') {
+                    ellipse(key === 'med' ? 0xf4dfcc : tint, 0, -0.59, 0, 2.81, 1.75, 2.06);
+                    if (key === 'pouch') {
+                        box(0x653f32, 0, -0.18, 0, 0.27, 0.17, 2.19);
+                        box(brass, 0, -0.32, 1.0, 0.48, 0.37, 0.19);
+                        ellipse(0x653f32, 0, 0.34, -0.27, 1.05, 0.24, 0.55);
+                    } else if (key === 'med') {
+                        box(0xbb4247, 0, 0.10, 0.10, 0.36, 0.22, 1.04);
+                        box(0xbb4247, 0, 0.12, 0.10, 1.02, 0.22, 0.34);
+                    } else {
+                        box(dark, 0.06, -0.06, 0.07, 1.40, 0.27, 0.92);
+                        box(0x8ed9db, 0.06, 0.09, 0.07, 1.13, 0.09, 0.68);
+                        box(dark, -0.95, 0.19, -0.35, 0.11, 1.31, 0.12, -0.18);
+                        tube(brass, -0.95, 0.87, -0.43, 0.13, 0.13, 0.28);
+                    }
+                } else if (key === 'bottle' || key === 'revive' || key === 'stim') {
+                    const r = key === 'stim' ? 0.41 : 0.73;
+                    tube(light, 0, -1.22, 0, r, r * 0.90, 0.24);
+                    tube(tint, 0, -0.55, 0, r, r, 1.24);
+                    tube(light, 0, 0.18, 0, r * 0.52, r, 0.28);
+                    tube(dark, 0, 0.55, 0, r * 0.56, r * 0.56, 0.50);
+                    tube(light, 0, -0.34, 0, r * 1.014, r * 1.014, 0.24);
+                    if (item.id === 'heal') box(0xc24e56, 0, -0.32, r, 0.24, 0.17, 0.06);
+                } else if (key === 'fish_chip') {
+                    gem(tint, 0.16, -1.04, 0.01, 1.98, 0.64, 1.21);
+                    gem(dark, -0.95, -1.06, 0, 0.78, 0.22, 1.32);
+                    gem(light, 0.68, -0.77, 0.12, 0.17, 0.17, 0.17);
+                } else if (key === 'tree') {
+                    tube(0x785945, 0, -1.12, 0, 0.19, 0.28, 0.74);
+                    [0.95, 0.77, 0.62].forEach((r, i) => tube(i % 2 ? 0x4e8363 : 0x547f6c, 0, -0.53 + i * 0.57, 0, 0, r, 1.17, 0, 0, 0, 5));
+                    gem(tint, 0, 1.25, 0, 0.48, 0.62, 0.43);
+                } else if (key === 'carriage') {
+                    box(tint, 0, -0.61, 0, 1.83, 0.94, 2.49);
+                    ellipse(0x9c5447, 0, 0.03, -0.16, 1.78, 0.83, 1.44);
+                    box(light, 0, 0.27, 0.13, 1.39, 0.57, 1.03);
+                    for (const x of [-1.01, 1.01]) for (const z of [-0.78, 0.78]) {
+                        ring(dark, x, -0.96, z, 0.43, 0.12, 0, Math.PI / 2);
+                        box(brass, x, -0.95, z, 0.14, 0.81, 0.17);
+                    }
+                } else if (key === 'shoe') {
+                    for (const x of [-0.5, 0.5]) {
+                        box(dark, x, -1.31, 0, 0.79, 0.12, 2.43);
+                        tube(iron, x, -1.08, 0.46, 0.29, 0.26, 0.38);
+                        ellipse(tint, x, -0.68, -0.02, 0.88, 0.81, 2.45);
+                    }
+                } else if (key === 'statue') {
+                    box(dark, 0, -1.27, 0, 1.78, 0.35, 1.78);
+                    gem(tint, 0, -0.31, 0, 1.16, 1.89, 0.90);
+                    for (const s of [-1, 1]) gem(brass, s * 0.69, 0.04, 0, 1.28, 0.56, 0.44, 0, 0, s * 0.52);
+                    gem(tint, 0, 0.72, 0.29, 0.60, 0.61, 0.74);
+                } else {
+                    box(dark, 0, -0.75, 0, 2.55, 1.26, 2.34);
+                    box(tint, 0, -0.05, 0, 2.48, 0.38, 2.31);
+                    for (const x of [-0.73, 0.73]) box(iron, x, -0.77, 0, 0.25, 1.18, 2.43);
+                    gem(light, 0, 0.17, 0, 0.78, 0.22, 0.79);
+                }
+            });
+            root.material.visible = false;
+            mesh.name = 'hunt_loot_model';
+            mesh.scale.setScalar((size || root.geometry.parameters.width || 3) / 3);
+            root.add(mesh);
+        }
+        function huntRarityRing(mesh, color) {
+            const size = mesh.geometry.parameters.width || 3;
+            const ring = new THREE.Mesh(new THREE.RingGeometry(size * 0.63, size * 0.73, 20),
+                new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.76, side: THREE.DoubleSide, depthWrite: false }));
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = -Math.min(1.39, size / 2 - 0.09);
+            return ring;
+        }
+
         function tickSignal(dt) {
             let s = gState.signal;
             if (!s.active || s.mesh) return;
@@ -546,7 +691,7 @@
                 meta.openTimer -= dt;
                 if (meta.openTimer <= 0 && meta.chest && !meta.chest.userData.opened) {
                     let c = meta.chest;
-                    c.userData.opened = true; c.material.color.setHex(0x1a1a1a);
+                    huntOpenChestVisual(c);
                     // AI 开了也告诉别人（复用 CHEST_OPENED），不然别人那边这个箱子还能再开一次，大金就会超过上限
                     bc.postMessage({ type: 'CHEST_OPENED', target: '*', cx: Math.floor(c.position.x / TILE), cz: Math.floor(c.position.z / TILE), cf: Math.floor(c.position.y / TILE) });
                     gState.aiChestsTaken = (gState.aiChestsTaken || 0) + 1;
@@ -1194,7 +1339,7 @@
             mapExtraAdd(ring); T.ring = ring;
             if (tableC) {
                 let c = maze[0][tableC.z][tableC.x];
-                let tm = new THREE.Mesh(new THREE.BoxGeometry(TILE, 8, TILE), new THREE.MeshLambertMaterial({ map: createProceduralTexture('table', '#7f8c8d', '#95a5a6') }));
+                let tm = huntTableModel();
                 tm.position.set(tableC.x * TILE, 4, tableC.z * TILE);
                 mapExtraAdd(tm); walkableMeshes.push(tm);
                 c.type = 2; c.table = tm; T.tableCell = tableC;
@@ -1667,8 +1812,7 @@
                 if (leaves.length) {
                     let s = leaves[Math.floor(seededRandom() * leaves.length)];
                     chem.zone = { x: s.x, z: s.z };
-                    let tex = createProceduralTexture('gold_chest', '#4a148c', '#1a0033');
-                    let c = new THREE.Mesh(new THREE.BoxGeometry(5, 4, 4), new THREE.MeshLambertMaterial({ map: tex }));
+                    let c = huntChestModel('secret');
                     c.position.set(s.x * TILE, 2, s.z * TILE);
                     c.userData = { isChest: true, type: 'gold', opened: false, hidden: true, chemHidden: true, loot: chemRollChest('gold', seededRandom, 2) };
                     scene.add(c); chests.push(c);

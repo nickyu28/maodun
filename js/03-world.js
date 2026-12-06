@@ -270,6 +270,165 @@
             gState.machines = []; gState.chairs = []; gState.doors = []; gState.pallets = [];
             chests = []; groundItems = []; entities = []; maze = []; walkableMeshes = [];
         }
+        // 带颜色的零件合成一份网格。准星和碰撞仍使用原本的方盒。
+        function huntAsset(draw) {
+            const positions = [], normals = [], colors = [];
+            const part = function (geo, hex, x, y, z, rx = 0, ry = 0, rz = 0) {
+                if (rx) geo.rotateX(rx);
+                if (ry) geo.rotateY(ry);
+                if (rz) geo.rotateZ(rz);
+                geo.translate(x, y, z);
+                const p = geo.attributes.position, n = geo.attributes.normal, ix = geo.index, c = new THREE.Color(hex);
+                for (let i = 0, end = ix ? ix.count : p.count; i < end; i++) {
+                    const j = ix ? ix.getX(i) : i;
+                    positions.push(p.getX(j), p.getY(j), p.getZ(j));
+                    normals.push(n.getX(j), n.getY(j), n.getZ(j));
+                    colors.push(c.r, c.g, c.b);
+                }
+                geo.dispose();
+            };
+            draw({
+                part,
+                box: (c, x, y, z, w, h, d, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz),
+                tube: (c, x, y, z, t, b, h, rx, ry, rz, sides = 12) => part(new THREE.CylinderGeometry(t, b, h, sides), c, x, y, z, rx, ry, rz),
+                gem: (c, x, y, z, w, h, d, rx, ry, rz) => part(new THREE.IcosahedronGeometry(0.5, 0).scale(w, h, d), c, x, y, z, rx, ry, rz),
+                ring: (c, x, y, z, r, t, rx, ry, rz) => part(new THREE.TorusGeometry(r, t, 6, 14), c, x, y, z, rx, ry, rz)
+            });
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        }
+        function huntChestModel(kind) {
+            const safe = kind === 'safe', wood = kind === 'wood', silver = kind === 'silver';
+            const [body, top, edge, accent] = {
+                wood: [0x946540, 0xba8652, 0x423938, 0xeab46a],
+                silver: [0x526678, 0x8298aa, 0xc4d5d7, 0x286072],
+                gold: [0x8d632e, 0xc2944d, 0xf6cb73, 0xa74139],
+                secret: [0x42385e, 0x635177, 0xc6a878, 0xb68cf8],
+                safe: [0x26353b, 0x536771, 0x819399, 0xe9bf72]
+            }[kind];
+            const root = new THREE.Mesh(new THREE.BoxGeometry(safe ? 10 : 5, safe ? 10 : 4, safe ? 10 : 4),
+                new THREE.MeshLambertMaterial({ visible: false }));
+            root.userData = { isChest: true, type: kind === 'secret' ? 'gold' : kind, opened: false };
+            const hinge = new THREE.Group(); hinge.name = 'hunt_chest_hinge';
+            if (safe) {
+                root.add(huntAsset(function ({ box }) {
+                    box(body, 0, -0.05, -3.53, 9.72, 9.76, 2.75);
+                    for (const s of [-1, 1]) {
+                        box(body, 4.55 * s, -0.05, 0, 0.62, 9.76, 9.8);
+                        box(body, 0, 4.59 * s, 0, 8.75, 0.64, 9.8);
+                        box(edge, 4.42 * s, 0, 4.83, 0.76, 9.60, 0.22);
+                        box(edge, 0, 4.42 * s, 4.83, 8.10, 0.76, 0.22);
+                    }
+                    box(0x252a2b, 0, -3.9, 0.1, 8.45, 0.30, 9.37);
+                    box(0x252a2b, 0, -0.85, -0.9, 8.44, 0.27, 7.5);
+                }));
+                hinge.position.set(-4.05, 0, 4.72);
+                hinge.add(huntAsset(function ({ box, tube, ring }) {
+                    box(top, 4.07, 0, -0.12, 8.15, 8.27, 0.60);
+                    box(body, 4.07, 0.08, 0.20, 7.18, 7.22, 0.13);
+                    tube(edge, 4.6, 0, 0.34, 0.93, 1.05, 0.30, Math.PI / 2);
+                    ring(accent, 4.6, 0, 0.63, 1.31, 0.13);
+                    for (let i = 0; i < 3; i++) box(edge, 4.6, 0, 0.62, 0.17, 2.53, 0.19, 0, 0, i * Math.PI / 3);
+                    for (const y of [-2.65, 2.65]) tube(edge, 0.12, y, 0.18, 0.29, 0.29, 0.97);
+                }));
+            } else {
+                root.add(huntAsset(function ({ box, gem }) {
+                    box(body, 0, -1.65, 0, 4.82, 0.55, 3.78);
+                    for (const s of [-1, 1]) {
+                        box(body, s * 2.21, -0.54, 0, 0.38, 1.83, 3.8);
+                        box(body, 0, -0.54, s * 1.72, 4.41, 1.83, 0.35);
+                        box(edge, 0, -1.70, s * 1.92, 4.8, 0.17, 0.12);
+                        if (wood) for (const y of [-1.04, -0.38]) box(0x503628, 0, y, s * 1.91, 4.55, 0.07, 0.045);
+                        for (const x of [-1.71, 1.71]) {
+                            box(edge, x, -0.58, s * 1.92, 0.30, 1.93, 0.13);
+                            box(accent, x, -1.05, s * 2, 0.10, 0.11, 0.05);
+                        }
+                        if (wood || silver) box(edge, s * 2.485, -0.62, 0, 0.16, 0.21, 1.22);
+                        else gem(accent, 0, -0.53, s * 1.99, 1.21, 0.84, 0.22);
+                    }
+                    box(0x2e282e, 0, -1.28, 0, 4.06, 0.13, 3.05);
+                    if (wood) box(accent, 0, -0.16, 1.99, 0.64, 0.65, 0.20);
+                    else if (silver) for (const x of [-0.83, 0.83]) box(accent, x, -0.18, 2.0, 0.32, 0.66, 0.20);
+                }));
+                hinge.position.set(0, 0.40, -1.95);
+                hinge.add(huntAsset(function ({ part, box, tube, gem }) {
+                    box(edge, 0, 0.04, 1.95, 5.02, 0.26, 3.94);
+                    if (wood || silver) {
+                        const h = wood ? 0.8 : 0.49;
+                        box(top, 0, 0.41, 1.95, 4.87, h, 3.79);
+                        for (const x of [-1.71, 1.71]) box(edge, x, 0.41, 1.95, 0.32, h + 0.04, 3.87);
+                        if (silver) box(0x385261, 0, 0.68, 1.95, 1.22, 0.16, 0.32);
+                    } else {
+                        const arch = (r, w) => new THREE.CylinderGeometry(r, r, w, 16, 1, false, 0, Math.PI)
+                            .rotateZ(Math.PI / 2).scale(1, 0.74, 1);
+                        part(arch(1.98, 4.84), top, 0, 0.12, 1.95);
+                        for (const x of [-1.71, 1.71]) part(arch(2.01, 0.34), edge, x, 0.12, 1.95);
+                        tube(edge, 0, 0.41, 3.87, 0.43, 0.44, 0.18, Math.PI / 2);
+                        gem(accent, 0, 0.42, 4.0, 0.59, 0.58, 0.19);
+                    }
+                }));
+            }
+            root.add(hinge);
+            return root;
+        }
+        function huntOpenChestVisual(chest) {
+            chest.userData.opened = true;
+            const hinge = chest.getObjectByName('hunt_chest_hinge');
+            if (!hinge) { chest.material.color.setHex(0x1a1a1a); return; }
+            if (chest.userData.type === 'safe') hinge.rotation.y = -Math.PI * 0.51;
+            else hinge.rotation.x = -Math.PI * 0.57;
+        }
+        function huntTableModel() {
+            const root = new THREE.Mesh(new THREE.BoxGeometry(TILE, 8, TILE), new THREE.MeshLambertMaterial({ visible: false }));
+            const frame = huntAsset(function ({ box }) {
+                for (const x of [-9.3, 9.3]) for (const z of [-9.3, 9.3]) {
+                    box(0x354a4f, x, -0.54, z, 2.1, 6.92, 2.1);
+                    box(0x63777a, x, -3.75, z, 2.50, 0.50, 2.50);
+                }
+                box(0x354a4f, 0, 2.72, 0, TILE - 1.3, 1.45, TILE - 1.3);
+                for (let i = 0; i < 5; i++) box(i % 2 ? 0xb7956b : 0xa9875f, 0, 3.48, (i - 2) * 4.8, TILE, 1.04, 4.75);
+            });
+            frame.name = 'hunt_table_surface'; root.add(frame);
+            return root;
+        }
+        function huntSurfaceTexture(kind, base, seam, highlight) {
+            const key = ['hunt', kind, base, seam, highlight].join('|');
+            if (textureCache[key]) return textureCache[key];
+            const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = seam; ctx.fillRect(0, 0, 128, 128);
+            if (kind === 'wall') {
+                for (let row = 0; row < 4; row++) for (let x = row % 2 ? -32 : 0; x < 128; x += 64) {
+                    const y = row * 32;
+                    ctx.fillStyle = base; ctx.fillRect(x + 2, y + 2, 60, 28);
+                    ctx.fillStyle = highlight; ctx.fillRect(x + 3, y + 3, 58, 2);
+                    ctx.fillStyle = 'rgba(27,33,39,.15)'; ctx.fillRect(x + 3, y + 28, 59, 2);
+                }
+                ctx.fillStyle = seam; ctx.fillRect(0, 115, 128, 13);
+                ctx.fillStyle = highlight; ctx.fillRect(0, 114, 128, 2);
+            } else if (kind === 'stair') {
+                ctx.fillStyle = base; ctx.fillRect(2, 2, 124, 124);
+                ctx.fillStyle = highlight; ctx.fillRect(0, 0, 128, 7); ctx.fillRect(0, 121, 128, 7);
+                ctx.fillStyle = 'rgba(28,38,50,.17)';
+                for (let x = 10; x < 127; x += 16) ctx.fillRect(x, 57, 9, 2);
+            } else {
+                for (let y = 0; y < 128; y += 64) for (let x = 0; x < 128; x += 64) {
+                    ctx.fillStyle = base; ctx.fillRect(x + 2, y + 2, 60, 60);
+                    ctx.fillStyle = highlight; ctx.fillRect(x + 3, y + 3, 58, 2); ctx.fillRect(x + 3, y + 5, 2, 54);
+                    ctx.fillStyle = 'rgba(27,33,39,.12)'; ctx.fillRect(x + 5, y + 59, 56, 2);
+                }
+                if (kind === 'inlay') {
+                    ctx.strokeStyle = highlight; ctx.lineWidth = 3; ctx.strokeRect(10, 10, 108, 108);
+                    ctx.beginPath(); ctx.moveTo(64, 22); ctx.lineTo(106, 64); ctx.lineTo(64, 106); ctx.lineTo(22, 64);
+                    ctx.closePath(); ctx.stroke();
+                }
+            }
+            return textureCache[key] = new THREE.CanvasTexture(canvas);
+        }
+
         // H15：造完图验证从出生点能走到每个箱子、每层都有能走到的空格；不过就按固定规则换种子重造
         // （新种子只由原种子和第几次决定，各端一样）。只有坏图才会重造，好图跟以前一模一样。
         const HUNT_REBUILD_MAX = 20;
@@ -327,9 +486,19 @@
             // 也得一起拿掉，不然留在场景里白白多画几百个 mesh。
             clearMazeMeshes();
 
-            const wallTex = createProceduralTexture('wall', '#e5e5ea', '#cccccc'); const floorTex = createProceduralTexture('floor', '#ffffff', '#e5e5ea');
-            const safeFloorTex = createProceduralTexture('safe_floor', '#a8e6cf', '#dcedc1'); const safeWallTex = createProceduralTexture('safe_wall', '#1abc9c', '#16a085');
-            const potionWallTex = createProceduralTexture('safe_wall', '#8e24aa', '#6a1b9a'), potionFloorTex = createProceduralTexture('safe_floor', '#d1c4e9', '#b39ddb'); const tableTex = createProceduralTexture('table', '#7f8c8d', '#95a5a6'); const goldShopWallTex = createProceduralTexture('gold_shop_wall', '#ffd700', '#daa520'); const goldShopFloorTex = createProceduralTexture('gold_shop_floor', '#ffd700', '#b8860b');
+            const wallTex = huntSurfaceTexture('wall', '#7e969c', '#596b76', '#a4b6b8');
+            const floorTex = [
+                huntSurfaceTexture('floor', '#a7aaa0', '#777a74', '#b7bbac'),
+                huntSurfaceTexture('floor', '#91a9ad', '#6d838d', '#aebec3'),
+                huntSurfaceTexture('floor', '#b5a184', '#857760', '#c7b79d')
+            ];
+            const safeFloorTex = huntSurfaceTexture('inlay', '#479787', '#2d635e', '#abe0bd');
+            const safeWallTex = huntSurfaceTexture('wall', '#437c7d', '#294a51', '#74aaa3');
+            const potionWallTex = huntSurfaceTexture('wall', '#716184', '#4a3f62', '#a594b2');
+            const potionFloorTex = huntSurfaceTexture('inlay', '#8973a1', '#635276', '#cdb4df');
+            const goldShopWallTex = huntSurfaceTexture('wall', '#96744b', '#5c4b35', '#d5aa6c');
+            const goldShopFloorTex = huntSurfaceTexture('inlay', '#b39a65', '#71664a', '#f1cf86');
+            const stairTex = huntSurfaceTexture('stair', '#647980', '#495c63', '#cbb584');
 
             let conf = mapConfigs[gState.mapDifficulty];
             let allLeaves = []; let goldShopLoc = { x: -1, z: -1 }; let potionLoc = { x: -1, z: -1 };   // potionLoc：地图 4 的药剂房（一层的一个死角，墙和地板是紫色）
@@ -364,7 +533,7 @@
                             let tex = isAdjacentToGoldShop ? goldShopWallTex : (isNearPotion ? potionWallTex : (isHomeWall ? safeWallTex : wallTex));
                             let m = new THREE.Mesh(new THREE.BoxGeometry(TILE, 24, TILE), new THREE.MeshLambertMaterial({ map: tex })); m.position.set(px, py + TILE / 2, pz); scene.add(m); maze[fl][z][x] = { type: 1, mesh: m };
                         } else {
-                            let tex = isGoldShopCell ? goldShopFloorTex : (isPotionCell ? potionFloorTex : (isHomeCell ? safeFloorTex : floorTex));
+                            let tex = isGoldShopCell ? goldShopFloorTex : (isPotionCell ? potionFloorTex : (isHomeCell ? safeFloorTex : floorTex[fl]));
 
                             let f;
                             if (fl === 0) {
@@ -378,7 +547,7 @@
 
                             if (conf.hasTables && seededRandom() < 0.08 && !isGoldShopCell && !isHomeCell) {
 
-                                let tableM = new THREE.Mesh(new THREE.BoxGeometry(TILE, 8, TILE), new THREE.MeshLambertMaterial({ map: tableTex }));
+                                let tableM = huntTableModel();
                                 tableM.position.set(px, py + 4, pz); scene.add(tableM); walkableMeshes.push(tableM);
                                 maze[fl][z][x].type = 2; maze[fl][z][x].table = tableM;
                             }
@@ -442,7 +611,7 @@
                     for (let i = 0; i < STAIR_STEPS; i++) {
                         let h = STAIR_RISE * (i + 1);
                         let geo = axis === 'z' ? new THREE.BoxGeometry(TILE, h, STAIR_DEPTH) : new THREE.BoxGeometry(STAIR_DEPTH, h, TILE);
-                        let step = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tableTex }));
+                        let step = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: stairTex }));
                         let along = -TILE / 2 + i * STAIR_DEPTH + STAIR_DEPTH / 2;
                         step.position.set(st.x * TILE + ax * along, fl * TILE + h / 2, st.z * TILE + az * along);
                         scene.add(step); walkableMeshes.push(step);
@@ -455,7 +624,7 @@
                         scene.remove(upper.mesh);
                         let wi = walkableMeshes.indexOf(upper.mesh); if (wi > -1) walkableMeshes.splice(wi, 1);
                         let fGeo = axis === 'z' ? new THREE.BoxGeometry(TILE, FLOOR_SLAB, flatDepth) : new THREE.BoxGeometry(flatDepth, FLOOR_SLAB, TILE);
-                        let fMesh = new THREE.Mesh(fGeo, new THREE.MeshLambertMaterial({ map: floorTex }));
+                        let fMesh = new THREE.Mesh(fGeo, new THREE.MeshLambertMaterial({ map: floorTex[fl + 1] }));
                         fMesh.position.set(st.x * TILE + ax * flatOffset, (fl + 1) * TILE - FLOOR_SLAB / 2, st.z * TILE + az * flatOffset);
                         scene.add(fMesh); walkableMeshes.push(fMesh); upper.mesh = fMesh;
                     }
@@ -569,8 +738,6 @@
                 }
             }
 
-            const woodChestTex = createProceduralTexture('wood_chest', '#8a5a36', '#5c3a21'); const silverChestTex = createProceduralTexture('silver_chest', '#bdc3c7', '#ffffff'); const goldChestTex = createProceduralTexture('gold_chest', '#ffd700', '#b8860b'); const safeTex = createProceduralTexture('safe_box', '#55555a', '#333335');
-
             allLeaves.forEach(function (l) { if (maze[l.f] && maze[l.f][l.z] && maze[l.f][l.z][l.x]) maze[l.f][l.z][l.x].isLeaf = true; });
 
             let validLeaves = allLeaves.filter(l => !(l.f === 0 && l.x <= 2 && l.z <= 2) && maze[l.f][l.z][l.x].type === 0 && !(l.f === 0 && l.x === goldShopLoc.x && l.z === goldShopLoc.z));
@@ -609,12 +776,11 @@
 
             cTypes.forEach(function (ctype) {
                 let l = takeSpreadLeaf(); if (!l) return;
-                let texObj = (ctype === 'gold') ? goldChestTex : ((ctype === 'silver') ? silverChestTex : woodChestTex);
-                let c = new THREE.Mesh(new THREE.BoxGeometry(5, 4, 4), new THREE.MeshLambertMaterial({ map: texObj })); c.position.set(l.x * TILE, l.f * TILE + 2, l.z * TILE); c.userData = { isChest: true, type: ctype, opened: false }; scene.add(c); chests.push(c);
+                const c = huntChestModel(ctype); c.position.set(l.x * TILE, l.f * TILE + 2, l.z * TILE); scene.add(c); chests.push(c);
             });
 
             if (conf.hasGoldShop && goldShopLoc.x !== -1) {
-                let c = new THREE.Mesh(new THREE.BoxGeometry(5, 4, 4), new THREE.MeshLambertMaterial({ map: goldChestTex })); c.position.set(goldShopLoc.x * TILE - 8, 2, goldShopLoc.z * TILE + 8); c.userData = { isChest: true, type: 'gold', opened: false }; scene.add(c); chests.push(c);
+                const c = huntChestModel('gold'); c.position.set(goldShopLoc.x * TILE - 8, 2, goldShopLoc.z * TILE + 8); scene.add(c); chests.push(c);
             }
 
             // 简单图（地图 1）永远不出保险柜——作者的决定（10-05）。别的图按 huntSafeProb：基础概率 + 死亡累加（S4，见 js/01-core.js）。
@@ -624,7 +790,7 @@
                 let roll = seededRandom();
                 let l = roll < prob ? takeSpreadLeaf() : null;
                 if (l) {
-                    let safeBox = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshLambertMaterial({ map: safeTex })); safeBox.position.set(l.x * TILE, l.f * TILE + 5, l.z * TILE); safeBox.userData = { isChest: true, type: 'safe', opened: false, hidden: true }; scene.add(safeBox); chests.push(safeBox);
+                    const safeBox = huntChestModel('safe'); safeBox.position.set(l.x * TILE, l.f * TILE + 5, l.z * TILE); safeBox.userData.hidden = true; scene.add(safeBox); chests.push(safeBox);
                 }
             }
 
@@ -646,11 +812,13 @@
             maze.forEach(function (rows) { rows.forEach(function (row) { row.forEach(function (c) { if (c && c.mesh) set.add(c.mesh); }); }); });
             let byTex = new Map();
             set.forEach(function (m) {
-                if (!m.parent || !m.material || !m.material.map) return;
+                if (!m.parent) return;
+                const visual = m.getObjectByName('hunt_table_surface') || m, mat = visual.material;
+                if (!mat || (!mat.map && !mat.vertexColors)) return;
                 m.updateMatrixWorld(true);
-                let g = m.geometry.clone();
-                g.applyMatrix4(m.matrixWorld);
-                let k = m.material.map;
+                let g = visual.geometry.clone();
+                g.applyMatrix4(visual.matrixWorld);
+                let k = mat.map;
                 if (!byTex.has(k)) byTex.set(k, []);
                 byTex.get(k).push(g);
                 scene.remove(m);
@@ -658,13 +826,15 @@
             byTex.forEach(function (geos, tex) {
                 let nv = 0, ni = 0;
                 geos.forEach(function (g) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
-                let pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+                let pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni);
+                const detail = tex ? 'uv' : 'color', stride = tex ? 2 : 3;
+                const surface = new Float32Array(nv * stride);
                 let vo = 0, io = 0;
                 geos.forEach(function (g) {
                     let n = g.attributes.position.count;
                     pos.set(g.attributes.position.array, vo * 3);
                     nor.set(g.attributes.normal.array, vo * 3);
-                    uv.set(g.attributes.uv.array, vo * 2);
+                    surface.set(g.attributes[detail].array, vo * stride);
                     if (g.index) { let a = g.index.array; for (let i = 0; i < a.length; i++) idx[io++] = a[i] + vo; }
                     else { for (let i = 0; i < n; i++) idx[io++] = vo + i; }
                     vo += n; g.dispose();
@@ -672,10 +842,10 @@
                 let geo = new THREE.BufferGeometry();
                 geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
                 geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-                geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+                geo.setAttribute(detail, new THREE.BufferAttribute(surface, stride));
                 geo.setIndex(new THREE.BufferAttribute(idx, 1));
                 geo.computeBoundingSphere();
-                let mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+                let mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, vertexColors: !tex }));
                 scene.add(mm); huntMerged.push(mm);
             });
         }
@@ -704,7 +874,7 @@
             atkRange: 16, spearRange: 80, spearSpeed: 72, spearCd: 20,
             machines: 7, needed: 5, doors: 2, chairs: 7,
             baseRateEarly: 0.5, baseRateLate: 0.75, rateBoostAt: 11 * 60,
-            firstCalibDelay: 7,
+            firstCalibDelay: 1,
             aiRepairFactor: 0.8,
             doorOpenTime: 20, escapeTime: 0,
             chairElim: 60, rescueTime: 1, pickupTime: 15, selfHealTime: 20, selfHealCap: 0.9, bleedOut: 180,
@@ -1350,6 +1520,7 @@
 
             gState.nightBlds = blds;
             gState.nightBldH = BLD_H;
+            if (typeof nightInstallPropVisuals === 'function') nightInstallPropVisuals();
 
             gameSeed = Math.floor(Math.random() * 1000000) || 1;
             camera.position.set(TILE, 9, TILE); camera.rotation.set(0, 0, 0);
@@ -1482,6 +1653,15 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
+                id: '2026.11.5-177', date: '12 月 6 日', title: '最近更新', items: [
+                    '大厅、猫和各个模式的场景都重画了',
+                    '松饼大作战结算更快，打平会显示平局',
+                    '乐园能写自己的目标，跟着分享码走',
+                    '竞速和超燃按冲线先后排名',
+                    '要更新到最新版才能跟朋友一起玩'
+                ]
+            },
+            {
                 id: '2026.11.5-176', date: '12 月 6 日', title: '最近更新', items: [
                     '小游戏重做了，一共 50 个，按玩法分了 9 类',
                     '新的有太空电梯、宇宙的未来、水波池、猫股市这些',
@@ -1493,13 +1673,6 @@
                 id: '2026.11.5-172', date: '12 月 5 日', title: '最近更新', items: [
                     '大厅多了小游戏模式',
                     '每个游戏都能关声音'
-                ]
-            },
-            {
-                id: '2026.11.5-147', date: '11 月 28 日', title: '最近更新', items: [
-                    '乐园多了地图、搭建、角色三类积木',
-                    '积木数量不限，一块只管一件事',
-                    '位置和数字自己填，编辑器一开始是空的'
                 ]
             }
         ];

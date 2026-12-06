@@ -535,17 +535,29 @@
             });
             return new THREE.CanvasTexture(cv);
         }
-        let escFloorTexCache = null;
-        function escFloorTex() {
-            if (escFloorTexCache) return escFloorTexCache;
-            let cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+        const escStoneTextures = {};
+        function escStoneTex(wall) {
+            let key = wall ? 'wall' : 'floor';
+            if (escStoneTextures[key]) return escStoneTextures[key];
+            let cv = document.createElement('canvas'); cv.width = cv.height = 128;
             let g = cv.getContext('2d');
-            g.fillStyle = '#8d7b68'; g.fillRect(0, 0, 64, 64);
-            g.fillStyle = '#7d6b59'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
-            g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 2; g.strokeRect(0, 0, 64, 64);
-            let t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-            escFloorTexCache = t;
-            return t;
+            let colors = wall ? ['#756b5c', '#7f7363', '#6e6455', '#897967'] : ['#8f8271', '#847866', '#938474', '#9a8c78'];
+            let h = wall ? 32 : 64;
+            g.fillStyle = '#413d35'; g.fillRect(0, 0, 128, 128);
+            for (let row = 0; row < 128 / h; row++) for (let col = -1; col < 2; col++) {
+                let x = col * 64 + (wall && row % 2 ? 32 : 0), y = row * h;
+                g.fillStyle = colors[(row * 3 + col + 5) % 4]; g.fillRect(x + 1, y + 1, 62, h - 2);
+                g.fillStyle = 'rgba(246,233,203,.21)'; g.fillRect(x + 2, y + 2, 59, 2); g.fillRect(x + 2, y + 3, 2, h - 7);
+                g.fillStyle = 'rgba(29,32,33,.19)'; g.fillRect(x + 4, y + h - 4, 57, 2);
+                for (let i = 0; i < 9; i++) {
+                    let px = x + 6 + (i * 17 + row * 11) % 51, py = y + 6 + (i * 13 + col * 11 + 19) % (h - 13);
+                    g.fillStyle = i % 2 ? 'rgba(249,230,199,.13)' : 'rgba(29,31,31,.15)';
+                    g.fillRect(px, py, 3 + i % 3, 1 + i % 2);
+                }
+            }
+            let tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 2;
+            escStoneTextures[key] = tex;
+            return tex;
         }
         function escSeqBoardTex(M) {
             let cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
@@ -566,11 +578,36 @@
         }
 
         function escAddMesh(m) { scene.add(m); escapeRoom.meshes.push(m); return m; }
-        function escBox(w, h, d, color, x, y, z, basic) {
+        function escPart(geo, color, x, y, z, basic, parent) {
             let mat = basic ? new THREE.MeshBasicMaterial({ color: color }) : new THREE.MeshLambertMaterial({ color: color });
-            let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            let m = new THREE.Mesh(geo, mat);
             m.position.set(x, y, z);
-            return escAddMesh(m);
+            if (parent) parent.add(m); else escAddMesh(m);
+            return m;
+        }
+        function escBox(w, h, d, color, x, y, z, basic, parent) {
+            return escPart(new THREE.BoxGeometry(w, h, d), color, x, y, z, basic, parent);
+        }
+        function escStoneWall(s, h) {
+            let m = escBox(s.w, h, s.d, 0xffffff, s.x, h / 2, s.z);
+            m.material.map = escStoneTex(true);
+            let uv = m.geometry.attributes.uv, widths = [s.d, s.d, s.w, s.w, s.w, s.w];
+            for (let i = 0; i < uv.count; i++) {
+                let face = i >> 2, vertical = face === 2 || face === 3 ? s.d : h;
+                uv.setXY(i, uv.getX(i) * widths[face] / 18, uv.getY(i) * vertical / 9);
+            }
+            escBox(s.w + 0.11, 1.3, s.d + 0.11, 0x565447, s.x, 0.65, s.z);
+            escBox(s.w + 0.4, 1, s.d + 0.4, 0x494235, s.x, h + 0.5, s.z);
+        }
+        function escSconce(x, z, side) {
+            let g = escAddMesh(new THREE.Group()); g.position.set(x, 9, z);
+            escBox(0.47, 3, 1.34, 0x373d3b, side * 0.20, 0, 0, false, g);
+            escBox(1.31, 0.48, 0.89, 0x6d4c35, -side * 0.45, -0.30, 0, false, g);
+            escPart(new THREE.CylinderGeometry(0.9, 0.47, 0.84, 8), 0xaf7441, -side * 0.90, 0.22, 0, false, g);
+            let flame = escPart(new THREE.IcosahedronGeometry(1, 0), 0xffa74b, -side * 0.90, 1.12, 0, true, g);
+            flame.scale.set(0.75, 1.27, 0.73); flame.rotation.z = -side * 0.16;
+            let core = escPart(new THREE.IcosahedronGeometry(1, 0), 0xffe0a3, -side * 0.90, 0.97, 0, true, g);
+            core.scale.set(0.53, 0.82, 0.48);
         }
         function escRing(x, z, rad, color) {
             let m = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.35, 6, 32), new THREE.MeshBasicMaterial({ color: color }));
@@ -582,12 +619,35 @@
             m.position.set(x, y, z); m.rotation.y = ry || 0;
             return escAddMesh(m);
         }
+        function escLaserMaterial(color) {
+            let cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
+            let g = cv.getContext('2d');
+            g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(0, 0, 64, 128);
+            g.fillStyle = 'rgba(255,255,255,.82)';
+            for (let y = 0; y < 128; y += 20) g.fillRect(0, y, 64, 3);
+            g.fillStyle = '#fff'; g.fillRect(0, 124, 64, 4);
+            return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: color, transparent: true, opacity: 0.88, depthWrite: false });
+        }
+        function escBoulderGeometry(r) {
+            let geo = new THREE.IcosahedronGeometry(r, 1), p = geo.attributes.position, colors = [];
+            for (let i = 0; i < p.count; i += 3) {
+                let y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / (3 * r);
+                let shade = 0.8 + (y + 1) * 0.078 + (i % 5) * 0.012;
+                for (let j = i; j < i + 3; j++) {
+                    let x = p.getX(j), y = p.getY(j), z = p.getZ(j), s = 0.96 + 0.04 * Math.sin(x * 0.91 + z * 0.68 - y * 0.89);
+                    p.setXYZ(j, x * s, y * s, z * s); colors.push(shade, shade, shade);
+                }
+            }
+            geo.computeVertexNormals();
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            return geo;
+        }
 
         function escBuildLevel() {
             let R = escapeRoom, lv = R.lv, H = ESCAPE.halfW, WH = ESCAPE.wallH;
             let zEnd = lv.finish + 20, len = zEnd - ESCAPE.zMin;
             // 地板 + 外墙
-            let ftex = escFloorTex().clone(); ftex.needsUpdate = true; ftex.repeat.set(H * 2 / 8, len / 8);
+            let ftex = escStoneTex(false).clone(); ftex.needsUpdate = true; ftex.repeat.set(H * 2 / 14, len / 14);
             let floor = new THREE.Mesh(new THREE.PlaneGeometry(H * 2 + 6, len + 6), new THREE.MeshLambertMaterial({ map: ftex }));
             floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ESCAPE.zMin + len / 2); escAddMesh(floor);
             R.solids = [
@@ -596,35 +656,37 @@
                 { x: 0, z: ESCAPE.zMin - 1.5, w: H * 2 + 6, d: 3 },
                 { x: 0, z: zEnd + 1.5, w: H * 2 + 6, d: 3 }
             ].concat((lv.walls || []).map(function (w) { return { x: w.x, z: w.z, w: w.w, d: w.d }; }));
-            R.solids.forEach(function (s) {
-                escBox(s.w, WH, s.d, 0x5d4e46, s.x, WH / 2, s.z);
-                escBox(s.w + 0.4, 1, s.d + 0.4, 0x3e3029, s.x, WH + 0.5, s.z);
-            });
-            // 墙上的火把：纯装饰，靠自发光的小方块撑一点"密室"的氛围
+            R.solids.forEach(function (s) { escStoneWall(s, WH); });
+            // 墙上的火把有金属支座和焰心。
             for (let z = 10; z < zEnd - 5; z += 34) {
-                [-1, 1].forEach(function (sd) {
-                    escBox(0.8, 2.2, 0.8, 0x4e342e, sd * (H - 0.4), 9, z);
-                    escBox(1.2, 1.2, 1.2, 0xffb74d, sd * (H - 0.4), 10.8, z, true);
-                });
+                for (let side of [-1, 1]) escSconce(side * (H - 0.4), z, side);
             }
             // 终点
             let fin = new THREE.Mesh(new THREE.PlaneGeometry(H * 2 - 2, zEnd - lv.finish - 1),
-                new THREE.MeshBasicMaterial({ color: 0x66bb6a, transparent: true, opacity: 0.45 }));
+                new THREE.MeshBasicMaterial({ color: 0x66bb6a, transparent: true, opacity: 0.33, depthWrite: false }));
             fin.rotation.x = -Math.PI / 2; fin.position.set(0, 0.12, (lv.finish + zEnd) / 2); escAddMesh(fin);
-            escPlaneAt(escTextTex(['出口'], { bg: '#1b5e20', border: '#a5d6a7' }), 16, 8, 0, 12, zEnd - 0.1, Math.PI);
+            for (let side of [-1, 1]) {
+                escBox(2.3, 13.5, 3.2, 0x394f47, side * 10.4, 6.75, zEnd - 1.8);
+                escBox(0.86, 10, 0.2, 0x9ae7aa, side * 10.4, 6.25, zEnd - 3.45, true);
+            }
+            escBox(23, 2, 3.2, 0x394f47, 0, 13.4, zEnd - 1.8);
+            escPlaneAt(escTextTex(['出口'], { bg: '#234737', border: '#a5d6a7' }), 15, 5.8, 0, 12, zEnd - 3.45, Math.PI);
 
-            // 门：一扇木门 + 顶上的灯（机关颜色，开了变绿）+ 门框边上一条同色的灯带
+            // 门板和同色灯带随门升降，门楣状态灯留在原位。
             R.gates = lv.gates.map(function (gd) {
                 let x0 = gd.x0 === undefined ? -H : gd.x0, x1 = gd.x1 === undefined ? H : gd.x1;
                 let box = { x: (x0 + x1) / 2, z: gd.z, w: x1 - x0, d: 3 };
-                let mesh = escBox(box.w - 0.2, WH, box.d, 0x6d4c41, box.x, WH / 2, box.z);
-                // 灯带、顺序牌都挂在门上当子物体，门沉下去的时候跟着一起沉
-                let stripe = new THREE.Mesh(new THREE.BoxGeometry(box.w - 0.2, 1.2, 0.4), new THREE.MeshBasicMaterial({ color: 0x999999 }));
-                stripe.position.set(0, 3 - WH / 2, -1.7); mesh.add(stripe);
-                // 门楣：门沉下去以后灯还有个地方"挂"着，不会像个球飘在半空
-                escBox(box.w, 1.6, 3.4, 0x3e3029, box.x, WH + 0.8, box.z);
-                let lamp = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), new THREE.MeshBasicMaterial({ color: 0xef5350 }));
-                lamp.position.set(box.x, WH + 2.6, box.z); escAddMesh(lamp);
+                let mesh = escBox(box.w - 0.2, WH, box.d, 0x3d494a, box.x, WH / 2, box.z);
+                let n = Math.max(2, Math.round(box.w / 9)), width = (box.w - 2.7) / n;
+                for (let i = 0; i < n; i++) {
+                    escBox(width - 0.38, WH - 2.4, box.d + 0.24, i % 2 ? 0x697575 : 0x5b6666,
+                        (i + 0.5 - n / 2) * width, 0, 0, false, mesh);
+                }
+                for (let y of [-WH / 2 + 1.35, WH / 2 - 1.35]) escBox(box.w - 0.1, 1.3, box.d + 0.45, 0xa28b5f, 0, y, 0, false, mesh);
+                let stripe = escBox(box.w - 2.7, 0.8, 0.4, 0x999999, 0, 3 - WH / 2, -1.70, true, mesh);
+                escBox(box.w, 1.6, 3.55, 0x343c3b, box.x, WH + 0.8, box.z);
+                escBox(5.2, 2.85, 2.2, 0x342e27, box.x, WH + 2.1, box.z - 0.7);
+                let lamp = escPart(new THREE.OctahedronGeometry(1.35, 0), 0xef5350, box.x, WH + 2.45, box.z - 1.55, true);
                 return { def: gd, id: gd.id, box: box, open: false, mesh: mesh, stripe: stripe, lamp: lamp, y: WH / 2 };
             });
             R.gateById = {}; R.gates.forEach(function (g) { R.gateById[g.id] = g; });
@@ -638,10 +700,13 @@
                 if (d.type === 'plates' || d.type === 'seq') {
                     d.plates.forEach(function (p) {
                         let col = (p.role !== undefined && p.role >= 0) ? ESC_ROLES[p.role].hex : 0x90a4ae;
-                        let m = new THREE.Mesh(new THREE.CylinderGeometry(ESCAPE.plateR, ESCAPE.plateR, 0.5, 24),
+                        escPart(new THREE.CylinderGeometry(ESCAPE.plateR, ESCAPE.plateR + 0.45, 0.36, 12), 0x3b4a48, p.x, 0.14, p.z);
+                        let m = new THREE.Mesh(new THREE.CylinderGeometry(ESCAPE.plateR - 0.27, ESCAPE.plateR - 0.15, 0.5, 16),
                             new THREE.MeshLambertMaterial({ color: col, emissive: 0x000000 }));
                         m.position.set(p.x, 0.25, p.z); escAddMesh(m);
                         escRing(p.x, p.z, ESCAPE.plateR + 0.2, M.hue);
+                        let rim = escPart(new THREE.TorusGeometry(ESCAPE.plateR * 0.72, 0.15, 5, 16), 0x384b47, 0, 0.26, 0, false, m);
+                        rim.rotation.x = -Math.PI / 2;
                         if ((p.need || 1) > 1) {
                             let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: escTextTex(['×' + p.need], { w: 128, h: 96, bg: '#263238', border: '#ffffff' }) }));
                             sp.scale.set(4, 3, 1); sp.position.set(p.x, 4.5, p.z); escAddMesh(sp);
@@ -650,47 +715,60 @@
                     });
                     if (d.type === 'seq') {
                         let bd = new THREE.Mesh(new THREE.PlaneGeometry(24, 6), new THREE.MeshBasicMaterial({ map: escSeqBoardTex(M) }));
-                        bd.position.set(0, 11 - ESCAPE.wallH / 2, -1.6); bd.rotation.y = Math.PI; M.gate.mesh.add(bd);
+                        escBox(24.65, 6.65, 0.28, 0xa69775, 0, 11 - WH / 2, -1.72, false, M.gate.mesh);
+                        bd.position.set(0, 11 - WH / 2, -1.875); bd.rotation.y = Math.PI; M.gate.mesh.add(bd);
                     }
                 } else if (d.type === 'lever') {
                     escRing(d.x, d.z, ESCAPE.leverR, M.hue);
-                    let base = new THREE.Mesh(new THREE.CylinderGeometry(ESCAPE.leverR, ESCAPE.leverR, 0.4, 24), new THREE.MeshLambertMaterial({ color: 0x546e7a }));
-                    base.position.set(d.x, 0.2, d.z); escAddMesh(base);
-                    escBox(1, 5, 1, 0x37474f, d.x, 2.5, d.z + ESCAPE.leverR - 0.6);
-                    R.solids.push({ x: d.x, z: d.z + ESCAPE.leverR - 0.6, w: 1, d: 1 });
-                    let pivot = new THREE.Group(); pivot.position.set(d.x, 5, d.z + ESCAPE.leverR - 0.6);
-                    let handle = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.5, 0.6), new THREE.MeshLambertMaterial({ color: M.hue }));
-                    handle.position.y = 2.2; pivot.add(handle);
-                    let knob = new THREE.Mesh(new THREE.SphereGeometry(0.8, 10, 8), new THREE.MeshLambertMaterial({ color: 0xeeeeee }));
-                    knob.position.y = 4.5; pivot.add(knob);
-                    pivot.rotation.x = -0.6; escAddMesh(pivot);
+                    escPart(new THREE.CylinderGeometry(ESCAPE.leverR - 0.35, ESCAPE.leverR - 0.05, 0.48, 12), 0x536569, d.x, 0.24, d.z);
+                    let shaftZ = d.z + ESCAPE.leverR - 0.6;
+                    escBox(1.62, 4.3, 1.62, 0x374c55, d.x, 2.15, shaftZ);
+                    escBox(0.68, 3.5, 0.2, 0xbdab79, d.x, 2.15, shaftZ - 0.82);
+                    let hinge = escPart(new THREE.CylinderGeometry(0.83, 0.83, 1.86, 10), 0x8e7954, d.x, 4.55, shaftZ);
+                    hinge.rotation.z = Math.PI / 2;
+                    R.solids.push({ x: d.x, z: shaftZ, w: 1, d: 1 });
+                    let pivot = escAddMesh(new THREE.Group()); pivot.position.set(d.x, 5, shaftZ);
+                    escPart(new THREE.CylinderGeometry(0.44, 0.48, 4.1, 8), 0xc3b38a, 0, 2, 0, false, pivot);
+                    let knob = escPart(new THREE.CylinderGeometry(0.86, 0.86, 1.8, 8), M.hue, 0, 4.35, 0, false, pivot);
+                    knob.rotation.z = Math.PI / 2; pivot.rotation.x = -0.6;
                     M.pivot = pivot;
                 } else if (d.type === 'timed') {
                     escRing(d.x, d.z, ESCAPE.btnR, M.hue);
-                    escBox(3.6, 1, 3.6, 0x455a64, d.x, 0.5, d.z);
-                    M.btn = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.8, 16), new THREE.MeshLambertMaterial({ color: 0xe53935 }));
-                    M.btn.position.set(d.x, 1.3, d.z); escAddMesh(M.btn);
+                    escPart(new THREE.CylinderGeometry(2.05, 2.5, 0.96, 8), 0x455957, d.x, 0.48, d.z);
+                    escPart(new THREE.CylinderGeometry(1.82, 1.82, 0.32, 12), 0xc0a66b, d.x, 1.02, d.z);
+                    M.btn = escPart(new THREE.CylinderGeometry(1.3, 1.4, 0.8, 12), 0xe53935, d.x, 1.3, d.z);
+                    let rim = escPart(new THREE.TorusGeometry(0.69, 0.11, 5, 12), 0xf9d894, 0, 0.408, 0, false, M.btn);
+                    rim.rotation.x = -Math.PI / 2;
                 } else if (d.type === 'key') {
-                    let k = new THREE.Group();
-                    let bow = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.35, 8, 16), new THREE.MeshBasicMaterial({ color: 0xffd54f }));
-                    let shaft = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.8, 0.5), new THREE.MeshBasicMaterial({ color: 0xffd54f }));
-                    shaft.position.y = -2.1;
-                    let tooth = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xffd54f }));
-                    tooth.position.set(0.6, -3.1, 0);
-                    k.add(bow); k.add(shaft); k.add(tooth);
-                    escAddMesh(k); M.keyMesh = k;
-                    let glow = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff59d, transparent: true, opacity: 0.25 }));
-                    k.add(glow);
+                    let k = escAddMesh(new THREE.Group());
+                    let bow = escPart(new THREE.TorusGeometry(1.26, 0.36, 8, 9), 0xffdb72, 0, 0, 0, true, k);
+                    bow.rotation.z = Math.PI / 12;
+                    escBox(0.64, 2.82, 0.49, 0xe2a93f, 0, -2.05, 0, true, k);
+                    escBox(1.2, 0.55, 0.58, 0xffd76e, 0.58, -3.15, 0, true, k);
+                    escBox(0.86, 0.42, 0.49, 0xffcc58, 0.46, -2.37, 0, true, k);
+                    M.keyMesh = k;
                     escRing(d.lock.x, d.lock.z, ESCAPE.lockR, M.hue);
-                    escBox(2.6, 4, 2.6, 0x455a64, d.lock.x, 2, d.lock.z);
+                    escBox(2.6, 4, 2.6, 0x46575c, d.lock.x, 2, d.lock.z);
+                    escBox(2.70, 0.55, 2.70, 0x958059, d.lock.x, 0.28, d.lock.z);
                     R.solids.push({ x: d.lock.x, z: d.lock.z, w: 2.6, d: 2.6 });
-                    escBox(0.8, 1.4, 0.2, 0x111111, d.lock.x, 3, d.lock.z - 1.35, true);
-                    M.lockLamp = escBox(2.8, 0.5, 2.8, 0xffd54f, d.lock.x, 4.25, d.lock.z, true);
+                    let keyhole = escPart(new THREE.CylinderGeometry(0.94, 0.94, 0.21, 12), 0xe7c077, d.lock.x, 2.88, d.lock.z - 1.35);
+                    keyhole.rotation.x = Math.PI / 2;
+                    escPart(new THREE.SphereGeometry(0.33, 8, 6), 0x253133, d.lock.x, 3.08, d.lock.z - 1.46, true);
+                    escBox(0.34, 0.49, 0.14, 0x253133, d.lock.x, 2.75, d.lock.z - 1.48, true);
+                    escBox(2.69, 0.45, 2.69, 0x958059, d.lock.x, 4.17, d.lock.z);
+                    M.lockLamp = escPart(new THREE.OctahedronGeometry(0.82, 0), 0xffd54f, d.lock.x, 4.56, d.lock.z, true);
                 } else if (d.type === 'code') {
                     escRing(d.pad.x, d.pad.z, ESCAPE.padR, M.hue);
                     escBox(3, 6, 2, 0x37474f, d.pad.x, 3, d.pad.z);
                     R.solids.push({ x: d.pad.x, z: d.pad.z, w: 3, d: 2 });
-                    M.padScreen = escPlaneAt(escTextTex(['密码锁', d.prompt || ''], { w: 256, h: 160, bg: '#004d40', border: '#80cbc4' }), 4.4, 2.8, d.pad.x, 5.2, d.pad.z - 1.05, Math.PI);
+                    escBox(3.26, 0.52, 2.32, 0x7a806b, d.pad.x, 0.26, d.pad.z);
+                    escBox(4.63, 3.02, 0.36, 0x72817a, d.pad.x, 5.2, d.pad.z - 0.98);
+                    M.padScreen = escPlaneAt(escTextTex(['密码锁', d.prompt || ''], { w: 256, h: 160, bg: '#20443f', border: '#80cbc4' }), 4.4, 2.8, d.pad.x, 5.2, d.pad.z - 1.17, Math.PI);
+                    escBox(2.61, 2.72, 0.28, 0x1b3033, d.pad.x, 2.32, d.pad.z - 1.06);
+                    for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++) {
+                        escBox(0.57, 0.39, 0.16, row === 3 ? 0xa68a57 : 0xc9c3a1,
+                            d.pad.x + (col - 1) * 0.74, 3.18 - row * 0.56, d.pad.z - 1.23);
+                    }
                 }
                 return M;
             });
@@ -698,27 +776,34 @@
             // 墙上的字（密码线索之类）
             (lv.boards || []).forEach(function (b) {
                 let x = b.face === 'L' ? -H + 0.15 : H - 0.15, ry = b.face === 'L' ? Math.PI / 2 : -Math.PI / 2;
+                escBox(0.18, 6.65, 10.48, 0xa48660, x + (b.face === 'L' ? -0.11 : 0.11), 9, b.z);
                 escPlaneAt(escTextTex(b.text.split('\n'), { w: 256, h: 160 }), 10, 6.2, x, 9, b.z, ry);
             });
             // 矮栏：黄黑条纹，要跳
             R.hurdles = (lv.hurdles || []).map(function (h) {
-                escBox(h.w, h.h, h.d, 0xfbc02d, h.x, h.h / 2, h.z);
-                escBox(h.w + 0.1, 0.6, h.d + 0.1, 0x212121, h.x, h.h * 0.55, h.z);
+                escBox(h.w, h.h, h.d, 0x404d4c, h.x, h.h / 2, h.z);
+                escBox(h.w + 0.05, Math.min(0.85, h.h / 3), h.d + 0.06, 0xe2ae4b, h.x, h.h * 0.82, h.z);
+                for (let x = -h.w / 2 + 3; x < h.w / 2 - 1.5; x += 6) {
+                    escBox(2.5, h.h * 0.23, h.d + 0.14, 0xf0c16b, h.x + x, h.h * 0.48, h.z);
+                }
                 return h;
             });
             // 激光：两头墙上各一个发射器，中间一条会扫来扫去的光
             R.lasers = (lv.lasers || []).map(function (L) {
                 let rg = escLaserRange(L), hgt = L.low ? 3 : 18, col = L.low ? 0xff9800 : 0xff1744;
-                escBox(1.2, hgt, 2, 0x263238, rg.a - L.w / 2 - 0.6, hgt / 2, L.z);
-                escBox(1.2, hgt, 2, 0x263238, rg.b + L.w / 2 + 0.6, hgt / 2, L.z);
-                let beam = new THREE.Mesh(new THREE.BoxGeometry(L.w, hgt, 1.2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7 }));
+                for (let x of [rg.a - L.w / 2 - 0.6, rg.b + L.w / 2 + 0.6]) {
+                    escBox(1.48, hgt, 2.7, 0x33494e, x, hgt / 2, L.z);
+                    escBox(1.52, Math.min(0.88, hgt / 4), 2.98, 0xab8750, x, hgt - 0.45, L.z);
+                    escBox(0.41, hgt * 0.65, 0.27, col, x, hgt / 2, L.z - 1.41, true);
+                }
+                let beam = new THREE.Mesh(new THREE.BoxGeometry(L.w, hgt, 1.2), escLaserMaterial(col));
                 beam.position.set(0, hgt / 2, L.z); escAddMesh(beam);
                 return { def: L, beam: beam, hgt: hgt };
             });
             // 滚石
             if (lv.boulder) {
                 let B = lv.boulder;
-                let m = new THREE.Mesh(new THREE.SphereGeometry(B.r, 18, 14), new THREE.MeshLambertMaterial({ color: 0x757575 }));
+                let m = new THREE.Mesh(escBoulderGeometry(B.r), new THREE.MeshLambertMaterial({ color: 0x948075, vertexColors: true }));
                 m.position.set(0, B.r, B.z0); escAddMesh(m);
                 R.boulder = { def: B, mesh: m, z: B.z0, on: false, wait: B.delay, gone: false };
             }

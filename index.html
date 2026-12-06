@@ -85,12 +85,19 @@
             #lobby-tl, #lobby-tr { max-height: calc(100vh - 175px); }
         }
         #lobby-tr { right: 14px; width: min(320px, 50vw); text-align: left; }
+        #lobby-tr > div:first-child, #mode-detail-panel, #lobby-tl {
+            background: rgba(250,248,239,0.96);
+            border-radius: 12px;
+            box-shadow: 0 5px 18px #20343729;
+        }
+        #lobby-start-btn:not(:disabled) { background: #24744e !important; }
+        #screen-lobby button:focus-visible { outline: 2px solid #183f50; outline-offset: 2px; }
         #lobby-bottom {
             position: absolute;
             left: 0; bottom: 0; width: 100%;
             box-sizing: border-box;
             background: #fff;
-            border-top: 1px solid #ddd;
+            border-top: 1px solid #b9c5bb;
             padding: 8px 14px;
             display: flex;
             gap: 14px;
@@ -140,7 +147,8 @@
         #maker.hidden { display: none !important; }
         #mk-top { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
         #mk-top b { font-size: 15px; color: #333; }
-        #mk-name { flex: 1; min-width: 90px; max-width: 220px; margin: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #ccc; border-radius: 6px; }
+        #mk-name, #mk-goal { flex: 1; min-width: 90px; max-width: 220px; margin: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #ccc; border-radius: 6px; }
+        #mk-goal { flex-basis: 150px; }
         #mk-count { font-size: 12px; color: #999; }
         .mk-tbtn { margin: 0; padding: 7px 14px; font-size: 13px; color: #fff; border: none; border-radius: 6px; white-space: nowrap; }
         #mk-share { font-size: 11px; color: #888; word-break: break-all; padding: 0 12px; }
@@ -155,6 +163,7 @@
         #mk-stack { padding: 20px 20px 80px; display: flex; flex-direction: column; align-items: flex-start; }
         .mk-blk { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 12px; min-height: 22px; border-radius: 6px; color: #fff; font-size: 14px; font-weight: bold; box-shadow: 0 2px 0 rgba(0,0,0,0.22); user-select: none; -webkit-user-select: none; touch-action: none; cursor: grab; margin-bottom: 2px; max-width: 100%; box-sizing: border-box; }
         .mk-blk::before { content: ''; position: absolute; top: 0; left: 14px; width: 16px; height: 5px; background: rgba(0,0,0,0.18); border-radius: 0 0 4px 4px; }
+        .mk-warn { width: 100%; padding: 3px 6px; border-radius: 4px; color: #593a08; background: #fff0b0; font-size: 12px; box-sizing: border-box; }
         .mk-hat { background: #ffbf00; border-radius: 18px 18px 6px 6px; padding-top: 12px; cursor: default; }
         .mk-hat::before, .mk-cap::before { display: none; }
         .mk-cap { background: #cf8b17; border-radius: 6px 6px 14px 14px; cursor: default; }
@@ -1685,7 +1694,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-176';
+        const GAME_VERSION = '2026.11.5-177';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
@@ -1751,6 +1760,7 @@
             <button onclick="makerClose()" class="mk-tbtn" style="background:#78909c;">← 返回</button>
             <b id="mk-title"></b>
             <input id="mk-name" placeholder="起个名字" maxlength="12" oninput="makerSave()">
+            <input id="mk-goal" class="hidden" aria-label="小游戏目标" placeholder="写一句目标，可留空" maxlength="80" oninput="makerSave()">
             <span id="mk-count"></span>
             <button onclick="makerTest()" class="mk-tbtn" style="background:#59c059;">▶ 试玩</button>
             <button onclick="makerShare()" class="mk-tbtn" style="background:#4c97ff;">分享码</button>

@@ -98,12 +98,69 @@
         function raceMat(hex, emis) {
             return new THREE.MeshLambertMaterial({ color: hex, emissive: emis === undefined ? 0x000000 : emis });
         }
+        function raceDeckTexture(style, w, d, hex) {
+            let cache = race.deckTextures || (race.deckTextures = new Map()), key = [style, w, d, hex].join(':');
+            if (cache.has(key)) return cache.get(key);
+            let cv = document.createElement('canvas'); cv.width = cv.height = 256;
+            let g = cv.getContext('2d'), W = 256, H = 224;
+            let base = new THREE.Color(hex).multiplyScalar(0.67).getStyle();
+            let rail = Math.max(3, Math.min(13, W * 1.6 / w)), cross = Math.max(3, Math.min(23, H * 2.2 / d));
+            let risk = style === 'gap' || style === 'crumble';
+            let rim = risk ? '#ffce83' : style === 'boost' ? '#87effb' : '#c6d4d9';
+            g.fillStyle = base; g.fillRect(0, 0, W, H);
+            g.fillStyle = '#263845'; g.fillRect(0, 0, rail * 2, H); g.fillRect(W - rail * 2, 0, rail * 2, H);
+            g.fillStyle = rim;
+            g.fillRect(rail, 0, rail * 0.55, H); g.fillRect(W - rail * 1.55, 0, rail * 0.55, H);
+            g.fillRect(0, 0, W, cross); g.fillRect(0, H - cross, W, cross);
+            if (style === 'boost' || style === 'bounce' || style === 'lift') {
+                let lanes = style === 'boost' ? 2 : 4;
+                let rows = style === 'boost' ? Math.max(2, Math.round(d / 28)) : 1;
+                g.fillStyle = style === 'boost' ? '#9df3fb' : style === 'bounce' ? '#d9ffb1' : '#ffe8ae';
+                for (let j = 0; j < rows; j++) for (let i = 0; i < lanes; i++) {
+                    let x = W * (i + 0.5) / lanes, y = H * (j + 0.5) / rows, rx = 22, ry = Math.min(H / rows * 0.32, 43);
+                    g.beginPath(); g.moveTo(x - rx, y - ry); g.lineTo(x, y + ry * 0.16); g.lineTo(x + rx, y - ry);
+                    g.lineTo(x + rx, y - ry * 0.07); g.lineTo(x, y + ry); g.lineTo(x - rx, y - ry * 0.07);
+                    g.closePath(); g.fill();
+                }
+            } else if (risk) {
+                g.fillStyle = '#2b3338';
+                for (let y of [0, H - cross]) for (let x = 0; x < W; x += 27) {
+                    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12, y); g.lineTo(x + 6, y + cross);
+                    g.lineTo(x - 6, y + cross); g.closePath(); g.fill();
+                }
+                if (style === 'crumble') {
+                    g.strokeStyle = '#473d3a'; g.lineWidth = 4; g.lineJoin = 'round';
+                    for (let x of [57, 128, 200]) {
+                        g.beginPath(); g.moveTo(x - 6, cross); g.lineTo(x + 14, H * 0.34); g.lineTo(x - 10, H * 0.59);
+                        g.lineTo(x + 4, H - cross); g.moveTo(x - 10, H * 0.59); g.lineTo(x + 28, H * 0.72); g.stroke();
+                    }
+                }
+            } else if (d > w) {
+                g.fillStyle = 'rgba(231,244,242,.40)';
+                let n = Math.max(2, Math.round(d / 18)), lanes = w > 85 ? [W / 3, W * 2 / 3] : [W / 2];
+                for (let y = H / (2 * n); y < H; y += H / n) {
+                    for (let x of lanes) g.fillRect(x - rail * 0.3, y, rail * 0.6, H / n * 0.46);
+                }
+            }
+            g.fillStyle = '#253641'; g.fillRect(0, H, W, 32);
+            g.fillStyle = base; g.fillRect(0, H + 8, W, 17);
+            g.fillStyle = rim; g.fillRect(0, H + 10, W, 4);
+            let tex = new THREE.CanvasTexture(cv); tex.anisotropy = 2;
+            cache.set(key, tex); return tex;
+        }
 
         // 一块平台。所有能站的东西都从这里出来，统一进 race.ground 供射线查询。
         function racePlat(x, y, z, w, d, hex, opt) {
             opt = opt || {};
             let h = opt.h || 3;
-            let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), raceMat(hex, opt.emis));
+            let geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) {
+                // +Y 的四个点使用上半张纹理，别的面用底下的装订带。
+                let top = i >= 8 && i < 12;
+                uv.setXY(i, uv.getX(i) * 0.992 + 0.004, top ? 0.132 + uv.getY(i) * 0.864 : 0.004 + uv.getY(i) * 0.111);
+            }
+            let mat = raceMat(0xffffff, opt.emis); mat.map = raceDeckTexture(opt.deck || opt.kind || 'run', w, d, hex);
+            let m = new THREE.Mesh(geo, mat);
             m.position.set(x, y - h / 2, z);
             m.userData.raceTop = y;
             if (opt.kind) m.userData.kind = opt.kind;
@@ -114,6 +171,22 @@
         }
 
         function raceDeco(mesh) { scene.add(mesh); race.meshes.push(mesh); }
+        function racePropBox(group, mat, w, h, d, x, y, z) {
+            let obj = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            obj.position.set(x, y, z); group.add(obj); return obj;
+        }
+        function raceBumper(w, h, d, sweeping) {
+            let g = new THREE.Group(), steel = raceMat(0x334855), finish = raceMat(sweeping ? 0xd85f51 : 0xf18348), detail = raceMat(0xffda91);
+            racePropBox(g, steel, w, h, d, 0, 0, 0);
+            racePropBox(g, finish, w - 2.4, h - 0.82, d + 0.06, 0, 0, 0);
+            let stripe = Math.min(7, w * 0.08);
+            for (let x of [-w / 2 + stripe, 0, w / 2 - stripe]) racePropBox(g, detail, stripe, 0.66, d + 0.16, x, 1.08, 0);
+            if (!sweeping) {
+                let hub = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.4, 1.65, 12), steel);
+                hub.position.y = h / 2 + 0.55; g.add(hub);
+            }
+            return g;
+        }
 
         // 每段都从 z0 开始，往 +z 铺 RACE.segZ 那么长
         function raceBuildSeg(id, z0) {
@@ -127,7 +200,7 @@
                 // 最后一个要踩准才过得去，但不是不可能
                 let gaps = [14, 18, 22], z = z0, plat = (L - 54) / 4;
                 for (let i = 0; i < 4; i++) {
-                    racePlat(0, 0, z + plat / 2, W, plat, 0x8d6e63);
+                    racePlat(0, 0, z + plat / 2, W, plat, 0x8d6e63, { deck: 'gap' });
                     z += plat + (gaps[i] || 0);
                 }
             }
@@ -142,9 +215,11 @@
                 racePlat(0, 0, z0 + L / 2, W, L, 0x6d4c41);
                 // 两根转臂，扫到人就把人打飞（复用击退那套手感）
                 [0.3, 0.7].forEach(function (t, i) {
-                    let arm = new THREE.Mesh(new THREE.BoxGeometry(W * 1.5, 5, 5), raceMat(0xff7043, 0x5d1f00));
+                    let arm = raceBumper(W * 1.5, 5, 5, false);
                     arm.position.set(0, 5, z0 + L * t);
                     raceDeco(arm);
+                    let foot = new THREE.Mesh(new THREE.RingGeometry(7.5, 8.8, 24), new THREE.MeshBasicMaterial({ color: 0xffca85 }));
+                    foot.rotation.x = -Math.PI / 2; foot.position.set(0, 0.035, arm.position.z); raceDeco(foot);
                     race.spinners.push({ mesh: arm, z: z0 + L * t, a: i * Math.PI / 2, spd: 1.6 + i * 0.5 });
                 });
             }
@@ -177,11 +252,11 @@
                 // 缺口定在 38：不冲刺绝对过不去，冲刺早了（冷却还没转好）也过不去，
                 // 必须踩着起跳的点放。落地后还有一个 20 的普通缺口喘口气。
                 let run = L * 0.34, gap = 36, mid = 44, gap2 = 22;
-                racePlat(0, 0, z0 + run / 2, W, run, 0x78909c);
+                racePlat(0, 0, z0 + run / 2, W, run, 0x78909c, { deck: 'gap' });
                 // 对面是块只有 44 深的窄岛，冲过头照样滑进第二个缺口
-                racePlat(0, 0, z0 + run + gap + mid / 2, W, mid, 0x78909c);
+                racePlat(0, 0, z0 + run + gap + mid / 2, W, mid, 0x78909c, { deck: 'gap' });
                 let rest = L - run - gap - mid - gap2;
-                racePlat(0, 0, z0 + L - rest / 2, W, rest, 0x78909c);
+                racePlat(0, 0, z0 + L - rest / 2, W, rest, 0x78909c, { deck: 'gap' });
             }
             else if (id === 'gate') {
                 // 闸口：两道横着来回平移的挡板，各自留一条通道。
@@ -189,7 +264,7 @@
                 racePlat(0, 0, z0 + L / 2, W, L, 0x546e7a);
                 [0.36, 0.70].forEach(function (t, i) {
                     let bw = W * 0.52, amp = W * 0.30;
-                    let bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 6, 7), raceMat(0xef5350, 0x7f0000));
+                    let bar = raceBumper(bw, 6, 7, true);
                     bar.position.set(0, 3, z0 + L * t);
                     raceDeco(bar);
                     race.sweeps.push({ mesh: bar, z: z0 + L * t, w: bw, amp: amp, spd: 1.5 + i * 0.45, t: i * 1.7 });
@@ -212,6 +287,14 @@
                 let apr = (L - TILE * 3 - 20) / 2;
                 racePlat(0, 0, z0 + apr / 2, W, apr, 0x78909c);
                 let lift = racePlat(0, 0, z0 + apr + 10 + TILE * 1.5, W * 0.9, TILE * 3, 0xffb74d, { kind: 'lift', emis: 0x6d4c00 });
+                let steel = raceMat(0x4b5a61), trim = raceMat(0xc0ad7d);
+                for (let x of [-W * 0.28, W * 0.28]) {
+                    racePropBox(lift, trim, 8, 25, 8, x, -13.5, 0);
+                    let foot = new THREE.Group(); foot.position.set(x, -23, lift.position.z);
+                    racePropBox(foot, steel, 15, 18, 15, 0, -2, 0);
+                    racePropBox(foot, trim, 16, 2, 16, 0, 6, 0);
+                    raceDeco(foot);
+                }
                 race.lifts.push({ mesh: lift, base: 0, amp: 8, spd: 1.0, t: Math.random() * 6 });
                 racePlat(0, 0, z0 + L - apr / 2, W, apr, 0x78909c);
             }
@@ -244,8 +327,34 @@
 
         function raceClearTrack() {
             (race.meshes || []).forEach(function (m) { scene.remove(m); });
+            if (race.deckTextures) race.deckTextures.clear();
             race.meshes = []; race.ground = []; race.spinners = []; race.sweeps = [];
             race.crumbles = []; race.lifts = []; race.checkpoints = []; race.savePads = []; race.boxes = [];
+        }
+        function raceFinishArch(z) {
+            let group = new THREE.Group(), w = RACE.width * 1.6, steel = raceMat(0x263943), ivory = raceMat(0xf2e7bf);
+            let lamp = new THREE.MeshBasicMaterial({ color: 0x8df1bc });
+            for (let side of [-1, 1]) {
+                let x = side * (w / 2 - 4);
+                racePropBox(group, steel, 8, 41, 8, x, 20.5, 0);
+                racePropBox(group, ivory, 12, 3.1, 12, x, 1.55, 0);
+                racePropBox(group, lamp, 2.3, 33, 0.45, x, 21, -4.15);
+            }
+            racePropBox(group, steel, w, 11, 6, 0, 41, 0);
+            racePropBox(group, lamp, w - 9, 1.05, 0.45, 0, 45.45, -3.1);
+            let cv = document.createElement('canvas'); cv.width = 64; cv.height = 32;
+            let ctx = cv.getContext('2d');
+            for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
+                ctx.fillStyle = (i + j) % 2 ? '#eff2da' : '#263640';
+                ctx.fillRect(i * 16, j * 16, 16, 16);
+            }
+            let tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = 8;
+            let checker = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+            let banner = new THREE.Mesh(new THREE.PlaneGeometry(w - 20, 6.5), checker);
+            banner.position.set(0, 40, -3.08); group.add(banner);
+            let line = new THREE.Mesh(new THREE.PlaneGeometry(w - 9, 9), checker);
+            line.rotation.x = -Math.PI / 2; line.position.y = 0.045; group.add(line);
+            group.position.z = z; raceDeco(group);
         }
 
         function raceBuildTrack(nSeg, presetSegs) {
@@ -264,10 +373,7 @@
             // 终点平台 + 一道亮门
             racePlat(0, 0, z + TILE * 3, RACE.width * 1.6, TILE * 6, 0x2e7d32);
             race.finishZ = z + TILE;
-            let gate = new THREE.Mesh(new THREE.BoxGeometry(RACE.width * 1.7, 40, 2),
-                new THREE.MeshBasicMaterial({ color: 0xffee58, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
-            gate.position.set(0, 20, race.finishZ);
-            raceDeco(gate);
+            raceFinishArch(race.finishZ);
             race.trackEnd = z + TILE * 6;
             // 道具箱：位置固定，沿赛道大约每 10 秒跑程一个（满速 46 → 约 460 单位）。
             // 「道具雨」事件翻倍，「空赛道」事件一个都不放。
@@ -285,12 +391,21 @@
         // 一个道具箱。撞到就开，开出什么完全随机。
         function raceSpawnBox(x, z) {
             let g = new THREE.Group();
-            let box = new THREE.Mesh(new THREE.BoxGeometry(9, 9, 9),
-                raceMat(0xffca28, 0x8d6a00));
-            box.position.y = 9; g.add(box);
-            let mark = new THREE.Mesh(new THREE.BoxGeometry(10, 2, 2),
-                new THREE.MeshBasicMaterial({ color: 0xfff59d }));
-            mark.position.y = 9; g.add(mark);
+            let shell = raceMat(0xd3813d), lid = raceMat(0xf0b95e), steel = raceMat(0x334655);
+            racePropBox(g, shell, 8.8, 7.2, 8.8, 0, 8.1, 0);
+            racePropBox(g, steel, 9.1, 0.7, 9.1, 0, 4.75, 0);
+            racePropBox(g, lid, 9.45, 2.15, 9.45, 0, 12, 0);
+            racePropBox(g, steel, 9.18, 0.54, 9.18, 0, 10.96, 0);
+            for (let sd of [-1, 1]) racePropBox(g, steel, 1.08, 8.2, 9.55, sd * 3.05, 9.1, 0);
+            let cv = document.createElement('canvas'); cv.width = cv.height = 64;
+            let ctx = cv.getContext('2d'); ctx.fillStyle = '#344752'; ctx.fillRect(0, 0, 64, 64);
+            ctx.strokeStyle = '#efb84c'; ctx.lineWidth = 5; ctx.strokeRect(2.5, 2.5, 59, 59);
+            ctx.fillStyle = '#fff0be'; ctx.font = 'bold 49px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 32, 34);
+            let badge = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) });
+            for (let i = 0; i < 4; i++) {
+                let a = i * Math.PI / 2, plate = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 3.85), badge);
+                plate.rotation.y = a; plate.position.set(Math.sin(a) * 4.79, 8.6, Math.cos(a) * 4.79); g.add(plate);
+            }
             g.position.set(x, 0, z);
             scene.add(g);
             race.meshes.push(g);
@@ -719,13 +834,13 @@
         }
         function raceMakeBody(col, handRange, hideRing, acc, faceKey) {
             let g = new THREE.Group();
-            let mat = new THREE.MeshLambertMaterial({ color: col });
-            let body = new THREE.Mesh(new THREE.BoxGeometry(6, 11, 4), mat);
+            let mat = new THREE.MeshLambertMaterial({ color: col, vertexColors: true });
+            let body = new THREE.Mesh(catRoundedBodyGeometry(6, 11, 4), mat);
             body.position.y = 5.5; g.add(body);
             addCatFace(g, 8, 2.02, faceKey);
             // 身体半宽 3，耳朵半径 1.6，偏移收到 1.2 避免外沿(2.8)超出身体边缘（大厅/竞速/
             // 监狱救援/躲避球全用这个身体，之前 1.8 的偏移会让耳朵支棱到身体外面去）。
-            let earGeo = new THREE.ConeGeometry(1.6, 3.4, 8);
+            let earGeo = catEarGeometry();
             let ears = [];
             [-1, 1].forEach(function (sdir) {
                 let ear = new THREE.Mesh(earGeo, mat);
@@ -736,7 +851,7 @@
             [-1, 1].forEach(function (sdir) {
                 let hip = new THREE.Group();
                 hip.position.set(sdir * 1.7, 3.2, 0);
-                let leg = new THREE.Mesh(new THREE.BoxGeometry(2, 3.6, 2), mat);
+                let leg = new THREE.Mesh(catColorGeometry(new THREE.BoxGeometry(2, 3.6, 2)), mat);
                 leg.position.y = -1.6; hip.add(leg);
                 g.add(hip); legs.push(hip);
             });
@@ -1302,8 +1417,9 @@
                 '<div style="display:flex; gap:6px; justify-content:center;">' +
                 race.draw.map(function (c, i) {
                     return '<button onclick="racePick(\'' + c.id + '\')" style="margin:0; flex:1; min-width:0; max-width:170px; background:#fff; border:2px solid #7e57c2; border-radius:8px; padding:6px 6px; text-align:left; cursor:pointer;">' +
-                        '<b style="color:#7e57c2; font-size:13px;">' + (pad ? '' : (i + 1) + ' ') + c.name + '</b>' +
-                        (c.fx ? '<div style="font-size:13px; font-weight:bold; color:#222; line-height:1.3; margin-top:3px;">' + c.fx + '</div>' : '') + '<div style="font-size:11px; color:#666; line-height:1.35; margin-top:2px;">' + c.desc + '</div></button>';
+                        '<b style="display:block; color:#252039; font-size:14px; line-height:1.3;">' + (pad ? '' : (i + 1) + ' ') + (c.fx || c.name) + '</b>' +
+                        (c.fx ? '<div style="margin-top:3px; font-size:12px; color:#6949a0; font-weight:bold;">' + c.name + '</div>' : '') +
+                        '<div style="font-size:11px; color:#53505a; line-height:1.35; margin-top:2px;">' + c.desc + '</div></button>';
                 }).join('') + '</div>';
             bar.style.display = 'block';
         }
@@ -1723,7 +1839,9 @@
         function raceHud() {
             let me = race.racers[0];
             let alive = race.racers.filter(function (r) { return !r.out; });
-            let ahead = alive.filter(function (r) { return !r.out && r.p.z > me.p.z; }).length;
+            let unfinished = alive.filter(function (r) { return !r.finished; }).sort(function (a, b) { return b.p.z - a.p.z; });
+            let order = race.finishOrder.filter(function (r) { return !r.out; }).concat(unfinished);
+            let myIdx = order.indexOf(me);
             document.getElementById('blaze-score').innerText =
                 race.phase === 'ready' ? Math.ceil(race.wait) : race.clock.toFixed(1);
             let ladder = race.duo ? RACE_DUO.ladder : RACE.ladder;
@@ -1736,7 +1854,7 @@
                         let mate = raceTeammateOf(me);
                         return '队友：' + mate.name + (mate.out ? ' · 已出局' : mate.finished ? ' · 已完赛' : '');
                     })()
-                        : '当前第 ' + (ahead + 1) + ' 位') +
+                        : (me.finished ? '已完赛 · 第 ' : '当前第 ') + (myIdx + 1) + ' 位') +
                 (me.dashCd > 0 ? '　冲刺 ' + me.dashCd.toFixed(1) + 's' : '　冲刺就绪') +
                 (function () {
                     let sk = raceCardDef(me.skill), bf = raceCardDef(me.buff), out = '';
@@ -1760,8 +1878,7 @@
                 bd.style.left = short ? '10px' : ''; bd.style.right = short ? 'auto' : '12px';
                 bd.style.width = short ? '150px' : '190px';
                 bd.style.top = short ? '80px' : (narrow ? '96px' : '44px');
-                let order = alive.slice().sort(function (a, b) { return b.p.z - a.p.z; });
-                let n = short ? 3 : 8, myIdx = order.indexOf(me);
+                let n = short ? 3 : 8;
                 let rows = order.slice(0, n).map(function (r, i) { return [r, i]; });
                 if (myIdx >= n) rows.push([me, myIdx]);   // 自己掉到前几名以外也要能看到自己第几
                 bd.innerHTML = '<div style="color:#ffd54f;">本轮排位</div>' +

@@ -1888,26 +1888,130 @@
             if (typeof c === 'string' && c) return c;
             return fallback;
         }
+        function catColorGeometry(geo, tint) {
+            let p = geo.attributes.position, colors = new Float32Array(p.count * 3);
+            for (let i = 0; i < p.count; i++) {
+                let v = tint ? tint(p.getX(i), p.getY(i), p.getZ(i)) : 1;
+                colors.fill(v, i * 3, i * 3 + 3);
+            }
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            return geo;
+        }
+        function catRoundedBodyGeometry(w, h, d) {
+            let bevel = Math.min(w, d) * 0.105, x = w / 2 - bevel, y = h / 2 - bevel;
+            let r = Math.min(x, y) * 0.15;
+            let corners = [[-x + r, -y], [x - r, -y], [x, -y + r], [x, y - r],
+                [x - r, y], [-x + r, y], [-x, y - r], [-x, -y + r]];
+            let shape = new THREE.Shape(corners.map(p => new THREE.Vector2(...p)));
+            let geo = new THREE.ExtrudeGeometry(shape, { depth: d - bevel * 2, bevelSize: bevel,
+                bevelThickness: bevel, bevelSegments: 1, steps: 1 }).translate(0, 0, bevel - d / 2);
+            return catColorGeometry(geo, (x0, y0) => 0.80 + 0.20 * (y0 / h + 0.5));
+        }
+        function catEarGeometry() {
+            let shape = new THREE.Shape([
+                new THREE.Vector2(-1.39, -1.58), new THREE.Vector2(1.39, -1.58), new THREE.Vector2(0.06, 1.58)
+            ]);
+            let geo = new THREE.ExtrudeGeometry(shape, { depth: 1.28, bevelSize: 0.12,
+                bevelThickness: 0.12, bevelSegments: 1, steps: 1 }).translate(0, 0, -0.64);
+            return catColorGeometry(geo, (x, y, z) => z > 0.65 ? 0.76 : 0.91 + y * 0.045);
+        }
+        // 小零件合成一份几何体，保留设备和散落物的批量绘制。
+        function maModelGeo(draw) {
+            let positions = [], normals = [], colors = [];
+            let add = function (geo, hex, x, y, z, sx, sy, sz, rx = 0, rz = 0) {
+                geo.scale(sx, sy, sz);
+                if (rx) geo.rotateX(rx);
+                if (rz) geo.rotateZ(rz);
+                geo.translate(x, y, z);
+                let p = geo.attributes.position, n = geo.attributes.normal, index = geo.index;
+                let col = new THREE.Color(hex);
+                for (let i = 0, count = index ? index.count : p.count; i < count; i++) {
+                    let j = index ? index.getX(i) : i;
+                    positions.push(p.getX(j), p.getY(j), p.getZ(j));
+                    normals.push(n.getX(j), n.getY(j), n.getZ(j));
+                    colors.push(col.r, col.g, col.b);
+                }
+            };
+            let box = (c, x, y, z, w, h, d, rx, rz) => add(new THREE.BoxGeometry(1, 1, 1), c, x, y, z, w, h, d, rx, rz);
+            let oval = (c, x, y, z, w, h, d, rx, rz) => add(new THREE.IcosahedronGeometry(0.5, 0), c, x, y, z, w, h, d, rx, rz);
+            let tube = (c, x, y, z, top, base, h, rx, rz, sides = 10) =>
+                add(new THREE.CylinderGeometry(top, base, h, sides), c, x, y, z, 1, 1, 1, rx, rz);
+            let hoop = (c, x, y, z, r, t, rx) => add(new THREE.TorusGeometry(r, t, 6, 16), c, x, y, z, 1, 1, 1, rx);
+            draw({ box, oval, tube, hoop });
+            let geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            return geo;
+        }
         function createProceduralTexture(type, mainColor, detailColor) {
             const main = cssColor(mainColor, '#3498db'), detail = cssColor(detailColor, '#ffffff');
             const key = type + '|' + main + '|' + detail;
             if (textureCache[key]) return textureCache[key];
-            const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64; const ctx = canvas.getContext('2d');
-            ctx.fillStyle = main; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = detail;
-            if (type === 'wall') { ctx.fillStyle = '#e5e5ea'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#d1d1d6'; for (let i = 0; i < 64; i += 16) { ctx.fillRect(i, 0, 2, 64); ctx.fillRect(0, i, 64, 2); } }
-            else if (type === 'floor') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#e5e5ea'; for (let i = 0; i < 64; i += 32) { ctx.fillRect(0, i, 64, 2); ctx.fillRect(i, 0, 2, 64); } }
-            else if (type === 'safe_wall') { ctx.fillStyle = '#1abc9c'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#16a085'; ctx.fillRect(0, 0, 64, 8); ctx.fillRect(0, 56, 64, 8); }
-            else if (type === 'safe_floor') { ctx.fillStyle = '#a8e6cf'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#dcedc1'; ctx.fillRect(16, 16, 32, 32); }
-            else if (type === 'gold_shop_floor' || type === 'gold_shop_wall') { ctx.fillStyle = '#ffd700'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#b8860b'; for (let i = 0; i < 64; i += 16) { ctx.fillRect(i, 0, 2, 64); ctx.fillRect(0, i, 64, 2); } }
-            else if (type === 'table' || type === 'stair') { ctx.fillStyle = '#7f8c8d'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#95a5a6'; ctx.fillRect(0, 0, 64, 4); ctx.fillRect(0, 60, 64, 4); }
-            else if (type === 'wood_chest') { ctx.fillStyle = '#8a5a36'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#5c3a21'; ctx.fillRect(4, 4, 56, 6); ctx.fillRect(4, 54, 56, 6); }
-            else if (type === 'silver_chest') { ctx.fillStyle = '#bdc3c7'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 8, 64, 4); ctx.fillRect(0, 52, 64, 4); }
-            else if (type === 'gold_chest') { ctx.fillStyle = main; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = detail; ctx.fillRect(24, 20, 16, 24); }
-            else if (type === 'safe_box') { ctx.fillStyle = '#55555a'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#333335'; ctx.fillRect(4, 4, 56, 4); ctx.fillRect(4, 56, 56, 4); }
-            else if (type === 'pouch') { ctx.fillStyle = '#e67e22'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#d35400'; ctx.fillRect(16, 24, 32, 16); }
-            else if (type === 'carriage') { ctx.fillStyle = '#ff6b6b'; ctx.fillRect(0, 0, 64, 64); ctx.fillStyle = '#ffd700'; ctx.fillRect(16, 16, 32, 32); }
-            else { for (let i = 0; i < 25; i++) { ctx.fillRect(Math.random() * 64, Math.random() * 64, 4, 4); } }
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = type === 'generic' ? 64 : 128;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(canvas.width / 64, canvas.height / 64);
+            const rect = (col, x, y, w, h) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+            const dark = 'rgba(16,24,32,.19)', light = 'rgba(255,249,233,.24)';
+            rect(main, 0, 0, 64, 64);
+            if (type === 'wall' || type === 'floor') {
+                const wall = type === 'wall', h = wall ? 16 : 32, w = 32;
+                rect(detail, 0, 0, 64, 64);
+                for (let y = 0; y < 64; y += h) {
+                    for (let x = wall && (y / h) % 2 ? -16 : 0; x < 64; x += w) {
+                        rect(main, x + 1, y + 1, w - 2, h - 2);
+                        rect(light, x + 2, y + 1, w - 4, 1);
+                        rect(dark, x + 1, y + h - 2, w - 2, 1);
+                        if ((x + y) % 3 === 0) rect('rgba(35,38,44,.07)', x + 5, y + 5, 10, 1);
+                    }
+                }
+                if (wall) { rect(dark, 0, 58, 64, 6); rect(light, 0, 58, 64, 1); }
+            } else if (type === 'safe_wall' || type === 'safe_floor' || type.startsWith('gold_shop_') || type === 'table' || type === 'stair') {
+                rect(detail, 1, 1, 62, 62); rect(main, 4, 4, 56, 56);
+                rect(light, 5, 5, 54, 1.5); rect(dark, 5, 58, 54, 1.5);
+                if (type.endsWith('floor')) {
+                    ctx.lineWidth = 1.2; ctx.strokeStyle = dark;
+                    ctx.beginPath(); ctx.moveTo(32, 10); ctx.lineTo(54, 32); ctx.lineTo(32, 54);
+                    ctx.lineTo(10, 32); ctx.closePath(); ctx.stroke();
+                    rect(light, 30, 30, 4, 4);
+                } else {
+                    for (let y = 12; y <= 52; y += type === 'stair' ? 10 : 20) {
+                        rect(dark, 6, y, 52, 2); rect(light, 6, y + 2, 52, 1);
+                    }
+                    for (let x of [7, 55]) for (let y of [7, 55]) rect(light, x, y, 2, 2);
+                }
+            } else if (type.endsWith('_chest') || type === 'safe_box' || type === 'pouch' || type === 'carriage') {
+                for (let y of [12, 31, 51]) rect(dark, 2, y, 60, 1.4);
+                rect(detail, 5, 3, 6, 58); rect(detail, 53, 3, 6, 58);
+                rect(detail, 24, 20, 16, 24); rect(light, 26, 21, 12, 2);
+                rect(dark, 30, 29, 4, 6); rect(dark, 31, 35, 2, 4);
+                for (let x of [7, 55]) for (let y of [7, 53]) rect(light, x, y, 2, 2);
+            } else if (type === 'farm_soil') {
+                for (let x = 0; x < 64; x += 16) {
+                    rect(detail, x, 0, 5, 64);
+                    rect(light, x + 5, 0, 1, 64);
+                }
+            } else {
+                // 图案只用本地数列，贴图什么时候创建都不会推进游戏随机数。
+                let seed = 71;
+                for (let i = 0; i < type.length; i++) seed = Math.imul(seed, 31) + type.charCodeAt(i) | 0;
+                let rand = () => { seed = Math.imul(seed, 1664525) + 1013904223 | 0; return (seed >>> 0) / 4294967296; };
+                for (let i = 0; i < 64; i++) {
+                    let x = Math.floor(rand() * 62), y = Math.floor(rand() * 62), w = 1 + rand() * 4;
+                    rect(i % 4 === 0 ? light : detail, x, y, w, 1 + rand() * 2);
+                }
+            }
             const tex = new THREE.CanvasTexture(canvas); textureCache[key] = tex; return tex;
+        }
+
+        function maTiledSurface(mesh, type, base, detail, repeatX, repeatY) {
+            let map = createProceduralTexture(type, base, detail).clone();
+            map.wrapS = map.wrapT = THREE.RepeatWrapping;
+            map.repeat.set(repeatX, repeatY);
+            map.needsUpdate = true;
+            mesh.material.map = map;
+            return mesh;
         }
 
         let scene, camera, renderer, clock, raycaster;

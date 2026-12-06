@@ -7,6 +7,12 @@
         // ══════════════════════════════════════════════════════════
         const PARK_COLOR_NAMES = { orange: '橙色', blue: '蓝色', red: '红色', green: '绿色' };
         const PARK_COLOR_HEX = { orange: 0xffb300, blue: 0x42a5f5, red: 0xef5350, green: 0x66bb6a };
+        const PARK_TOKEN_OUTLINES = {
+            orange: [[-3.6, -2.1], [-1.8, -0.9], [-0.4, -2], [1.45, -2], [3.44, 0], [1.45, 2], [-0.4, 2], [-1.8, 0.9], [-3.6, 2.1]],
+            blue: [[-3.25, 0], [0, -3.2], [3.25, 0], [0, 3.2]],
+            red: [[-2.45, -2.45], [-3.1, 0], [-2.45, 2.45], [0, 3.1], [2.45, 2.45], [3.1, 0], [2.45, -2.45], [0, -3.1]],
+            green: [[-2.6, -2.6], [2.6, -2.6], [2.6, 2.6], [-2.6, 2.6]]
+        };
         const PARK_EFFECT_NAMES = { score: '+1 分', lose1: '-1 分', win: '直接获胜', lose: '直接失败', addtime: '+10 秒时间', varinc: '变量 +N', vardec: '变量 -N', remove: '只是消失' };
         const PARK_ARENA_NAMES = { small: '小', medium: '中', large: '大' };
         const PARK_ARENA_HALF = { small: 24, medium: 40, large: 64 };
@@ -57,11 +63,29 @@
         };
         let parkEditorBlocks = [];
 
-        function parkEncode(by, p) {
-            try { return btoa(unescape(encodeURIComponent(JSON.stringify({ by: by, p: p })))); } catch (e) { return ''; }
+        function parkEncode(by, p, details) {
+            try { return btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({ by: by, p: p }, details))))); } catch (e) { return ''; }
         }
         function parkDecode(code) {
             try { return JSON.parse(decodeURIComponent(escape(atob(code.trim())))); } catch (e) { return null; }
+        }
+        function parkCleanGoal(value) {
+            return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+        }
+        function parkGoal(program, rules) {
+            let custom = parkCleanGoal(program.goal);
+            if (custom) return custom;
+            let time = Math.ceil(rules.duration) + ' 秒';
+            let goals = [], spawns = rules.spawners.filter(function (s) { return rules.rules[s.color]; });
+            let canScore = spawns.some(function (s) { return rules.rules[s.color].effect === 'score'; }) ||
+                rules.npcs.some(function (n) { return n.hit === 'score'; });
+            if (canScore && rules.winScore !== null) goals.push('得 ' + rules.winScore + ' 分');
+            let winColors = spawns.filter(function (s) { return rules.rules[s.color].effect === 'win'; })
+                .map(function (s) { return PARK_COLOR_NAMES[s.color] || '指定颜色'; });
+            if (winColors.length) goals.push('碰到' + winColors.join('或') + '物体');
+            if (rules.conditions.some(function (c) { return c.result === 'win'; })) goals.push('达成通关条件');
+            if (rules.timeUpResult === 'win') return '撑到 ' + time + (goals.length ? '，或先' + goals.join('或') : '');
+            return time + '内' + (goals.join('或') || '达成通关条件');
         }
         // 把一串积木"编译"成能跑的小游戏配置。同颜色的 生成/下落/前进/等待/转向 积木
         // 各自归堆——生成决定多久刷一个，下落决定要不要掉，前进/等待/转向拼成这个颜色
@@ -114,16 +138,64 @@
         function parkImportPlay() {
             let raw = document.getElementById('park-import-code').value;
             let data = parkDecode(raw);
-            if (!data || !Array.isArray(data.p)) { showSysModal('提示', '这个分享码看不懂，检查一下有没有复制完整', [{ label: '确定' }]); return; }
-            parkBegin({ name: '好友分享的小游戏', blocks: data.p, creatorId: data.by });
+            if (!data || !Array.isArray(data.p) || data.p.some(function (b) { return !b || typeof b.type !== 'string'; })) {
+                showSysModal('提示', '这个分享码看不懂，检查一下有没有复制完整', [{ label: '确定' }]); return;
+            }
+            let name = typeof data.name === 'string' ? data.name.trim().slice(0, 12) : '';
+            parkBegin({ name: name || '好友分享的小游戏', blocks: data.p, goal: parkCleanGoal(data.goal), creatorId: data.by });
         }
 
+        function parkFloorTexture(size, theme) {
+            const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
+            const g = canvas.getContext('2d'), n = size / 8, cell = 512 / n;
+            const base = new THREE.Color(theme.floor);
+            const swatches = [base.clone().multiplyScalar(0.77), base.clone().multiplyScalar(0.84)];
+            for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+                g.fillStyle = '#' + swatches[(x + z) % 2].getHexString();
+                g.fillRect(x * cell, z * cell, cell + 0.4, cell + 0.4);
+            }
+            const edge = 2 * 512 / size;
+            g.strokeStyle = '#43586a'; g.lineWidth = 6;
+            g.strokeRect(edge, edge, 512 - edge * 2, 512 - edge * 2);
+            g.strokeStyle = '#e5e8c8'; g.lineWidth = 2;
+            g.strokeRect(edge, edge, 512 - edge * 2, 512 - edge * 2);
+            g.beginPath(); g.arc(256, 256, cell * 1.45, 0, Math.PI * 2); g.stroke();
+            return new THREE.CanvasTexture(canvas);
+        }
+        function parkBoxModel(kind, D) {
+            let group = new THREE.Group();
+            let box = function (w, h, d, c, x, y, z) {
+                let mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c }));
+                mesh.position.set(x, y, z); group.add(mesh);
+            };
+            box(D.w, D.h, D.d, D.col, 0, 0, 0);
+            if (kind === 'house') {
+                let roof = new THREE.Mesh(new THREE.CylinderGeometry(0, 0.707 * D.w, 3.6, 4)
+                    .rotateY(Math.PI / 4), new THREE.MeshLambertMaterial({ color: 0xa7524c }));
+                roof.position.y = D.h / 2 + 1.8; group.add(roof);
+                let front = D.d / 2 + 0.09;
+                box(3.5, 5.7, 0.18, 0x6f4b40, 0, -2.15, front);
+                [-4.5, 4.5].forEach(function (x) {
+                    box(2.45, 2.8, 0.22, 0xf7dbc1, x, 0.78, front);
+                    box(1.65, 2.08, 0.24, 0x496b83, x, 0.78, front + 0.06);
+                });
+                box(0.3, 0.3, 0.28, 0xf9ce73, 1.11, -2.32, front + 0.08);
+            } else {
+                const tint = new THREE.Color(D.col).lerp(new THREE.Color(0xffffff), 0.36);
+                box(D.w + 0.12, 0.62, D.d + 0.12, tint, 0, D.h / 2 - 0.32, 0);
+                box(D.w + 0.12, 0.54, D.d + 0.12, 0x77707a, 0, -D.h / 2 + 0.27, 0);
+                if (kind === 'pillar') box(D.w + 0.12, 0.46, D.d + 0.12, 0xa78869, 0, 0.64, 0);
+            }
+            return group;
+        }
         function parkBuildArena() {
-            let half = park.compiled.arenaHalf, size = half * 2;
-            let floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: (PARK_THEMES[park.compiled.theme] || PARK_THEMES.day).floor }));
+            let half = park.compiled.arenaHalf, size = half * 2, theme = PARK_THEMES[park.compiled.theme] || PARK_THEMES.day;
+            let floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ map: parkFloorTexture(size, theme) }));
             floor.rotation.x = -Math.PI / 2; scene.add(floor); park.meshes.push(floor);
             function wall(x, z, w, d) {
-                let m = new THREE.Mesh(new THREE.BoxGeometry(w, 10, d), new THREE.MeshLambertMaterial({ color: (PARK_THEMES[park.compiled.theme] || PARK_THEMES.day).wall }));
+                let m = new THREE.Mesh(new THREE.BoxGeometry(w, 10, d), new THREE.MeshLambertMaterial({ color: new THREE.Color(theme.wall).multiplyScalar(0.73) }));
+                let rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.55, d + 0.14), new THREE.MeshLambertMaterial({ color: theme.wall }));
+                rail.position.y = 4.6; m.add(rail);
                 m.position.set(x, 5, z); scene.add(m); park.meshes.push(m);
             }
             wall(0, -half, size, 3); wall(0, half, size, 3); wall(-half, 0, 3, size); wall(half, 0, 3, size);
@@ -131,7 +203,7 @@
             park.solids = [];
             park.compiled.builds.forEach(function (b) {
                 let D = PARK_BUILDS[b.kind], pos = parkPlacePos(b, half);
-                let m = new THREE.Mesh(new THREE.BoxGeometry(D.w, D.h, D.d), new THREE.MeshLambertMaterial({ color: D.col }));
+                let m = parkBoxModel(b.kind, D);
                 m.position.set(pos.x, D.h / 2, pos.z); scene.add(m); park.meshes.push(m);
                 park.solids.push({ x: pos.x, z: pos.z, hw: D.w / 2, hd: D.d / 2 });
             });
@@ -142,6 +214,49 @@
                 mesh.position.set(pos.x, 0, pos.z); scene.add(mesh); park.meshes.push(mesh);
                 return { mesh: mesh, move: n.move, hit: n.hit, hx: pos.x, hz: pos.z, x: pos.x, z: pos.z, t: 0, cool: 2.5 };
             });
+            park.pickups = new THREE.Group(); scene.add(park.pickups);
+            const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false });
+            park.dropMarks = new THREE.InstancedMesh(new THREE.RingGeometry(2.75, 3.3, 20).rotateX(-Math.PI / 2), mat, 80);
+            park.dropMarks.count = 0; park.dropMarks.frustumCulled = false;
+            park.dropMarks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            park.dropPose = new THREE.Object3D();
+            park.dropTint = new THREE.Color();
+            park.dropMarks.setColorAt(0, park.dropTint);
+            scene.add(park.dropMarks); park.meshes.push(park.dropMarks);
+        }
+        function parkTokenModel(color, effect) {
+            const shade = new THREE.Color(PARK_COLOR_HEX[color]), edge = shade.clone().multiplyScalar(0.42);
+            const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
+            const g = canvas.getContext('2d'), x = color === 'orange' ? 74 : 64, y = 64;
+            const grad = g.createLinearGradient(24, 17, 110, 118);
+            grad.addColorStop(0, '#' + shade.clone().lerp(new THREE.Color(0xfff6d8), 0.45).getHexString());
+            grad.addColorStop(1, '#' + shade.getHexString());
+            g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+            g.fillStyle = '#' + edge.getHexString();
+            g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = '#fff6dc'; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round';
+            g.beginPath();
+            if (effect === 'win') {
+                g.moveTo(x - 11, y); g.lineTo(x - 3, y + 8); g.lineTo(x + 13, y - 9);
+            } else if (effect === 'lose') {
+                g.moveTo(x - 9, y - 9); g.lineTo(x + 9, y + 9); g.moveTo(x + 9, y - 9); g.lineTo(x - 9, y + 9);
+            } else if (effect === 'addtime') {
+                g.arc(x, y, 12, 0, Math.PI * 2);
+                g.moveTo(x, y - 6); g.lineTo(x, y); g.lineTo(x + 6, y + 3);
+            } else if (effect === 'score' || effect === 'varinc' || effect === 'lose1' || effect === 'vardec') {
+                g.moveTo(x - 11, y); g.lineTo(x + 11, y);
+                if (effect === 'score' || effect === 'varinc') { g.moveTo(x, y - 11); g.lineTo(x, y + 11); }
+            } else g.arc(x, y, 6, 0, Math.PI * 2);
+            g.stroke();
+            const outline = new THREE.Shape(PARK_TOKEN_OUTLINES[color].map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
+            const geo = new THREE.ExtrudeGeometry(outline, { depth: 0.9, bevelThickness: 0.22, bevelSize: 0.23, bevelSegments: 1 });
+            const cap = geo.groups[0].count, pos = geo.attributes.position, uv = geo.attributes.uv;
+            for (let i = 0; i < cap; i++) uv.setXY(i, pos.getX(i) / 8.2 + 0.5, pos.getY(i) / 7 + 0.5);
+            geo.translate(0, 0, -0.45);
+            return new THREE.Mesh(geo, [
+                new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(canvas), emissive: shade, emissiveIntensity: 0.11 }),
+                new THREE.MeshLambertMaterial({ color: edge })
+            ]);
         }
         // 有下落速度的从天上摔下来；没有下落（只有前进/转向脚本，或者干脆什么运动积木都没放）
         // 的直接生成在够得着的高度，不然一个不会掉的东西生成在天上就永远碰不到了。
@@ -149,13 +264,18 @@
             let range = park.compiled.arenaHalf - 6;
             let x = (Math.random() - 0.5) * range * 2, z = (Math.random() - 0.5) * range * 2;
             let y = sp.fallSpeed > 0 ? 44 : 8;
-            let mesh = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 8), new THREE.MeshLambertMaterial({ color: PARK_COLOR_HEX[sp.color] || 0xffb300 }));
+            const color = Object.prototype.hasOwnProperty.call(PARK_TOKEN_OUTLINES, sp.color) ? sp.color : 'orange';
+            const rule = park.compiled.rules[sp.color], effect = rule ? rule.effect : 'remove';
+            const key = color + '/' + effect;
+            if (!park.tokens.has(key)) park.tokens.set(key, parkTokenModel(color, effect));
+            let mesh = park.tokens.get(key).clone();
             mesh.position.set(x, y, z);
-            scene.add(mesh);
+            park.pickups.add(mesh);
             let a0 = Math.random() * Math.PI * 2;
             park.items.push({
                 mesh: mesh, p: new THREE.Vector3(x, y, z), color: sp.color, fallSpeed: sp.fallSpeed,
-                script: sp.script, pc: 0, instrProg: 0, dir: { x: Math.sin(a0), z: Math.cos(a0) }, age: 0
+                script: sp.script, pc: 0, instrProg: 0, dir: { x: Math.sin(a0), z: Math.cos(a0) }, age: 0,
+                tint: PARK_COLOR_HEX[color]
             });
         }
         // 每个物品自己的"前进/等待/转向"小程序——按顺序执行，走到列表末尾就从头再来，
@@ -208,8 +328,7 @@
             let varNames = Object.keys(park.vars);
             let varTxt = varNames.length ? '　' + varNames.map(function (n) { return n + ':' + park.vars[n]; }).join(' ') : '';
             document.getElementById('blaze-score').innerText = scoreTxt + '　' + Math.ceil(remain) + 's';
-            let goalTxt = park.compiled.winScore !== null ? '　' + Math.round(park.compiled.duration) + ' 秒内得 ' + park.compiled.winScore + ' 分' : '　' + Math.round(park.compiled.duration) + ' 秒内多得分';
-            document.getElementById('blaze-round').innerText = (park.program.name || '猫盾乐园') + goalTxt + (padOn() ? '　摇杆移动去碰物品' : '　WASD 移动去碰物品') + varTxt;
+            document.getElementById('blaze-round').innerText = (park.program.name || '猫盾乐园') + '　' + park.goal + (padOn() ? '　摇杆移动' : '　WASD 移动') + varTxt;
         }
         // A3：别人玩了你做的乐园游戏，分你一份猫盾币。只认房间里的人，金额 1～30，
         // 同一个人 10 分钟内最多 3 次；不合规矩的整条丢掉。sender 由房主按连接写入（见 netDeliver）。
@@ -240,7 +359,11 @@
                 if (credit > 0) bc.postMessage({ type: 'PARK_CREDIT', target: '*', sender: gState.id, to: park.program.creatorId, amount: credit });
             }
             showSysModal(won ? '通关！' : '没能达成目标', '获得 ' + reward + ' 猫盾币' + (won ? '' : '，安慰奖'),
-                [{ label: '返回大厅', color: '#5cb85c', onClick: function () { parkExit(); } }]);
+                [{ label: '再玩一次', color: '#5cb85c', onClick: function () {
+                    let program = park.program;
+                    parkExit(true);
+                    parkBegin(program);
+                } }, { label: makerReturn === 'park' ? '返回创作' : '返回大厅', onClick: function () { parkExit(); } }]);
         }
         function parkTick(dt) {
             park.clock += dt;
@@ -272,11 +395,14 @@
                     if (n.move === 'chase') { n.x = n.hx; n.z = n.hz; }
                 }
             });
-            park.items =  park.items.filter(function (it) {
+            let marks = 0;
+            park.items = park.items.filter(function (it) {
                 it.age += dt;
                 if (it.fallSpeed > 0) it.p.y -= it.fallSpeed * dt;
                 parkRunItemScript(it, dt);
                 it.mesh.position.copy(it.p);
+                it.mesh.quaternion.copy(camera.quaternion);
+                it.mesh.rotateY(Math.sin(it.age * 2.2) * 0.45);
                 // 碰到就算吃到——不用等它掉到脚边贴地才算数，身体+耳朵这一整段高度碰到都数，
                 // 耳朵尖大概在 y=14 上下，给到 15 留一点余量。
                 let touching = Math.hypot(it.p.x - park.p.x, it.p.z - park.p.z) < 8 && it.p.y >= -1 && it.p.y <= 15;
@@ -289,11 +415,24 @@
                     else if (rule.effect === 'addtime') park.clock = Math.max(0, park.clock - 10);
                     else if (rule.effect === 'varinc' && rule.varName) park.vars[rule.varName] = (park.vars[rule.varName] || 0) + rule.amount;
                     else if (rule.effect === 'vardec' && rule.varName) park.vars[rule.varName] = (park.vars[rule.varName] || 0) - rule.amount;
-                    scene.remove(it.mesh); return false;
+                    park.pickups.remove(it.mesh); return false;
                 }
-                if (it.p.y < -3 || it.p.y > 70 || it.age > 30) { scene.remove(it.mesh); return false; }
+                if (it.p.y < -3 || it.p.y > 70 || it.age > 30) { park.pickups.remove(it.mesh); return false; }
+                if (it.fallSpeed > 0 && it.p.y > 0 && marks < park.dropMarks.instanceMatrix.count) {
+                    let pose = park.dropPose;
+                    pose.position.set(it.p.x, 0.085, it.p.z);
+                    pose.scale.setScalar(0.8 + Math.min(44, it.p.y) * 0.012);
+                    pose.updateMatrix();
+                    park.dropMarks.setMatrixAt(marks, pose.matrix);
+                    park.dropMarks.setColorAt(marks++, park.dropTint.setHex(it.tint));
+                }
                 return true;
             });
+            park.dropMarks.count = marks;
+            if (marks) {
+                park.dropMarks.instanceMatrix.needsUpdate = true;
+                park.dropMarks.instanceColor.needsUpdate = true;
+            }
             // 变量判断积木：每一帧都检查一遍，谁先满足条件谁先算数
             park.compiled.conditions.forEach(function (c) {
                 if (outcome !== null || !c.varName) return;
@@ -352,21 +491,22 @@
             if (dodge) { try { dodgeExit(); } catch (e) { } }
             if (escapeRoom) { try { escapeExit(); } catch (e) { } }
             ensureScene();
-            let th0 = (PARK_THEMES[parkCompile(program.blocks).theme] || PARK_THEMES.day);
+            let compiled = parkCompile(program.blocks);
+            let th0 = PARK_THEMES[compiled.theme] || PARK_THEMES.day;
             scene.background = new THREE.Color(th0.sky);
             scene.fog = new THREE.FogExp2(th0.sky, 0.002);
 
             let mesh = raceMakeBody(mySkinColor(0xffca28), 0, false, gState.acc, myFace());
             scene.add(mesh);
-            let compiled = parkCompile(program.blocks);
             park = {
                 over: false, clock: 0, program: program, compiled: compiled, score: 0, vars: Object.assign({}, compiled.vars),
-                meshes: [], items: [],
+                goal: parkGoal(program, compiled),
+                meshes: [], items: [], tokens: new Map(),
                 p: new THREE.Vector3(0, 0, 0), faceDir: { x: 0, z: 1 }, mesh: mesh,
                 last: performance.now(), raf: null
             };
             parkBuildArena();
-            camera.rotation.set(0, Math.PI, 0);
+            camera.rotation.set(-0.25, Math.PI, 0);
 
             document.body.onmousedown = function (e) {
                 if (!park || park.over) return;
@@ -378,19 +518,21 @@
             bgmStart();
             parkLoop();
         }
-        function parkExit() {
+        function parkExit(replay) {
             if (!park) return;
             park.over = true;
             if (park.raf) cancelAnimationFrame(park.raf);
             if (document.pointerLockElement) document.exitPointerLock();
             (park.meshes || []).forEach(function (m) { scene.remove(m); });
-            (park.items || []).forEach(function (it) { scene.remove(it.mesh); });
+            park.pickups.clear(); scene.remove(park.pickups);
+            for (let model of park.tokens.values()) disposeObject(model);
             scene.remove(park.mesh);
             park = null;
             parkTouchUI(false);
             bgmStop();
             document.body.onmousedown = null;
             document.getElementById('blaze-hud').classList.add('hidden');
+            if (replay === true) return;
             nav('screen-lobby'); selectGameMode('park');
             makerAfterGame();
         }

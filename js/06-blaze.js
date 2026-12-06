@@ -20,6 +20,42 @@
             return out;
         }
 
+        function blazeFfaChestMesh(gold) {
+            const body = gold ? 0xb78336 : 0x9e7559, rail = gold ? 0xe9bc67 : 0x4c6261;
+            const parts = [
+                { geo: new THREE.BoxGeometry(7, 5, 6), x: 0, y: 3.1, z: 0, color: body },
+                { geo: new THREE.BoxGeometry(7.35, 0.5, 6.35), x: 0, y: 0.77, z: 0, color: rail },
+                { geo: new THREE.BoxGeometry(7.55, 0.45, 6.44), x: 0, y: 5.65, z: 0, color: rail }
+            ];
+            if (gold) {
+                const dome = function (radius, width) {
+                    return new THREE.CylinderGeometry(radius, radius, width, 16, 1, false, 0, Math.PI)
+                        .rotateZ(Math.PI / 2).scale(1, 0.88, 1);
+                };
+                parts.push({ geo: dome(3.12, 7.25), x: 0, y: 5.8, z: 0, color: 0xb58443 });
+                [-2.36, 2.36].forEach(function (x) { parts.push({ geo: dome(3.21, 0.68), x: x, y: 5.8, z: 0, color: rail }); });
+            } else {
+                parts.push({ geo: new THREE.BoxGeometry(7.55, 0.9, 6.42), x: 0, y: 6.25, z: 0, color: body });
+            }
+            [-2.36, 2.36].forEach(function (x) {
+                parts.push({ geo: new THREE.BoxGeometry(0.57, gold ? 4.7 : 5.8, 6.16), x: x, y: gold ? 3.16 : 3.68, z: 0, color: rail });
+            });
+            [-1, 1].forEach(function (side) {
+                if (gold) {
+                    [-1, 0, 1].forEach(function (i) {
+                        parts.push({ geo: new THREE.BoxGeometry(1.25, 2, 0.13), x: i * 0.57, y: 3.04 - Math.abs(i) * 0.2, z: side * (i ? 3.12 : 3.25),
+                            rz: i * -0.34, color: i ? 0xf2d188 : 0xffefbf });
+                    });
+                } else {
+                    parts.push({ geo: new THREE.CylinderGeometry(1.15, 1.15, 0.17, 12), x: 0, y: 3.15, z: side * 3.03, rx: Math.PI / 2, color: 0xecc282 });
+                    parts.push({ geo: new THREE.BoxGeometry(0.27, 0.98, 0.13), x: 0, y: 3.15, z: side * 3.14, color: 0x96663f });
+                }
+            });
+            const g = new THREE.Group();
+            g.add(new THREE.Mesh(hubMergeParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true })));
+            return g;
+        }
+
         function blazeFfaSpawnChest() {
             let spots = blazeFfaChestSpots().filter(function (q) {
                 return !(blaze.chests || []).some(function (c) { return c.sx === q.x && c.sz === q.z; });
@@ -27,14 +63,7 @@
             if (!spots.length) return;
             let sp = spots[Math.floor(Math.random() * spots.length)];
             let gold = Math.random() < BLAZE.ffaGoldChance;
-            let g = new THREE.Group();
-            let body = gold ? 0xffd54f : 0x8d6e63, lidc = gold ? 0xfff59d : 0xa1887f;
-            let box = new THREE.Mesh(new THREE.BoxGeometry(7, 6, 6),
-                new THREE.MeshLambertMaterial({ color: body, emissive: gold ? 0x8d6a00 : 0x2e1f16 }));
-            box.position.y = 3.5; g.add(box);
-            let lid = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.4, 6.6),
-                new THREE.MeshLambertMaterial({ color: lidc, emissive: gold ? 0x8d6a00 : 0x2e1f16 }));
-            lid.position.y = 7; g.add(lid);
+            let g = blazeFfaChestMesh(gold);
             if (blaze.tomb) {
                 let halo = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 70, 8, 1, true),
                     new THREE.MeshBasicMaterial({
@@ -855,6 +884,86 @@
         }
 
         // ── 场地：21×21，中心对称，两队斜角出生 ──
+        const BLAZE_ARENA_ART = {
+            duel: { ground: '#677475', seam: '#56635f', wall: '#41555d', frame: '#303f46', trim: '#76918f', sky: 0xb2d6e5 },
+            ffa: { ground: '#6e795f', seam: '#58654d', wall: '#465345', frame: '#303b32', trim: '#839679', sky: 0xb2d6e5 },
+            law: { ground: '#82747e', seam: '#665968', wall: '#524b66', frame: '#363249', trim: '#a899ad', sky: 0xd9cbdc },
+            tomb: { ground: '#1d222e', seam: '#151925', wall: '#171d28', frame: '#101620', trim: '#2b3441', sky: 0x05070c }
+        };
+
+        function blazeArenaTexture(base, art, kind) {
+            const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+            const g = cv.getContext('2d'), floor = kind === 'floor';
+            g.fillStyle = floor ? art.seam : art.frame; g.fillRect(0, 0, 128, 128);
+            g.fillStyle = floor ? art.ground : art.wall; g.fillRect(2, 2, 124, 124);
+            // 用原贴图作底纹，建图的随机数调用不变。
+            g.globalAlpha = floor ? 0.08 : 0.055;
+            g.drawImage(base.image, 2, 2, 124, 124);
+            g.globalAlpha = 1;
+            if (floor) {
+                g.fillStyle = 'rgba(230,240,224,0.15)';
+                g.fillRect(4, 4, 120, 1); g.fillRect(4, 5, 1, 118);
+                g.fillStyle = 'rgba(14,31,33,0.12)';
+                g.fillRect(6, 122, 118, 2); g.fillRect(122, 6, 2, 118);
+                [11, 117].forEach(function (x) {
+                    [11, 117].forEach(function (y) { g.fillRect(x - 1.5, y - 1.5, 3, 3); });
+                });
+            } else {
+                g.fillStyle = art.frame; g.fillRect(0, 0, 128, 13); g.fillRect(0, 107, 128, 21);
+                g.strokeStyle = art.frame; g.lineWidth = 2; g.strokeRect(8, 23, 112, 76);
+                g.fillStyle = art.trim;
+                g.fillRect(2, 14, 124, 3); g.fillRect(8, 100, 112, 1);
+                [15, 113].forEach(function (x) { [29, 93].forEach(function (y) { g.fillRect(x, y, 3, 3); }); });
+                if (kind === 'cover') {
+                    g.fillStyle = '#c2a178'; g.fillRect(38, 66, 52, 4);
+                    g.fillStyle = 'rgba(12,23,28,0.24)';
+                    for (let y = 45; y < 60; y += 5) g.fillRect(42, y, 44, 2);
+                }
+            }
+            const tex = new THREE.CanvasTexture(cv);
+            tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+            return tex;
+        }
+
+        function blazeArenaColumn(law) {
+            const face = law ? 0x675e77 : 0x51666e, foot = law ? 0x40384e : 0x334b54;
+            const cap = law ? 0xd4b981 : 0xb8c2ac, parts = [
+                { geo: new THREE.CylinderGeometry(9, 10.8, 4, 8), x: 0, y: 2, z: 0, color: foot },
+                { geo: new THREE.CylinderGeometry(7.5, 8.5, 29, 8), x: 0, y: 18.5, z: 0, color: face },
+                { geo: new THREE.CylinderGeometry(9.8, 8.2, 2.5, 8), x: 0, y: 33.8, z: 0, color: foot },
+                { geo: new THREE.CylinderGeometry(10.8, 10.8, 2, 8), x: 0, y: 36, z: 0, color: cap }
+            ];
+            for (let i = 0; i < 4; i++) {
+                const a = Math.PI * (i + 0.5) / 2;
+                parts.push({ geo: new THREE.BoxGeometry(2, 21, 0.65), x: Math.sin(a) * 7.75, y: 18, z: Math.cos(a) * 7.75, ry: a, color: foot });
+                parts.push({ geo: new THREE.BoxGeometry(0.85, 11, 0.80), x: Math.sin(a) * 8, y: 20, z: Math.cos(a) * 8, ry: a, color: cap });
+            }
+            return new THREE.Mesh(hubMergeParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
+        }
+
+        function blazeArenaPad(color, stair) {
+            const parts = [
+                { geo: new THREE.CylinderGeometry(9.5, 10, 1.35, 16), x: 0, y: 0.75, z: 0, color: 0x536062 },
+                { geo: new THREE.CylinderGeometry(8.4, 8.65, 0.26, 16), x: 0, y: 1.44, z: 0, color: color },
+                { geo: new THREE.CylinderGeometry(6.9, 7.1, 0.17, 16), x: 0, y: 1.6, z: 0, color: 0x344549 }
+            ];
+            const n = stair ? 4 : 6;
+            for (let i = 0; i < n; i++) {
+                const a = i * Math.PI * 2 / n;
+                parts.push({ geo: new THREE.BoxGeometry(1.2, 0.25, 2.8), x: Math.sin(a) * 8.2, y: 1.5, z: Math.cos(a) * 8.2, ry: a, color: 0xc0c7b4 });
+            }
+            return new THREE.Mesh(hubMergeParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
+        }
+
+        function blazeStairArrow(up) {
+            const pts = [[-4.6, 0.8], [-1.7, 0.8], [-1.7, -4.8], [1.7, -4.8], [1.7, 0.8], [4.6, 0.8], [0, 5.4]];
+            const shape = new THREE.Shape(pts.map(function (p) { return new THREE.Vector2(p[0], up ? p[1] : -p[1]); }));
+            const arrow = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelThickness: 0.22, bevelSize: 0.24, bevelSegments: 1 });
+            return new THREE.Mesh(hubMergeParts([arrow, arrow.clone()].map(function (geo, i) {
+                return { geo: geo, x: 0, y: 0, z: 0, ry: i * Math.PI / 2, color: up ? 0xffcf75 : 0xa6e0e8 };
+            })), new THREE.MeshBasicMaterial({ vertexColors: true }));
+        }
+
         function blazeBuildArena(ffa, tomb, law) {
             mSize = tomb ? BLAZE.tombSize : law ? BLAZE.lawSize : ffa ? BLAZE.ffaSize : BLAZE.size;
             blazeLayout(mSize);
@@ -867,15 +976,9 @@
                 night = null;
             }
 
-            if (tomb) {
-                // 葬场：几乎全黑 + 极浓的雾。3 身位以外什么都看不见，
-                // 唯一穿得透雾的是死亡光柱、尸体墙的辉光、和挨打时亮起来的人。
-                scene.background = new THREE.Color(0x05070c);
-                scene.fog = new THREE.FogExp2(0x05070c, 0.016);
-            } else {
-                scene.background = new THREE.Color(0x8fd3f4);
-                scene.fog = new THREE.FogExp2(0x8fd3f4, 0.0012);
-            }
+            const art = BLAZE_ARENA_ART[tomb ? 'tomb' : law ? 'law' : ffa ? 'ffa' : 'duel'];
+            scene.background = new THREE.Color(art.sky);
+            scene.fog = new THREE.FogExp2(art.sky, tomb ? 0.016 : 0.0012);
 
             let mid = Math.floor(mSize / 2);
             // 两根柱子（中间那根位置留给竖井），每层形状完全一样，
@@ -931,17 +1034,20 @@
             }
             let spawns = [{ x: 3, z: 3 }, { x: 3, z: 6 }, { x: mSize - 4, z: mSize - 4 }, { x: mSize - 4, z: mSize - 7 }];
 
-            const floorTex = tomb
+            const originalFloor = tomb
                 ? createProceduralTexture('tombfloor', '#232936', '#1c2230')
                 : ffa
                     ? createProceduralTexture('ffafloor', '#5d7a44', '#4e6a39')
                     : createProceduralTexture('floor', '#cfe8a8', '#b7d98e');
-            const edgeTex = tomb
+            const originalWall = tomb
                 ? createProceduralTexture('tombwall', '#161a24', '#10131b')
                 : ffa
                     ? createProceduralTexture('ffawall', '#3e5230', '#334426')
                     : createProceduralTexture('wall', '#9ab87a', '#7f9c62');
 
+            const floorTex = blazeArenaTexture(originalFloor, art, 'floor');
+            const edgeTex = blazeArenaTexture(originalWall, art, 'edge');
+            const coverTex = ffaWalls.length ? blazeArenaTexture(originalWall, art, 'cover') : null;
             let floors = ffa ? 1 : BLAZE.floors;   // 乱斗只有一层，不用爬楼
             for (let fl = 0; fl < floors; fl++) {
                 let fy = fl * BLAZE.floorH;
@@ -960,19 +1066,13 @@
                         // 深色的墙：地面是浅绿的，掩体必须压得住，
                         // 不然墙、地面、技能特效三样全是浅色，什么都看不出来
                         let w = new THREE.Mesh(new THREE.BoxGeometry(TILE, 24, TILE),
-                            new THREE.MeshLambertMaterial({ color: 0x455a64, emissive: 0x11191d }));
+                            new THREE.MeshLambertMaterial({ map: coverTex }));
                         w.position.set(px, fy + 12, pz); scene.add(w);
                         maze[fl][z][x] = { type: 1, mesh: w };
                         continue;
                     }
                     if (isPillar(x, z)) {
-                        let g = new THREE.Group();
-                        let col = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 34, 16),
-                            new THREE.MeshLambertMaterial({ color: 0xfff3c4, emissive: 0x7a6a2a }));
-                        col.position.y = 17; g.add(col);
-                        let cap = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 3, 16),
-                            new THREE.MeshLambertMaterial({ color: 0xffe082, emissive: 0x8d6e00 }));
-                        cap.position.y = 35.5; g.add(cap);
+                        let g = blazeArenaColumn(law);
                         g.position.set(px, fy, pz); scene.add(g);
                         maze[fl][z][x] = { type: 1, mesh: g };
                         continue;
@@ -1007,37 +1107,32 @@
             beam.visible = !ffa;
             mapExtraAdd(beam);
 
-            // 楼梯：发光柱子 + 头顶悬浮箭头，隔着半张地图都看得见，
-            // 走近了自动换层（见 blazeStairTick），不用真的爬台阶
+            // 换层台上的方向箭头和传送台上的同色双环清楚地区分两种用途。
             if (!ffa) BLAZE_STAIRS.forEach(function (s) {
                 [s.fA, s.fB].forEach(function (fl) {
-                    let fy = fl * BLAZE.floorH;
-                    let m = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 1.5, 20),
-                        new THREE.MeshBasicMaterial({ color: 0xffca28 }));
-                    m.position.set(s.x * TILE, fy + 0.8, s.z * TILE); mapExtraAdd(m);
-
-                    let pillar = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 26, 8),
-                        new THREE.MeshBasicMaterial({ color: 0xffca28, transparent: true, opacity: 0.55 }));
-                    pillar.position.set(s.x * TILE, fy + 13, s.z * TILE); mapExtraAdd(pillar);
-
-                    let arrow = new THREE.Mesh(new THREE.ConeGeometry(5, 9, 4),
-                        new THREE.MeshBasicMaterial({ color: 0xffe082 }));
-                    arrow.position.set(s.x * TILE, fy + 30, s.z * TILE); mapExtraAdd(arrow);
+                    const fy = fl * BLAZE.floorH, up = fl === Math.min(s.fA, s.fB);
+                    const color = up ? 0xedb564 : 0x7dc3d0;
+                    const m = blazeArenaPad(color, true); m.position.set(s.x * TILE, fy, s.z * TILE); mapExtraAdd(m);
+                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.3, 22, 8, 1, true),
+                        new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }));
+                    pillar.position.set(s.x * TILE, fy + 12, s.z * TILE); mapExtraAdd(pillar);
+                    const arrow = blazeStairArrow(up);
+                    arrow.position.set(s.x * TILE, fy + 24, s.z * TILE); mapExtraAdd(arrow);
                 });
             });
 
-            // 传送门：一对同色的发光圆盘，两端一眼配对
             if (!ffa) BLAZE_TELEPORTS.forEach(function (pr) {
                 [pr.a, pr.b].forEach(function (pad) {
-                    let m = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 1.5, 20),
-                        new THREE.MeshBasicMaterial({ color: pr.color, transparent: true, opacity: 0.75 }));
-                    m.position.set(pad.x * TILE, pad.floor * BLAZE.floorH + 1, pad.z * TILE);
-                    mapExtraAdd(m);
-                    let ring = new THREE.Mesh(new THREE.TorusGeometry(10, 1.2, 6, 20),
-                        new THREE.MeshBasicMaterial({ color: pr.color }));
-                    ring.rotation.x = -Math.PI / 2;
-                    ring.position.set(pad.x * TILE, pad.floor * BLAZE.floorH + 8, pad.z * TILE);
-                    mapExtraAdd(ring);
+                    const fy = pad.floor * BLAZE.floorH;
+                    const m = blazeArenaPad(pr.color, false);
+                    m.position.set(pad.x * TILE, fy, pad.z * TILE); mapExtraAdd(m);
+                    const rings = hubMergeParts([
+                        { geo: new THREE.TorusGeometry(8.5, 0.52, 6, 20), x: 0, y: 7.6, z: 0, rx: -Math.PI / 2, color: pr.color },
+                        { geo: new THREE.TorusGeometry(6.1, 0.38, 6, 20), x: 0, y: 9.2, z: 0, rx: -1.08, color: pr.color },
+                        { geo: new THREE.OctahedronGeometry(2.1, 0), x: 0, y: 8.4, z: 0, sy: 1.42, color: 0xe6f1e8 }
+                    ]);
+                    const ring = new THREE.Mesh(rings, new THREE.MeshBasicMaterial({ vertexColors: true }));
+                    ring.position.set(pad.x * TILE, fy, pad.z * TILE); mapExtraAdd(ring);
                 });
             });
 
@@ -1100,8 +1195,8 @@
         function blazeMakeBody(key, team, faceKey, acc, gold) {
             let g = new THREE.Group();
             let col = BLAZE_CHARS[key].color;
-            let mat = new THREE.MeshLambertMaterial({ color: col });
-            let body = new THREE.Mesh(new THREE.BoxGeometry(6, 11, 4), mat);
+            let mat = new THREE.MeshLambertMaterial({ color: col, vertexColors: true });
+            let body = new THREE.Mesh(catRoundedBodyGeometry(6, 11, 4), mat);
             body.position.y = 5.5; g.add(body);
             addCatFace(g, 8, 2.02, faceKey);   // 超燃的身体原来没有脸
             if (acc) addAccessories(g, 8, 2.02, 12.9, 4.2, acc);   // 配饰原来在超燃里也不显示
@@ -1109,7 +1204,7 @@
             // 像一块扁扁的三角形（跟贴图似的），8 段看着才是个正常的圆锥耳朵。
             // 身体箱体半宽是 3，耳朵半径 1.6——之前偏移 1.8 会让耳朵外沿到 3.4，
             // 超出身体边缘 0.4，看着像耳朵支棱到头外面去了。收到 1.2，外沿到 2.8，缩进去一点。
-            let earGeo = new THREE.ConeGeometry(1.6, 3.4, 8);
+            let earGeo = catEarGeometry();
             [-1, 1].forEach(function (sdir) {
                 let ear = new THREE.Mesh(earGeo, mat);
                 ear.position.set(sdir * 1.2, 12.5, 0); g.add(ear);
@@ -1202,7 +1297,7 @@
             [-1, 1].forEach(function (sdir) {
                 let hip = new THREE.Group();
                 hip.position.set(sdir * 1.7, 3.2, 0);
-                let leg = new THREE.Mesh(new THREE.BoxGeometry(2, 3.6, 2), mat);
+                let leg = new THREE.Mesh(catRoundedBodyGeometry(2, 3.6, 2), mat);
                 leg.position.y = -1.6;
                 hip.add(leg);
                 g.add(hip);
@@ -4484,9 +4579,11 @@
                 Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
             let list = blazeFfaRank();
             let place = list.indexOf(me) + 1;
+            let out = me.out;
             if (blaze.ffaDuo) {
                 let tr = blazeFfaTeamRank();
                 place = tr.map(function (t) { return t.team; }).indexOf(me.team) + 1;
+                if (place > 0) out = tr[place - 1].out;
                 list = tr;
             }
             // 名次只在你出局之后才有意义（活着的人都还没分出先后），
@@ -4495,7 +4592,7 @@
             let unit = blaze.ffaDuo ? ' 队' : ' 人';
             document.getElementById('blaze-round').innerText =
                 (blaze.law ? '立法 · ' : blaze.tomb ? '葬场 · ' : blaze.ffaDuo ? '乱斗双人 · ' : '乱斗 · ') +
-                (me.out ? '已出局 · 第 ' + place + ' 名 / ' + list.length + unit
+                (out ? '已出局 · 第 ' + place + ' 名 / ' + list.length + unit
                     : '存活 ' + live + '/' + list.length + unit) + '　' +
                 blazeFfaScore(me) + ' 分，' + me.kills + '/' + me.assists + '/' + me.deaths + '' +
                 (!blaze.tomb && blaze.poisonT <= BLAZE.ffaPoisonDelay

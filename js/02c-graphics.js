@@ -165,7 +165,11 @@ function gfxLook(r, q) {
         let u = o.userData; if (!u.__gfx0) u.__gfx0 = { i: o.intensity, c: o.color.getHex() };
         if (o.isAmbientLight && u.__gfx0.i < 0.6) return;
         if (o.isDirectionalLight && !scene.children.some(function (x) { return x.isAmbientLight && x.userData.__gfx0 && x.userData.__gfx0.i >= 0.6; })) return;
-        if (!on) { o.intensity = u.__gfx0.i; o.color.setHex(u.__gfx0.c); return; }
+        if (!on) {
+            o.intensity = o.isAmbientLight ? u.__gfx0.i * (q === 1 ? 0.73 : 0.82) : (q === 1 ? 0.62 : 0.52);
+            o.color.setHex(o.isDirectionalLight ? 0xfff5e8 : u.__gfx0.c);
+            return;
+        }
         if (o.isAmbientLight) o.intensity = u.__gfx0.i * 0.47;
         else { o.intensity = q === 3 ? 0.85 : 0.75; o.color.setHex(0xfff0d8); }
     });
