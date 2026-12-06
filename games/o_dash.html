@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:100%}
 <canvas id="c"></canvas>
 <div id="pad"><div><button class="b" id="bl">左</button><button class="b" id="br">右</button><button class="b" id="bu">上跳</button><button class="b" id="bw">下</button></div><div><button class="b" id="bc">换角</button><button class="b" id="bk">技能</button><button class="b" id="bj">跳</button></div></div>
 <div id="ov"></div>
-<button id="snd" style="position:fixed;left:8px;bottom:8px;z-index:30;padding:6px 12px;border-radius:14px;border:1px solid #ffffff40;background:#00000080;color:#ddd;font:13px system-ui;cursor:pointer" aria-label="声音开关">声音 关</button>
+<button id="snd" style="position:fixed;right:8px;top:8px;z-index:30;padding:6px 12px;border-radius:14px;border:1px solid #ffffff40;background:#00000080;color:#ddd;font:13px system-ui;cursor:pointer" aria-label="声音开关">声音 关</button>
 <script>
 var SND=false;try{SND=localStorage.getItem('sndOn')==='1'}catch(e){}
 (function(){var b=document.getElementById('snd');function u(){b.textContent=SND?'声音 开':'声音 关'}u();b.addEventListener('pointerdown',function(e){e.stopPropagation()});b.onclick=function(e){SND=!SND;try{localStorage.setItem('sndOn',SND?'1':'0')}catch(x){}u();b.blur()}})();
