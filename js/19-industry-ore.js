@@ -14,7 +14,7 @@
         // 地面的矿露头只留 30%
         // 任务 96：铜锌锡铁（早期矿）地面不再砍，露头刷得更多（OR.early），地面占约 70%；铀、萤石、铅、铝、镍仍然偏洞里（留 OR.surf）
         const OR_EARLY = { ore_cu: 1, ore_zn: 1, ore_sn: 1, ore_fe: 1 };
-        function orKeep(key, x, z, casual) { return casual || !OR_ORE[key] || !!OR_EARLY[key] || indHash(Math.floor(x), Math.floor(z), 7777) < OR.surf; }
+        function orKeep(key, x, z, casual) { return casual || !OR_ORE[key] || !!OR_EARLY[key] || indHash(Math.floor(x), Math.floor(z), 7777) < Math.min(1, OR.surf * indOreMul()); }
         // 裂纹岩：每张图 3～6 块，位置按地图种子
         function orCrackGen(M) {
             let r = indRng((M.seed ^ 0x3b9aca07) >>> 0), want = IND_K * (OR.crackN[0] + Math.floor(r() * (OR.crackN[1] - OR.crackN[0] + 1))), got = 0;

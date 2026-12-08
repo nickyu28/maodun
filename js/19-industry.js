@@ -19,7 +19,8 @@
         //  还没有：猫狗带到大厅当装饰（要改主游戏的宠物，以后和 Code 一起做）。
         // ══════════════════════════════════════════════════════════
         // 缩短通关时间（作者 11-29）：等的时间缩短。冒烟网址带 notut=1 时默认关，旧检查的秒数照旧；检查缩短时手动打开
-        const IND_PACE = { on: !/[?&]notut\b/.test(location.search), cook: 2, el: 0.5, cap: 4 };
+        const IND_PACE = { on: !/[?&]notut\b/.test(location.search), cook: 2, el: 0.5, cap: 4, ore: 1.6 };
+        function indOreMul() { return IND_PACE.on ? IND_PACE.ore : 1; }   // 第 2 批：矿露头多 60%，跑图的趟数少
         const IND_ENABLED = true;   // 任务 163：按钮对所有人显示，?hcdebug=1 只开调试函数
         const IND_DBG_KEY = 'TH_hcdebug';
         function indDebugRead() {
@@ -1441,7 +1442,7 @@
                 if (!key) continue;
                 let nd = IND_NODES[key];
                 if (IND_OUTCROP[key]) {   // 矿是露头：抽到矿有 1/6 的机会在这里刷 1～2 个露头（4 米内），每个能挖 10～30 份
-                    if (r() > (!casual && OR_EARLY[key] ? OR.early : 1 / 6)) continue;
+                    if (r() > (!casual && OR_EARLY[key] ? OR.early : 1 / 6) * indOreMul()) continue;
                     if (!orKeep(key, x, z, casual)) continue;   // 矿只留 30% 在地面（19-industry-ore.js）
                     let want = 1 + Math.floor(r() * 2), got = 0;
                     for (let t = 0; t < 30 && got < want; t++) {
@@ -1453,7 +1454,7 @@
                     continue;
                 }
                 if (IND_ORE_NODES[key]) {   // 成片：抽到有 1/4 的机会在这里刷一片（3～6 个点，中心 3 米内），其余作废
-                    if (r() > 0.25) continue;
+                    if (r() > 0.25 * indOreMul()) continue;
                     let want = 3 + Math.floor(r() * 4), got = 0;
                     for (let t = 0; t < 40 && got < want; t++) {
                         let a = r() * Math.PI * 2, d = Math.sqrt(r()) * 3, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, ph = indHeight(M, px, pz);

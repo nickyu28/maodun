@@ -260,7 +260,7 @@
                 if (!key) continue;
                 if (IND_OUTCROP[key]) {   // 矿是露头：抽到矿有机会在这里刷 1～2 个露头，每个能挖 10～30 份（早期的铜锌锡铁概率高一点）
                     let sub = indRng(((M.seed * 17 + ci * 2654435761) ^ (cj * 40503) ^ (t * 9176)) >>> 0);
-                    if (sub() > (OR_EARLY[key] ? OR.early : 1 / 6)) continue;
+                    if (sub() > (OR_EARLY[key] ? OR.early : 1 / 6) * indOreMul()) continue;
                     let want = 1 + Math.floor(sub() * 2);
                     for (let j = 0; j < want; j++) {
                         let a = sub() * Math.PI * 2, d = j ? 2 + sub() * 2 : 0, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, ph = indHeight(M, px, pz), nn = (10 + Math.floor(sub() * 21)) * (key === 'coal' ? 2 : 1);

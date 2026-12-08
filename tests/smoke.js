@@ -13696,6 +13696,26 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND252')) {
+            // IND252 缩短通关时间第 2 批（作者 11-29）：玩家版矿露头多 60%（跑图的趟数少），冒烟里默认不变
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                let r = await J(`(function(){ let o = { off: indOreMul() }; let cnt = function () { let n = 0; ind.nodes.forEach(function (q) { if (q.out && q.key !== 'coal' && !q.cave) n++; }); return n; };
+                    indGoTrip(31337); o.a = cnt(); IND_PACE.on = true; o.on = indOreMul(); indGoTrip(31337); o.b = cnt(); IND_PACE.on = false; o.keepOff = orKeep('ore_u', 5, 5, false) === (indHash(5, 5, 7777) < OR.surf); IND_PACE.on = true; o.keepOn = indHash(5, 5, 7777) < OR.surf * 1.6; IND_PACE.on = false; return o; })()`);
+                if (r.off !== 1 || r.on !== 1.6) bad.push('冒烟默认不变、玩家版 ×1.6 ' + JSON.stringify(r));
+                if (!(r.b > r.a * 1.25)) bad.push('玩家版矿露头没多 ' + JSON.stringify(r));
+                if (!r.keepOff) bad.push('关着时地面留矿概率变了 ' + JSON.stringify(r));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND252 缩时第 2 批：玩家版矿露头多 60%，冒烟里默认不变', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND251')) {
             // IND251 荒野 W7：火箭部件和发射台用量减半（荒野里只显示减半的）、基地里不变、在荒野里能装配点火入轨
             const bad = [];
