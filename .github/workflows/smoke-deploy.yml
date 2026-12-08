@@ -80,8 +80,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: github-pages-${{ github.run_attempt }}
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: 确认线上版本号
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
