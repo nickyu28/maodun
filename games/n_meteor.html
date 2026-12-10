@@ -75,7 +75,7 @@ function hsh(x,y){var h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor
 function vn(x,y){var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);var a=hsh(xi,yi),b=hsh(xi+1,yi),c=hsh(xi,yi+1),d=hsh(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 function raw(x,y){var f=0,a=1,s=1/900;for(var o=0;o<7;o++){f+=vn(x*s+o*17,y*s-o*9)*a;a*=.5;s*=2.1}return f/1.98}
 var F0=raw(0,0);function terr(x,y){var r=Math.hypot(x,y);return raw(x,y)+(.66-F0)*Math.exp(-r*r/(300*300))}
-function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);land=null}
+function size(){var r=cv.getBoundingClientRect();Wd=r.width||360;Hd=r.height||560;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);land=null}
 function toW(px,py){return[(px-Wd/2)/sc+vx,(py-Hd/2)/sc+vy]}
 function toS(x,y){return[(x-vx)*sc+Wd/2,(y-vy)*sc+Hd/2]}
 var lkey='';function bake(){var k=[Math.round(vx*100),Math.round(vy*100),sc.toPrecision(4),Wd].join();if(k===lkey&&land)return;lkey=k;

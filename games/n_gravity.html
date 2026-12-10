@@ -55,7 +55,7 @@ var found=LS.get('grav',{});
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),Wd,Hd,B=[],G=1,kind=1,speed=1,drag=null,flash=[];
 function $(i){return document.getElementById(i)}
 function disc(k){if(found[k])return;found[k]=1;LS.set('grav',found);toast('新发现：'+DISC[k],2600);S.tone(660,.15,'sine',.08);S.tone(990,.25,'sine',.08,.12)}
-function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function size(){var r=cv.getBoundingClientRect();Wd=r.width||360;Hd=r.height||560;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 function add(k,x,y,vx,vy,m){var K=KIND[k];var b={k:k,x:x,y:y,vx:vx,vy:vy,m:m||K.m,tr:[],ang:0,host:null,hk:0,ha:0,born:0};b.r=k===3?7:K.r*Math.pow(b.m/K.m,1/3);B.push(b);if(B.length>=20)disc('many');return b}
 function acc(list,i){var a=list[i],ax=0,ay=0;for(var j=0;j<list.length;j++){if(j===i)continue;var b=list[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy+25,d=Math.sqrt(d2),f=G*b.m/(d2*d);ax+=dx*f;ay+=dy*f}return[ax,ay]}
 function stepAll(list,dt){var n=list.length,A=[];for(var i=0;i<n;i++)A.push(acc(list,i));for(var i=0;i<n;i++){var b=list[i];b.vx+=A[i][0]*dt*.5;b.vy+=A[i][1]*dt*.5;b.x+=b.vx*dt;b.y+=b.vy*dt}

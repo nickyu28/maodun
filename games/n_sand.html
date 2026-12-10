@@ -65,7 +65,7 @@ var found=LS.get('sand',{});
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),W=120,H=180,T,L,SH,CK,img,tick=0,cur=SAND,brush=3,paused=false;
 function disc(k){if(found[k])return;found[k]=1;LS.set('sand',found);toast('新发现：'+DISC[k],2400);S.tone(880,.15,'triangle',.08);S.tone(1175,.2,'triangle',.08,.1);updDisc()}
 function updDisc(){document.getElementById('disc').textContent='发现 '+Object.keys(found).length+' / '+Object.keys(DISC).length}
-function setup(){var r=cv.getBoundingClientRect();W=Math.max(60,Math.min(160,Math.round(r.width/3.2)));H=Math.max(60,Math.round(W*r.height/r.width));cv.width=W;cv.height=H;
+function setup(){var r=cv.getBoundingClientRect(),rw=r.width||360,rh=r.height||560;W=Math.max(60,Math.min(160,Math.round(rw/3.2)));H=Math.max(60,Math.round(W*rh/rw));cv.width=W;cv.height=H;
  T=new Uint8Array(W*H);L=new Uint8Array(W*H);SH=new Uint8Array(W*H);CK=new Uint8Array(W*H);img=cx.createImageData(W,H)}
 function at(x,y){return x<0||y<0||x>=W||y>=H?-1:T[y*W+x]}
 function put(i,t,life){T[i]=t;L[i]=life||0;SH[i]=Math.random()*40|0;CK[i]=tick}
@@ -128,6 +128,6 @@ document.getElementById('disc').onclick=function(){var l=document.getElementById
 function demo(){for(var x=0;x<W;x++){put((H-1)*W+x,WALL)}var y0=Math.floor(H*.72);for(var x=Math.floor(W*.15);x<W*.45;x++)put(y0*W+x,WOOD);for(var x=Math.floor(W*.55);x<W*.9;x++)put((y0+6)*W+x,WALL);
  for(var y=y0+1;y<y0+6;y++){put(y*W+Math.floor(W*.55),WALL);put(y*W+Math.floor(W*.9)-1,WALL)}
  for(var y=H-12;y<H-1;y++)for(var x=0;x<W;x++)if(Math.random()<.9)put(y*W+x,WATER)}
-setup();demo();updDisc();sndBtn();
+var sw0=!cv.getBoundingClientRect().width;addEventListener('resize',function(){if(sw0&&cv.getBoundingClientRect().width){sw0=false;setup();demo()}});setup();demo();updDisc();sndBtn();
 function loop(){if(!paused){step();if(down&&lx>=0)paint(lx,ly)}draw();requestAnimationFrame(loop)}loop();
 </script></body></html>
