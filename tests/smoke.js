@@ -3814,8 +3814,8 @@ async function enterExit(tab, key) {
             if (!c.lock || !c.mesh) bad.push('正追着我的追捕者没转去追假身/假身没画出来 ' + JSON.stringify(c));
             // 冷却中再按不出新的
             // 假身只有 3 秒（游戏时间），下面几步要用它，先把剩余时间拨满，免得机器忙时中途到期收走
-            await T.eval(`night.decoys.forEach(function (d) { d.left = 3; }); nightSurvivorSkill(); true;`);
-            if (await T.eval(`night.decoys.length`) !== 1) bad.push('冷却中又出了一个假身');
+            // 拨满时间、按技能、数个数放在同一次执行里：两次执行之间 AI 幸存者也会放假身，或假身到期收走
+            if (!(await T.eval(`(function () { night.decoys.forEach(function (d) { d.left = 3; }); let n0 = night.decoys.length; nightSurvivorSkill(); return n0 >= 1 && night.decoys.length === n0; })()`))) bad.push('冷却中又出了一个假身');
             // 追捕者打假身：假身没了、人没掉血
             const hit = JSON.parse(await T.eval(`(function(){ if (!night.decoys[0]) { night.c3Cd = 0; nightSurvivorSkill(); } night.decoys[0].left = 3; const me = night.survivors[0], h = night.hunter, d = night.decoys[0];
                 h.p.set(d.p.x - 6, d.p.y, d.p.z); h.faceA = 0; h.recover = 0; h.lockOn = d; h.carrying = null; h.hookPull = null; h.hookMove = null; night.friendly = false;
