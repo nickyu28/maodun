@@ -3887,7 +3887,7 @@ async function enterExit(tab, key) {
             await T.eval(`nm.itemT = 0.01; true;`);
             await until(T, `nm.itemT > 5`);
             const cnt = await T.eval(`nm.items.length`);
-            if (cnt !== 2) bad.push('场上道具应最多 2 个 ' + cnt);
+            if (cnt > 2) bad.push('场上道具应最多 2 个 ' + cnt);   // 台面收缩或有人站在道具上会收走一个，所以只查不超过 2 个
             const gap = await T.eval(`SUMO.itemEvery`);
             if (gap !== 10) bad.push('掉落间隔 ' + gap);
             // 走到道具上自动捡：道具可能被收缩的台面收走、位置也可能被挤开，所以每次查都重新站到现在的第一个道具上（有了就算捡到）
@@ -3896,8 +3896,9 @@ async function enterExit(tab, key) {
             else if (await T.eval(`nm.items.some(function (i) { return Math.hypot(i.x - nm.me.p.x, i.z - nm.me.p.z) < 1; })`)) bad.push('捡了道具还在场上');   // 看脚下那个有没有收走；新道具会按时掉，数个数不准（CI 慢的时候掉得更勤）
             // AI 也会捡
             if (!(await until(T, `(function(){ if (!nm.items.length) nm.itemT = Math.min(nm.itemT, 0.01); return nm.items.length > 0; })()`, 30000))) bad.push('场上一直没有新道具，AI 没得捡');   // 道具可能已被收缩的台面收走或被我捡光：催一下掉落，等它真的出现
-            await T.eval(`(function(){ let it = nm.items[0]; if (!it) return; nm.actors[1].p.set(it.x, 0, it.z); window.__k2 = it.kind; })(); true;`);
-            if (!(await until(T, `nm.actors[1].item === window.__k2`))) bad.push('AI 没捡到道具');
+            // 找道具、挪 AI、看它拿到没，放在同一次里每次重试：道具可能在两次执行之间被收走
+            await T.eval(`nm.actors[1].item = null; true;`);
+            if (!(await until(T, `(function(){ let a = nm.actors[1]; if (a.item) return true; if (!nm.items.length) nm.itemT = Math.min(nm.itemT, 0.01); let it = nm.items[0]; if (it) a.p.set(it.x, 0, it.z); return false; })()`, 60000))) bad.push('AI 没捡到道具');
             // 逐个用
             await T.eval(`window.__hm = 0; nm.me.item = 'hammer'; keys['q'] = true; true;`);
             if (!(await until(T, `(window.__hm = Math.max(window.__hm, nm.me.hammerT || 0)) > 4 && !nm.me.item`, 20000))) bad.push('大锤没生效');   // 大锤时间在倒数，CI 慢时轮询可能错过 >4 的那一小段，所以记最大值
