@@ -2233,7 +2233,7 @@ async function enterExit(tab, key) {
             if (!(await T.eval('!!gState.inv[2]'))) bad.push('6 米外也能救');
                         // 按住 3 秒：直接喂时间（CI 帧率低，真等 3 秒游戏时间要很久）；松手就清零
             // 摆位置和算进度放在同一次执行里：AI 队友会自己跑去搜箱子，分两次的话负载高时已经跑出 6 米了
-            const prog = JSON.parse(await T.eval(`(function(){ window.__ai.position.copy(camera.position); window.__ai.position.x += 20; huntHold.f = false; let sel = gState.inv[2], o = []; huntReviveTick(1.5, sel, true); o.push(gState.reviveT); huntReviveTick(0.1, sel, false); o.push(gState.reviveT); huntReviveTick(1.5, sel, true); huntReviveTick(1.4, sel, true); o.push(!!gState.inv[2]); huntReviveTick(0.2, sel, true); o.push(!!gState.inv[2]); return JSON.stringify(o); })()`));
+            const prog = JSON.parse(await T.eval(`(function(){ window.__ai.position.copy(camera.position); window.__ai.position.x += 20; huntHold.f = false; gState.reviveT = 0; let sel = gState.inv[2], o = []; huntReviveTick(1.5, sel, true); o.push(gState.reviveT); huntReviveTick(0.1, sel, false); o.push(gState.reviveT); huntReviveTick(1.5, sel, true); huntReviveTick(1.4, sel, true); o.push(!!gState.inv[2]); huntReviveTick(0.2, sel, true); o.push(!!gState.inv[2]); return JSON.stringify(o); })()`));
             if (prog.join() !== '1.5,0,true,false') bad.push('按住进度 ' + prog.join());
             const ai = JSON.parse(await T.eval(`JSON.stringify([window.__ai.userData.hp, gState.inv[2]])`));
             if (ai[0] !== 30 || ai[1] !== null) bad.push('救 AI 队友 ' + JSON.stringify(ai));
