@@ -13706,10 +13706,10 @@ async function enterExit(tab, key) {
                 const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
                 await T.eval(`${HIDE} indSetRule('hard'); true;`);
                 let r = await J(`(function(){ let o = { off: indOreMul() }; let cnt = function () { let n = 0; ind.nodes.forEach(function (q) { if (q.out && q.key !== 'coal' && !q.cave) n++; }); return n; };
-                    indGoTrip(31337); o.a = cnt(); IND_PACE.on = true; o.on = indOreMul(); indGoTrip(31337); o.b = cnt(); IND_PACE.on = false; o.keepOff = orKeep('ore_u', 5, 5, false) === (indHash(5, 5, 7777) < OR.surf); IND_PACE.on = true; o.keepOn = indHash(5, 5, 7777) < OR.surf * 1.6; IND_PACE.on = false; return o; })()`);
+                    indGoTrip(31337); o.a = cnt(); IND_PACE.on = true; o.on = indOreMul(); indGoTrip(31337); o.b = cnt(); IND_PACE.on = false; let kk = []; for (let i = 0; i < 400; i++) kk.push(orKeep('ore_u', i * 3 + 1, i * 7 + 2, false)); o.keepA = kk.filter(Boolean).length; IND_PACE.on = true; let k2 = []; for (let i = 0; i < 400; i++) k2.push(orKeep('ore_u', i * 3 + 1, i * 7 + 2, false)); o.keepB = k2.filter(Boolean).length; IND_PACE.on = false; return o; })()`);
                 if (r.off !== 1 || r.on !== 1.6) bad.push('冒烟默认不变、玩家版 ×1.6 ' + JSON.stringify(r));
                 if (!(r.b > r.a * 1.25)) bad.push('玩家版矿露头没多 ' + JSON.stringify(r));
-                if (!r.keepOff) bad.push('关着时地面留矿概率变了 ' + JSON.stringify(r));
+                if (r.keepA !== r.keepB) bad.push('稀有矿地面留矿概率不该再乘倍数（只乘露头概率一处） ' + JSON.stringify(r));
             } catch (e) { bad.push('异常 ' + e.message); } }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
