@@ -4131,7 +4131,7 @@
             else {
                 let bm = IND_BIOMES[indBiome(R.map, R.p.x, R.p.z)].name;
                 let near = R.exits.reduce(function (a, e) { let dd = Math.hypot(R.p.x - e.x, R.p.z - e.z); return dd < a ? dd : a; }, 1e9);
-                st += '<br>' + (R.wildMode ? '荒野　' + bm + '　没有撤离点' + wlHudTxt() : R.map && R.map.moon ? '月球　' + bm + '　没有撤离点' : '远征　' + bm + '　最近的撤离点 ' + Math.round(near) + ' 米') + (R.exitT > 0 ? '　<b style="color:#2e7d32">撤离中 ' + Math.ceil(IND_T.extract - R.exitT) + '</b>' : '');
+                st += '<br>' + (R.wildMode ? '荒野　' + bm + indBaseTxt() + wlHudTxt() : R.map && R.map.moon ? '月球　' + bm + indBaseTxt() : '远征　' + bm + '　最近的撤离点 ' + Math.round(near) + ' 米') + (R.exitT > 0 ? '　<b style="color:#2e7d32">撤离中 ' + Math.ceil(IND_T.extract - R.exitT) + '</b>' : '');
             }
             if (R.cave) st += '<br>' + cvHint();   // 矿洞（任务 66）
             { let mh = mbHud(); if (mh) st += '<br>' + mh; }   // 刀盾耐久（任务 70）

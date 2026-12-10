@@ -13697,6 +13697,45 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND253')) {
+            // IND253 基地点（作者 11-29）：荒野和月球没有撤离点，HUD 写基地距离；暂停菜单标当前位置当基地；存档带着；荒野的基地点跟重生点无关
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__w = null; wlDb(function (db) { let tx = db.transaction(IND_STORE, 'readwrite'); tx.objectStore(IND_STORE).delete(wlKey()); tx.oncomplete = function () { db.close(); window.__w = 1; }; }); true;`);
+                await until(T, `window.__w === 1`, 8000);
+                await T.eval(`indWildGo(67); true;`);
+                if (!(await until(T, `ind.wildMode && ind.wl && wlCellCount() > 4`, 15000))) bad.push('进不去荒野');
+                else {
+                    let r = await J(`(function(){ let o = {}; indHudUpdate(); let h0 = document.getElementById('ind-hud').innerText; o.noBase = /没有基地/.test(h0) && !/撤离/.test(h0);
+                        ind.p.x = 10; ind.p.z = 20; indBaseSet(); ind.p.x = 40; ind.p.z = 60; indHudUpdate(); let h1 = document.getElementById('ind-hud').innerText; o.dist = /基地 50 米/.test(h1) && !/撤离/.test(h1); o.h1 = h1.slice(0, 80);
+                        indPause(); o.btn = !!document.getElementById('ind-pause-hb'); o.clr = !!document.getElementById('ind-pause-hc'); indResume();
+                        o.resp = ind.wl.respawn === null || ind.wl.respawn === undefined; return o; })()`);
+                    if (!r.noBase) bad.push('没标基地该写没有基地、不写撤离 ' + JSON.stringify(r));
+                    if (!r.dist) bad.push('标了基地该写距离 ' + JSON.stringify(r));
+                    if (!r.btn || !r.clr) bad.push('暂停菜单该有设基地和清掉的按钮 ' + JSON.stringify(r));
+                    if (!r.resp) bad.push('基地点不该动重生点 ' + JSON.stringify(r));
+                    await T.eval(`wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
+                    await T.eval(`ind.base.hpt = {}; indWildGo(); true;`);
+                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.base.hpt && ind.base.hpt.wild`, 10000);
+                    let q = await J(`ind.base.hpt && ind.base.hpt.wild`);
+                    if (!(q && q.x === 10 && q.z === 20)) bad.push('基地点存档没带着 ' + JSON.stringify(q));
+                    let c = await J(`(function(){ indBaseSet(true); indHudUpdate(); return /没有基地/.test(document.getElementById('ind-hud').innerText) && !indBaseGet(); })()`);
+                    if (!c) bad.push('清掉基地点没生效');
+                    let mo = await J(`(function(){ wlLeave(); indGoBase(null); ind.base.rule = 'hard'; ind.base.hpt = {}; let ok = indMoonEnter(); let o = { ok: ok }; if (!ok) return o; indHudUpdate(); let h0 = document.getElementById('ind-hud').innerText; o.no = /没有基地/.test(h0) && !/撤离/.test(h0);
+                        let x0 = ind.p.x, z0 = ind.p.z; indBaseSet(); ind.p.x = x0 + 3; ind.p.z = z0 + 4; indHudUpdate(); o.d = /基地 5 米/.test(document.getElementById('ind-hud').innerText); o.saved = !!ind.base.hpt.moon && Math.abs(ind.base.hpt.moon.x - x0) < 0.06; o.noWild = !ind.base.hpt.wild; o.hpt = JSON.stringify(ind.base.hpt); return o; })()`);
+                    if (!(mo.ok && mo.no && mo.d && mo.saved && mo.noWild)) bad.push('月球基地点不对 ' + JSON.stringify(mo));
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND253 基地点：荒野没撤离点改写基地距离、暂停菜单设和清、存档带着、不动重生点', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND252')) {
             // IND252 缩短通关时间第 2 批（作者 11-29）：玩家版矿露头多 60%（跑图的趟数少），冒烟里默认不变
             const bad = [];
@@ -14342,7 +14381,7 @@ async function enterExit(tab, key) {
                     if (!r.home || r.rule !== 'hard') bad.push('基地数据没留好 ' + JSON.stringify(r));
                     if (!(r.dead && r.bagAfter === 0 && r.ground === 5)) bad.push('死了东西没散落在原地 ' + JSON.stringify(r));
                     r = await J(`(function(){ indHudUpdate(); let h = document.getElementById('ind-hud').innerText, d = document.getElementById('ind-dead').innerText; return { h: h, d: d }; })()`);
-                    if (!/荒野/.test(r.h) || /硬核/.test(r.h) || /撤离点\s*\d/.test(r.h) || !/没有撤离点/.test(r.h)) bad.push('荒野 HUD 写错了 ' + r.h.slice(0, 80));
+                    if (!/荒野/.test(r.h) || /硬核/.test(r.h) || /撤离点/.test(r.h) || !/没有基地/.test(r.h)) bad.push('荒野 HUD 写错了 ' + r.h.slice(0, 80));
                     if (!/重生后走回去/.test(r.d)) bad.push('荒野死亡画面写错了 ' + r.d.slice(0, 80));
                     r = await J(`(function(){ indRespawn(); return { dead: !!ind.dead, x: ind.p.x, z: ind.p.z, wild: ind.wildMode, ground: ind.tripGround.filter(function (g) { return !g.wk; }).length }; })()`);
                     if (r.dead || r.x !== 0 || r.z !== 0 || !r.wild || r.ground !== 5) bad.push('重生不在出生点或地上的东西没了 ' + JSON.stringify(r));

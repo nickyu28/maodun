@@ -333,6 +333,7 @@
                 seen[key] = 1; p[2] = indNum(p[2], 1, 1, RL_PIPE.maxSeg) | 0; p.length = 4; return true;
             }).slice(0, 400);
             b.marks = Array.isArray(b.marks) ? b.marks.filter(function (m) { return m && isFinite(m.x) && isFinite(m.z); }).slice(0, 8).map(function (m) { return { x: indNum(m.x, 0, -IND_MAP, IND_MAP), z: indNum(m.z, 0, -IND_MAP, IND_MAP) }; }) : [];   // 地图记号（任务 45）
+            { let H = {}; if (b.hpt && typeof b.hpt === 'object') ['wild', 'moon'].forEach(function (k) { let q = b.hpt[k]; if (q && isFinite(q.x) && isFinite(q.z)) H[k] = { x: indNum(q.x, 0, -1e7, 1e7), z: indNum(q.z, 0, -1e7, 1e7) }; }); b.hpt = H; }   // 玩家自己标的基地点（荒野、月球各一个）
             (b.cookers || []).concat(b.stove ? [b.stove] : []).forEach(function (S) { S.wb = indNum(S.wb, 0, 0, RL_PIPE.cookBuf); });
             (b.devs || []).forEach(function (d) { if (d.ty === 'el' || d.ty === 'reactor') d.wb = indNum(d.wb, 0, 0, d.ty === 'el' ? RL_PIPE.elBuf : RL_PIPE.rxBuf); });
         }

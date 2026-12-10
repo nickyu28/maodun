@@ -181,6 +181,11 @@
             };
             indPause = function () {
                 let r = p0.apply(this, arguments), ex = document.getElementById('ind-pause-exit');
+                if (ex && ind && (ind.wildMode || indOnMoon())) {
+                    let hb = document.createElement('button'); hb.id = 'ind-pause-hb'; hb.style.cssText = ex.style.cssText + 'background:#1565c0;'; hb.textContent = '这里设成基地';
+                    hb.addEventListener('click', function () { indResume(); indBaseSet(); }); ex.parentNode.insertBefore(hb, ex);
+                    if (indBaseGet()) { let cb = document.createElement('button'); cb.id = 'ind-pause-hc'; cb.style.cssText = ex.style.cssText + 'background:#546e7a;'; cb.textContent = '清掉基地点'; cb.addEventListener('click', function () { indResume(); indBaseSet(true); }); ex.parentNode.insertBefore(cb, ex); }
+                }
                 if (ex && ind && !ind.wildMode && ind.where === 'base' && !IND_SLOT) {
                     let b = document.createElement('button'); b.id = 'ind-pause-wild'; b.style.cssText = ex.style.cssText + 'background:#37474f;'; b.textContent = '去荒野';
                     b.addEventListener('click', function () { indResume(); wlEnter(); }); ex.parentNode.insertBefore(b, ex);
@@ -636,3 +641,15 @@
                 IND_CRAFT.push(w);
             }
         })();
+
+        // ══ 基地点（作者 11-29）：荒野、月球没有撤离点，HUD 改写到基地的距离。基地点是玩家自己在暂停菜单里标的当前位置，跟重生点无关 ══
+        function indBaseKey() { return ind && ind.wildMode ? 'wild' : indOnMoon() ? 'moon' : null; }
+        function indBaseGet() { let k = indBaseKey(); return k && ind.base.hpt && ind.base.hpt[k] || null; }
+        function indBaseSet(clear) {
+            let k = indBaseKey(); if (!k) return false;
+            ind.base.hpt = ind.base.hpt || {};
+            if (clear) { delete ind.base.hpt[k]; indFlash('清掉了基地点'); }
+            else { ind.base.hpt[k] = { x: Math.round(ind.p.x * 10) / 10, z: Math.round(ind.p.z * 10) / 10 }; indFlash('这里是基地了'); }
+            indSave(); return true;
+        }
+        function indBaseTxt() { let q = indBaseGet(); return q ? '　基地 ' + Math.round(Math.hypot(ind.p.x - q.x, ind.p.z - q.z)) + ' 米' : '　没有基地'; }
