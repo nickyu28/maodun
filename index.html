@@ -1042,7 +1042,7 @@
             <h1 style="font-size: 38px; color: #33691e; margin:0; text-shadow:0 2px 0 rgba(255,255,255,0.6);">猫盾の游戏</h1>
             <div style="font-size:13px; color:#558b2f; margin-top:4px;">十几种玩法 · 50 个小游戏 · 能跟朋友联机</div>
         </div>
-        <!-- QS1：名字自动填好（上次用的，第一次来随机一个），一个按钮就进。第一次来的直接开一局推推乐（quickPlay）。
+        <!-- QS1：名字自动填好（上次用的，第一次来随机一个），一个按钮就进大厅，寻宝队默认选中。
              加载的时候这一块先藏着，标题和小猫照常显示，不再是一整屏空白的"加载中"。 -->
         <div id="id-form" style="display:flex; flex-direction:column; align-items:center; margin-top:22px;">
             <div style="font-size:13px; color:#666;">你的名字</div>
@@ -1050,7 +1050,7 @@
                 <input type="text" id="player-id" value="" placeholder="ID" maxlength="16" style="border: none; border-bottom: 2px solid #66bb6a; border-radius: 0; background: transparent; font-size: 24px; text-align: center; width: 200px; padding:4px 0;">
             </div>
             <div style="font-size:12px; color:#888; margin-bottom:14px;">名字随便改，下次用同一个名字就接着玩</div>
-            <button id="id-go" onclick="quickPlay()" style="background:#5cb85c; color:#fff; font-size: 22px; font-weight:bold; padding: 12px 56px; border:none; border-radius:10px; box-shadow:0 3px 0 #4a9c4a; cursor:pointer;">开始玩</button>
+            <button id="id-go" onclick="requestLobbyAccess()" style="background:#5cb85c; color:#fff; font-size: 22px; font-weight:bold; padding: 12px 56px; border:none; border-radius:10px; box-shadow:0 3px 0 #4a9c4a; cursor:pointer;">开始玩</button>
         </div>
     </div>
 

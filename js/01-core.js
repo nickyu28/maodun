@@ -539,7 +539,7 @@
                 left = Math.max(0, NIGHT_MATCH_WAIT - (performance.now() - nightMatch.t0) / 1000);
                 nightMatch.left = left;
             }
-            if (mmActive) mmActive.left = Math.max(0, (mmActive.wait || MM_WAIT) - (performance.now() - mmActive.t0) / 1000);
+            if (mmActive) mmActive.left = Math.max(0, MM_WAIT - (performance.now() - mmActive.t0) / 1000);
             return {
                 type: 'ROOM_HELLO', target: '*', sender: gState.id,
                 host: peerIsHost,

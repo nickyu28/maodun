@@ -223,8 +223,7 @@
         function mmSuspenseDots() {
             return '·'.repeat(1 + Math.floor(performance.now() / 400) % 3);
         }
-        let mmActive = null;      // 我自己在等：{ mode, cap, t0, wait, left, onResolve, timer }
-        let mmNextWait = 0;       // QS1：下一次匹配只等这么多秒（第一次来的人直接开推推乐，不让他干等 15 秒），用一次就清零
+        let mmActive = null;      // 我自己在等：{ mode, cap, t0, left, onResolve, timer }
         let mmRoomPool = {};      // roomSync() 每次心跳都重新算一遍：{ id: { mode, left } }
         const MM_MODE_LABEL = { blaze: '超燃 · 2v2', blazeffa: '超燃 · 乱斗', cake: '松饼大作战', race: '竞速', escape: '合作密室', jail: '监狱救援', dodge: '躲避球', sumo: '推推乐', tower: '爬塔' };
         function mmMinLeft() {
@@ -259,8 +258,7 @@
         }
         function mmStart(mode, cap, onResolve) {
             if (mmActive || nightMatch) return;   // 已经在排队（这个或惊魂夜那个），别重复点
-            let wait = mmNextWait > 0 ? mmNextWait : MM_WAIT; mmNextWait = 0;
-            mmActive = { mode: mode, cap: cap || 99, t0: performance.now(), wait: wait, left: wait, onResolve: onResolve };
+            mmActive = { mode: mode, cap: cap || 99, t0: performance.now(), left: MM_WAIT, onResolve: onResolve };
             document.getElementById('night-wait').classList.remove('hidden');
             bc.postMessage(roomSelfMsg());
             mmActive.timer = setInterval(mmTick, 250);
@@ -269,7 +267,7 @@
         function mmTick() {
             if (!mmActive) return;
             let elapsed = (performance.now() - mmActive.t0) / 1000;
-            mmActive.left = Math.max(0, (mmActive.wait || MM_WAIT) - elapsed);
+            mmActive.left = Math.max(0, MM_WAIT - elapsed);
             let n = Object.keys(mmRoomPool).length || 1;
             document.getElementById('night-wait-sub').innerText =
                 '正在匹配 ' + (MM_MODE_LABEL[mmActive.mode] || mmActive.mode) + '　等真人进来，等不到就用 AI 补';
@@ -482,32 +480,6 @@
             try { last = localStorage.getItem('TH_lastId') || ''; } catch (e) { }
             el.value = sanitizeId(last) || ('猫猫' + (1000 + Math.floor(Math.random() * 9000)));
         }
-        // 这台设备上从没进过游戏：没记过名字，也没有任何存档
-        function qsIsNew() {
-            try {
-                if (localStorage.getItem('TH_lastId')) return false;
-                for (let i = 0; i < localStorage.length; i++) { let k = localStorage.key(i); if (k && k.indexOf('TH_save_') === 0) return false; }
-                return true;
-            } catch (e) { return false; }
-        }
-        // 第一屏的"开始玩"。老玩家照常进大厅；第一次来的进了大厅直接开一局推推乐，
-        // 不用先在大厅一堆按钮里找开始、再等 15 秒匹配。测试直接调 requestLobbyAccess，不走这里
-        let qsPending = '';
-        function quickPlay() {
-            qsPending = qsIsNew() ? 'sumo' : '';
-            requestLobbyAccess();
-        }
-        function qsAfterLobby() {
-            if (!qsPending) return;
-            let m = qsPending; qsPending = '';
-            setTimeout(function () {
-                if (document.getElementById('screen-lobby').classList.contains('hidden') || mmActive || nightMatch) return;
-                mmNextWait = 3;
-                selectGameMode(m);
-                lobbyPrimaryStart();
-                if (!mmActive) mmNextWait = 0;
-            }, 400);
-        }
         idPrefill();
         function requestLobbyAccess() {
             // 没点过设备按钮（默认就是电脑）也要走一遍——不然摇杆/十字准星那些
@@ -538,7 +510,6 @@
             let eb = document.getElementById('btn-egg-book');
             if (eb) eb.innerText = '彩蛋图鉴 ' + eggCount() + ' / ' + Object.keys(EGGS).length;
             try { localStorage.setItem('TH_lastId', dispNameBase(pid)); } catch (e) { }
-            qsAfterLobby();
         }
 
         function updateTeamListUI() { roomRender(); }
