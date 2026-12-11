@@ -1365,6 +1365,8 @@
             ind.devMesh = indModelBatch(IND_DEV_CAP, indDeviceGeo); ind.devDirty = true;
             ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;
             ind.pipeLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0x29b6f6 }))); ind.pipeLine.frustumCulled = false; indAdd(ind.pipeLine);   // 管道（任务 57），跟电线一起重画
+            ind.cropT = 0; ind.cropDirty = true; indSyncItems(); indSyncCrops(); indSyncFires(); indSyncAnimals(); indSyncDevs();   // 模型批次按种类第一次放才建网格，进基地时先放一遍：不等第一帧才多出东西（冒烟 IND1）
+            try { renderer.render(scene, camera); } catch (e) { }   // 先渲染一次，新网格的几何体马上登记到 GPU，不等第一帧才多出来
             ind.p.x = 0; ind.p.z = fromTrip ? IND_BASE.z0 + 4 : 4; ind.p.y = 0; ind.p.vy = 0;
             if (fromTrip) {
                 let got = Object.keys(ind.bag).map(function (k) { return indName(k) + '×' + ind.bag[k]; });

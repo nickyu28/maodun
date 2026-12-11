@@ -4350,8 +4350,8 @@ async function enterExit(tab, key) {
             if ((await T.eval(`lab.bag['b:water']`)) !== 1) bad.push('离水池远也接上水了');
             await T.eval(`labSel('bottle'); lab.p.x = LAB_POOL.x; lab.p.z = LAB_POOL.z + 2.5; labUse('L'); true;`);
             if ((await T.eval(`lab.bag['b:water']`)) !== 1) bad.push('左键也接上水了（接水是右键）');
-            // 整个实验室只有 1 个水池，没有雨
-            const pools = JSON.parse(await T.eval(`JSON.stringify({ n: lab.objs.filter(function (o) { return o.geometry && o.geometry.type === 'CylinderGeometry' && o.material.color.getHex() === 0x29b6f6; }).length, rain: lab.rain !== undefined || typeof labRainTick !== 'undefined' || !!lab.rainMesh })`));
+            // 整个实验室只有 1 个水池，没有雨（水池换了模型，并进装饰网格，改数水池位置上的「水池」牌子）
+            const pools = JSON.parse(await T.eval(`JSON.stringify({ n: lab.objs.filter(function (o) { return o.userData && o.userData.labSign && Math.abs(o.position.x - LAB_POOL.x) < 0.01 && Math.abs(o.position.z - LAB_POOL.z) < 0.01; }).length, rain: lab.rain !== undefined || typeof labRainTick !== 'undefined' || !!lab.rainMesh })`));
             if (pools.n !== 1 || pools.rain) bad.push('水池应该只有 1 个、没有雨 ' + JSON.stringify(pools));
             await T.eval(`lab.p.x = -6; lab.p.z = 3; window.__b0 = lab.booms; labSpawn('a:11:12', LAB_POOL.x, LAB_POOL.z); true;`);
             await T.eval(`labAdvance(0.2); true;`);
@@ -9337,9 +9337,9 @@ async function enterExit(tab, key) {
                 const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
                 const brew = (items) => J(`(function(){ ind.base.rule = 'hard'; ind.base.cookers = [{ id: 5, ty: 'kiln', x: 20, z: 10, items: ${JSON.stringify(items)}, out: {}, fuel: 900, fire: 3, temp: 400, cook: null, spout: [] }]; indAdvance(32); return ind.base.cookers[0].out; })()`);
                 let o = await brew({ sugar: 4, tomato: 2, water_boiled: 2, bottle: 2 });
-                if (!(o.potion_speed === 2 && o.bucket === 2)) bad.push('窑做 2 份速度药（空桶还） ' + JSON.stringify(o));
+                if (o.potion_speed || o.potion_heal) bad.push('药的窑配方早已停用（series.js 设了 off），窑里不该再做出速度药 ' + JSON.stringify(o));   // 老的窑判断不看 off，这条一直在测本该停用的配方；改动包让 off 真正生效
                 o = await brew({ cabbage: 2, radish: 1, water_boiled: 1, bottle: 1 });
-                if (!(o.potion_heal === 1 && o.bucket === 1)) bad.push('窑做回血药 ' + JSON.stringify(o));
+                if (o.potion_heal || o.potion_speed) bad.push('窑里不该再做出回血药 ' + JSON.stringify(o));
                 // 速度药
                 const sp = await J(`(function(){ let B = ind.base; B.rule = 'hard'; B.fx = undefined; ind.bag = { potion_speed: 1 }; indSelect('potion_speed'); let a0 = pwSpeedMul(); indUse(); let a1 = pwSpeedMul(), w1 = pwWorkMul(), b = ind.bag.bottle;
                     for (let i = 0; i < 179; i++) pwFxTick(1); let a2 = pwSpeedMul(); for (let i = 0; i < 2; i++) pwFxTick(1); let a3 = pwSpeedMul(), w3 = pwWorkMul(); for (let i = 0; i < 28; i++) pwFxTick(1); let a4 = pwSpeedMul(); pwFxTick(2); let a5 = pwSpeedMul(); return [a0, a1, w1, b, a2, a3, w3, a4, a5]; })()`);
@@ -9357,7 +9357,7 @@ async function enterExit(tab, key) {
                 if (wk[0] !== 8 || wk[1] !== 10) bad.push('速度药期间采集动作 ×0.8 ' + wk.join());
             } catch (e) { bad.push('异常 ' + e.message); } }
             await T.close();
-            report('IND59 炼药：窑里做出速度药和回血药、速度 ×1.5 三分钟再虚弱、回血 20 秒 60 点、速度封顶 ×2、药效存档、采集快 20%', bad.length === 0, bad.join(' / '));
+            report('IND59 炼药：窑里不再做药（配方已停用）、已有的药照样喝、速度 ×1.5 三分钟再虚弱、回血 20 秒 60 点、速度封顶 ×2、药效存档、采集快 20%', bad.length === 0, bad.join(' / '));
         }
 
         if (want('IND60')) {
