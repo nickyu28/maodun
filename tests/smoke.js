@@ -13698,6 +13698,25 @@ async function enterExit(tab, key) {
             report('IND166 风箱不靠皮：木 10 草绳 12 羊毛 4 铜锭 2 黏土 4 能做、皮风箱还在、野猪必掉皮', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND254')) {
+            // IND254 地上物品比例（12-11 测试员说比人还大一圈）：普通物品缩到 0.55，设备、车、房子按自己的尺寸
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`${HIDE} indSetRule('hard'); true;`);
+                let r = await J(`(function(){ let B = ind.base; B.ground = [{ k: 'ingot_fe', x: -5, z: 5 }, { k: 'dev_fan', x: 5, z: 5 }]; ind.itemDirty = true; indSyncItems();
+                    let sc = function (key) { let m = ind.itemMesh.meshes.get(key); if (!m || m.count < 1) return null; let M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.getMatrixAt(0, M); M.decompose(p, q, s); return +s.x.toFixed(3); };
+                    return { ingot: sc(indItemShape('ingot_fe')), fan: sc(indItemShape('dev_fan')), k: IND_ITEM_SCALE }; })()`);
+                if (!(r.k === 0.55 && r.ingot === 0.55 && r.fan === 1)) bad.push('地上的锭该缩到 0.55，设备不缩 ' + JSON.stringify(r));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND254 地上物品比例：普通物品 0.55、设备车房子按自己的尺寸', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND253')) {
             // IND253 基地点（作者 11-29）：荒野和月球没有撤离点，HUD 写基地距离；暂停菜单标当前位置当基地；存档带着；荒野的基地点跟重生点无关
             const bad = [];

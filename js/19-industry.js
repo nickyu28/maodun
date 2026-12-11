@@ -1267,6 +1267,7 @@
         }
         let IND_DUMMY = null, IND_COL = null;
         function indDummy() { if (!IND_DUMMY) { IND_DUMMY = new THREE.Object3D(); IND_COL = new THREE.Color(); } }
+        const IND_ITEM_SCALE = 0.55;
         function indSyncItems() {
             if (!ind.itemMesh || !ind.itemDirty) return;
             indModelBegin(ind.itemMesh);
@@ -1274,7 +1275,8 @@
             for (let i = 0; i < n; i++) {
                 let item = G[i], style = indItemShape(item.k), color = IND_ITEMS[item.k].col;
                 if (style.startsWith('device:')) color = 0xffffff;
-                indModelPut(ind.itemMesh, style, color, item.x, indGround(item.x, item.z), item.z, (i * 0.7) % (2 * Math.PI));
+                let big = /^(device|vehicle):/.test(style) || style === 'house';   // 设备、车、房子按自己的尺寸，其余掉在地上的东西缩到 0.55（铁锭 0.37 米、石头 0.4 米，原来 0.7 米太大，12-11 测试员）
+                indModelPut(ind.itemMesh, style, color, item.x, indGround(item.x, item.z), item.z, (i * 0.7) % (2 * Math.PI), big ? 1 : IND_ITEM_SCALE);
             }
             indModelEnd(ind.itemMesh);
             ind.itemDirty = false;
