@@ -54,7 +54,7 @@
         const IND_SEASONS = [{ name: '春', t: 18 }, { name: '夏', t: 28 }, { name: '秋', t: 15 }, { name: '冬', t: -5 }];
         // 体温：等效气温 = 气温 + 衣服保暖 × 2.5；低于 15°C 慢慢变冷、高于 30°C 慢慢变热，每差 1 度每秒变 0.0015°C；不冷不热时每秒回 37°C 0.02
         const IND_BODY = { warmMul: 2.5, cold: 15, hot: 30, rate: 0.0015, back: 0.02, chill: 35, freeze: 33, sweat: 39, boil: 41, fireR: 4, fireHeat: 20, waterCold: 10, waterCool: 0.1, waterMin: 36 };
-        const IND_SURV = { food: 2 / 60, water: 4 / 60, energy: 4 / 60, runEnergy: 2, nightOut: 3, sick: 60, sickWater: 3, stamDrain: 28, stamRegen: 16, walkDrain: 4, walkRegenAdd: 2, regen: 0.3, starveHp: 0.25, thirstHp: 1, coldHp: 0.5 };   // 任务 125：掉血速度按"最坏情况下跑到最近的水／撤离点的时间 × 2"定（饿 400 秒、渴 100 秒、冻 200 秒死）
+        const IND_SURV = { food: 2 / 60, water: 4 / 60, energy: 4 / 60, runEnergy: 2, nightOut: 3, sick: 60, sickWater: 3, stamDrain: 28, stamRegen: 16, tiredWalkDrain: 1.6, regen: 0.3, starveHp: 0.25, thirstHp: 1, coldHp: 0.5 };   // 任务 125：掉血速度按"最坏情况下跑到最近的水／撤离点的时间 × 2"定（饿 400 秒、渴 100 秒、冻 200 秒死）
 
         // ── 物品 ──
         // tool：稿子等级；eat：吃喝的效果 { f 饱食, w 口渴, sick 拉肚子概率, back 吃完还回来什么 }
@@ -980,17 +980,14 @@
         }
         function indSyncAnimals() {
             if (!ind.animalMesh) return;
-            indDummy();
+            indModelBegin(ind.animalMesh);
             let A = indAnimals(), n; if (ind.where === 'trip') { let vr = indViewR() + IND_VIEW.margin; A = A.filter(function (a) { return Math.hypot(a.x - ind.p.x, a.z - ind.p.z) <= vr; }); } n = Math.min(A.length, 120);
             for (let i = 0; i < n; i++) {
                 let a = A[i], D = IND_ANIMALS[a.k], y = indGround(a.x, a.z);
-                IND_DUMMY.position.set(a.x, y + D.size[1] / 2, a.z); IND_DUMMY.rotation.set(0, a.ry || 0, 0); let sc = ind.where === 'base' && indIsBaby(a) ? IND_BREED.baby : 1;   // 幼崽半个身子
-                IND_DUMMY.position.set(a.x, y + D.size[1] * sc / 2, a.z);
-                IND_DUMMY.scale.set(D.size[2] * sc, D.size[1] * sc, D.size[0] * sc); IND_DUMMY.updateMatrix();
-                ind.animalMesh.setMatrixAt(i, IND_DUMMY.matrix); ind.animalMesh.setColorAt(i, IND_COL.setHex(a.love > 0 ? 0xff80ab : D.col));   // 发情：身上变粉色
+                let sc = ind.where === 'base' && indIsBaby(a) ? IND_BREED.baby : 1;
+                indModelPut(ind.animalMesh, a.k, a.love > 0 ? 0xffb9d0 : 0xffffff, a.x, y, a.z, a.ry || 0, D.size[2] * sc, D.size[1] * sc, D.size[0] * sc);
             }
-            ind.animalMesh.count = n; ind.animalMesh.instanceMatrix.needsUpdate = true;
-            if (ind.animalMesh.instanceColor) ind.animalMesh.instanceColor.needsUpdate = true;
+            indModelEnd(ind.animalMesh);
         }
         // 左键对着动物：野生的喂它爱吃的（喂够就跟着你）；基地里的喂食、剪羊毛、拿空桶挤牛奶
         function indAnimalAct(a) {
@@ -1061,7 +1058,7 @@
         function indSeen(k) { let B = ind.base; return !!((B.seenK && B.seenK[k]) || ind.bag[k] || (B.box && B.box[k]) || (B.chests || []).some(function (c) { return c.items && c.items[k]; })); }
         function indMakes(k) {
             let out = [];
-            IND_RECIPES.forEach(function (r) { if (r.in[k] && (!r.hard || indHard())) Object.keys(r.out).forEach(function (o) { if (o !== k && out.indexOf(o) < 0 && IND_ITEMS[o]) out.push(o); }); });
+            IND_RECIPES.forEach(function (r) { if (r.in[k] && indCookAllowed(r)) Object.keys(r.out).forEach(function (o) { if (o !== k && out.indexOf(o) < 0 && IND_ITEMS[o]) out.push(o); }); });
             IND_CRAFT.forEach(function (r) { if (r.in[k] && r.out && IND_ITEMS[r.out] && indCraftShow(r) && out.indexOf(r.out) < 0 && r.out !== k) out.push(r.out); });
             return out.map(function (o, i) { return { k: o, m: IND_MAINLINE.indexOf(indCool(o)), i: i }; }).sort(function (a, b) { return (a.m < 0 ? 99 : a.m) - (b.m < 0 ? 99 : b.m) || a.i - b.i; }).map(function (x) { return x.k; });
         }
@@ -1234,10 +1231,11 @@
         function indGeo(g) { ind.geos.push(g); return g; }
         function indMat(m) { ind.mats.push(m); return m; }
         function indClearWorld() {
-            ind.objs.forEach(function (o) { scene.remove(o); });
+            ind.objs.forEach(function (o) { scene.remove(o); if (o.isInstancedMesh && o.dispose) o.dispose(); });
             ind.geos.forEach(function (g) { g.dispose(); });
             ind.mats.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
             ind.badges = {}; ind.furnMesh = {}; ind.furnDirty = true; ind.objs = []; ind.geos = []; ind.mats = []; ind.fertMesh = null; ind.tileMesh = null; ind.itemMesh = null; ind.nodeMesh = null; ind.cropMesh = null; ind.fireMesh = null; ind.ghMesh = null; ind.grass = null; ind.animalMesh = null; ind.devMesh = null; ind.wireLine = null; ind.pipeLine = null; ind.booms = []; ind.clouds = []; ind.nodes = []; ind.exits = [];
+            ind.pickupLabel = null;
         }
         function indBox(w, h, d, col, x, y, z) {
             let m = new THREE.Mesh(indGeo(new THREE.BoxGeometry(w, h, d)), indMat(new THREE.MeshLambertMaterial({ color: col })));
@@ -1260,10 +1258,10 @@
             let me = raceMakeBody(mySkinColor(0x42a5f5), 0, true, gState.acc, myFace());
             me.scale.setScalar(0.2); scene.add(me); ind.me = me;
         }
-        // 成组画：基地地上的东西、农田里的作物、远征的资源点，各一个 InstancedMesh
+        // 同造型的掉落物、作物和资源一起画。
         const IND_ITEM_CAP = 1800, IND_CROP_CAP = 200;   // 任务 132：地上的东西撒遍全图，上限从 600 提到 1800
         function indInst(geo, cap) {
-            let m = new THREE.InstancedMesh(indGeo(geo), indMat(new THREE.MeshLambertMaterial({ color: 0xffffff })), cap);
+            let m = new THREE.InstancedMesh(indGeo(geo), indMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: !!geo.attributes.color })), cap);
             m.setColorAt(0, new THREE.Color(0xffffff));   // 先建好每个实例的颜色，第一次画之前着色器就带上实例颜色（不然后面设颜色也是白的）
             m.count = 0; m.frustumCulled = false; indAdd(m); return m;
         }
@@ -1271,14 +1269,14 @@
         function indDummy() { if (!IND_DUMMY) { IND_DUMMY = new THREE.Object3D(); IND_COL = new THREE.Color(); } }
         function indSyncItems() {
             if (!ind.itemMesh || !ind.itemDirty) return;
-            indDummy();
+            indModelBegin(ind.itemMesh);
             let G = ind.where === 'trip' ? (ind.tripGround || []) : ind.base.ground, n = Math.min(G.length, IND_ITEM_CAP);
             for (let i = 0; i < n; i++) {
-                IND_DUMMY.position.set(G[i].x, (ind.where === 'trip' ? indGround(G[i].x, G[i].z) : 0) + 0.25, G[i].z); IND_DUMMY.rotation.set(0, (i * 0.7) % 6.28, 0); IND_DUMMY.scale.setScalar(1); IND_DUMMY.updateMatrix();
-                ind.itemMesh.setMatrixAt(i, IND_DUMMY.matrix); ind.itemMesh.setColorAt(i, IND_COL.setHex(IND_ITEMS[G[i].k].col));
+                let item = G[i], style = indItemShape(item.k), color = IND_ITEMS[item.k].col;
+                if (style.startsWith('device:')) color = 0xffffff;
+                indModelPut(ind.itemMesh, style, color, item.x, indGround(item.x, item.z), item.z, (i * 0.7) % (2 * Math.PI));
             }
-            ind.itemMesh.count = n; ind.itemMesh.instanceMatrix.needsUpdate = true;
-            if (ind.itemMesh.instanceColor) ind.itemMesh.instanceColor.needsUpdate = true;
+            indModelEnd(ind.itemMesh);
             ind.itemDirty = false;
         }
         function indCropRipe(c) { return c.g >= IND_CROPS[c.k].grow; }
@@ -1286,16 +1284,15 @@
             if (!ind.cropMesh) return;
             ind.cropT = (ind.cropT || 0) - 1; if (ind.cropT > 0 && !ind.cropDirty) return;
             ind.cropT = 20; ind.cropDirty = false;   // 长势变化慢，20 帧更新一次
-            indDummy();
+            indModelBegin(ind.cropMesh);
             let C = ind.base.crops, n = Math.min(C.length, IND_CROP_CAP);
             for (let i = 0; i < n; i++) {
                 let c = C[i], f = Math.min(1, c.g / IND_CROPS[c.k].grow), s = 0.25 + 0.75 * f;
-                IND_DUMMY.position.set(c.x, 0.5 * s, c.z); IND_DUMMY.rotation.set(0, 0, 0); IND_DUMMY.scale.set(s, s, s); IND_DUMMY.updateMatrix();
-                ind.cropMesh.setMatrixAt(i, IND_DUMMY.matrix);
-                ind.cropMesh.setColorAt(i, IND_COL.setHex(f >= 1 ? IND_CROPS[c.k].col : (c.wet > ind.base.clock ? 0x388e3c : 0x7cb342)));
+                let style = c.k + (f >= 1 ? ':ripe' : ':growing');
+                let color = f < 1 && c.wet <= ind.base.clock ? 0xe5dcba : 0xffffff;
+                indModelPut(ind.cropMesh, style, color, c.x, 0.06, c.z, i % 6, s);
             }
-            ind.cropMesh.count = n; ind.cropMesh.instanceMatrix.needsUpdate = true;
-            if (ind.cropMesh.instanceColor) ind.cropMesh.instanceColor.needsUpdate = true;
+            indModelEnd(ind.cropMesh);
             if (ind.fertMesh) {   // 施过肥的地上有一个小白标记
                 let m = 0;
                 for (let i = 0; i < n; i++) { if (!C[i].fert) continue; IND_DUMMY.position.set(C[i].x + 0.55, 0.12, C[i].z + 0.55); IND_DUMMY.rotation.set(0, 0.6, 0); IND_DUMMY.scale.set(1, 1, 1); IND_DUMMY.updateMatrix(); ind.fertMesh.setMatrixAt(m, IND_DUMMY.matrix); ind.fertMesh.setColorAt(m, IND_COL.setHex(0xeeeeee)); m++; }
@@ -1357,15 +1354,15 @@
             if (ind.base.gh) indBuildGh();
             let g = S.gate; indBox(0.4, 3.2, 0.4, 0x5d4037, g.x - 2.4, 1.6, g.z); indBox(0.4, 3.2, 0.4, 0x5d4037, g.x + 2.4, 1.6, g.z); indBox(5.2, 0.5, 0.5, 0x5d4037, g.x, 3.3, g.z);
             indSign('出发，远征', g.x, 4.3, g.z, 3.2, 0.8);
-            ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;
-            ind.cropMesh = indInst(new THREE.ConeGeometry(0.5, 1, 6), IND_CROP_CAP); ind.cropDirty = true;
+            ind.itemMesh = indModelBatch(IND_ITEM_CAP, indItemGeo); ind.itemDirty = true;
+            ind.cropMesh = indModelBatch(IND_CROP_CAP, indCropGeo); ind.cropDirty = true;
             ind.fertMesh = indInst(new THREE.BoxGeometry(0.3, 0.2, 0.3), IND_CROP_CAP);
-            ind.tileMesh = indInst(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), IND_TILE_CAP); ind.tileDirty = true;
+            ind.tileMesh = indInst(indPlotGeo(), IND_TILE_CAP); ind.tileDirty = true;
             indSyncFurn();   // 家具马上画出来（不等第一帧），进出时物体数每次一样
             ind.pdMesh = null; pdSync(); hmSync();   // 自己挖的水池也马上画（19-industry-pond.js）；石墙石地板（19-industry-home.js）
-            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
+            ind.animalMesh = indModelBatch(120, indAnimalGeo);
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
-            ind.devMesh = indInst(new THREE.BoxGeometry(1, 1, 1), IND_DEV_CAP); ind.devDirty = true;
+            ind.devMesh = indModelBatch(IND_DEV_CAP, indDeviceGeo); ind.devDirty = true;
             ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;
             ind.pipeLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0x29b6f6 }))); ind.pipeLine.frustumCulled = false; indAdd(ind.pipeLine);   // 管道（任务 57），跟电线一起重画
             ind.p.x = 0; ind.p.z = fromTrip ? IND_BASE.z0 + 4 : 4; ind.p.y = 0; ind.p.vy = 0;
@@ -1470,7 +1467,7 @@
                 ind.nodes.push(node);
             }
             wdExtraNodes(M, casual); if (!casual) { rkGen(M); orCrackGen(M); } odApplyNodes(M); if (!casual) cvGen(M); else { ind.caves = []; ind.cave = null; }   // 矿洞洞口（19-industry-cave.js，任务 66）   // 硬岩（19-industry-rock.js）   // 河边的黏土和锡砂、火山周围的黑石头
-            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), ind.nodes.length || 1); ind.nodeDirty = true; wdMakeMeshes(); wdScatter(M);
+            ind.nodeMesh = indModelBatch(ind.nodes.length || 1, indItemGeo); ind.nodeDirty = true; wdMakeMeshes(); wdScatter(M);
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             // 野生动物：平原有羊和牛，森林有狗和猫
             ind.wild = [];
@@ -1482,7 +1479,7 @@
                 ind.wild.push({ k: ks[Math.floor(r() * ks.length)], x: x, z: z, fed: 0, follow: false }); i++;
             }
             fmSpawnWild(M);   // 野兔、野鹿（另用一个随机数，不打乱上面的）
-            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120);
+            ind.animalMesh = indModelBatch(120, indAnimalGeo);
             // 撤离点：4 个。1 个就在出生点脚下（走开一次才生效，不然一出生就回家了），另外 3 个每趟随机散在地图里（离出生点和彼此都 ≥ 150 米，找不到就一点点放宽）
             let SP = M.spawn || { x: 0, z: -4 };
             ind.exits = [{ x: SP.x, z: SP.z, name: '撤离点', armed: false }];
@@ -1564,11 +1561,11 @@
             if (indWaterDepth(x, z) <= 0.05) { indFlash('对着水面放'); return false; }
             ind.rafts = ind.rafts || [];
             if (ind.rafts.some(function (r) { return Math.hypot(r.x - x, r.z - z) < 2.4; })) { indFlash('这里已经有筏了'); return false; }
-            let r = { x: x, z: z }; r.m = [indBox(2.4, 0.25, 2.4, 0x8d6e63, x, IND_WATER_Y + 0.1, z), indBox(2.4, 0.08, 0.3, 0x5d4037, x, IND_WATER_Y + 0.26, z - 0.7), indBox(2.4, 0.08, 0.3, 0x5d4037, x, IND_WATER_Y + 0.26, z + 0.7)];
+            let r = { x: x, z: z, mesh: indModelProp(indVehicleGeo('raft', 0x645039), x, IND_WATER_Y, z) };
             ind.rafts.push(r); indBagDel(k, 1); indFlash('放好了木筏：左键上去');
             return true;
         }
-        function indRaftMove(r, x, z) { r.x = x; r.z = z; r.m.forEach(function (m, i) { m.position.x = x; m.position.z = z + (i === 1 ? -0.7 : i === 2 ? 0.7 : 0); }); }
+        function indRaftMove(r, x, z) { r.x = x; r.z = z; r.mesh.position.set(x, IND_WATER_Y, z); }
         function indRaftToggle(r) {
             if (ind.onRaft) {   // 下筏：4 米内有岸就上岸，没有就留在水里
                 let best = null, bd = 1e9;
@@ -1734,11 +1731,10 @@
             });
             if (ch) ind.cropDirty = true;
         }
-        // 任务 143：精神 ≥ 60 恢复 ×1，精神 0 恢复 ×0.4。站着恢复 stamRegen；走路每秒耗 walkDrain、恢复 walkDrain + walkRegenAdd（也乘精神系数）；11-19 作者说走路回得太慢，walkRegenAdd 从 0.5 改 2，走路净回每秒 2，从空到满约 50 秒
-        function indStamF(energy) { return 0.4 + 0.6 * Math.min(1, Math.max(0, energy) / 60); }
+        // 精神足时走路每秒回 16，约 6.25 秒回满。精力见底时走路仍然会慢慢耗体力。
         function indStamWalk(stam, moving, energy, dt) {
-            let f = indStamF(energy), Q = IND_SURV;
-            let d = moving ? (Q.walkDrain + Q.walkRegenAdd) * f - Q.walkDrain : Q.stamRegen * f;
+            let f = Math.min(1, Math.max(0, energy) / 60), Q = IND_SURV;
+            let d = moving ? f * (Q.stamRegen + Q.tiredWalkDrain) - Q.tiredWalkDrain : Q.stamRegen * (0.4 + 0.6 * f);
             return Math.max(0, Math.min(100, stam + d * dt));
         }
         function indMove(dt) {
@@ -2646,17 +2642,16 @@
         function indFurnBuild(f) {
             let m = [], x = f.x, z = f.z;
             if (f.ty === 'house') return indHouseBuild(f);
-            if (f.ty === 'chest') {
-                if (f.big) { m.push(indBox(2.2, 1.2, 1.6, 0x455a64, x, 0.6, z)); m.push(indSign('仓库箱', x, 2.2, z, 2.4, 0.6)); }
-                else if (f.lead) { m.push(indBox(1.6, 1.0, 1.2, 0x546e7a, x, 0.5, z)); m.push(indSign('铅箱', x, 1.9, z, 2.0, 0.5)); }
-                else if (f.cold) { m.push(indBox(1.6, 1.0, 1.2, 0x90caf9, x, 0.5, z)); m.push(indSign('冷藏箱', x, 1.9, z, 2.0, 0.5)); }
-                else { m.push(indBox(1.6, 1.0, 1.2, 0x6d4c41, x, 0.5, z)); m.push(indSign('仓库箱', x, 1.9, z, 2.0, 0.5)); }
-            } else if (f.ty === 'stove') { m.push(indBox(2.4, 1.0, 1.6, 0xb71c1c, x, 0.5, z)); m.push(indSign('灶台', x, 2.2, z, 2.4, 0.6)); }
-            else if (f.ty === 'bed') { m.push(indBox(2.2, 0.5, 3.2, 0x5c6bc0, x, 0.25, z)); m.push(indSign('床', x, 1.8, z, 2, 0.5)); }
-            else if (f.ty === 'bench') { m.push(indBox(2.4, 1.0, 1.4, 0xa1887f, x, 0.5, z)); m.push(indSign('工作台', x, 2.2, z, 2.4, 0.6)); }
-            else if (f.ty === 'pool') {
-                m.push(indBox(2, 0.15, 2, 0x81d4fa, x, 0.08, z)); m.push(indSign('水池', x, 1.6, z, 1.8, 0.45));   // 2×2 方形，淡水浅蓝（任务 90）
-            } else { let D = IND_COOK[f.ty]; m.push(indBox(D.size[0], D.size[1], D.size[2], D.col, x, D.size[1] / 2, z)); m.push(indSign(D.name, x, D.size[1] + 0.8, z, 2.4, 0.6)); }
+            let defs = {
+                chest: { name: f.lead ? '铅箱' : f.cold ? '冷藏箱' : '仓库箱', col: f.lead ? 0x667888 : f.cold ? 0x9ed9e5 : f.big ? 0x667160 : 0x9c6a46, size: f.big ? [2.2, 1.2, 1.6] : [1.6, 1.0, 1.2] },
+                pool: { name: '水池', size: [2, 0.16, 2], col: 0x81d4fa },
+                bed: { name: '床', size: [2.2, 0.55, 3.2], col: 0x687eaa },
+                bench: { name: '工作台', size: [2.4, 1.0, 1.4], col: 0xad845e },
+                stove: { name: '灶台', size: [2.4, 1.0, 1.6], col: 0xa65848 }
+            };
+            let D = defs[f.ty] || IND_COOK[f.ty], size = D.size;
+            m.push(indModelProp(indFurnitureGeo(f.ty, D.col, f.big || f.lead || f.cold).scale(size[0], size[1], size[2]), x, 0, z));
+            m.push(indSign(D.name, x, Math.max(1.55, size[1] + 0.85), z, 2.2, 0.52));
             if (IND_COOK[f.ty] && f.C && ckSpoutOn(f.C)) {   // 炉子外面的出料槽（悠闲自带、硬核装砖槽／铁槽）：冶炼出来的烫锭进这里
                 let sp = indSpoutPos({ ty: f.ty, x: x, z: z }), SD = ckSpoutDef(f.C), brick = f.C.spoutTy === 'brick';
                 m.push(indBox(1.1, 0.35, 0.8, brick ? 0xbf5b3a : 0x607d8b, sp.x, 0.18, sp.z)); m.push(indBox(1.1, 0.18, 0.1, brick ? 0x8d4b3a : 0x37474f, sp.x, 0.42, sp.z - 0.4)); m.push(indBox(1.1, 0.18, 0.1, brick ? 0x8d4b3a : 0x37474f, sp.x, 0.42, sp.z + 0.4));
@@ -2673,15 +2668,25 @@
             let h = f.h, D = IND_HOUSE[h.ty], b = indHouseBox(h), m = [], fx = { roof: null, walls: [] };
             let box = function (rc, y0, y1, col, wall) {
                 let o = indBox(rc.x1 - rc.x0, y1 - y0, rc.z1 - rc.z0, col, (rc.x0 + rc.x1) / 2, (y0 + y1) / 2, (rc.z0 + rc.z1) / 2);
-                o.material.transparent = true; if (wall) fx.walls.push(o); m.push(o); return o;
+                o.material.transparent = true;
+                if (wall) {
+                    o.material.map = indWallMap(col === D.wall ? h.ty : 'hut');
+                    fx.walls.push(o);
+                }
+                m.push(o); return o;
             };
             m.push(indBox(b.x1 - b.x0, 0.05, b.z1 - b.z0, 0xd7ccc8, h.x, 0.03, h.z));
             indHouseRects(h).forEach(function (rc) { box(rc, 0, rc.door ? 2.2 : IND_HOUSE_H, rc.door ? 0x4e342e : D.wall, true); });
             let dr = indHouseDoor(h), G = IND_HOUSE_DOOR / 2, T = IND_HOUSE_T / 2, hz = h.side < 2;
             box(hz ? { x0: dr.x - G, x1: dr.x + G, z0: dr.z - T, z1: dr.z + T } : { x0: dr.x - T, x1: dr.x + T, z0: dr.z - G, z1: dr.z + G }, 2.2, IND_HOUSE_H, D.wall, true);   // 门楣
             if (h.open) box(hz ? { x0: dr.x - G, x1: dr.x - G + 0.12, z0: dr.z, z1: dr.z + 1.7 } : { x0: dr.x, x1: dr.x + 1.7, z0: dr.z - G, z1: dr.z - G + 0.12 }, 0, 2.2, 0x4e342e, true);   // 开着的门板
-            fx.roof = box({ x0: b.x0 - 0.4, x1: b.x1 + 0.4, z0: b.z0 - 0.4, z1: b.z1 + 0.4 }, IND_HOUSE_H, IND_HOUSE_H + 0.25, D.roof, false);
-            m.push(indSign(D.name, h.x, IND_HOUSE_H + 1.4, h.z, 2.4, 0.6));
+            let w = b.x1 - b.x0 + 0.8, d = b.z1 - b.z0 + 0.8;
+            let section = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, Math.min(1.35, w * 0.18))]);
+            let roofGeo = indGeo(new THREE.ExtrudeGeometry(section, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2));
+            let roofMat = indMat(new THREE.MeshLambertMaterial({ color: D.roof, transparent: true }));
+            fx.roof = new THREE.Mesh(roofGeo, roofMat);
+            fx.roof.position.set(h.x, IND_HOUSE_H, h.z);
+            m.push(indAdd(fx.roof), indSign(D.name, h.x, IND_HOUSE_H + 1.85, h.z, 2.4, 0.6));
             ind.houseFx = ind.houseFx || {}; ind.houseFx[f.key] = fx;
             return m;
         }
@@ -2704,7 +2709,7 @@
             Object.keys(ind.furnMesh).forEach(function (key) {
                 let w = want[key], e = ind.furnMesh[key];
                 if (w && e.x === w.x && e.z === w.z && e.sig === w.sig) return;
-                e.m.forEach(function (o) { scene.remove(o); let i = ind.objs.indexOf(o); if (i >= 0) ind.objs.splice(i, 1); });
+                e.m.forEach(indReleaseProp);
                 delete ind.furnMesh[key];
                 if (ind.badges) { if (ind.badges[key]) ind.badges[key].mesh.visible = false; if (ind.badges['cook' + key]) ind.badges['cook' + key].mesh.visible = false; let sid = key.indexOf('cook') === 0 ? key.slice(4) : key; if (ind.badges['spout' + sid]) ind.badges['spout' + sid].mesh.visible = false; }
             });
@@ -2832,17 +2837,15 @@
         // 画设备（一组画完，有电的亮）和电线（一组线段）
         function indSyncDevs() {
             if (!ind.devMesh || !ind.devDirty) return;
-            indDummy();
+            indModelBegin(ind.devMesh);
             let A = ind.where === 'base' || ind.wildMode ? ind.base.devs : [], n = Math.min(A.length, IND_DEV_CAP), wy = ind.wildMode;
             for (let i = 0; i < n; i++) {
                 let d = A[i], D = IND_DEVS[d.ty];
-                IND_DUMMY.position.set(d.x, D.size[1] / 2 + (wy ? indGround(d.x, d.z) : 0), d.z); IND_DUMMY.rotation.set(0, 0, 0); IND_DUMMY.scale.set(D.size[0], D.size[1], D.size[2]); IND_DUMMY.updateMatrix();
-                ind.devMesh.setMatrixAt(i, IND_DUMMY.matrix);
-                let c = D.col; if (!D.src && !d.pw && !D.always) c = 0x757575; if (ind.wirePend === d.id || ind.pipePend === d.id) c = 0xe040fb;
-                ind.devMesh.setColorAt(i, IND_COL.setHex(c));
+                let c = !D.src && !d.pw && !D.always ? 0xb6b4b1 : 0xffffff;
+                if (ind.wirePend === d.id || ind.pipePend === d.id) c = 0xf797f4;
+                indModelPut(ind.devMesh, d.ty, c, d.x, wy ? indGround(d.x, d.z) : 0, d.z, 0, D.size[0], D.size[1], D.size[2]);
             }
-            ind.devMesh.count = n; ind.devMesh.instanceMatrix.needsUpdate = true;
-            if (ind.devMesh.instanceColor) ind.devMesh.instanceColor.needsUpdate = true;
+            indModelEnd(ind.devMesh);
             ind.devDirty = false;
             if (ind.wireDirty && ind.wireLine) {
                 let W = ind.where === 'base' || ind.wildMode ? ind.base.wires : [], arr = new Float32Array(Math.max(1, W.length) * 6), k = 0;
@@ -3236,6 +3239,10 @@
             return { rate: D.rate, burn: D.burn * n, only: D.only || null, top: D.top || 0, batch: b, n: n };
         }
         function indFireDef(ty, lv) { let F = IND_FIRE[lv]; return ty === 'furnace' && lv === 3 ? { name: F.name, t: IND_COOK.furnace.top, burn: F.burn } : F; }
+        function indCookAllowed(r, K) {
+            return !r.off && (!r.hard || indHard()) && (!r.casual || !indHard()) &&
+                (!K || ((!K.only || K.only === (r.cls || 'food')) && indBatchCap(K, r) > 0));
+        }
         // 找第一个原料够、这个炉子做得了的配方
         // targetT：火候定下的温度。原料一样的配方（2 黏土：烧砖要 900°C、烧陶罐 600°C）按火候挑，大火出砖、中火出陶罐；火候不够哪个都挑不到就先等着第一个
         // 灶里还没拿出来的、不烫的出料（草木灰一类）也算原料：先用放进去的，不够再用出料里的。装了东西的桶不算
@@ -3257,9 +3264,7 @@
             for (let j = 0; j < IND_RECIPES.length * 2; j++) {   // 先看带 pri 的配方（第 6 阶段的化学配方，原料里有水也不被"烧水"抢走），再看别的
                 let i = j % IND_RECIPES.length, r = IND_RECIPES[i];
                 if (!!r.pri !== (j < IND_RECIPES.length)) continue;
-                if (r.hard && !indHard()) continue;
-                if (K && K.only && (r.cls || 'food') !== K.only) continue;
-                if (K && !indBatchCap(K, r)) continue;
+                if (!indCookAllowed(r, K)) continue;
                 if (!Object.keys(r.in).every(function (k) { return indHave(items, k) >= r.in[k]; })) continue;
                 if (must && !Object.keys(r.in).some(function (k) { return indHave(must, k) > 0; })) continue;   // 光靠出料里的东西不开烧（免得产物又被当原料，转圈）
                 if (targetT === undefined || targetT >= r.minT) return i;
@@ -3411,17 +3416,20 @@
         }
         function indStoveFill() {
             if (!ind) return;
-            let c = indCookCur(), S = c.C, K = indCookK(c.ty, S), ri = S.cook ? S.cook.i : indCookFind(ckPool(S), K, undefined, S.items), pool = ckPool(S);
+            let c = indCookCur();
+            if (!c) return;
+            let S = c.C, K = indCookK(c.ty, S), pool = ckPool(S);
+            let ri = S.cook ? S.cook.i : indCookFind(pool, K, undefined, S.items);
             if (ri < 0 || (!S.cook && Object.keys(S.items).length === 0)) {
                 ri = -1;
                 for (let i = 0; i < IND_RECIPES.length && ri < 0; i++) {
                     let r = IND_RECIPES[i];
-                    if ((r.hard && !indHard()) || (K.only && (r.cls || 'food') !== K.only) || !indBatchCap(K, r)) continue;
+                    if (!indCookAllowed(r, K)) continue;
                     if (Object.keys(r.in).every(function (k) { return indBagFire(k) + indHave(pool, k) >= r.in[k]; })) ri = i;
                 }
             }
             if (ri < 0) {
-                let woodOnly = IND_RECIPES.some(function (r) { return !((r.hard && !indHard()) || (K.only && (r.cls || 'food') !== K.only)) && Object.keys(r.in).every(function (k) { return IND_CONT_BASES.indexOf(k) >= 0 ? indHave(ind.bag, k) + indHave(pool, k) >= r.in[k] : indBagFire(k) + indHave(pool, k) >= r.in[k]; }); });
+                let woodOnly = IND_RECIPES.some(function (r) { return indCookAllowed(r, K) && Object.keys(r.in).every(function (k) { return IND_CONT_BASES.indexOf(k) >= 0 ? indHave(ind.bag, k) + indHave(pool, k) >= r.in[k] : indBagFire(k) + indHave(pool, k) >= r.in[k]; }); });
                 indFlash(woodOnly ? indWoodHint() : '背包里的原料凑不出配方'); return;
             }
             let r = IND_RECIPES[ri], N = indBatchCap(K, r), hotPer = 0;
@@ -3923,7 +3931,7 @@
                 if (k === 'coal' || k === 'charcoal' || k === 'char') return true;
                 if (k === 'ingot_ni') return true;   // 钢镐头铸造要 1 份镍锭放进炉膛（作者 11-21：镍锭放不进去，原来被"只显示有用的"滤掉了）
                 let q = indContOf(k), base = q && q.base ? q.base : k;
-                if (IND_RECIPES.some(function (r) { return !((r.hard && !indHard()) || (K1.only && (r.cls || 'food') !== K1.only)) && (r.in[k] > 0 || r.in[base] > 0); })) return true;
+                if (IND_RECIPES.some(function (r) { return indCookAllowed(r, K1) && (r.in[k] > 0 || r.in[base] > 0); })) return true;
                 try { if (indHard() && typeof ctMeltUnit === 'function' && ctMeltUnit({ items: (function () { let o = {}; o[k] = 1; return o; })() })) return true; } catch (e) { }
                 return false;
             };
@@ -3941,16 +3949,21 @@
         function indPanelCook(id) { indPanelStove(id); }
 
         // ── 配方查询：搜一样东西，看它怎么做、能做什么 ──
+        function indCookWhere(r) {
+            let names = Object.keys(IND_COOK).filter(function (ty) { return indCookAllowed(r, indCookK(ty)); })
+                .map(function (ty) { return IND_COOK[ty].name; });
+            return names.join('、') + ' ' + r.minT + '°C 以上，' + r.time + ' 秒';
+        }
         function indBookLines() {
             let L = [];
             IND_RECIPES.forEach(function (r) {
-                if (r.hard && !indHard()) return;
-                L.push({ ins: Object.keys(r.in), outs: Object.keys(r.out), red: ['charcoal', 'coal', 'char'].some(function (q) { return r.in[q]; }) && Object.keys(r.in).some(function (q) { return /^ore_/.test(q); }), txt: Object.keys(r.in).map(function (k) { return indName(k, true) + (IND_CONT_BASES.indexOf(k) >= 0 ? '，要能上火的容器装的' : '') + '×' + r.in[k]; }).join(' + ') + ' → ' + Object.keys(r.out).map(function (k) { return (k === 'bucket' ? '空容器，陶罐有 1/10 碎掉' : indName(k, true)) + '×' + r.out[k]; }).join(' + '), where: '灶台 ' + r.minT + '°C 以上，' + r.time + ' 秒' + (r.burnT ? '，超过 ' + r.burnT + '°C 会烧焦' : '') });
+                if (!indCookAllowed(r)) return;
+                L.push({ ins: Object.keys(r.in), outs: Object.keys(r.out), red: ['charcoal', 'coal', 'char'].some(function (q) { return r.in[q]; }) && Object.keys(r.in).some(function (q) { return /^ore_/.test(q); }), txt: Object.keys(r.in).map(function (k) { return indName(k, true) + (IND_CONT_BASES.indexOf(k) >= 0 ? '，要能上火的容器装的' : '') + '×' + r.in[k]; }).join(' + ') + ' → ' + Object.keys(r.out).map(function (k) { return (k === 'bucket' ? '空容器，陶罐有 1/10 碎掉' : indName(k, true)) + '×' + r.out[k]; }).join(' + '), where: indCookWhere(r) + (r.burnT ? '，超过 ' + r.burnT + '°C 会烧焦' : '') });
             });
             IND_CRAFT.forEach(function (r) {
                 if (!indCraftShow(r)) return;
                 let out = r.gh ? '暖棚' : r.glass ? '玻璃暖棚' : r.pot ? '黄铜大锅' : indName(r.out);
-                L.push({ ins: Object.keys(r.in), outs: r.out ? [r.out] : [], name: out, txt: Object.keys(r.in).map(function (k) { return indName(k) + '×' + r.in[k]; }).join(' + ') + ' → ' + out, where: '工作台' });
+                L.push({ ins: Object.keys(r.in), outs: r.out ? [r.out] : [], name: out, txt: Object.keys(r.in).map(function (k) { return indName(k) + '×' + r.in[k]; }).join(' + ') + ' → ' + out + (r.n > 1 ? '×' + r.n : ''), where: '工作台' + (r.need ? '，身上要有' + (r.need === 'hammer' ? '锤子' : indName(r.need)) : '') });
             });
             if (indHard()) {   // 压力：不在 IND_RECIPES / IND_CRAFT 里的做法
                 IND_EL_RECIPES.forEach(function (r) { L.push({ ins: Object.keys(r.in), outs: Object.keys(r.out), name: r.name, txt: r.name + '：' + Object.keys(r.in).map(function (k) { return indName(k, true) + ' ×' + r.in[k]; }).join(' + ') + ' → ' + Object.keys(r.out).map(function (k) { return indName(k, true) + ' ×' + r.out[k]; }).join(' + '), where: '电解槽，' + r.minV + ' V 以上' + (r.molten ? '，旁边 3 米内 ' + r.molten + '°C 以上' : '') }); });
@@ -3967,16 +3980,19 @@
         // 搜索的别名：搜"鼓风"要搜到风箱、扇子、电动鼓风机（作者 11-19）
         const IND_SEARCH_ALIAS = { '鼓风': ['bellows', 'fan', 'dev_blower'], '吹风': ['bellows', 'fan', 'dev_blower'] };
         function indAliasHit(q, k) { let a = IND_SEARCH_ALIAS[q]; return !!a && a.indexOf(k) >= 0; }
+        function indRecipeQuery(s) { return s.trim().replace(/稿/g, '镐').replace(/锤子/g, '锤'); }
+        function indRecipeMatches(query, k) { return indRecipeQuery(indName(k)).includes(query) || indAliasHit(query, k); }
         function indPanelBook(q) {
             if (!ind) return;
-            q = (q || '').trim().replace(/镐/g, '稿');   // 任务 158：游戏里写的是稿，搜镐也能搜到
+            q = q || '';
+            let query = indRecipeQuery(q);
             let L = indBookLines().filter(function (l) {
-                if (!q) return true;
-                return (l.name || '').indexOf(q) >= 0 || l.ins.concat(l.outs).some(function (k) { return indName(k).indexOf(q) >= 0 || indAliasHit(q, k); });
+                if (!query) return true;
+                return indRecipeQuery(l.name || '').includes(query) || l.ins.concat(l.outs).some(function (k) { return indRecipeMatches(query, k); });
             });
             let rows = L.map(function (l) { return '<div style="padding:4px 0;border-bottom:1px solid #eee;"><div>' + l.txt + '</div><small style="color:#888">' + l.where + (l.red ? '　煤、木炭、焦炭在这里是还原剂，不是燃料' : '') + '</small></div>'; }).join('') || '<div style="color:#999;padding:8px 0;">没找到</div>';
             indPanelShow('book', '<div style="font-size:18px;font-weight:bold;margin-bottom:6px;">配方</div>' +
-                '<input id="ind-book-q" value="' + q.replace(/"/g, '') + '" placeholder="搜东西，比如：铁" style="width:100%;box-sizing:border-box;padding:6px;font-size:15px;margin-bottom:6px;" oninput="indBookSearch(this.value)">' +
+                '<input id="ind-book-q" value="' + chatEscape(q) + '" placeholder="搜东西，比如：铁" style="width:100%;box-sizing:border-box;padding:6px;font-size:15px;margin-bottom:6px;" oninput="indBookSearch(this.value)">' +
                 (typeof bkChainHtml === 'function' ? bkChainHtml(q) : '') + '<div id="ind-book-list">' + rows + '</div><div style="margin-top:8px;text-align:right;"><button style="' + IND_BTN + '" onclick="indPanelClose()">关上</button></div>');
             let inp = document.getElementById('ind-book-q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
         }
@@ -4150,6 +4166,7 @@
             { let free = indBagSlots() - SL.length, warn = free <= 2;   // 任务 110：背包只剩 2 格以内变橙色，满了写红字
               if (SL.length > IND_HOTBAR || warn) bag += '<span id="ind-bag-free" style="display:inline-block;vertical-align:top;margin:1px 4px;font-size:12px;color:' + (free <= 0 ? '#e53935;font-weight:bold' : warn ? '#ef6c00;font-weight:bold' : '#888') + ';line-height:46px;">' + (SL.length > IND_HOTBAR ? '还有 ' + (SL.length - IND_HOTBAR) + ' 格，E' : '') + (free <= 0 ? '　背包满了' : warn ? '　只剩 ' + free + ' 格空' : '') + '</span>'; }
             let a = indAim(), hint = '';
+            indUpdatePickupLabel(a);
             let rh = R.rh && !R.rh.done ? R.rh : null;
             if (R.ch) hint = R.ch.label + ' ' + Math.min(99, Math.floor(R.ch.t / R.ch.need * 100)) + '%<br><small>站着别动</small>';
             else if (rh) hint = '收起' + indFurnName(rh.f.ty, rh.f.o) + ' ' + Math.min(99, Math.floor(rh.t / IND_PICK_HOLD * 100)) + '%';

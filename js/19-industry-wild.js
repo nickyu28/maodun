@@ -49,13 +49,13 @@
             ind.chunks = []; ind.nodes = []; ind.wild = []; ind.exits = []; ind.caves = []; ind.cave = null;
             let wat = new THREE.Mesh(indGeo(new THREE.PlaneGeometry(1000, 1000)), indMat(new THREE.MeshLambertMaterial({ color: 0x1565c0, transparent: true, opacity: 0.8 })));
             wat.rotation.x = -Math.PI / 2; wat.position.y = IND_WATER_Y; indAdd(wat); ind.wl.water = wat;
-            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), WL.cap); ind.nodeDirty = true; wdMakeMeshes(WL.cap);
-            ind.devMesh = indInst(new THREE.BoxGeometry(1, 1, 1), IND_DEV_CAP); ind.devDirty = true;   // 设备、电线、管道
+            ind.nodeMesh = indModelBatch(WL.cap, indItemGeo); ind.nodeDirty = true; wdMakeMeshes(WL.cap);
+            ind.devMesh = indModelBatch(IND_DEV_CAP, indDeviceGeo); ind.devDirty = true;   // 设备、电线、管道
             ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;
             ind.pipeLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0x29b6f6 }))); ind.pipeLine.frustumCulled = false; indAdd(ind.pipeLine);
-            ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); ind.itemDirty = true;   // 地上的东西（丢出去的、死了散落的）要有网格才看得见
+            ind.itemMesh = indModelBatch(IND_ITEM_CAP, indItemGeo); ind.itemDirty = true;   // 地上的东西（丢出去的、死了散落的）要有网格才看得见
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
-            ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 400);
+            ind.animalMesh = indModelBatch(400, indAnimalGeo);
             let x = sv ? sv.x : 0, z = sv ? sv.z : 0;
             wlHousesLoad();   // 房子和整平的地先回来，地形块才画对
             wlFurnLoad(sv);
