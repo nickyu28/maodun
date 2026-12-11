@@ -8340,7 +8340,7 @@ async function enterExit(tab, key) {
                 await T.eval(`ind.bag = { wheat: 3 }; ind.base.animals[2].food = 80; indAnimalAct(ind.base.animals[2]); true;`);
                 if (!(await T.eval(`!(ind.base.animals[2].love > 0) && ind.bag.wheat === 2`))) bad.push('幼崽只加饱食、不发情 ' + await T.eval(`JSON.stringify(ind.base.animals[2])`));
                 if (!(await T.eval(`indBabyLeft(ind.base.animals[2]) > 570 && indBabyLeft(ind.base.animals[2]) <= 600 && /幼崽/.test(indAnimalState(ind.base.animals[2]))`))) bad.push('幼崽提示该写还有几秒长大');
-                const sz = await T.eval(`(function(){ indSyncAnimals(); let m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); ind.animalMesh.getMatrixAt(2, m); m.decompose(p, q, sc); let m0 = new THREE.Matrix4(); ind.animalMesh.getMatrixAt(0, m0); let sc0 = new THREE.Vector3(); m0.decompose(p, q, sc0); return sc.y / sc0.y; })()`);
+                const sz = await T.eval(`(function(){ indSyncAnimals(); let sheep = ind.animalMesh.meshes.get('sheep'), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); sheep.getMatrixAt(2, m); m.decompose(p, q, sc); let m0 = new THREE.Matrix4(); sheep.getMatrixAt(0, m0); let sc0 = new THREE.Vector3(); m0.decompose(p, q, sc0); return sc.y / sc0.y; })()`);
                 if (!(sz > 0.45 && sz < 0.55)) bad.push('幼崽体型该是成年的一半 ' + sz);
                 // ── 2 冷却：爸妈还在冷却，喂不成发情 ──
                 await T.eval(`ind.base.animals[0].food = 90; ind.bag = { wheat: 3 }; ind.selIdx = 0; indAnimalAct(ind.base.animals[0]); true;`);
@@ -13544,7 +13544,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('IND161')) {
-            // IND161 走路耗体力（任务 143）：精神 100 体力 50 走 10 秒体力 ≥ 50；精神 0 走 10 秒体力降到 28 左右；站着恢复按精神缩放；跑步每秒 −28；水里的旧数没了
+            // IND161：精神足时边走边回体力，约 6.25 秒回满；精神 0 时走路仍会消耗。
             const bad = [];
             const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
             await T.eval(`indEnter(); true;`);
@@ -13553,7 +13553,8 @@ async function enterExit(tab, key) {
                 await T.eval(`${HIDE} indSetRule('hard'); true;`);
                 const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
                 const go = (en, stam, keys, secs) => `(function(){ cancelAnimationFrame(ind.raf); ind.panel = null; ind.paused = false; ind.ride = null; ind.effort = 0; ind.base.surv.energy = ${en}; ind.stam = ${stam}; ind.k.w = ${keys.w ? 'true' : 'false'}; ind.k.run = ${keys.run ? 'true' : 'false'}; for (let i = 0; i < ${secs * 20}; i++) { ind.base.surv.energy = ${en}; indMove(0.05); } ind.k.w = false; ind.k.run = false; return ind.stam; })()`;
-                let a = await J(go(100, 50, { w: 1 }, 10)); if (!(a >= 68 && a <= 72)) bad.push('精神 100 走 10 秒体力涨约 20，走路净回每秒 2（11-19 改快） ' + a);
+                let a = await J(go(100, 0, { w: 1 }, 6)); if (!(a >= 95 && a <= 97)) bad.push('精神 100 走 6 秒，回体力约 96 ' + a);
+                a = await J(go(100, 0, { w: 1 }, 6.25)); if (!(a >= 99.9 && a <= 100)) bad.push('精神 100 走 6.25 秒，该回满体力 ' + a);
                 a = await J(go(0, 50, { w: 1 }, 10)); if (!(a > 31 && a < 37)) bad.push('精神 0 走 10 秒体力降到约 34 ' + a);
                 a = await J(go(0, 20, {}, 1)); if (!(Math.abs(a - 26.4) < 1)) bad.push('精神 0 站 1 秒恢复 6.4 ' + a);
                 a = await J(go(100, 20, {}, 1)); if (!(Math.abs(a - 36) < 1)) bad.push('精神 100 站 1 秒恢复 16 ' + a);
@@ -13563,7 +13564,7 @@ async function enterExit(tab, key) {
             } catch (e) { bad.push('异常 ' + e.message); } }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('IND161 走路耗体力：精神高走路慢涨、精神 0 慢降、站着按精神缩放、跑步照旧、水里旧数去掉', bad.length === 0, bad.join(' / '));
+            report('IND161 走路回体力：精神足时约 6.25 秒回满、精神 0 慢降、站着按精神缩放、跑步照旧', bad.length === 0, bad.join(' / '));
         }
 
         if (want('IND162')) {

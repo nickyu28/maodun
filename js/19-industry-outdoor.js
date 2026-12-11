@@ -253,9 +253,12 @@
         }
         function odSync() {
             if (!ind.odDirty) return; ind.odDirty = false;
-            (ind.odObjs || []).forEach(function (o) { scene.remove(o); }); ind.odObjs = [];
+            (ind.odObjs || []).forEach(indReleaseProp); ind.odObjs = [];
             let before = ind.objs.length;
-            (ind.tdevs || []).forEach(function (t) { let D = IND_DEVS[t.ty]; indBox(D.size[0], D.size[1], D.size[2], D.col, t.x, t.y + D.size[1] / 2, t.z); });
+            (ind.tdevs || []).forEach(function (t) {
+                let D = IND_DEVS[t.ty];
+                indModelProp(indDeviceGeo(t.ty).scale(D.size[0], D.size[1], D.size[2]), t.x, t.y, t.z);
+            });
             ind.odObjs = ind.objs.slice(before);
         }
         function odFixBase(b) {

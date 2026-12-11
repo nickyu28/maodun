@@ -317,8 +317,8 @@
         function wdMakeMeshes(cap) {
             let n = cap || Math.max(1, ind.nodes.length);   // 荒野按块生成，数量不定：传一个上限
             ind.wd = {
-                trunk: indInst(new THREE.CylinderGeometry(0.22, 0.32, 1, 6), n), crown: indInst(new THREE.DodecahedronGeometry(1, 0), n),
-                rock: indInst(new THREE.DodecahedronGeometry(1, 0), n), ore: indInst(new THREE.DodecahedronGeometry(0.6, 0), n),
+                trunk: indModelBatch(n, indTreeGeo),
+                rock: indInst(new THREE.DodecahedronGeometry(1, 0), n), ore: indInst(indOutcropGeo(), n),
                 stump: indInst(new THREE.CylinderGeometry(0.3, 0.38, 0.35, 7), 600), pit: indInst(new THREE.CylinderGeometry(1, 0.7, 0.08, 10), 800)
             };
             ind.stumps = []; ind.pits = [];
@@ -329,8 +329,9 @@
             if (!ind.nodeDirty && nv && Math.hypot(ind.p.x - nv.x, ind.p.z - nv.z) < 6 && Math.abs(nv.r - vr) < 4) return;
             ind.nodeView = { x: ind.p.x, z: ind.p.z, r: vr };
             if (trip) wdChunkSync(vr);
-            indDummy();
-            let W = ind.wd, c = { p: 0, t: 0, r: 0, o: 0, s: 0, q: 0 };
+            let W = ind.wd, c = { r: 0, o: 0, s: 0, q: 0 };
+            indModelBegin(W.trunk);
+            indModelBegin(ind.nodeMesh);
             let set = function (mesh, idx, x, y, z, sx, sy, sz, ry, col) {
                 IND_DUMMY.position.set(x, y, z); IND_DUMMY.rotation.set(0, ry, 0); IND_DUMMY.scale.set(sx, sy, sz); IND_DUMMY.updateMatrix();
                 mesh.setMatrixAt(idx, IND_DUMMY.matrix); mesh.setColorAt(idx, IND_COL.setHex(col));
@@ -339,18 +340,25 @@
             ind.nodes.forEach(function (o, i) {
                 if (o.dead || !see(o)) return;
                 if (ind.cave ? o.cave !== ind.cave.i : o.cave !== undefined) return;   // 洞里只画洞里的，洞外只画洞外的（19-industry-cave.js）
-                if (o.tree) { let T = WD_TREE[o.tree]; set(W.trunk, c.t, o.x, o.y + T.th / 2, o.z, T.tw, T.th, T.tw, 0, 0x6d4c41); set(W.crown, c.t, o.x, o.y + T.cy, o.z, T.cs[0], T.cs[1], T.cs[2], i, T.col); c.t++; }
-                else if (o.key === 'cactus') { set(W.trunk, c.t, o.x, o.y + 0.85, o.z, 0.5, 1.7, 0.5, 0, 0x2e7d32); set(W.crown, c.t, o.x, o.y + 1.8, o.z, 0.45, 0.35, 0.45, i, 0x43a047); c.t++; }
+                if (o.tree || o.key === 'cactus') {
+                    let tree = o.key === 'cactus' ? 'cactus' : WD_TREE[o.tree] ? o.tree : 'oak';
+                    indModelPut(W.trunk, tree, 0xffffff, o.x, o.y, o.z, i);
+                }
                 else if (o.rock) { set(W.rock, c.r, o.x, o.y + 0.5, o.z, 1.3, 1.0, 1.3, i, o.black ? 0x2b2522 : o.crack ? 0x8d6e63 : o.hard ? 0x37474f : 0x7a7a7a); c.r++; }
                 else if (o.out) {
                     let f = Math.max(0.05, o.n / (o.n0 || 20)), sink = (1 - f) * 0.3;   // 挖得越多越矮
                     set(W.rock, c.r, o.x, o.y + 0.35 - sink, o.z, 1.5, 0.85, 1.5, i, 0x6d6d6d); c.r++;
                     set(W.ore, c.o, o.x, o.y + 0.75 - sink, o.z, 0.5 + 0.7 * f, 0.5 + 0.5 * f, 0.5 + 0.7 * f, i * 2, IND_NODE_COL[o.key] || IND_ITEMS[o.key].col); c.o++;
-                } else { set(ind.nodeMesh, c.p, o.x, o.y + 0.45, o.z, 1, 1, 1, i, IND_NODE_COL[o.key] || IND_ITEMS[o.key].col); c.p++; }
+                } else {
+                    let key = o.key === 'seeds' ? o.seed || 'seed_wheat' : o.key === 'sand_sn' ? 'sand' : o.key;
+                    indModelPut(ind.nodeMesh, indItemShape(key), IND_NODE_COL[o.key] || IND_ITEMS[key].col, o.x, o.y, o.z, i, 1.4);
+                }
             });
             ind.stumps.forEach(function (o) { if (see(o) && c.s < 600) { set(W.stump, c.s, o.x, o.y + 0.17, o.z, 1, 1, 1, 0, 0x5d4037); c.s++; } });
             ind.pits.forEach(function (o) { if (see(o) && c.q < 800) { set(W.pit, c.q, o.x, o.y + 0.03 - o.d * 0.02, o.z, 0.5 + o.d * 0.12, 1, 0.5 + o.d * 0.12, 0, 0x3e2723); c.q++; } });
-            [[ind.nodeMesh, c.p], [W.trunk, c.t], [W.crown, c.t], [W.rock, c.r], [W.ore, c.o], [W.stump, c.s], [W.pit, c.q]].forEach(function (m) {
+            indModelEnd(W.trunk);
+            indModelEnd(ind.nodeMesh);
+            [[W.rock, c.r], [W.ore, c.o], [W.stump, c.s], [W.pit, c.q]].forEach(function (m) {
                 m[0].count = m[1]; m[0].instanceMatrix.needsUpdate = true; if (m[0].instanceColor) m[0].instanceColor.needsUpdate = true;
             });
             ind.nodeDirty = false;

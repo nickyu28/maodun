@@ -204,9 +204,9 @@
                 let n = dug[o.id] !== undefined ? dug[o.id] : o.n; if (n <= 0) return;
                 ind.nodes.push({ key: o.key, out: true, moonId: o.id, x: o.x, z: o.z, y: indHeight(M, o.x, o.z), n: n, n0: o.n0, seed: IND_SEED_KINDS[0], dead: false });
             });
-            ind.nodeMesh = indInst(new THREE.DodecahedronGeometry(0.7, 0), ind.nodes.length || 1); ind.nodeDirty = true; wdMakeMeshes();
+            ind.nodeMesh = indModelBatch(ind.nodes.length || 1, indItemGeo); ind.nodeDirty = true; wdMakeMeshes();
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
-            ind.wild = []; ind.animalMesh = indInst(new THREE.BoxGeometry(1, 1, 1), 120); ind.exits = [];
+            ind.wild = []; ind.animalMesh = indModelBatch(120, indAnimalGeo); ind.exits = [];
             let f = S.site ? { x: S.site.x, z: S.site.z } : MG.flats[2] || MG.flats[0];
             ind.p.x = f.x; ind.p.z = f.z; ind.p.y = indHeight(M, f.x, f.z); ind.p.vy = 0;
             ind.mnSeen = new Uint8Array(MN_SEEN_N * MN_SEEN_N); ind.mnAt = null; ind.mnOnPad = false; mnLanding(MG);

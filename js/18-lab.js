@@ -390,23 +390,55 @@
             return labAddObj(m);
         }
         function labBuildWorld() {
-            let X = LAB_ROOM.x, Z = LAB_ROOM.z;
-            labFloor(-X, X, -Z, Z, 0xb8a99a);
-            // 四面墙：实心的（人被限制在 LAB_BOUND 里，碰不到也穿不过）；比人高，看不到墙外
-            labBox(2 * X + 0.8, 3.6, 0.4, 0x8d6e63, 0, 1.8, -Z - 0.2); labBox(2 * X + 0.8, 3.6, 0.4, 0x8d6e63, 0, 1.8, Z + 0.2);
-            labBox(0.4, 3.6, 2 * Z, 0x8d6e63, -X - 0.2, 1.8, 0); labBox(0.4, 3.6, 2 * Z, 0x8d6e63, X + 0.2, 1.8, 0);
-            // 家具
-            let st = LAB_ST;
-            labBox(3, 1.2, 1.6, 0xb71c1c, st.stove.x, 0.6, st.stove.z); labSign(st.stove.name, st.stove.x, 2.2, st.stove.z, 2.4, 0.6);
-            labBox(3, 1.1, 1.6, 0x4a148c, st.craft.x, 0.55, st.craft.z); labSign(st.craft.name, st.craft.x, 2.2, st.craft.z, 2.4, 0.6);
-            labBox(2.2, 1.2, 1.6, 0x455a64, st.box.x, 0.6, st.box.z); labSign(st.box.name, st.box.x, 2.2, st.box.z, 2.4, 0.6);
-            labBox(1.6, 1.1, 1.2, 0x00897b, st.fuse.x, 0.55, st.fuse.z); labSign(st.fuse.name, st.fuse.x, 2.2, st.fuse.z, 2.4, 0.6);
-            labBox(3.4, 2.4, 0.3, 0xfff59d, st.orders.x, 1.5, st.orders.z); labSign(st.orders.name, st.orders.x, 3.0, st.orders.z + 0.3, 2.4, 0.6);
-            let tc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 1.0, 16), new THREE.MeshLambertMaterial({ color: 0x607d8b }));   // 垃圾桶
-            tc.position.set(st.trash.x, 0.5, st.trash.z); labAddObj(tc); labSign(st.trash.name, st.trash.x, 1.9, st.trash.z, 1.8, 0.45);
-            labBox(0.3, 2.4, 3.6, 0xcfd8dc, -11.85, 1.5, 0); labSign(st.table.name, -11.4, 3.0, 0, 2.4, 0.6);   // 西墙上的元素表牌子
-            let pool = new THREE.Mesh(new THREE.CylinderGeometry(LAB_POOL.r, LAB_POOL.r, 0.15, 24), new THREE.MeshLambertMaterial({ color: 0x29b6f6 }));
-            pool.position.set(LAB_POOL.x, 0.08, LAB_POOL.z); labAddObj(pool); labSign('水池', LAB_POOL.x, 1.5, LAB_POOL.z, 1.8, 0.45);
+            let X = LAB_ROOM.x, Z = LAB_ROOM.z, st = LAB_ST;
+            maTiledSurface(labFloor(-X, X, -Z, Z, 0xffffff), 'floor', '#a8b7b4', '#81928e', 8, 6);
+            let wall = 0xa6bdb9;
+            labBox(2 * X + 0.8, 3.6, 0.4, wall, 0, 1.8, -Z - 0.2); labBox(2 * X + 0.8, 3.6, 0.4, wall, 0, 1.8, Z + 0.2);
+            labBox(0.4, 3.6, 2 * Z, wall, -X - 0.2, 1.8, 0); labBox(0.4, 3.6, 2 * Z, wall, X + 0.2, 1.8, 0);
+            let decor = maModelGeo(function ({ box, tube, hoop }) {
+                let frame = 0x37585f, silver = 0xb5c8c6, accent = 0xe6b966;
+                let at = (q, c, x, y, z, w, h, d) => box(c, q.x + x, y, q.z + z, w, h, d);
+                for (let k of [-1, 1]) {
+                    box(frame, 0, 0.31, k * (Z - 0.03), 2 * X, 0.59, 0.08);
+                    box(frame, k * (X - 0.03), 0.31, 0, 0.08, 0.59, 2 * Z);
+                    box(silver, 0, 3.01, k * (Z - 0.03), 2 * X, 0.13, 0.08);
+                    box(silver, k * (X - 0.03), 3.01, 0, 0.08, 0.13, 2 * Z);
+                }
+                at(st.stove, 0x9d6248, 0, 0.53, 0, 2.94, 1.02, 1.5);
+                at(st.stove, frame, 0, 1.09, 0, 3, 0.19, 1.6);
+                at(st.stove, 0x243536, 0, 0.55, 0.79, 1.75, 0.56, 0.09);
+                at(st.stove, accent, 0, 0.68, 0.845, 1.02, 0.09, 0.06);
+                for (let x of [-0.86, 0.86]) tube(frame, st.stove.x + x, 1.20, st.stove.z, 0.30, 0.32, 0.07);
+                at(st.craft, silver, 0, 1.0, 0, 3, 0.20, 1.6);
+                for (let x of [-1.23, 1.23]) for (let z of [-0.58, 0.58]) at(st.craft, frame, x, 0.42, z, 0.18, 0.84, 0.18);
+                at(st.craft, 0x4c776f, 0, 1.125, 0, 1.55, 0.045, 1.02);
+                at(st.box, frame, 0, 0.48, 0, 2.14, 0.92, 1.51);
+                at(st.box, silver, 0, 1.0, 0, 2.2, 0.18, 1.57);
+                for (let x of [-0.66, 0.66]) at(st.box, accent, x, 0.77, 0.78, 0.16, 0.22, 0.06);
+                at(st.fuse, 0x548a7e, 0, 0.54, 0, 1.6, 1.06, 1.18);
+                at(st.fuse, frame, 0, 0.66, 0.60, 1.31, 0.56, 0.10);
+                for (let x of [-0.40, 0, 0.40]) at(st.fuse, x === 0 ? accent : silver, x, 0.67, 0.666, 0.22, 0.12, 0.045);
+                at(st.orders, frame, 0, 1.5, 0, 3.4, 2.4, 0.3);
+                at(st.orders, 0xd3c291, 0, 1.55, 0.17, 3.12, 1.99, 0.07);
+                for (let x of [-0.89, 0.02, 0.87]) at(st.orders, 0xf8efdb, x, 1.68, 0.219, 0.56, 0.87, 0.026);
+                box(silver, -11.85, 1.5, 0, 0.3, 2.4, 3.6);
+                for (let y of [0.96, 1.28, 1.6, 1.92]) for (let z of [-1.18, -0.59, 0, 0.59, 1.18])
+                    box(Math.round(y * 5 + z * 4) % 2 ? 0x85aaa2 : 0xc3a26c, -11.68, y, z, 0.053, 0.23, 0.46);
+                tube(frame, st.trash.x, 0.49, st.trash.z, 0.49, 0.41, 0.98);
+                tube(silver, st.trash.x, 0.99, st.trash.z, 0.51, 0.51, 0.085);
+                at(st.trash, frame, 0, 1.08, 0, 0.28, 0.10, 0.14);
+                let p = LAB_POOL;
+                tube(0x688989, p.x, 0.14, p.z, p.r, p.r, 0.28, 0, 0, 24);
+                tube(0x4cbdcb, p.x, 0.28, p.z, p.r - 0.08, p.r - 0.08, 0.026, 0, 0, 24);
+                hoop(silver, p.x, 0.34, p.z, p.r - 0.08, 0.085, Math.PI / 2);
+                at(p, 0xa7edf0, 0.39, 0.30, -0.45, 0.9, 0.013, 0.06);
+            });
+            labAddObj(new THREE.Mesh(decor, new THREE.MeshLambertMaterial({ vertexColors: true })));
+            for (let k of ['stove', 'craft', 'box', 'fuse']) labSign(st[k].name, st[k].x, 2.2, st[k].z, 2.4, 0.6);
+            labSign(st.orders.name, st.orders.x, 3.0, st.orders.z + 0.3, 2.4, 0.6);
+            labSign(st.trash.name, st.trash.x, 1.9, st.trash.z, 1.8, 0.45);
+            labSign(st.table.name, -11.4, 3.0, 0, 2.4, 0.6);
+            labSign('水池', LAB_POOL.x, 1.5, LAB_POOL.z, 1.8, 0.45);
         }
         function labBuildPlayer() {
             let me = raceMakeBody(mySkinColor(0x42a5f5), 0, true, gState.acc, myFace());
@@ -444,7 +476,21 @@
         function labGeo(shape) {
             let g = lab.geo[shape];
             if (!g) {
-                g = shape === 's' ? new THREE.SphereGeometry(0.28, 6, 4) : shape === 'c' ? new THREE.CylinderGeometry(0.22, 0.28, 0.8, 10) : shape === 'g' ? new THREE.SphereGeometry(0.7, 10, 8) : new THREE.BoxGeometry(0.55, 0.55, 0.55);
+                g = maModelGeo(function ({ box, oval, tube }) {
+                    if (shape === 's') oval(0xffffff, 0, 0, 0, 0.57, 0.57, 0.57);
+                    else if (shape === 'c') {
+                        tube(0xffffff, 0, -0.09, 0, 0.248, 0.27, 0.56);
+                        tube(0xc9d8d1, 0, 0.23, 0, 0.125, 0.245, 0.10);
+                        tube(0xfaf1d1, 0, 0.315, 0, 0.129, 0.13, 0.08);
+                        tube(0x98acac, 0, -0.30, 0, 0.27, 0.25, 0.045);
+                    } else if (shape === 'g') {
+                        oval(0xffffff, 0, 0, 0, 1.38, 1.22, 1.28);
+                        oval(0xd2dfd4, -0.39, -0.11, 0.13, 0.85, 0.88, 0.83);
+                    } else {
+                        box(0x97aca7, 0, -0.19, 0, 0.53, 0.12, 0.53);
+                        oval(0xffffff, 0, 0.02, 0, 0.59, 0.55, 0.53);
+                    }
+                });
                 lab.geo[shape] = g;
             }
             return g;
@@ -452,7 +498,7 @@
         function labGroup(shape, op) {
             let k = shape + '|' + op, g = lab.groups[k];
             if (!g) {
-                let m = new THREE.InstancedMesh(labGeo(shape), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: op < 1, opacity: op }), LAB_INST_CAP);
+                let m = new THREE.InstancedMesh(labGeo(shape), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: op < 1, opacity: op }), LAB_INST_CAP);
                 m.count = 0; m.frustumCulled = false; labAddObj(m);
                 g = lab.groups[k] = { mesh: m, n: 0 };
             }
@@ -689,17 +735,17 @@
         const LAB_ELEC = { bat: 1.5, cap: 180, mult: 5 };
         // base：通电时的耗电（U/s）；电解槽只在干活时耗电，升压器自己耗 2
         const LAB_DEV = {
-            bat: { name: '电池', base: 0, y: 0.35, col: 0x43a047, geo: function () { return new THREE.CylinderGeometry(0.28, 0.28, 0.7, 12); } },
-            switch: { name: '开关', base: 0, y: 0.14, col: 0x66bb6a, geo: function () { return new THREE.BoxGeometry(0.7, 0.28, 0.5); } },
-            bulb: { name: '灯泡', base: 1, y: 0.5, col: 0xfff59d, basic: true, geo: function () { return new THREE.SphereGeometry(0.3, 12, 8); } },
-            resistor: { name: '电阻', base: 0.5, y: 0.12, col: 0xffcc80, geo: function () { return new THREE.BoxGeometry(0.85, 0.24, 0.3); } },
-            elec: { name: '电解槽', base: 2, y: 0.45, col: 0x4dd0e1, geo: function () { return new THREE.CylinderGeometry(0.4, 0.4, 0.9, 12); } },
-            booster: { name: '升压器', base: 2, y: 0.32, col: 0xff7043, geo: function () { return new THREE.BoxGeometry(0.7, 0.64, 0.7); } },
+            bat: { name: '电池', base: 0, y: 0.35, col: 0x43a047 },
+            switch: { name: '开关', base: 0, y: 0.14, col: 0x66bb6a },
+            bulb: { name: '灯泡', base: 1, y: 0.5, col: 0xfff59d, basic: true },
+            resistor: { name: '电阻', base: 0.5, y: 0.12, col: 0xffcc80 },
+            elec: { name: '电解槽', base: 2, y: 0.45, col: 0x4dd0e1 },
+            booster: { name: '升压器', base: 2, y: 0.32, col: 0xff7043 },
             // 4C：job = 只在干活时耗电
-            accel: { name: '加速器', base: 1, job: true, y: 0.4, col: 0x7e57c2, geo: function () { return new THREE.TorusGeometry(0.42, 0.14, 8, 18).rotateX(Math.PI / 2).translate(0, 0, 0); } },
-            centri: { name: '离心机', base: 2.5, job: true, y: 0.45, col: 0x26a69a, geo: function () { return new THREE.CylinderGeometry(0.45, 0.5, 0.9, 14); } },
-            reactor: { name: '核反应堆', base: 1, job: true, y: 0.55, col: 0x546e7a, geo: function () { return new THREE.BoxGeometry(0.9, 1.1, 0.9); } },
-            airsep: { name: '空气分离机', base: 2, job: true, y: 0.5, col: 0x90caf9, geo: function () { return new THREE.CylinderGeometry(0.35, 0.35, 1.0, 12); } }
+            accel: { name: '加速器', base: 1, job: true, y: 0.4, col: 0x7e57c2 },
+            centri: { name: '离心机', base: 2.5, job: true, y: 0.45, col: 0x26a69a },
+            reactor: { name: '核反应堆', base: 1, job: true, y: 0.55, col: 0x546e7a },
+            airsep: { name: '空气分离机', base: 2, job: true, y: 0.5, col: 0x90caf9 }
         };
         const LAB_DEV_DESC = {
             wire: '接线用：拿在手上，左键先点一个设备再点另一个', bat: '一次性电池，1.5 V，容量 180 U', switch: '放在回路里，左键断开／接通', bulb: '通电会亮，耗电 1 U/s', resistor: '耗电 0.5 U/s',
@@ -719,11 +765,54 @@
         const LAB_ABAT_CAP = 900;
         function labNum(x) { return String(Math.round(x * 10) / 10); }
 
+        function labDeviceGeometry(type, height) {
+            let trim = 0xa1aca9, lit = 0xffffff, shell = 0x586b69;
+            return maModelGeo(function ({ box, tube, hoop, oval }) {
+                if (type === 'bat') {
+                    tube(lit, 0, 0.34, 0, 0.275, 0.275, 0.61);
+                    tube(trim, 0, 0.055, 0, 0.29, 0.29, 0.10);
+                    tube(trim, 0, 0.66, 0, 0.29, 0.29, 0.076);
+                    tube(lit, 0, 0.727, 0, 0.095, 0.10, 0.075);
+                } else if (type === 'switch') {
+                    box(shell, 0, 0.085, 0, 0.7, 0.17, 0.51);
+                    box(trim, 0, 0.18, 0, 0.39, 0.15, 0.28);
+                    box(lit, 0, 0.28, 0.03, 0.32, 0.10, 0.21, -0.32);
+                } else if (type === 'bulb') {
+                    tube(shell, 0, 0.105, 0, 0.22, 0.25, 0.19);
+                    tube(trim, 0, 0.245, 0, 0.15, 0.18, 0.12);
+                    oval(lit, 0, 0.48, 0, 0.58, 0.57, 0.58);
+                } else if (type === 'resistor') {
+                    tube(shell, 0, 0.14, 0, 0.05, 0.05, 0.86, 0, Math.PI / 2);
+                    tube(lit, 0, 0.14, 0, 0.13, 0.13, 0.49, 0, Math.PI / 2);
+                    for (let x of [-0.15, -0.02, 0.13]) tube(x ? trim : shell, x, 0.14, 0, 0.134, 0.134, 0.039, 0, Math.PI / 2);
+                } else {
+                    box(shell, 0, 0.09, 0, 0.89, 0.18, 0.83);
+                    if (type === 'accel') {
+                        hoop(lit, 0, 0.56, 0, 0.39, 0.095, 0);
+                        tube(trim, 0, 0.29, 0, 0.15, 0.20, 0.33);
+                        oval(lit, 0, 0.56, 0, 0.22, 0.25, 0.26);
+                    } else if (type === 'airsep' || type === 'elec') {
+                        let h = type === 'elec' ? 0.48 : 0.77;
+                        for (let x of [-0.24, 0.24]) tube(lit, x, 0.18 + h / 2, 0, 0.16, 0.19, h);
+                        box(trim, 0, 0.22 + h * 0.55, 0.21, 0.63, 0.095, 0.12);
+                    } else if (type === 'centri') {
+                        tube(lit, 0, 0.46, 0, 0.40, 0.43, 0.62);
+                        tube(trim, 0, 0.79, 0, 0.31, 0.44, 0.12);
+                    } else {
+                        let tall = type === 'reactor';
+                        box(lit, 0, tall ? 0.56 : 0.39, 0, 0.79, tall ? 0.82 : 0.48, 0.73);
+                        box(trim, 0, tall ? 0.99 : 0.65, 0, 0.86, 0.13, 0.79);
+                        for (let x of [-0.23, 0, 0.23]) box(shell, x, tall ? 0.62 : 0.41, 0.38, 0.075, 0.13, 0.059);
+                    }
+                }
+            }).translate(0, -height, 0);
+        }
         function labDevBuild() {
             let R = lab;
             Object.keys(LAB_DEV).forEach(function (t) {
-                let T = LAB_DEV[t], g = R.geo['dev:' + t] = T.geo();
-                let m = new THREE.InstancedMesh(g, T.basic ? new THREE.MeshBasicMaterial({ color: 0xffffff }) : new THREE.MeshLambertMaterial({ color: 0xffffff }), LAB_DEV_CAP);
+                let T = LAB_DEV[t], g = R.geo['dev:' + t] = labDeviceGeometry(t, T.y);
+                let Mat = T.basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+                let m = new THREE.InstancedMesh(g, new Mat({ vertexColors: true }), LAB_DEV_CAP);
                 m.setColorAt(0, new THREE.Color(T.col)); m.count = 0; m.frustumCulled = false; labAddObj(m); R.dm[t] = m;
             });
             R.geo.halo = new THREE.SphereGeometry(0.9, 10, 8);
