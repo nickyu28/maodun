@@ -58,12 +58,11 @@ var now=new Date(),wk=WEEK[now.getDay()],hr=now.getHours()%12||12,yr=now.getFull
 var qa,qb;function newQ(){do{qa=2+ri(8);qb=3+ri(7)}while(String(qa*qb).split('').reduce(function(a,b){return a+ +b},0)>8)}newQ();
 function chars(s){return Array.from(s)}
 function digits(s){return (s.match(/[0-9]/g)||[]).map(Number)}
-function romanVals(s){var m=s.match(/[IVXLCDM]+/g)||[],V={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};return m.map(function(r){var t=0;for(var i=0;i<r.length;i++){var a=V[r[i]],b=V[r[i+1]]||0;t+=a<b?-a:a}return t})}
 var RULES=[
 ['至少要有 6 个字',function(s){return chars(s).length>=6}],
 ['要有一个数字',function(s){return /[0-9]/.test(s)}],
 ['要有一个大写英文字母',function(s){return /[A-Z]/.test(s)}],
-['所有数字加起来要正好是 20',function(s){return digits(s).reduce(function(a,b){return a+b},0)===20}],
+['所有数字加起来要是 24，猫一般有 24 根胡子',function(s){return digits(s).reduce(function(a,b){return a+b},0)===24}],
 ['要有一种猫的毛色：橘、黑、白、三花、狸花、奶牛、玳瑁',function(s){return /橘|黑|白|三花|狸花|奶牛|玳瑁/.test(s)}],
 ['要写上今天星期几，像 '+wk+' 这样',function(s){return s.indexOf(wk)>=0}],
 ['要有一个生肖',function(s){return /[鼠牛虎兔龙蛇马羊猴鸡狗猪]/.test(s)}],
@@ -73,8 +72,8 @@ var RULES=[
 ['要写上现在几点，用中文，像 '+ZH[hr]+'点 这样',function(s){return s.indexOf(ZH[hr]+'点')>=0}],
 ['第一个字和最后一个字要一样',function(s){var c=chars(s);return c.length>1&&c[0]===c[c.length-1]}],
 ['要有这道题的答案：'+qa+' 乘 '+qb,function(s){return new RegExp('(^|[^0-9])'+(qa*qb)+'([^0-9]|$)').test(s)}],
-['要有一个罗马数字，比如 V 或者 XI',function(s){return romanVals(s).length>0}],
-['所有罗马数字乘起来要等于 35',function(s){var v=romanVals(s);return v.length>0&&v.reduce(function(a,b){return a*b},1)===35}],
+['要有一个方向：东、南、西、北',function(s){return /[东南西北]/.test(s)}],
+['喵 要正好 4 个，猫有 4 条腿',function(s){return (s.match(/喵/g)||[]).length===4}],
 ['要有今年的年份',function(s){return s.indexOf(String(yr))>=0}],
 ['要有 猫盾 两个字',function(s){return s.indexOf('猫盾')>=0}],
 ['总字数要是 5 的倍数',function(s){return chars(s).length%5===0}],

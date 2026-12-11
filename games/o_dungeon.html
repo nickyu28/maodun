@@ -1,5 +1,5 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>黑石地牢</title>
+<title>猫猫地牢</title>
 <style>
 :root{--bg:#14120f;--pan:#211d18;--line:#3a332a;--fg:#ece6d8;--dim:#a39b88;--gold:#e0b25a;--red:#e0604f;--grn:#7fc97a}
 *{box-sizing:border-box}
@@ -146,7 +146,7 @@ $('cd')._c=c;document.querySelectorAll('#cd .opt').forEach(b=>b.onclick=()=>alta
 function altarPick(i){const c=$('cd')._c;if(i>=0&&c&&c[i]){c[i].f(G.R);log('得到：'+c[i].n+'。')}$('ov').classList.remove('on');state='play';ui();draw()}
 function endRun(win){state='over';const gain=Math.floor((G.floor*4+G.kills+(win?30:0))*G.R.soulMul);META.souls+=gain;META.runs++;if(G.floor>META.best)META.best=G.floor;saveMeta();menu(win?'你打倒了巨像':'你死了','到第 '+G.floor+' 层，打倒 '+G.kills+' 个，得魂 '+gain+'。')}
 const UPG=[{k:'hp',n:'体魄',d:'开局最大血加 2',m:5,c:l=>10+l*10},{k:'atk',n:'利刃',d:'开局攻击加 1',m:2,c:l=>30+l*40},{k:'pot',n:'药囊',d:'开局多一瓶药',m:3,c:l=>12+l*14},{k:'bomb',n:'炸弹袋',d:'开局带一颗炸弹',m:1,c:l=>25},{k:'map',n:'识路',d:'开局就知道每层楼梯在哪，只对第一层',m:1,c:l=>40}];
-function menu(title,sub){state='menu';let h='<h1>'+(title||'黑石地牢')+'</h1><p>'+(sub||'回合制，你走一步敌人走一步。往下打 8 层，最底层有巨像。死了就重来，魂能换永久强化。')+'</p>';
+function menu(title,sub){state='menu';let h='<h1>'+(title||'猫猫地牢')+'</h1><p>'+(sub||'回合制，你走一步敌人走一步。往下打 8 层，最底层有巨像。死了就重来，魂能换永久强化。')+'</p>';
 h+='<div class="sec">魂 <b style="color:var(--gold)">'+META.souls+'</b>　最深 '+META.best+' 层　已玩 '+META.runs+' 局</div>';
 UPG.forEach(u=>{const l=META[u.k]||0;const full=l>=u.m;const c=u.c(l);h+='<button class="opt" data-u="'+u.k+'"'+(full||META.souls<c?' disabled':'')+'><span><b>'+u.n+' '+l+'/'+u.m+'</b><small>'+u.d+'</small></span><span>'+(full?'满':c+' 魂')+'</span></button>'});
 h+='<div class="sec">见过的敌人</div>';Object.keys(ET).forEach(k=>{h+='<div class="bs">'+(META.seen[k]?'<b>'+ET[k].n+'</b> 血'+ET[k].hp+' 伤'+ET[k].dmg+'，'+ET[k].rule:'<b>？？？</b> 遇到才知道')+'</div>'});
