@@ -395,7 +395,7 @@
         }
         // 远征图上的地上东西（炸开的矿）：和基地的 base.ground 一个样
         function nkTripItemsSync() {
-            if (!ind.itemMesh) ind.itemMesh = indModelBatch(IND_ITEM_CAP, indItemGeo);
+            if (!ind.itemMesh) { ind.itemMesh = indInst(new THREE.BoxGeometry(0.5, 0.5, 0.5), IND_ITEM_CAP); }
             ind.itemDirty = true;
         }
         // 每帧（indTick 末尾调用）

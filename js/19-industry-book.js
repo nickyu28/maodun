@@ -19,7 +19,7 @@
         function bkLink(k) { if (!bkSeen(k)) return '<span style="color:#999;">？</span>'; let n = indName(k, true); return '<span style="color:#1565c0;cursor:pointer;text-decoration:underline;" onclick="indItemInfo(\'' + k.replace(/'/g, '') + '\')">' + n + '</span>'; }
         // 把只差一种原料、数量一样的几个做法合成一条：[{ k: ['hide', 'pleather'], n: 2 }, ...]
         function bkMerge(list) {
-            let L = list.map(function (e) { return { out: e.out, tail: e.tail, parts: e.parts.map(function (p) { return { k: p.k.slice(), n: p.n, need: p.need }; }) }; });
+            let L = list.map(function (e) { return { out: e.out, tail: e.tail, parts: e.parts.map(function (p) { return { k: p.k.slice(), n: p.n }; }) }; });
             for (let again = true; again;) {
                 again = false;
                 for (let i = 0; i < L.length && !again; i++) for (let j = i + 1; j < L.length && !again; j++) {
@@ -32,19 +32,16 @@
             return L;
         }
         function bkParts(inObj, need) { let a = Object.keys(inObj).filter(function (q) { return q !== 'bucket'; }).map(function (q) { return { k: [q], n: inObj[q] }; }); if (need) a.push({ k: [need], n: 0, need: true }); return a; }
-        function bkPartHtml(p) {
-            if (p.need && p.k.length === 1 && p.k[0] === 'hammer') return '身上要有锤子';
-            return (p.need ? '身上要有' : '') + p.k.map(bkLink).join('/') + (p.n > 1 ? '×' + p.n : '');
-        }
+        function bkPartHtml(p) { return (p.need ? '身上要有' : '') + p.k.map(bkLink).join('/') + (p.n > 1 ? '×' + p.n : ''); }
         // 一样东西的直接做法，一层
         function bkSources(k) {
             let raw = [];
             if (BK_HOW[k]) raw.push({ out: k, parts: (BK_HOW[k][1] || []).map(function (q) { return { k: [q], n: 1 }; }), tail: BK_HOW[k][0] });
             IND_CRAFT.forEach(function (r) { if (r.out === k && indCraftShow(r) && !r.fix && !r.poison) raw.push({ out: k, parts: bkParts(r.in, r.need), tail: '工作台' }); });
-            IND_RECIPES.forEach(function (r) {
-                if (!indCookAllowed(r)) return;
+            if (indHard()) IND_RECIPES.forEach(function (r) {
+                if (r.hard && !indHard()) return;
                 if (!Object.keys(r.out).some(function (o) { return o === k || (IND_ITEMS_RAW[o] && IND_ITEMS_RAW[o].hot === k); })) return;
-                raw.push({ out: k, parts: bkParts(r.in), tail: indCookWhere(r) });
+                raw.push({ out: k, parts: bkParts(r.in), tail: '炉子，' + r.minT + '°C，' + r.time + ' 秒' });
             });
             return bkMerge(raw).map(function (e) { return { ins: [].concat.apply([], e.parts.map(function (p) { return p.k; })), txt: e.parts.map(bkPartHtml).join(' + ') + '，' + e.tail, bare: e.tail.indexOf('工作台') === 0 || true, parts: e.parts, tail: e.tail }; });
         }
@@ -63,7 +60,7 @@
         function bkUses(k) {
             let seen = [], add = function (o) { if (o !== k && bkSeen(o) && seen.indexOf(o) < 0) seen.push(o); };
             IND_CRAFT.forEach(function (r) { if (r.out && indCraftShow(r) && !r.fix && (r.in[k] || r.need === k)) add(r.out); });
-            IND_RECIPES.forEach(function (r) { if (!indCookAllowed(r) || !r.in[k]) return; Object.keys(r.out).forEach(function (o) { add(IND_ITEMS_RAW[o] && IND_ITEMS_RAW[o].hot ? IND_ITEMS_RAW[o].hot : o); }); });
+            if (indHard()) IND_RECIPES.forEach(function (r) { if ((r.hard && !indHard()) || !r.in[k]) return; Object.keys(r.out).forEach(function (o) { add(IND_ITEMS_RAW[o] && IND_ITEMS_RAW[o].hot ? IND_ITEMS_RAW[o].hot : o); }); });
             return seen;
         }
         function bkInfoHtml(k) {
@@ -86,10 +83,10 @@
         function indItemInfoBack() { let h = ind && ind.infoHist; if (!h || !h.length) return; let k = h.pop(); ind.infoCur = null; ind.panel = null; ind.infoHist = h; indItemInfo(k); }
         // 配方查询搜出的最匹配的一样东西，写它的直接做法一层
         function bkChainHtml(q) {
-            q = indRecipeQuery(q);
             if (!q) return '';
-            let keys = Object.keys(IND_ITEMS_RAW).filter(function (k) { return indRecipeMatches(q, k) && bkSeen(k) && bkSources(k).length; });
-            keys.sort(function (a, b) { return Number(indRecipeQuery(indName(b)) === q) - Number(indRecipeQuery(indName(a)) === q) || IND_ITEMS_RAW[a].name.length - IND_ITEMS_RAW[b].name.length; });
+            q = q.replace(/镐/g, '稿');
+            let keys = Object.keys(IND_ITEMS_RAW).filter(function (k) { let n = IND_ITEMS_RAW[k].name || ''; return n && (n.indexOf(q) >= 0 || indAliasHit(q, k)) && bkSeen(k) && bkSources(k).length; });
+            keys.sort(function (a, b) { return (IND_ITEMS_RAW[a].name === q ? 0 : 1) - (IND_ITEMS_RAW[b].name === q ? 0 : 1) || IND_ITEMS_RAW[a].name.length - IND_ITEMS_RAW[b].name.length; });
             let html = '';
             keys.slice(0, 2).forEach(function (k) { html += '<div style="margin:4px 0 8px;padding:6px;background:#f3e5f5;border-radius:6px;font-size:13px;line-height:1.6;">' + bkSources(k).map(function (e) { return '<div>' + bkLink(k) + ' = ' + e.txt + '</div>'; }).join('') + '</div>'; });
             return html;

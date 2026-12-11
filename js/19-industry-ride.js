@@ -53,7 +53,7 @@
         }
         function rdDismount(msg) {
             if (!ind || !ind.ride) return;
-            if (ind.ride.m) indReleaseProp(ind.ride.m);
+            if (ind.ride.m) { scene.remove(ind.ride.m); let i = ind.objs.indexOf(ind.ride.m); if (i >= 0) ind.objs.splice(i, 1); }
             ind.ride = null; if (msg) indFlash(msg);
         }
         // 单手的事：吃喝（有 eat 的、药）、拔刺（仙人掌）、扇扇子、上下车；空手只能看（喝一口）
@@ -87,7 +87,10 @@
             let R = ind.ride; if (!R) return;
             if (!ind.bag[R.k]) { rdDismount('车不在身上了，下车'); return; }
             if (ind.where === 'trip' && ind.onRaft) { rdDismount(); return; }
-            if (!R.m) R.m = indModelProp(indVehicleGeo(R.ty, IND_ITEMS[R.k].col), ind.p.x, ind.p.y, ind.p.z);
+            if (!R.m) {
+                let g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(R.ty === 'car' ? 1.6 : 0.35, R.ty === 'car' ? 0.7 : 0.45, R.ty === 'car' ? 2.8 : 1.5), new THREE.MeshLambertMaterial({ color: IND_ITEMS[R.k].col }));
+                body.position.y = 0.45; g.add(body); R.m = g; ind.objs.push(g); scene.add(g);
+            }
             R.m.position.set(ind.p.x, ind.p.y, ind.p.z); if (ind.me) R.m.rotation.y = ind.me.rotation.y;
         }
         // 面板：自行车写说明；车放电池（跟电池组一样的规则）
