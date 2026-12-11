@@ -971,12 +971,16 @@
         .bz-card.bz-free { --bzc: rgba(129,199,132,.85); }
         .bz-card.bz-poor { animation: none; opacity: .45; filter: grayscale(.6); }
         .bz-pop { animation: bzCardPop .38s ease-out; }
+        /* QS1：起名字那一屏不显示触屏摇杆和跑，不然第一眼像是已经在游戏里了 */
+        body:has(#screen-id:not(.hidden)) #joystick-left,
+        body:has(#screen-id:not(.hidden)) #run-btn { visibility: hidden; }
     </style>
     <!-- C6a：three.js 和 PeerJS 放在自己仓库的 vendor/ 下（原来从 cdnjs / unpkg 加载，国内不稳）。
-         内容和原版逐字节相同；文件名带库的版本号，换版本就换文件名，浏览器不会拿到旧的。 -->
-    <script src="vendor/three-r128.min.js"></script>
+         内容和原版逐字节相同；文件名带库的版本号，换版本就换文件名，浏览器不会拿到旧的。
+         QS1：defer，不挡着页面先画出标题屏；游戏代码等 DOMContentLoaded 才跑，那时这两个已经执行完。 -->
+    <script defer src="vendor/three-r128.min.js"></script>
     <!-- 跨电脑联机：PeerJS 自带免费的公共信令服务器，不用自己跑任何东西 -->
-    <script src="vendor/peerjs-1.5.4.min.js"></script>
+    <script defer src="vendor/peerjs-1.5.4.min.js"></script>
 </head>
 <body>
     <canvas id="gameCanvas"></canvas>
@@ -1036,13 +1040,18 @@
                 <div style="position:absolute; top:0; right:14px; width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-bottom:20px solid #66bb6a;"></div>
             </div>
             <h1 style="font-size: 38px; color: #33691e; margin:0; text-shadow:0 2px 0 rgba(255,255,255,0.6);">猫盾の游戏</h1>
-            <div style="font-size:13px; color:#558b2f; margin-top:4px;">8 种玩法 · 实时联机 · UGC 编辑器</div>
+            <div style="font-size:13px; color:#558b2f; margin-top:4px;">十几种玩法 · 50 个小游戏 · 能跟朋友联机</div>
         </div>
-        <h2 style="font-size: 20px; color: #555; font-weight:normal; margin:20px 0 6px;">给自己起个 ID</h2>
-        <div style="margin: 10px; display: flex; align-items: center; justify-content: center;">
-            <input type="text" id="player-id" value="" placeholder="ID" style="border: none; border-bottom: 2px solid #66bb6a; border-radius: 0; background: transparent; font-size: 24px; text-align: center; width: 200px; padding:4px 0;">
+        <!-- QS1：名字自动填好（上次用的，第一次来随机一个），一个按钮就进。第一次来的直接开一局推推乐（quickPlay）。
+             加载的时候这一块先藏着，标题和小猫照常显示，不再是一整屏空白的"加载中"。 -->
+        <div id="id-form" style="display:flex; flex-direction:column; align-items:center; margin-top:22px;">
+            <div style="font-size:13px; color:#666;">你的名字</div>
+            <div style="margin: 4px 10px 6px; display: flex; align-items: center; justify-content: center;">
+                <input type="text" id="player-id" value="" placeholder="ID" maxlength="16" style="border: none; border-bottom: 2px solid #66bb6a; border-radius: 0; background: transparent; font-size: 24px; text-align: center; width: 200px; padding:4px 0;">
+            </div>
+            <div style="font-size:12px; color:#888; margin-bottom:14px;">名字随便改，下次用同一个名字就接着玩</div>
+            <button id="id-go" onclick="quickPlay()" style="background:#5cb85c; color:#fff; font-size: 22px; font-weight:bold; padding: 12px 56px; border:none; border-radius:10px; box-shadow:0 3px 0 #4a9c4a; cursor:pointer;">开始玩</button>
         </div>
-        <button onclick="requestLobbyAccess()" style="background:#5cb85c; color:#fff; font-size: 18px; padding: 10px 40px; border:none; border-radius:8px; box-shadow:0 3px 0 #4a9c4a; cursor:pointer;">确定</button>
     </div>
 
     <div id="screen-shop" class="screen hidden">
@@ -1694,7 +1703,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-182';
+        const GAME_VERSION = '2026.11.5-183';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
@@ -1727,13 +1736,18 @@
             }
             // 加载进度：盖住整个页面（游戏还没跑起来，按钮点了也没用）
             let box = document.createElement('div'); box.id = 'boot-load';
-            box.style.cssText = 'position:fixed; left:0; top:0; right:0; bottom:0; z-index:99998; background:#eef3f8; color:#2c5d8f; display:flex; align-items:center; justify-content:center; font-size:18px;';
+            // QS1：盖层透明，底下的标题屏照常看得见；进度写在下半屏，名字和开始按钮等加载完再露出来
+            box.style.cssText = 'position:fixed; left:0; top:0; right:0; bottom:0; z-index:99998; background:transparent; color:#2c5d8f; display:flex; align-items:flex-end; justify-content:center; padding-bottom:24vh; font-size:16px;';
             (document.body || document.documentElement).appendChild(box);
+            let idForm = document.getElementById('id-form'); if (idForm) idForm.style.visibility = 'hidden';
+            // three.js 和 PeerJS 现在是 defer：解析完、它们执行完以后才有 DOMContentLoaded。
+            // 不能看 readyState——它在 defer 脚本跑之前就变成 interactive 了，那时 THREE 可能还没有
+            let domReady = false; document.addEventListener('DOMContentLoaded', function () { domReady = true; });
             let got = 0, codes = [], failed = false;
             let show = function () { box.innerText = '加载中 ' + got + '/' + GAME_FILES.length; };
             show();
             let run = function () {
-                box.remove();
+                box.remove(); if (idForm) idForm.style.visibility = '';
                 let el = document.createElement('script'); el.text = codes.join(''); document.head.appendChild(el);
                 GAME_BOOT.done = performance.now() - GAME_BOOT.start;
             };
@@ -1749,7 +1763,7 @@
                     codes.push('//# sourceURL=maodun-game.js\n');
                     GAME_BOOT.fetched = performance.now() - GAME_BOOT.start;
                     // 等页面其余部分也解析完再执行（跟原来一样，游戏代码里没人等 DOMContentLoaded）
-                    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+                    if (domReady) run(); else document.addEventListener('DOMContentLoaded', run);
                 }).catch(function () { if (!failed) { failed = true; gameBootFail(); } });
             });
         })();

@@ -16985,6 +16985,45 @@ async function enterExit(tab, key) {
             await T.close();
             report('IND155 雕模具能退出：Esc、按钮、换东西自动退出、暂停回基地出门开面板清掉、材料不扣', bad.length === 0, bad.join(' / '));
         }
+        if (want('QS1')) {
+            // QS1 第一屏：three.js 晚到 2.5 秒，页面也先画出标题（defer + 盖层透明，名字和开始按钮等加载完再露），等它到了才跑游戏代码、不报错；
+            // 名字自动填好、进过记住；第一次来点「开始玩」直接开推推乐，匹配只等 3 秒；老玩家点了照常进大厅；标题屏不显示触屏摇杆
+            const bad = [];
+            const Q = await openTab(chrome, url, { noLobby: true, delayUrl: 'vendor/three', delayMs: 2500, navWait: 800 });
+            const l = JSON.parse(await Q.eval(`(function(){ let b = document.getElementById('boot-load'), h = document.querySelector('#screen-id h1'), f = document.getElementById('id-form');
+                return JSON.stringify({ box: !!b, bg: b ? getComputedStyle(b).backgroundColor : '', title: !!h && h.getBoundingClientRect().height > 0, form: f ? getComputedStyle(f).visibility : 'none', three: typeof THREE, game: typeof requestLobbyAccess }); })()`));
+            if (!l.box || l.bg !== 'rgba(0, 0, 0, 0)' || !l.title || l.form !== 'hidden') bad.push('加载时没先露出标题 ' + JSON.stringify(l));
+            if (l.three !== 'undefined' || l.game !== 'undefined') bad.push('测试前提：three.js 该还在路上 ' + JSON.stringify(l));
+            let ready = false;
+            for (let i = 0; i < 80 && !ready; i++) { await W(250); ready = await Q.eval(`typeof requestLobbyAccess === 'function' && !document.getElementById('boot-load')`); }
+            if (!ready) bad.push('three.js 到了以后没跑起来');
+            const r = JSON.parse(await Q.eval(`JSON.stringify({ three: typeof THREE, form: getComputedStyle(document.getElementById('id-form')).visibility, name: document.getElementById('player-id').value, btn: document.getElementById('id-go').innerText, run: getComputedStyle(document.getElementById('run-btn')).visibility, joy: getComputedStyle(document.getElementById('joystick-left')).visibility })`));
+            if (r.three !== 'object' || r.form !== 'visible') bad.push('加载完 ' + JSON.stringify(r));
+            if (!r.name || r.btn !== '开始玩') bad.push('名字没填好或按钮不对 ' + JSON.stringify(r));
+            if (r.run !== 'hidden' || r.joy !== 'hidden') bad.push('标题屏露出了触屏摇杆 ' + JSON.stringify(r));
+            if (Q.errors.length) bad.push('three.js 晚到时报错 ' + Q.errors.slice(0, 2).join(' / '));
+            // 第一次来：点开始玩 → 进大厅 → 直接开推推乐，只等 3 秒
+            const nm1 = 'qs' + Date.now() % 100000;
+            await Q.eval(`window.__qsOrig = qsIsNew; qsIsNew = function () { return true; }; document.getElementById('player-id').value = ${JSON.stringify(nm1)}; document.getElementById('id-go').click(); true;`);
+            if (!(await until(Q, `gState.gameMode === 'sumo' && !!mmActive`, 8000))) bad.push('第一次来没直接开推推乐 ' + await Q.eval(`gState.gameMode + ' ' + !!mmActive`));
+            else {
+                const w = await Q.eval(`mmActive.wait`);
+                if (w !== 3) bad.push('第一次来匹配要等 ' + w + ' 秒');
+                if (!(await until(Q, `document.getElementById('night-wait').classList.contains('hidden') && typeof nm !== 'undefined' && !!nm && !!nm.actors && nm.actors.length > 1`, 25000))) bad.push('推推乐没开起来');
+            }
+            if ((await Q.eval(`localStorage.getItem('TH_lastId')`)) !== nm1) bad.push('没记住名字');
+            await Q.eval(`qsIsNew = window.__qsOrig; ${HIDE} if (typeof nm !== 'undefined' && nm) nmExit(); true;`); await W(1200);
+            // 进过一次就不算新来的；再点开始玩只进大厅，不自动开局
+            if (await Q.eval(`qsIsNew()`)) bad.push('进过一次还算新来的');
+            await Q.eval(`${HIDE} nav('screen-id'); idPrefill(); true;`);
+            if ((await Q.eval(`document.getElementById('player-id').value`)) !== nm1) bad.push('下次打开名字不是上次的');
+            await Q.eval(`document.getElementById('id-go').click(); true;`); await W(2000);
+            const back = JSON.parse(await Q.eval(`JSON.stringify({ lobby: !document.getElementById('screen-lobby').classList.contains('hidden'), mm: !!mmActive, nm: typeof nm !== 'undefined' && !!nm })`));
+            if (!back.lobby || back.mm || back.nm) bad.push('老玩家点开始玩该只进大厅 ' + JSON.stringify(back));
+            if (Q.errors.length) bad.push(Q.errors.slice(0, 2).join(' / '));
+            await Q.close();
+            report('QS1 第一屏先出标题、名字填好记住、第一次来直接开推推乐', bad.length === 0, bad.join(' / '));
+        }
         if (want('MG2')) {
             // MG2 小游戏里 Esc 一次退一层：教程卡、规则页回列表、列表页回大厅
             const bad = [];
