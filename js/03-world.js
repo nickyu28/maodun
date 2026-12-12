@@ -1653,9 +1653,10 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-187', date: '12 月 12 日', title: '最近更新', items: [
+                id: '2026.11.5-188', date: '12 月 12 日', title: '最近更新', items: [
                     '大厅里点叫朋友来玩，把链接发给朋友，打开就进你的队',
                     '把游戏链接发到聊天里会带图和简介',
+                    '手机上的大厅重新排了，横着竖着按钮都点得到',
                     '手机竖着玩寻宝队，顶上不再挤成一团'
                 ]
             },

@@ -126,6 +126,40 @@
         /* 按钮变高后左边那列更长，别压到左下角的摇杆：到摇杆上沿就停，里面自己滚。
            摇杆在底栏上面，底栏多高摇杆就抬多高，--lb-h 是底栏高度，js/01-core.js 的 chatVisTick 量了放进来 */
         body.pad-ui #lobby-tl { max-height: max(140px, calc(100% - var(--lb-h, 105px) - 195px)); }
+        /* LP1 手机上的大厅（12-12）：上面那套是按平板量的，手机竖屏开始游戏被挤出屏幕、底栏切掉半栏，
+           手机横屏摇杆压在左边那列按钮上、点按钮变成推摇杆。两种手机各排一套，平板和电脑不变。 */
+        /* 底栏的小字说明在手机上不显示，底栏矮一截 */
+        @media (max-width: 520px), (max-height: 520px) {
+            body.pad-ui #lobby-bottom > div > div[style*="font-size:10px"] { display: none; }
+            body.pad-ui #lobby-bottom ul { max-height: 44px !important; }
+            body.pad-ui #lobby-bottom > div > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 联机那行状态长了会折成两行，底栏又高一截 */
+            body.pad-ui #lobby-bottom > div { overflow-y: auto; }
+        }
+        /* 竖屏：选模式和开始游戏那排铺满顶上一行，左边那列改成两列排在它下面，底栏一屏两栏 */
+        @media (max-width: 520px) {
+            body.pad-ui #lobby-tr { left: 8px; right: 8px; top: 26px; width: auto; }   /* 左上角留给帧率那个小框 */
+            body.pad-ui #lobby-tr > div:first-child { gap: 4px !important; padding: 4px; }
+            body.pad-ui #lobby-tr > div:first-child > button { padding: 6px 8px !important; font-size: 13px !important; }
+            body.pad-ui #lobby-tl { top: 90px; left: 8px; right: 8px; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; align-content: start;
+                max-height: max(120px, calc(100% - var(--lb-h, 105px) - 90px - 168px)); }
+            body.pad-ui #lobby-tl > button { margin: 0 !important; }
+            body.pad-ui #lobby-tl > div { grid-column: 1 / -1; }
+            body.pad-ui #lobby-bottom { scroll-snap-type: x mandatory; scroll-padding: 0 10px; padding: 6px 10px; gap: 10px; }
+            body.pad-ui #lobby-bottom > div { min-width: calc(50vw - 15px); scroll-snap-align: start; }
+            body.pad-ui:has(#screen-lobby:not(.hidden)) #blaze-score-wrap { display: none !important; }
+            body.pad-ui:has(#screen-lobby:not(.hidden)) #blaze-jump-btn { bottom: calc(var(--lb-h, 105px) + 70px) !important; }
+            body.pad-ui #chat-panel { width: min(250px, calc(100vw - 200px)) !important; }
+        }
+        /* 横屏：左边那列改成顶上一排，能左右滑，摇杆就不压它了；"跳"挪到底栏上面，别顶到开始游戏 */
+        @media (max-height: 520px) {
+            body.pad-ui #lobby-tl { top: 26px; left: 8px; right: calc(min(320px, 50vw) + 22px); width: auto; max-height: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px; overflow-x: auto; overflow-y: hidden; }
+            body.pad-ui #lobby-tl > button { flex: 0 0 auto; width: auto !important; margin: 0 !important; padding: 4px 12px !important; white-space: nowrap; }
+            body.pad-ui #lobby-tl > div { flex: 0 0 auto; margin: 0 !important; padding: 0 4px !important; border: none !important; white-space: nowrap; }
+            body.pad-ui #lobby-tr { top: 8px; right: 8px; }
+            body.pad-ui #lobby-bottom { padding: 4px 10px; max-height: 104px; }   /* 横屏只有三百多高：底栏、摇杆、顶上那排要叠着放得下 */
+            body.pad-ui:has(#screen-lobby:not(.hidden)) #blaze-score-wrap { top: 86px !important; }
+            body.pad-ui:has(#screen-lobby:not(.hidden)) #blaze-jump-btn { bottom: calc(var(--lb-h, 105px) + 60px) !important; }
+        }
         /* 各模式共用的顶部说明行：原来是浅橘色字直接压在天空/白墙上，只靠一层字影，
            亮的场景里很难看清；而且外层 left:50% 定位，文字最多只能用半个屏宽，
            手机上一句话被拆成两行、「跳跃」「地盘」这种词从中间断开。
@@ -1743,7 +1777,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-187';
+        const GAME_VERSION = '2026.11.5-188';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。

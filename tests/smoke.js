@@ -3675,6 +3675,50 @@ async function enterExit(tab, key) {
             }
             report('HP1 手机竖屏寻宝队顶栏：数据一行一条、血条单独一行、教程提示和跳过在顶栏下面不压背包', bad.length === 0, bad.join(' / '));
         }
+        if (want('LP1')) {
+            // LP1：手机上的大厅。原来按平板排的：手机竖屏「开始游戏」被挤出屏幕、底栏第一栏都放不下；
+            // 手机横屏摇杆压在左边那列按钮上，点商店、更新公告变成推摇杆，「跳」顶在开始游戏下面。
+            // 现在每个按钮都在屏幕里、点得到、不压摇杆和跳，发言不压摇杆，底栏第一栏完整
+            const bad = [];
+            for (const [w, h, tag] of [[390, 664, '手机竖屏'], [320, 568, '小手机竖屏'], [750, 342, '手机横屏'], [844, 390, '手机横屏全屏']]) {
+                const T = await openTab(chrome, url, { mobile: true, noLobby: true });
+                await T.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+                await T.eval(`document.getElementById('player-id').value = 'lp' + Date.now() % 100000; requestLobbyAccess(); true;`);
+                if (!(await until(T, `!document.getElementById('screen-lobby').classList.contains('hidden')`, 20000))) { bad.push(tag + ' 没进大厅'); await T.close(); continue; }
+                // 摇杆跟着底栏高度抬起来以后再量
+                if (!(await until(T, `(function(){ const j = document.getElementById('joystick-left'), lb = document.getElementById('lobby-bottom'); return !!j.offsetParent && document.body.classList.contains('pad-ui') && parseInt(j.style.bottom) >= lb.offsetHeight + 8 && document.documentElement.style.getPropertyValue('--lb-h') === lb.offsetHeight + 'px'; })()`, 10000))) { bad.push(tag + ' 摇杆没出来或没抬到底栏上面'); await T.close(); continue; }
+                const r = JSON.parse(await T.eval(`(function(){
+                    const B = function (e) { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+                    const hit = function (p, q) { return p.l < q.r - 1 && q.l < p.r - 1 && p.t < q.b - 1 && q.t < p.b - 1; };
+                    const joy = B(document.getElementById('joystick-left')), jump = B(document.getElementById('blaze-jump-btn')), chat = B(document.getElementById('chat-panel'));
+                    const tl = document.getElementById('lobby-tl'), out = [];
+                    Array.from(document.querySelectorAll('#lobby-tl > button, #lobby-tr > div:first-child > button')).filter(function (b) { return b.offsetParent; }).forEach(function (bt) {
+                        const q = B(bt), name = bt.innerText.trim().slice(0, 6);
+                        // 左边那列自己能滚：只看露在框里的按钮，点它露出来的那块的中间
+                        const box = bt.parentElement === tl ? B(tl) : { l: 0, t: 0, r: innerWidth, b: innerHeight };
+                        if (!(q.r > box.l + 4 && q.l < box.r - 4 && q.b > box.t + 4 && q.t < box.b - 4)) return;
+                        const v = { l: Math.max(q.l, box.l), t: Math.max(q.t, box.t), r: Math.min(q.r, box.r), b: Math.min(q.b, box.b) };   // 框里露出来的那块
+                        if (v.l < -1 || v.r > innerWidth + 1 || v.t < -1 || v.b > innerHeight + 1) out.push(name + ' 出了屏幕');
+                        if (hit(v, joy)) out.push(name + ' 压着摇杆');
+                        if (hit(v, jump)) out.push(name + ' 压着跳');
+                        const x = (v.l + v.r) / 2, y = (v.t + v.b) / 2;
+                        const at = document.elementFromPoint(x, y);
+                        if (!at || (at !== bt && !bt.contains(at))) out.push(name + ' 点到的是 ' + (at ? (at.id || at.tagName) : '空'));
+                    });
+                    if (hit(chat, joy)) out.push('发言压着摇杆');
+                    if (hit(jump, chat)) out.push('跳压着发言');
+                    const start = B(document.getElementById('lobby-start-btn'));
+                    if (start.r > innerWidth + 1 || start.w < 40) out.push('开始游戏不完整 ' + Math.round(start.l) + '-' + Math.round(start.r));
+                    const sec = B(document.querySelector('#lobby-bottom > div'));
+                    if (sec.l < -1 || sec.r > innerWidth + 1) out.push('底栏第一栏不完整 ' + Math.round(sec.l) + '-' + Math.round(sec.r));
+                    if (out.length) out.push(JSON.stringify({ vw: innerWidth, vh: innerHeight, tl: B(tl), joy: joy, lbh: document.getElementById('lobby-bottom').offsetHeight }));
+                    return JSON.stringify(out);
+                })()`));
+                r.forEach(function (s) { bad.push(tag + ' ' + s); });
+                await T.close();
+            }
+            report('LP1 手机上的大厅：竖屏横屏每个按钮都在屏幕里点得到，不压摇杆和跳，开始游戏和底栏第一栏完整', bad.length === 0, bad.join(' / '));
+        }
         if (want('U6')) {
             // U6：小地图的“全览”按钮在小地图框外面（紧贴左边、底边对齐），不挡地图内容；电脑、平板、手机竖屏／横屏（矮屏小地图会缩小）都不跟别的东西重叠、没被盖住、点得到
             const bad = [];
