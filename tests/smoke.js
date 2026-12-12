@@ -3753,6 +3753,26 @@ async function enterExit(tab, key) {
             await T.close();
             report('LP2 手机上的开局：寻宝队仓库的开始游戏不用滑就点得到，超燃发几个猫盾标题就写几选一', bad.length === 0, bad.join(' / '));
         }
+        if (want('MW1')) {
+            // MW1：在线只有你一个人时，「匹配真人中」只等 3 秒（原来 15 秒，没人能配上，新玩家以为卡住了）；
+            // 房间里有别人还是等满 15 秒；惊魂夜那套匹配一样。smoke 的浏览器里总开着别的标签页，所以用假的在线人数
+            const bad = [];
+            const T = await openTab(chrome, url);
+            await T.eval(`window.__roc = roomOnlineCount; roomOnlineCount = function () { return 1; }; true;`);
+            const a = JSON.parse(await T.eval(`(function(){ selectGameMode('race'); lobbyPrimaryStart(); return JSON.stringify({ mm: !!mmActive, left: mmActive ? mmActive.left : null }); })()`));
+            if (!a.mm || !(a.left <= 3)) bad.push('一个人在线没缩到 3 秒 ' + JSON.stringify(a));
+            if (!(await until(T, `!mmActive && typeof race !== 'undefined' && !!race`, 10000))) bad.push('一个人在线 10 秒内没开局');
+            await T.eval(`try { raceExit(); } catch (e) {} nav('screen-lobby'); roomOnlineCount = function () { return 2; }; true;`);
+            await until(T, `!mmActive && !document.getElementById('screen-lobby').classList.contains('hidden')`, 5000);
+            const b = JSON.parse(await T.eval(`(function(){ selectGameMode('cake'); lobbyPrimaryStart(); let r = { mm: !!mmActive, left: mmActive ? mmActive.left : null }; nightOrMmCancel(); return JSON.stringify(r); })()`));
+            if (!b.mm || !(b.left > 10)) bad.push('有别人在线却没等满 ' + JSON.stringify(b));
+            await T.eval(`roomOnlineCount = function () { return 1; }; enterNightMatch('survivor'); true;`);
+            if (!(await until(T, `!!nightMatch && nightMatch.left <= 3`, 3000))) bad.push('惊魂夜一个人在线没缩到 3 秒 ' + await T.eval(`JSON.stringify(nightMatch && nightMatch.left)`));
+            await T.eval(`nightOrMmCancel(); roomOnlineCount = window.__roc; true;`);
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('MW1 就你一个人在线时匹配只等 3 秒，有别人还是等满；惊魂夜一样', bad.length === 0, bad.join(' / '));
+        }
         if (want('U6')) {
             // U6：小地图的“全览”按钮在小地图框外面（紧贴左边、底边对齐），不挡地图内容；电脑、平板、手机竖屏／横屏（矮屏小地图会缩小）都不跟别的东西重叠、没被盖住、点得到
             const bad = [];

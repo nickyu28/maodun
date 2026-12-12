@@ -267,7 +267,7 @@
         function mmTick() {
             if (!mmActive) return;
             let elapsed = (performance.now() - mmActive.t0) / 1000;
-            mmActive.left = Math.max(0, MM_WAIT - elapsed);
+            mmActive.left = Math.max(0, matchWaitSec(MM_WAIT) - elapsed);
             let n = Object.keys(mmRoomPool).length || 1;
             document.getElementById('night-wait-sub').innerText =
                 '正在匹配 ' + (MM_MODE_LABEL[mmActive.mode] || mmActive.mode) + '　等真人进来，等不到就用 AI 补';
@@ -808,7 +808,7 @@
         function nightMatchTick() {
             if (!nightMatch) return;
             let elapsed = (performance.now() - nightMatch.t0) / 1000;
-            nightMatch.left = Math.max(0, NIGHT_MATCH_WAIT - elapsed);
+            nightMatch.left = Math.max(0, matchWaitSec(NIGHT_MATCH_WAIT) - elapsed);
             if (matchPool[gState.id]) matchPool[gState.id].left = nightMatch.left;
 
             let shown = matchMinLeft();

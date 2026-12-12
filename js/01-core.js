@@ -272,6 +272,10 @@
         // 那一档——等于真玩家这么久以来进惊魂夜其实从没真的等过匹配，一直是秒配 AI。
         // 改成 15 秒是把这功能真的打开，不是新写的。
         let NIGHT_MATCH_WAIT = 15;
+        // 房间里就你一个人（在线 1 人）时只等 3 秒：没人能匹配上，干等 15 秒只是让刚进来的新玩家以为卡住了。
+        // 等的中途有人进房间，马上回到完整的等待时间。base 是 0（测试面板的跳过开关）就照样不等。
+        const MATCH_WAIT_ALONE = 3;
+        function matchWaitSec(base) { return base > 0 && roomOnlineCount() <= 1 ? Math.min(base, MATCH_WAIT_ALONE) : base; }
 
         function netJoinRoom(code) {
             code = (code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
@@ -536,10 +540,10 @@
 
             let left = null;
             if (nightMatch) {
-                left = Math.max(0, NIGHT_MATCH_WAIT - (performance.now() - nightMatch.t0) / 1000);
+                left = Math.max(0, matchWaitSec(NIGHT_MATCH_WAIT) - (performance.now() - nightMatch.t0) / 1000);
                 nightMatch.left = left;
             }
-            if (mmActive) mmActive.left = Math.max(0, MM_WAIT - (performance.now() - mmActive.t0) / 1000);
+            if (mmActive) mmActive.left = Math.max(0, matchWaitSec(MM_WAIT) - (performance.now() - mmActive.t0) / 1000);
             return {
                 type: 'ROOM_HELLO', target: '*', sender: gState.id,
                 host: peerIsHost,
