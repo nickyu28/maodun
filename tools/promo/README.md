@@ -1,0 +1,8 @@
+# 宣传视频（交接员每两天录一次）
+
+```
+node tools/promo/record.js   # 本机起服务、无头浏览器录素材：第一屏、寻宝队、惊魂夜、超燃、猫盾工业，输出 raw/ 和 segs.json
+tools/promo/cut.sh           # 按 segs.json 剪成 out.mp4：每段一行字，片尾 3 秒网址
+```
+
+录出来的 raw/、seg*.mp4、out.mp4 不进仓库。字幕改 cut.sh 里的 cap，新模式在 record.js 里照着加一段。

@@ -1,0 +1,6 @@
+raw/
+*.mp4
+*.png
+segs.json
+parts.txt
+list.txt
