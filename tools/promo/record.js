@@ -29,7 +29,7 @@ async function walk(p, ms, keys) {
 
 async function pan(p, ms, walkMs, fight) {
   // 镜头慢慢转一圈，开头往前走一小段；超燃里一边转一边普攻
-  await p.evaluate(`window.__pan = setInterval(function () { if (window.camera) camera.rotation.y += 0.022; }, 40);`);
+  await p.evaluate(`window.__pan = setInterval(function () { if (typeof camera !== 'undefined' && camera) camera.rotation.y += 0.022; }, 40);`);
   if (walkMs) { await p.keyboard.down('KeyW'); await sleep(walkMs); await p.keyboard.up('KeyW'); }
   const end = Date.now() + ms - (walkMs || 0);
   while (Date.now() < end) { if (fight) { await p.keyboard.press('Space'); } await sleep(fight ? 350 : 200); }

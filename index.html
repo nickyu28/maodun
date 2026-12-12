@@ -4,6 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>猫盾の游戏</title>
+    <!-- 分享卡片：链接发到 QQ、微信、B站 时显示标题、一句话和图（图是 share.jpg，交接员用 tools/promo/cover.html 做的） -->
+    <meta name="description" content="打开网页就能玩，不用下载：迷宫寻宝、1 对 4 逃生、2v2 对打、从石头造到火箭，能拉朋友联机。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="猫盾の游戏">
+    <meta property="og:description" content="打开网页就能玩，不用下载：迷宫寻宝、1 对 4 逃生、2v2 对打、从石头造到火箭，能拉朋友联机。">
+    <meta property="og:url" content="https://nickyu28.github.io/maodun/">
+    <meta property="og:image" content="https://nickyu28.github.io/maodun/share.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 58V18L20 4l8 12h8l8-12 10 14v40z' fill='%234caf50'/%3E%3Ccircle cx='24' cy='34' r='4' fill='%23fff'/%3E%3Ccircle cx='40' cy='34' r='4' fill='%23fff'/%3E%3C/svg%3E">
     <style>
         html, body {
             width: 100%;
@@ -1703,7 +1714,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-185';
+        const GAME_VERSION = '2026.11.5-186';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
