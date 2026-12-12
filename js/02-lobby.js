@@ -481,6 +481,15 @@
             el.value = sanitizeId(last) || ('猫猫' + (1000 + Math.floor(Math.random() * 9000)));
         }
         idPrefill();
+        // 从邀请链接来的：开始玩上面说一声是谁叫你来的
+        (function () {
+            if (!teamLinkPending) return;
+            let go = document.getElementById('id-go'); if (!go) return;
+            let d = document.createElement('div'); d.id = 'id-team-hint';
+            d.style.cssText = 'font-size:15px; color:#2e7d32; font-weight:bold; margin-bottom:10px;';
+            d.textContent = dispNameBase(teamLinkPending.id) + ' 叫你来玩，点开始玩就进 TA 的队';
+            go.parentNode.insertBefore(d, go);
+        })();
         function requestLobbyAccess() {
             // 没点过设备按钮（默认就是电脑）也要走一遍——不然摇杆/十字准星那些
             // 跟设备挂钩的 UI 状态就没套上过，直接照默认值补一次。

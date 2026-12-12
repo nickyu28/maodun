@@ -123,8 +123,9 @@
         body.pad-ui #lobby-tl button, body.pad-ui #lobby-tr button, body.pad-ui #lobby-bottom button,
         body.pad-ui #sys-modal-btns button, body.pad-ui #sys-modal button, body.pad-ui #set-tabs button, body.pad-ui #set-content button { min-height: 44px !important; box-sizing: border-box; }
         body.pad-ui #lobby-bottom input { min-height: 44px !important; box-sizing: border-box; }
-        /* 按钮变高后左边那列更长，别压到左下角的摇杆：到摇杆上沿就停，里面自己滚 */
-        body.pad-ui #lobby-tl { max-height: max(140px, calc(100% - 300px)); }
+        /* 按钮变高后左边那列更长，别压到左下角的摇杆：到摇杆上沿就停，里面自己滚。
+           摇杆在底栏上面，底栏多高摇杆就抬多高，--lb-h 是底栏高度，js/01-core.js 的 chatVisTick 量了放进来 */
+        body.pad-ui #lobby-tl { max-height: max(140px, calc(100% - var(--lb-h, 105px) - 195px)); }
         /* 各模式共用的顶部说明行：原来是浅橘色字直接压在天空/白墙上，只靠一层字影，
            亮的场景里很难看清；而且外层 left:50% 定位，文字最多只能用半个屏宽，
            手机上一句话被拆成两行、「跳跃」「地盘」这种词从中间断开。
@@ -150,6 +151,33 @@
             #ui-layer #bars-center { gap: 8px; padding-top: 6px; }
             #ui-layer #minimap-container { width: 84px; height: 84px; }
             #ui-layer #phone-backpack-toggle { top: 106px; right: 130px; padding: 6px 12px; }
+        }
+        /* 手机竖屏（窄屏）：数据那列只剩 46px 宽，「猫猫6641」「08:00 AM」一个字一行，顶栏高到 193px；
+           血条那列被挤成 2px。窄屏时数据排两列、血条单独占一行，小地图和上交框缩小。 */
+        @media (max-width: 520px) {
+            #ui-layer #top-hud { flex-wrap: wrap; padding: 6px 8px; }
+            /* 左上角有帧数小框，数据往下让一行；右边小地图更高，顶栏不会因此变高 */
+            #ui-layer #stats-left { gap: 1px; font-size: 12px; width: auto; flex: 1 1 0; min-width: 0; padding-top: 15px; }
+            #ui-layer #stats-left > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            #ui-layer #stats-left #hunt-quit-btn { margin-top: 3px !important; }
+            #ui-layer #bars-center { order: 3; flex: 1 1 100%; margin: 6px 0 0; padding-top: 0; gap: 5px; }
+            #ui-layer #hud-right { gap: 6px; }
+            #ui-layer #minimap-expand { margin-right: -3px; }
+            #ui-layer #submit-btn-container { padding: 4px; }
+            #ui-layer #submit-progress { font-size: 11px; margin-bottom: 2px; }
+            #ui-layer #submit-btn-container button { width: 72px; padding: 5px 8px; }
+            #ui-layer #minimap-container { width: 84px; height: 84px; }
+            #ui-layer #phone-backpack-toggle { top: calc(var(--hud-h, 150px) + 6px); }
+            /* 教程那几条的基础规则写在后面，这里多带一层 body 提高优先级 */
+            body #tut-panel { top: calc(var(--hud-h, 8px) + 6px); left: 8px; transform: none; min-width: 0; max-width: calc(100vw - 96px); padding: 6px 12px; }
+            body #tut-text { font-size: 15px; }
+            body #tut-skip { top: calc(var(--hud-h, 8px) + 56px); right: 15px; }
+        }
+        /* 320 宽的小手机：上交那行字折成两行，左边数据才放得下「时间: 08:00 AM」 */
+        @media (max-width: 359px) {
+            #ui-layer #stats-left { font-size: 11px; }
+            #ui-layer #submit-progress { max-width: 70px; white-space: normal; word-break: keep-all; text-align: center; line-height: 1.25; }
+            #ui-layer #submit-btn-container button { width: 64px; }
         }
 
 
@@ -1289,6 +1317,7 @@
         <div id="lobby-bottom">
             <div>
                 <div style="font-size:12px; color:#666; margin-bottom:4px;">组队，需对方同意，最多 4 人</div>
+                <button id="team-link-btn" onclick="teamShareLink()" style="margin:0 0 6px; background:#00acc1; color:#fff; border:none; padding:6px 12px; font-size:13px; font-weight:bold;">叫朋友来玩</button>
                 <ul id="lobby-team-list" style="text-align:left; font-size:12px; color:#333; margin:0; padding-left:16px; max-height:104px; overflow-y:auto;"></ul>
                 <div style="font-size:10px; color:#999; margin-top:4px;">在右边房间列表里点「邀请组队」发邀请。超燃：1 人乱斗单排、2 人乱斗双人、3/4 人开 2v2，3 人自动补一个 AI</div>
             </div>
@@ -1714,7 +1743,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-186';
+        const GAME_VERSION = '2026.11.5-187';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。

@@ -1418,10 +1418,20 @@
             blazeFlash('好，下一步');
             tutPanelRender();
         }
+        // 手机竖屏上教程提示和背包按钮要摆在顶栏下面，顶栏多高随内容变，量出来放进 --hud-h
+        let hudHeightObs = null;
+        function hudHeightWatch() {
+            let h = document.getElementById('top-hud');
+            if (hudHeightObs || !h || !window.ResizeObserver) return;
+            hudHeightObs = new ResizeObserver(function () { document.documentElement.style.setProperty('--hud-h', h.offsetHeight + 'px'); });
+            hudHeightObs.observe(h);
+        }
+        hudHeightWatch();
         function tutPanelRender() {
             let T = gState.tutorial, on = !!T;
             ['tut-panel', 'tut-skip'].forEach(function (id) { let e = document.getElementById(id); if (e) e.classList.toggle('hidden', !on); });
             if (!on) return;
+            hudHeightWatch();
             let st = TUT_STEPS[Math.min(T.step, TUT_STEPS.length - 1)];
             document.getElementById('tut-step').innerText = '新手教程　第 ' + (T.step + 1) + ' / ' + TUT_STEPS.length + ' 步';
             document.getElementById('tut-text').innerText = st.text;

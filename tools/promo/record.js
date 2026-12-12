@@ -2,7 +2,10 @@
 // 输出 raw/*.webm 和 segs.json（每段在视频里的起止秒数），再由 cut.sh 剪成成片。
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '../..'), OUT = __dirname;
+const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '../..');
+// VERTICAL=1：竖屏 720x1280、按手机（触屏）来录，输出到 vertical/
+const VERT = process.env.VERTICAL === '1', OUT = VERT ? path.join(__dirname, 'vertical') : __dirname;
+const VW = VERT ? 720 : 1280, VH = VERT ? 1280 : 720;
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
 const srv = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
@@ -40,7 +43,8 @@ const CLEAN = `(function(){ if (document.getElementById('__rec_css')) return; le
 (async () => {
   fs.rmSync(OUT + '/raw', { recursive: true, force: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT + '/raw', size: { width: 1280, height: 720 } } });
+  fs.mkdirSync(OUT, { recursive: true });
+  const ctx = await b.newContext(Object.assign({ viewport: { width: VW, height: VH }, recordVideo: { dir: OUT + '/raw', size: { width: VW, height: VH } } }, VERT ? { isMobile: true, hasTouch: true } : {}));
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
   t0 = Date.now();

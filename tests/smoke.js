@@ -3638,6 +3638,43 @@ async function enterExit(tab, key) {
             report('BD1 用了地窖徽章（传回起点）以后，导航绿线和信号接收器蓝线都还在、从起点重新画', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('HP1')) {
+            // HP1：手机竖屏的寻宝队顶栏。原来数据那列只剩 46px 宽、一个字一行，顶栏 193px 高，血条被挤成 2px，
+            // 新手教程的提示压在数据和小地图上、跳过压着背包。现在数据一行一条、血条单独一行、教程提示和跳过都在顶栏下面、互相不压
+            const bad = [];
+            for (const [w, h, tag] of [[390, 844, '手机竖屏'], [320, 568, '小手机竖屏']]) {
+                const T = await openTab(chrome, url, { mobile: true, tut: true, noLobby: true });
+                await T.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+                await T.eval(`document.getElementById('player-id').value = 'hp' + Date.now() % 100000; requestLobbyAccess(); true;`);
+                if (!(await until(T, `!document.getElementById('screen-lobby').classList.contains('hidden')`, 20000))) { bad.push(tag + ' 没进大厅'); await T.close(); continue; }
+                await T.eval(`selectGameMode('hunt'); lobbyPrimaryStart(); true;`);
+                if (!(await until(T, `!!gState.tutorial && isPlaying && !document.getElementById('tut-panel').classList.contains('hidden')`, 20000))) { bad.push(tag + ' 教程没开起来'); await T.close(); continue; }
+                // 等顶栏高度量好、教程提示挪到顶栏下面
+                await until(T, `document.getElementById('tut-panel').getBoundingClientRect().top >= document.getElementById('top-hud').getBoundingClientRect().bottom`, 5000);
+                const r = JSON.parse(await T.eval(`(function(){
+                    const B = function (id) { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+                    const inter = function (p, q) { return Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) * Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t)); };
+                    const hud = B('top-hud'), tut = B('tut-panel'), skip = B('tut-skip'), bag = B('phone-backpack-toggle'), bars = B('bars-center'), map = B('minimap-container');
+                    // 数据每一行都只占一行高：一个字一行的时候「时间: 08:00 AM」会折成三行
+                    const rows = Array.from(document.querySelectorAll('#stats-left > div')).filter(function (e) { return e.offsetHeight > 0 && e.innerText.trim(); }).map(function (e) { return Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight === 'normal' ? parseFloat(getComputedStyle(e).fontSize) * 1.3 : getComputedStyle(e).lineHeight)); });
+                    const timeEl = document.getElementById('time-txt').parentNode;
+                    return JSON.stringify({ hudH: Math.round(hud.h), barsW: Math.round(bars.w), rows: rows, timeCut: timeEl.scrollWidth > timeEl.clientWidth + 1,
+                        tutUnder: tut.t >= hud.b - 1, tutMap: inter(tut, map) > 0, skipUnder: skip.t >= hud.b - 1, skipBag: inter(skip, bag) > 0, skipTut: inter(skip, tut) > 0, bagUnder: bag.t >= hud.b - 1,
+                        onScreen: [tut, skip, bag].every(function (q) { return q.l >= 0 && q.r <= innerWidth + 1 && q.b <= innerHeight; }) });
+                })()`));
+                if (r.hudH > 160) bad.push(tag + ' 顶栏太高 ' + r.hudH);
+                if (r.barsW < w * 0.6) bad.push(tag + ' 血条太窄 ' + r.barsW);
+                if (r.rows.some(function (n) { return n > 1; })) bad.push(tag + ' 数据有折行 ' + JSON.stringify(r.rows));
+                if (r.timeCut) bad.push(tag + ' 时间那行被截掉了');
+                if (!r.tutUnder || r.tutMap) bad.push(tag + ' 教程提示压着顶栏或小地图');
+                if (!r.skipUnder || r.skipBag || r.skipTut) bad.push(tag + ' 跳过按钮压着顶栏、背包或教程提示');
+                if (!r.bagUnder) bad.push(tag + ' 背包按钮压着顶栏');
+                if (!r.onScreen) bad.push(tag + ' 有东西出了屏幕');
+                if (bad.length) bad.push(JSON.stringify(r));
+                await T.close();
+            }
+            report('HP1 手机竖屏寻宝队顶栏：数据一行一条、血条单独一行、教程提示和跳过在顶栏下面不压背包', bad.length === 0, bad.join(' / '));
+        }
         if (want('U6')) {
             // U6：小地图的“全览”按钮在小地图框外面（紧贴左边、底边对齐），不挡地图内容；电脑、平板、手机竖屏／横屏（矮屏小地图会缩小）都不跟别的东西重叠、没被盖住、点得到
             const bad = [];
@@ -17036,6 +17073,40 @@ async function enterExit(tab, key) {
             await Q.close();
             report('QS1 第一屏先出标题、名字填好记住、一下进大厅', bad.length === 0, bad.join(' / '));
         }
+        if (want('TL1')) {
+            // TL1 邀请链接（作者 12-12）：A 在大厅点"叫朋友来玩"拿到 ?team=A&k=口令；B 打开链接，第一屏写"A 叫你来玩"，
+            // 点开始玩进大厅后自动进 A 的队，A 那边不弹窗；口令不对的 C 照旧给 A 弹"组队邀请"问；电脑上点按钮弹出带链接的框
+            const bad = [];
+            const A = await openTab(chrome, url);
+            const a = await A.eval('gState.id');
+            await A.eval(`${HIDE} teamShareLink(); true;`);
+            const box = await until(A, `!!document.getElementById('team-link-box')`, 5000);
+            if (!box) bad.push('电脑上点叫朋友来玩没弹出链接框');
+            const link = await A.eval('teamLinkUrl()');
+            if (box && (await A.eval(`document.getElementById('team-link-box').value`)) !== link) bad.push('框里的链接不对');
+            await A.eval(`${HIDE} true;`);
+            const q = link.split('?')[1];
+            if (!/team=/.test(q) || !/k=\w+/.test(q)) bad.push('链接里没有 team 和 k ' + link);
+            const B = await openTab(chrome, url, { noLobby: true, query: q });
+            await until(B, `typeof requestLobbyAccess === 'function' && document.getElementById('id-form').style.visibility !== 'hidden'`, 20000);
+            const hint = await B.eval(`(document.getElementById('id-team-hint') || {}).textContent || ''`);
+            if (hint.indexOf(await A.eval('dispNameBase(gState.id)')) !== 0) bad.push('第一屏没写谁叫你来的 ' + JSON.stringify(hint));
+            const bn = 'tlb' + Math.floor(Math.random() * 1e6);
+            await B.eval(`document.getElementById('player-id').value = '${bn}'; requestLobbyAccess(); true;`);
+            const b = await until(B, `!document.getElementById('screen-lobby').classList.contains('hidden') && gState.id`, 15000) ? await B.eval('gState.id') : null;
+            const joined = b && await until(B, `lobbyParty.indexOf(${JSON.stringify(a)}) >= 0`, 15000) && await until(A, `lobbyParty.indexOf(${JSON.stringify(b)}) >= 0`, 5000);
+            if (!joined) bad.push('B 没自动进 A 的队 ' + JSON.stringify([await B.eval('lobbyParty'), await A.eval('lobbyParty')]));
+            if (await A.eval(MODAL)) bad.push('口令对的 A 不该弹窗：' + await A.eval(MODAL));
+            if (/team=/.test(await B.eval('location.search'))) bad.push('用完链接网址里还留着 team');
+            const C = await openTab(chrome, url, { noLobby: true, query: 'team=' + encodeURIComponent(a) + '&k=wrong' });
+            await until(C, `typeof requestLobbyAccess === 'function' && document.getElementById('id-form').style.visibility !== 'hidden'`, 20000);
+            await C.eval(`document.getElementById('player-id').value = 'tlc${bn.slice(3)}'; requestLobbyAccess(); true;`);
+            if (!await until(A, `${MODAL} === '组队邀请'`, 15000)) bad.push('口令不对应该照旧问 A ' + await A.eval(MODAL));
+            for (const T of [A, B, C]) { if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / ')); }
+            await C.close(); await B.close(); await A.close();
+            report('TL1 邀请链接：朋友打开链接、点开始玩就进你的队，口令不对照旧问', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('MG2')) {
             // MG2 小游戏里 Esc 一次退一层：教程卡、规则页回列表、列表页回大厅
             const bad = [];

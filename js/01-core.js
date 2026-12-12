@@ -680,10 +680,16 @@
             bc.postMessage({ type: 'TEAM_INVITE', target: id, sender: gState.id });
             blazeFlash('已经向 ' + dispNameText(id) + ' 发出组队邀请，等 TA 同意');
         }
-        function teamOnInviteReceived(fromId) {
+        function teamOnInviteReceived(fromId, link) {
             if (lobbyParty.length >= PARTY_CAP - 1) {
                 bc.postMessage({ type: 'TEAM_INVITE_ACK', target: fromId, sender: gState.id, accept: false });
                 showSysModal('组队邀请', dispName(fromId) + ' 邀请你组队，但你的队伍已经满了，最多 ' + PARTY_CAP + ' 人，自动拒绝了。', [{ label: '知道了' }]);
+                return;
+            }
+            if (link && link === teamLinkKey(true)) {   // 朋友是点你的邀请链接来的：不用再问你
+                bc.postMessage({ type: 'TEAM_INVITE_ACK', target: fromId, sender: gState.id, accept: true });
+                teamAddMember(fromId);
+                blazeFlash(dispNameText(fromId) + ' 点你的链接进队了');
                 return;
             }
             showSysModal('组队邀请', dispName(fromId) + ' 邀请你组队', [
@@ -701,6 +707,50 @@
                 }
             ]);
         }
+        // 邀请链接（作者 12-12）：大厅"叫朋友来玩"生成 ?team=你的ID&k=口令。朋友打开、点开始玩进了大厅，
+        // 等你出现在房间里就自动给你发组队邀请并带上口令，你这边口令对上就直接同意，两边都不用点。
+        // 只是 TEAM_INVITE 多带一个 link 字段，旧版本收到照常弹窗问，所以 NET_PROTO 不动。
+        function teamLinkKey(noCreate) {
+            let k = ''; try { k = localStorage.getItem('TH_teamKey') || ''; } catch (e) { }
+            if (!k && !noCreate) { k = Math.random().toString(36).slice(2, 8); try { localStorage.setItem('TH_teamKey', k); } catch (e) { } }
+            return k;
+        }
+        function teamLinkUrl() { return location.origin + location.pathname + '?team=' + encodeURIComponent(gState.id) + '&k=' + teamLinkKey(); }
+        function teamShareLink() {
+            if (!gState.id) return;
+            let url = teamLinkUrl(), text = '来猫盾の游戏跟我组队，打开就能玩：';
+            if (navigator.share && padOn()) { navigator.share({ title: '猫盾の游戏', text: text, url: url }).catch(function () { }); return; }
+            let done = function (ok) {
+                showSysModal('叫朋友来玩', (ok ? '链接复制好了，发给朋友。' : '把这个链接发给朋友：') +
+                    '<br><input id="team-link-box" readonly value="' + url + '" style="width:100%; font-size:12px; margin:8px 0;" onclick="this.select()">' +
+                    '朋友打开、点开始玩，就会进你的队。你要在大厅里等着。', [{ label: '知道了' }]);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text + url).then(function () { done(true); }, function () { done(false); });
+            else done(false);
+        }
+        let teamLinkPending = (function () {
+            try { let q = new URLSearchParams(location.search), id = q.get('team'); return id ? { id: id, k: q.get('k') || '', t: 0 } : null; } catch (e) { return null; }
+        })();
+        function teamLinkDone() {
+            teamLinkPending = null;
+            try { let q = new URLSearchParams(location.search); q.delete('team'); q.delete('k'); let s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '')); } catch (e) { }
+        }
+        function teamLinkTick() {
+            let L = teamLinkPending, lob = document.getElementById('screen-lobby');
+            if (!L || !gState.id || !lob || lob.classList.contains('hidden')) return;
+            if (L.id === gState.id || lobbyParty.indexOf(L.id) >= 0) { teamLinkDone(); return; }   // 点了自己的链接，或者已经在一队
+            if (!L.t) L.t = performance.now();
+            if (roomPeers[L.id]) {
+                bc.postMessage({ type: 'TEAM_INVITE', target: L.id, sender: gState.id, link: L.k });
+                blazeFlash('正在进 ' + dispNameText(L.id) + ' 的队');
+                teamLinkDone(); return;
+            }
+            if (performance.now() - L.t > 20000) {
+                showSysModal('叫你来玩的人不在', dispName(L.id) + ' 现在不在大厅。等 TA 上线了，再打开一次链接就行。', [{ label: '知道了' }]);
+                teamLinkDone();
+            }
+        }
+        setInterval(teamLinkTick, 1000);
         function teamOnInviteAck(fromId, accept) {
             if (accept) { teamAddMember(fromId); blazeFlash(dispNameText(fromId) + ' 同意组队了！'); }
             else blazeFlash(dispNameText(fromId) + ' 拒绝了组队邀请');
@@ -1376,7 +1426,7 @@
                     }
                 }
             } else if (msg.type === 'TEAM_INVITE') {
-                if (msg.target === gState.id) teamOnInviteReceived(msg.sender);
+                if (msg.target === gState.id) teamOnInviteReceived(msg.sender, msg.link);
             } else if (msg.type === 'TEAM_INVITE_ACK') {
                 if (msg.target === gState.id) teamOnInviteAck(msg.sender, msg.accept);
             } else if (msg.type === 'TEAM_SYNC') {
@@ -1663,6 +1713,8 @@
             // 正好盖在组队列表和麦克风上。在大厅就整体抬到面板上面。
             let lb = document.getElementById('lobby-bottom');
             let lift = (key === 'hub' && lb && lb.offsetParent) ? lb.offsetHeight + 8 : 14;
+            // 触屏时左边那列按钮要停在摇杆上面，摇杆又跟着底栏高度走：把底栏高度交给 CSS 算
+            if (key === 'hub' && lb && lb.offsetParent && lb.offsetHeight !== chatLbH) { chatLbH = lb.offsetHeight; document.documentElement.style.setProperty('--lb-h', chatLbH + 'px'); }
             // U2：摇杆也一样，大厅里抬到底栏上面，别的模式回到左下角
             if (joy) joy.style.bottom = (inInd ? 130 : key === 'hub' && lb && lb.offsetParent ? lift + 8 : 30) + 'px';   // 猫盾工业：抬到背包栏上面
             document.getElementById('chat-log').style.bottom = lift + 'px';
@@ -1676,7 +1728,7 @@
                 chatLastKey = key;
             }
         }
-        let chatLastKey = null;
+        let chatLastKey = null, chatLbH = 0;
         setInterval(chatVisTick, 300);
 
         function chatSend(text) {
