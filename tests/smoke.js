@@ -14158,8 +14158,8 @@ async function enterExit(tab, key) {
                     if (!(r.fuel < 100 - 25)) bad.push('雨里篝火该烧得快 ' + JSON.stringify(r));
                     if (!/湿度 77/.test(r.hud)) bad.push('HUD 没写湿度 ' + JSON.stringify(r));
                     await T.eval(`ind.wl.wet = 42; wlSave(); true;`); await new Promise(function (f) { setTimeout(f, 800); });
-                    await T.eval(`ind.wl.wet = 0; indWildGo(); true;`);
-                    await until(T, `ind.wl && ind.wl.seed === 67 && ind.wl.wet > 0`, 10000);
+                    await T.eval(`ind.wl.old = 1; ind.wl.wet = 0; indWildGo(); true;`);
+                    await until(T, `ind.wl && !ind.wl.old && ind.wl.seed === 67`, 10000);   // 用标记认新世界：下雨时湿度自己会涨，不能拿「湿度 > 0」当读档完成
                     { let w = await J(`ind.wl.wet`); if (!(w > 30 && w <= 42.5)) bad.push('湿度存档没带着 ' + w); }   // 读回来以后晴天每秒掉 1，别要求正好 42
                 }
             } catch (e) { bad.push('异常 ' + e.message); } }
@@ -14406,8 +14406,8 @@ async function enterExit(tab, key) {
                 if (!r.gone || !r.deadStays || !r.stump || !r.partial) bad.push('砍了的没记住 ' + JSON.stringify(r));
                 await T.eval(`wlSave(); true;`);
                 await new Promise(function (f) { setTimeout(f, 800); });
-                await T.eval(`indWildGo(); true;`);
-                await until(T, `ind.wl && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000);
+                await T.eval(`ind.wl.old = 1; indWildGo(); true;`);
+                await until(T, `ind.wl && !ind.wl.old && ind.wl.seed === 4242 && wlCellCount() > 4`, 15000);   // 标记认新世界，不会读到读档前的旧世界
                 let q = await J(`(function(){ wlSync(true); let k = '${r.key}'; return { loaded: !!ind.wl.cn[k], dead: !ind.nodes.some(function (o) { return o.wk === k && o.id === ${r.id}; }) }; })()`);
                 if (!(q.loaded && q.dead)) bad.push('读档后砍了的树又长回来了 ' + JSON.stringify(q));
             } catch (e) { bad.push('异常 ' + e.message); } }
