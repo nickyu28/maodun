@@ -319,6 +319,7 @@
         }
 
         function nav(id) {
+            if (id === 'screen-lobby' && typeof crazyEnd === 'function') crazyEnd();   // 疯狂局回大厅：进度还原
             document.querySelectorAll('.screen').forEach(function (s) { s.classList.add('hidden'); });
             if (id !== 'none') { document.getElementById(id).classList.remove('hidden'); }
             // 大厅现在就是那个能走动的 3D 广场——回大厅自动站在里面，离开大厅

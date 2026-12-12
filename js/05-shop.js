@@ -260,6 +260,7 @@
             return '<span style="display:inline-flex; align-items:center; gap:4px;">' + n + coinIconSvg(size) + '</span>';
         }
         function coinsAdd(mode, n) {
+            if (typeof CRAZY !== 'undefined' && CRAZY.on) return;   // 疯狂局不给猫盾币
             gState.mcoin = (gState.mcoin || 0) + n;
             saveProgress();
         }
@@ -345,6 +346,7 @@
         let coinsLast = null;
         let coinsBonus = null;   // 局里额外捡到的币（爬塔路上的币），下一次结算时加进去，不跟着本周活动翻倍
         function coinsSettle(mode, won) {
+            if (typeof CRAZY !== 'undefined' && CRAZY.on) { coinsLast = { gain: 0, parts: [['疯狂局不算奖励', '']] }; coinsBonus = null; return 0; }
             if (!gState.streak) gState.streak = {};
             if (!gState.dailyWin) gState.dailyWin = {};
             let parts = [['打完', 3]];
@@ -424,6 +426,7 @@
         }
 
         function coinsBreakText() {
+            if (typeof CRAZY !== 'undefined' && CRAZY.on) return '疯狂局不算奖励';
             if (!coinsLast) return '';
             return '猫盾币 +' + coinsLast.gain + ' · ' + coinsLast.parts.map(function (p) { return p[0] + ' ' + (typeof p[1] === 'number' ? '+' + p[1] : p[1]); }).join('，') + '';
         }
@@ -511,6 +514,7 @@
             return A.c[key] || 0;
         }
         function achCheck(kind, data) {
+            if (typeof CRAZY !== 'undefined' && CRAZY.on) return;   // 疯狂局不算成就
             let A = achState();
             if (kind === 'settle') {
                 A.c.games = (A.c.games || 0) + 1;

@@ -1172,6 +1172,7 @@
         const SAVE_VER = 2;
         function saveProgress() {
             if (!gState.id) return;
+            if (typeof CRAZY !== 'undefined' && CRAZY.on) return;   // 疯狂局什么都不存
             if (gState.tutorial) return;   // T0：教程里什么都不存（背包、任务、进度都是练习用的），做完或跳过时再存
             const data = { ver: SAVE_VER, money: gState.money, inv: gState.inv, garage: gState.garage, huntDiffPlayed: gState.huntDiffPlayed || {}, safeBoost: gState.safeBoost || 0, matchHistory: gState.matchHistory, nightHistory: gState.nightHistory, nightFriendlyStreak: gState.nightFriendlyStreak, mcoin: gState.mcoin, skins: gState.skins, skinColor: gState.skinColor, acc: gState.acc, ownedAcc: gState.ownedAcc, parkUnlocked: gState.parkUnlocked, owned: gState.owned, streak: gState.streak, checkinStreak: gState.checkinStreak, checkinLastDay: gState.checkinLastDay, shop: gState.shop, rank: gState.rank, recipes: gState.recipes, raceRec: gState.raceRec, escProg: gState.escProg, dailyWin: gState.dailyWin, towerBest: gState.towerBest, towerDay: gState.towerDay, escDaily: gState.escDaily, escDraft: gState.escDraft, quest: gState.quest || null, blazeMastery: gState.blazeMastery || null, perkBook: gState.perkBook || null, nightStat: gState.nightStat || null, ach: gState.ach, title: gState.title, titles: gState.titles, parkDraft: gState.parkDraft, parkDraftName: gState.parkDraftName, parkDraftGoal: gState.parkDraftGoal, parkRefunded: gState.parkRefunded, introSeen: gState.introSeen, modeIntroShown: gState.modeIntroShown, huntRunActive: !!gState.huntRunActive, lab: gState.lab || null, badgeGiven: !!gState.badgeGiven, huntTutorialShown: !!gState.huntTutorialShown, weightWarnShown: !!gState.weightWarnShown, skinPity: gState.skinPity || 0, blazeChar: gState.blazeChar || 'bow', tutDone: gState.tutDone || false, tutSeen: gState.tutSeen || {}, huntMobSeen: gState.huntMobSeen || {}, huntMobKills: gState.huntMobKills || {}, chemDarkBoost: gState.chemDarkBoost || 0, chemRun: !!gState.chemRun, overMark: gState.overMark || null };
             try { localStorage.setItem('TH_save_' + gState.id, JSON.stringify(data)); } catch (e) { }
@@ -1717,6 +1718,7 @@
             // 正好盖在组队列表和麦克风上。在大厅就整体抬到面板上面。
             let lb = document.getElementById('lobby-bottom');
             let lift = (key === 'hub' && lb && lb.offsetParent) ? lb.offsetHeight + 8 : 14;
+            document.body.classList.toggle('lb-more-r', !!(key === 'hub' && lb && lb.offsetParent && lb.scrollWidth - lb.clientWidth - lb.scrollLeft > 6));   // 底栏右边还有内容：右边缘渐隐提示往右滑
             // 触屏时左边那列按钮要停在摇杆上面，摇杆又跟着底栏高度走：把底栏高度交给 CSS 算
             if (key === 'hub' && lb && lb.offsetParent && lb.offsetHeight !== chatLbH) { chatLbH = lb.offsetHeight; document.documentElement.style.setProperty('--lb-h', chatLbH + 'px'); }
             // U2：摇杆也一样，大厅里抬到底栏上面，别的模式回到左下角

@@ -17229,6 +17229,30 @@ async function enterExit(tab, key) {
             await N.close();
             report('MG2 小游戏 Esc 一次退一层', bad.length === 0, bad.join(' / '));
         }
+        if (want('CZ1')) {
+            // CZ1 疯狂合集：每个玩法开一局不报错；局里发币、算成就、存档都不生效；回大厅后整份进度跟开局前一模一样
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); true;`);
+            const keys = JSON.parse(await N.eval(`JSON.stringify(CRAZY_PLAYS.map(function (p) { return p.key; }))`));
+            if (keys.length < 3) bad.push('疯狂玩法不到 3 个');
+            for (const k of keys) {
+                const strip = `JSON.stringify(Object.assign({}, gState, { gameMode: 0 }))`;   // 选中哪个模式只是大厅上的选择，不算进度
+                const before = await N.eval(strip);
+                await N.eval(`crazyStart('${k}'); true;`);
+                if (!(await until(N, `CRAZY.on && ((typeof nm !== 'undefined' && nm) || (typeof race !== 'undefined' && race))`, 15000))) { bad.push(k + ' 开不起来'); await N.eval(`crazyEnd(); true;`); continue; }
+                const mid = JSON.parse(await N.eval(`(function () { let c0 = gState.mcoin || 0; coinsAdd('sumo', 50); let g = coinsSettle('sumo', true); saveProgress(); return JSON.stringify({ g: g, c: (gState.mcoin || 0) - c0, txt: coinsBreakText() }); })()`));
+                if (mid.g !== 0 || mid.c !== 0) bad.push(k + ' 局里还在发币 ' + JSON.stringify(mid));
+                if (!/不算奖励/.test(mid.txt)) bad.push(k + ' 结算没写疯狂局不算奖励');
+                await N.eval(`gState.mcoin = (gState.mcoin || 0) + 999; nav('screen-lobby'); true;`);
+                const after = await N.eval(strip);
+                if (after !== before) bad.push(k + ' 回大厅后进度没还原');
+                if (await N.eval(`CRAZY.on`)) bad.push(k + ' 回大厅后疯狂还开着');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('CZ1 疯狂合集：每个玩法能开、不发币不存档、回大厅进度还原', bad.length === 0, bad.join(' / '));
+        }
         if (want('MG1')) {
             // MG1 小游戏模式：大厅里能选、能进、各类都有游戏、每个游戏随机输入跑 120 帧不报错、能退回大厅；第一次进弹规则卡片、点知道了记下
             const bad = [];
