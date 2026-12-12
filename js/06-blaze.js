@@ -585,14 +585,15 @@
                 else blazeStartGo();
             };
             let txt = (mode === 'blaze' ? blazeQuickToggleHtml() : '') +
-                '<div style="font-size:12px; color:#888; margin-bottom:6px;">每局随机发三个，挑一个上场</div>' +
+                // 新号只有两三个猫盾，发不满三个：标题和说明照实写，别写三选一只给两个
+                '<div style="font-size:12px; color:#888; margin-bottom:6px;">' + (offer.length >= 3 ? '每局随机发三个，挑一个上场' : '商店里猫盾多了，每局就随机发三个') + '</div>' +
                 offer.map(function (k) {
                     let c = BLAZE_CHARS[k];
                     return '<div style="margin:7px 0; text-align:left; border-left:3px solid ' + c.css + '; padding-left:7px;">' +
                         '<b style="color:' + c.css + ';">' + c.name + '</b>' +
                         '<br><span style="font-size:12px; color:#666;">' + c.pas + '</span></div>';
                 }).join('');
-            showSysModal('本局三选一', txt, offer.map(function (k) {
+            showSysModal(offer.length >= 3 ? '本局三选一' : offer.length === 2 ? '本局二选一' : '本局用这个', txt, offer.map(function (k) {
                 return { label: BLAZE_CHARS[k].name, color: BLAZE_CHARS[k].css, onClick: function () { go(k); } };
             }));
         }

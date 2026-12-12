@@ -3719,6 +3719,40 @@ async function enterExit(tab, key) {
             }
             report('LP1 手机上的大厅：竖屏横屏每个按钮都在屏幕里点得到，不压摇杆和跳，开始游戏和底栏第一栏完整', bad.length === 0, bad.join(' / '));
         }
+        if (want('LP2')) {
+            // LP2：手机上开局前的两处。寻宝队仓库的「开始游戏」在背包和保管箱下面，竖屏要往下滑一屏多才看得到，现在粘在屏幕底下；
+            // 超燃新号只有两个猫盾，弹窗却写「本局三选一」，现在发几个写几选一
+            const bad = [];
+            for (const [w, h, tag] of [[390, 664, '手机竖屏'], [750, 342, '手机横屏']]) {
+                const T = await openTab(chrome, url, { mobile: true, noLobby: true });
+                await T.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+                await T.eval(`document.getElementById('player-id').value = 'lq' + Date.now() % 100000; requestLobbyAccess(); true;`);
+                if (!(await until(T, `!document.getElementById('screen-lobby').classList.contains('hidden')`, 20000))) { bad.push(tag + ' 没进大厅'); await T.close(); continue; }
+                await T.eval(`selectGameMode('hunt'); lobbyPrimaryStart(); true;`);
+                if (!(await until(T, `!document.getElementById('screen-garage').classList.contains('hidden')`, 10000))) { bad.push(tag + ' 没进仓库'); await T.close(); continue; }
+                const r = JSON.parse(await T.eval(`(function(){
+                    const b = document.getElementById('start-game-btn'), q = b.getBoundingClientRect();
+                    const at = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+                    const sc = document.getElementById('screen-garage');
+                    return JSON.stringify({ t: Math.round(q.top), b: Math.round(q.bottom), inView: q.top >= 0 && q.bottom <= innerHeight + 1, hit: at === b || b.contains(at), scrolls: sc.scrollHeight > sc.clientHeight + 20 });
+                })()`));
+                if (!r.scrolls) bad.push(tag + ' 仓库不用滚，这个检查没意义了 ' + JSON.stringify(r));
+                if (!r.inView || !r.hit) bad.push(tag + ' 开始游戏不滑看不到或点不到 ' + JSON.stringify(r));
+                await T.close();
+            }
+            const T = await openTab(chrome, url);
+            const offer = async function () { return JSON.parse(await T.eval(`(function(){ selectGameMode('blaze'); blazeCharOffer('blaze'); const t = document.getElementById('sys-modal-title').innerText, n = document.querySelectorAll('#sys-modal-btns button').length, s = document.getElementById('sys-modal-text').innerText; sysModalCloseNormal(); return JSON.stringify({ t: t, n: n, three: /发三个，挑一个/.test(s) }); })()`)); };
+            await T.eval(`gState.owned = gState.owned || {}; gState.owned.blaze = {}; true;`);
+            const few = await offer();
+            const name = { 1: '本局用这个', 2: '本局二选一' };
+            if (few.n >= 3 || few.t !== name[few.n] || few.three) bad.push('新号发不满三个，标题或说明不对 ' + JSON.stringify(few));
+            await T.eval(`BLAZE_ORDER.forEach(function (k) { gState.owned.blaze[k] = true; }); true;`);
+            const all = await offer();
+            if (all.n !== 3 || all.t !== '本局三选一' || !all.three) bad.push('猫盾都有了，不是三选一 ' + JSON.stringify(all));
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('LP2 手机上的开局：寻宝队仓库的开始游戏不用滑就点得到，超燃发几个猫盾标题就写几选一', bad.length === 0, bad.join(' / '));
+        }
         if (want('U6')) {
             // U6：小地图的“全览”按钮在小地图框外面（紧贴左边、底边对齐），不挡地图内容；电脑、平板、手机竖屏／横屏（矮屏小地图会缩小）都不跟别的东西重叠、没被盖住、点得到
             const bad = [];

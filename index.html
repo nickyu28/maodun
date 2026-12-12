@@ -134,6 +134,8 @@
             body.pad-ui #lobby-bottom ul { max-height: 44px !important; }
             body.pad-ui #lobby-bottom > div > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 联机那行状态长了会折成两行，底栏又高一截 */
             body.pad-ui #lobby-bottom > div { overflow-y: auto; }
+            /* 寻宝队仓库的开始游戏在背包和保管箱下面，手机上要往下滑一屏多才看得到：粘在屏幕底下，一直点得到 */
+            body.pad-ui #start-game-btn { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
         }
         /* 竖屏：选模式和开始游戏那排铺满顶上一行，左边那列改成两列排在它下面，底栏一屏两栏 */
         @media (max-width: 520px) {
