@@ -17486,6 +17486,10 @@ async function enterExit(tab, key) {
                 if (info.n < 50) bad.push('小游戏不够 50 个 ' + info.n);
                 info.cats.forEach(function (c) { if (c[0] !== '全部' && c[1] < 1) bad.push(c[0] + ' 类是空的'); });
                 if (await N.eval(`!document.getElementById('screen-lobby').classList.contains('hidden') || hub`)) bad.push('小游戏里大厅界面还开着');
+                // 照别人作品做的卡片写"灵感来自"，点它打开原作网页、不进游戏（侵权审查 12-13）
+                const src = JSON.parse(await N.eval(`(function () { let el = document.querySelector('#mg-root .mg-src[data-u]'); if (!el) return JSON.stringify({ none: true }); let opened = [], ow = window.open; window.open = function (u) { opened.push(u); return null; }; let before = document.querySelectorAll('#mg-root .mg-c').length; el.click(); window.open = ow; return JSON.stringify({ u: el.dataset.u, opened: opened, still: document.querySelectorAll('#mg-root .mg-c').length === before }); })()`));
+                if (src.none) bad.push('卡片上没有能点的灵感来源');
+                else if (!(src.opened.length === 1 && /^https:\/\//.test(src.opened[0]) && src.still)) bad.push('点灵感来源没打开原作或者进了游戏 ' + JSON.stringify(src));
                 // 每个游戏随机输入跑 120 帧
                 const r = await N.eval(`(function () {
                     let errs = [];
