@@ -179,6 +179,13 @@ function auGenBox(siteKey, seed) {
     }
     return { site: siteKey, seed: seed, items: items, total: total };
 }
+// 亮开的节奏：品质越高，这一件亮得越慢（毫秒）。界面按这个排期一件件扫过去，从上到下
+const AU_REVEAL_MS = [150, 250, 400, 650, 1000, 1600, 2400];
+function auRevealPlan(items) {
+    let t = 0, list = items.map(function (e, i) { return { i: i, r: e.r, c: e.c, q: AU_BY_ID[e.id].fx ? 0 : e.q }; });
+    list.sort(function (a, b) { return a.r - b.r || a.c - b.c; });
+    return list.map(function (x) { let o = { i: x.i, at: t, dur: AU_REVEAL_MS[x.q] }; t += o.dur; return o; });
+}
 // 结算：先一件一件亮开（从上到下，从左到右），全部亮开以后，特效道具也按这个顺序一个个生效。
 // 一件东西最多被一个特效改一次，已经被改过的，后面的特效不再碰它（冲突的不叠加）。
 // 返回 order 亮开顺序，steps 每个特效干了什么，rows 每件结算后的样子，total 总值
@@ -187,6 +194,7 @@ function auSettleBox(box, rnd) {
     let rows = box.items.map(function (e, i) { return { i: i, id: e.id, q: e.q, v: e.v, r: e.r, c: e.c, notes: [], touched: false }; });
     rows.sort(function (a, b) { return a.r - b.r || a.c - b.c; });
     let order = rows.map(function (r) { return r.i; });
+    let reveal = auRevealPlan(box.items);
     let real = rows.filter(function (r) { return !AU_BY_ID[r.id].fx; });
     let free = function () { return real.filter(function (r) { return !r.touched; }); };
     let steps = [];
@@ -218,7 +226,7 @@ function auSettleBox(box, rnd) {
     });
     let sum = rows.reduce(function (a, r) { return a + r.v; }, 0);
     rows.sort(function (a, b) { return a.i - b.i; });
-    return { rows: rows, total: sum, order: order, steps: steps };
+    return { rows: rows, total: sum, order: order, reveal: reveal, steps: steps };
 }
 // ── 存档：gState.au ──
 function auState() {

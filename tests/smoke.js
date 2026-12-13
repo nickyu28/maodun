@@ -17283,6 +17283,8 @@ async function enterExit(tab, key) {
                 let box3 = { seed: 5, items: [{ id: 'it10', r: 5, c: 0, v: 800, q: 1 }, { id: 'it3', r: 0, c: 9, v: 300, q: 0 }, { id: 'fx_gold', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
                 let st3 = auSettleBox(box3); o.order = st3.order.join(','); o.steps = st3.steps.map(function (x) { return x.targets.length; }).join(',');
                 o.once = st3.rows.filter(function (r) { return r.notes.length > 1; }).length;
+                let rvb = { seed: 5, items: [{ id: 'it0', r: 0, c: 0, v: 150, q: 0 }, { id: 'it89', r: 1, c: 0, v: 900000, q: 6 }, { id: 'it30', r: 2, c: 0, v: 1500, q: 2 }] };
+                let rp = auSettleBox(rvb).reveal; o.rvOrder = rp.map(function (x) { return x.i; }).join(','); o.rvDur = rp.map(function (x) { return x.dur; }).join(','); o.rvAt = rp.map(function (x) { return x.at; }).join(',');
                 let box4 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_gold', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
                 let st4 = auSettleBox(box4); o.one = st4.rows[0].notes.join('+');
                 // 仓库和存档
@@ -17297,6 +17299,8 @@ async function enterExit(tab, key) {
             if (r.bad.length) bad.push(r.bad.slice(0, 4).join(' / '));
             if (r.cert !== 1600) bad.push('鉴定证书没翻倍 ' + r.cert);
             if (r.order !== '1,0,2,3' && r.order !== '1,2,3,0') bad.push('亮开顺序不对 ' + r.order);
+            if (r.rvOrder !== '0,1,2') bad.push('扫过去的顺序不对 ' + r.rvOrder);
+            if (r.rvDur !== '150,2400,400' || r.rvAt !== '0,150,2550') bad.push('品质越高亮得越慢 ' + r.rvDur + ' ' + r.rvAt);
             if (r.once !== 0) bad.push('有东西被改了两次');
             if (r.one !== '升一档') bad.push('同一件被两个特效改 ' + r.one);
             if (r.goldQ !== 2) bad.push('点金石没升一档 ' + r.goldQ);
