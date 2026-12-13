@@ -325,11 +325,11 @@ const AU_ROLES = [
 function auRoleUnlocked(key) { let a = auState(), r = AU_ROLES.filter(function (x) { return x.key === key; })[0]; return !!r && r.ok(a); }
 function auRoleList() { let a = auState(); return AU_ROLES.map(function (r) { let p = r.prog(a); return { key: r.key, name: r.name, info: r.info, task: r.task, done: r.ok(a), have: Math.min(p[0], p[1]), need: p[1] }; }); }
 // ── 一局打完：记账。won 为拍下了这一箱，paid 是出价，result 是 auSettleBox 的返回 ──
-function auFinishGame(siteKey, box, won, paid) {
+function auFinishGame(siteKey, box, won, paid, feePaid) {
     let a = auState(), site = auSite(siteKey), gain = -site.entry;
     let res = null;
     if (won) { res = auSettleBox(box); gain = res.total - paid - site.entry; a.boxes++; }
-    a.assets = Math.max(0, a.assets + gain); a.games++;
+    a.assets = Math.max(0, a.assets + gain + (feePaid ? site.entry : 0)); a.games++;
     if (gain > 0) { a.totalGain += gain; if (gain > a.bestGain) a.bestGain = gain; }
     a.lastSite = siteKey; a.lastLoss = gain < 0 ? -gain : 0;
     if (won) box.items.forEach(function (e) { a.seen[e.id] = 1; if (e.q >= 5 && !AU_BY_ID[e.id].fx) auStash(e.id); });
@@ -376,19 +376,29 @@ function auDrawItem(ctx, it, x, y, cell, probe) {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (it.shape[r][c] === '#') ctx.strokeRect(x + c * cell + 0.5, y + r * cell + 0.5, cell - 1, cell - 1);
     ctx.restore();
 }
-// ── 图鉴：随时能开。每件写名字、品质、价值区间、轮廓、样子、系列，见过的标出来 ──
-function auCatalogOpen() {
-    if (document.getElementById('au-cat')) return;
+// ── 图鉴：随时能开。每件写名字、品质、价值区间、轮廓、样子、系列，见过的标出来。
+// opts.q 只看某个品质；opts.shape 只列轮廓一样的（拍卖中点一件亮出轮廓的东西进来）
+function auCatalogOpen(opts) {
+    let old = document.getElementById('au-cat'); if (old) old.parentNode.removeChild(old);
+    opts = opts || {};
     let a = auState(), d = document.createElement('div'); d.id = 'au-cat';
-    d.style.cssText = 'position:fixed; inset:0; z-index:90; background:rgba(8,10,20,.92); color:#e8ecfb; overflow:auto; padding:14px; font:14px/1.5 system-ui,sans-serif;';
-    let h = '<div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;"><b style="font-size:18px;">图鉴</b><span style="color:#9aa6cf;">见过 ' + Object.keys(a.seen).length + ' / ' + AU_ITEMS.length + '</span><button id="au-cat-x" style="margin-left:auto; padding:8px 16px; border:none; border-radius:8px; background:#ffc857; font-weight:bold;">关闭</button></div><div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px;">';
-    AU_ITEMS.forEach(function (it, i) {
-        h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (a.seen[it.id] ? 1 : 0.8) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (a.seen[it.id] ? '　见过' : '') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '') + (it.series !== null ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.vmin + ' 到 ' + it.vmax + '　' + it.shape.length + ' 行 ' + it.shape[0].length + ' 列 ' + it.cells + ' 格</div>' + (it.desc ? '<div style="font-size:12px;">' + it.desc + '</div>' : '') + '</div>';
+    d.style.cssText = 'position:fixed; inset:0; z-index:95; background:rgba(8,10,20,.94); color:#e8ecfb; overflow:auto; padding:14px; font:14px/1.5 system-ui,sans-serif;';
+    let list = AU_ITEMS.filter(function (it) { return (opts.q === undefined || opts.q < 0 || it.q === opts.q) && (!opts.shape || (it.shape.join('/') === opts.shape && (opts.qk === undefined || opts.qk === null || it.q === opts.qk))); });
+    let seenN = Object.keys(a.seen).length;
+    let h = '<div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;"><b style="font-size:18px;">图鉴</b><span style="color:#9aa6cf;">见过 ' + seenN + ' / ' + AU_ITEMS.length + '</span><button id="au-cat-x" style="margin-left:auto; padding:10px 18px; border:none; border-radius:8px; background:#ffc857; font-weight:bold; min-height:44px;">关闭</button></div>';
+    if (opts.shape) h += '<div style="margin-bottom:8px;">只列轮廓一样的：' + list.length + ' 件　<button id="au-cat-all" style="padding:6px 12px; border:none; border-radius:8px; min-height:36px;">看全部</button></div>';
+    h += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><button data-q="-1" style="padding:6px 12px; border:none; border-radius:16px; min-height:36px; background:' + ((opts.q === undefined || opts.q < 0) && !opts.shape ? '#ffc857' : '#334') + '; color:' + ((opts.q === undefined || opts.q < 0) && !opts.shape ? '#000' : '#fff') + ';">全部</button>' + AU_QN.map(function (q, i) { return '<button data-q="' + i + '" style="padding:6px 12px; border:none; border-radius:16px; min-height:36px; background:' + (opts.q === i ? '#ffc857' : '#334') + '; color:' + (opts.q === i ? '#000' : '#fff') + ';">' + q + '</button>'; }).join('') + '</div>';
+    h += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px;">';
+    list.forEach(function (it) {
+        let i = AU_ITEMS.indexOf(it), n = a.seen[it.id];
+        h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '') + (it.series !== null ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">值 ' + it.vmin + ' 到 ' + it.vmax + '　' + it.shape.length + ' 行 ' + it.shape[0].length + ' 列 ' + it.cells + ' 格</div>' + (it.desc ? '<div style="font-size:12px;">' + it.desc + '</div>' : '') + '</div>';
     });
     d.innerHTML = h + '</div>'; document.body.appendChild(d);
-    AU_ITEMS.forEach(function (it, i) { let cv = document.getElementById('au-c' + i); if (cv) auDrawItem(cv.getContext('2d'), it, 2, 2, 32); });
+    list.forEach(function (it) { let cv = document.getElementById('au-c' + AU_ITEMS.indexOf(it)); if (cv) auDrawItem(cv.getContext('2d'), it, 2, 2, 32); });
     let close = function () { if (d.parentNode) d.parentNode.removeChild(d); removeEventListener('keydown', esc, true); };
     let esc = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
     addEventListener('keydown', esc, true);
     document.getElementById('au-cat-x').onclick = close;
+    let all = document.getElementById('au-cat-all'); if (all) all.onclick = function () { auCatalogOpen({ q: -1 }); };
+    d.querySelectorAll('button[data-q]').forEach(function (b) { b.onclick = function () { auCatalogOpen({ q: +b.dataset.q }); }; });
 }

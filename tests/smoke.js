@@ -17351,6 +17351,52 @@ async function enterExit(tab, key) {
             await N.close();
             report('AU1 拍卖行第一步：物品表、箱子上限、结算特效、仓库挂机、角色任务、破产金、存档', bad.length === 0, bad.join(' / '));
         }
+        if (want('AU2')) {
+            // AU2 拍卖行界面：大厅能选能进；每轮出价场（快拍）选卡、出价、开箱；喊价场（跳蚤）选信息、喊价、落锤；资产不为负；Esc 一层层退；仓库和图鉴能开
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); document.getElementById('mode-detail-panel').classList.remove('hidden'); document.getElementById('btn-mode-auction').click(); true;`);
+            if (!(await N.eval(`gState.gameMode === 'auction' && document.getElementById('mode-bar-current').innerText === '拍卖行'`))) bad.push('大厅选不中拍卖行');
+            await N.eval(`gState.au = null; auState().assets = 50000; document.getElementById('lobby-start-btn').click(); true;`);
+            if (!(await until(N, `!!auRoot && !!auRoot.querySelector('.ven button')`, 8000))) bad.push('进不去拍卖行');
+            else {
+                // 每轮出价场：快拍
+                await N.eval(`auEnterSite(3); true;`);
+                if (!(await N.eval(`AUG && AUG.phase === 'info' && AUG.offer.length === 3`))) bad.push('快拍开局该先选信息卡 ' + await N.eval(`AUG && AUG.phase`));
+                await N.eval(`auPickCard(0); true;`);
+                if (!(await N.eval(`AUG.phase === 'bid' && AUG.K.facts.length >= 1`))) bad.push('选完卡该进出价并多一条信息');
+                await N.eval(`auResolve(auNeed(AUG.bidders[0])); true;`);
+                if (!(await N.eval(`AUG.phase === 'open'`))) bad.push('快拍出完价该开箱');
+                await N.eval(`auFinishOpen(); true;`);
+                const r1 = JSON.parse(await N.eval(`JSON.stringify({ stage: AUG.stage, assets: auState().assets, games: auState().games, shown: auRoot.querySelector('#au-view').innerText.indexOf('开箱') >= 0, ico: auRoot.querySelectorAll('.ico').length, total: AUG.res.total })`));
+                if (r1.stage !== 'done' || !r1.shown) bad.push('开箱结果没出来 ' + JSON.stringify(r1));
+                if (r1.assets < 0 || r1.games !== 1) bad.push('结算后资产或局数不对 ' + JSON.stringify(r1));
+                // 喊价场：跳蚤市场
+                await N.eval(`auEnterSite(0); true;`);
+                await N.eval(`auPickCard(0); true;`); await N.eval(`auPickCard(0); true;`);
+                if (!(await N.eval(`AUG.phase === 'cry'`))) bad.push('选完信息该进喊价 ' + await N.eval(`AUG.phase`));
+                await N.eval(`auCryCall(AUG.bidders[0], AUG.v.start); AUG.callAt = Date.now() - 20000; true;`);
+                if (!(await until(N, `AUG.phase === 'open'`, 5000))) bad.push('喊价没人跟该落锤开箱');
+                await N.eval(`auFinishOpen(); true;`);
+                const r2 = JSON.parse(await N.eval(`JSON.stringify({ assets: auState().assets, games: auState().games, winner: AUG.winner && AUG.winner.me, price: AUG.price })`));
+                if (r2.assets < 0 || r2.games !== 2 || !r2.winner || r2.price !== 100) bad.push('喊价结算不对 ' + JSON.stringify(r2));
+                // 仓库、图鉴、Esc
+                await N.eval(`auTab = 'wh'; auRender(); true;`);
+                if (!(await N.eval(`!!auRoot.querySelector('.wh')`))) bad.push('仓库没画出来');
+                await N.eval(`auCatalogOpen(); true;`);
+                if (!(await N.eval(`document.querySelectorAll('#au-cat canvas').length === AU_ITEMS.length`))) bad.push('图鉴没画全');
+                const esc = `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true;`;
+                await N.eval(esc);
+                if (await N.eval(`!!document.getElementById('au-cat')`)) bad.push('图鉴 Esc 关不掉');
+                await N.eval(esc);
+                if (!(await N.eval(`auTab === 'ven' && !!auRoot`))) bad.push('仓库 Esc 该回场次');
+                await N.eval(esc);
+                if (await N.eval(`!!auRoot`)) bad.push('场次页 Esc 该回大厅');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('AU2 拍卖行界面：每轮出价和喊价两种、开箱结算、仓库图鉴、Esc 逐层退', bad.length === 0, bad.join(' / '));
+        }
         if (want('MG1')) {
             // MG1 小游戏模式：大厅里能选、能进、各类都有游戏、每个游戏随机输入跑 120 帧不报错、能退回大厅；第一次进弹规则卡片、点知道了记下
             const bad = [];

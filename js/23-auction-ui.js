@@ -1,0 +1,449 @@
+// ══════════════ 拍卖行：第二步，界面和玩法流程 ══════════════
+// 数据、结算、仓库、角色、破产金在 js/22-auction.js。这里是一整屏的界面：选角色选场次、拍卖、开箱动画、仓库。
+// 规则以 docs/queue-code1.md 第 2 条为准。手机和电脑都能点，系统要求减少动画时全部直接出结果。
+var auRoot = null, AUG = null, auTab = 'ven', auNote = '', auTm = [], auShown = null;
+const AUI_TIER = [0, 0, 1, 1, 1, 2, 2, 3, 4, 5];   // 每个场次摆哪一档信息卡的权重行
+const AUI_TIERW = [[75, 22, 3], [60, 32, 8], [45, 40, 15], [35, 42, 23], [25, 45, 30], [20, 45, 35]];
+const AUI_TN = ['普通', '精良', '珍贵'];
+const AUI_AIN = ['小橘', '阿灰', '奶糖'], AUI_PERS = ['稳健', '冲动', '抠门', '托儿'];
+const AUI_CRY_SEC = 6;
+const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--panel:#f6f3ee;--crate:#1d1a17;--cell:#2c2824;--acc:#ff5b1f;--good:#178a48;--bad:#cf3424;--notebg:#fff1e9;--mdbg:#ffe3d6;--mdfg:#a8380b;position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;font:16px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}' +
+    '.au *{box-sizing:border-box;min-width:0}.au .wrap{max-width:1100px;margin:0 auto;padding:12px 16px 40px}' +
+    '.au header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:10px}.au h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}' +
+    '.au .money{margin-left:auto;text-align:right;line-height:1.1}.au .money b{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.au .money span{display:block;font-size:12px;color:var(--mute)}' +
+    '.au .tabs{display:flex;gap:6px;width:100%;flex-wrap:wrap}.au button{font:inherit;color:inherit;cursor:pointer;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;min-height:44px}' +
+    '.au button:disabled{opacity:.45;cursor:not-allowed}.au button.on,.au button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}' +
+    '.au .note{background:var(--notebg);border-left:4px solid var(--acc);padding:8px 12px;border-radius:8px;margin:0 0 12px;font-size:15px}.au h2{font-size:19px;margin:16px 0 8px}.au h3{margin:0 0 8px;font-size:17px}.au .mute{color:var(--mute);font-size:14px}' +
+    '.au .tier{font-size:12px;font-weight:700;border-radius:20px;padding:1px 9px;background:var(--line);white-space:nowrap}.au .md{background:var(--mdbg);color:var(--mdfg)}' +
+    '.au .ven{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px}.au .ven button,.au .chars button{text-align:left;display:grid;gap:4px;padding:10px;border-radius:14px}.au .ven b{font-size:17px}' +
+    '.au .lvl{display:flex;gap:2px}.au .lvl i{width:14px;height:5px;border-radius:3px;background:var(--line)}.au .lvl i.f{background:var(--acc)}' +
+    '.au .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:8px}.au .chars small{font-size:12px;opacity:.85}.au .bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.au .bar i{display:block;height:100%;background:var(--acc)}' +
+    '.au details{background:var(--panel);border-radius:12px;padding:10px 14px;margin:10px 0}.au summary{cursor:pointer;font-weight:800}.au ul,.au ol{margin:6px 0 2px;padding-left:20px}.au li{margin:2px 0;font-size:15px}' +
+    '.au .ahead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px}.au .ahead b{font-size:20px}.au .ahead .sp{margin-left:auto}' +
+    '.au .seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 10px}.au .seat{position:relative;background:var(--panel);border-radius:16px;padding:8px 4px;text-align:center;border:2px solid transparent}.au .seat.me{border-color:var(--acc)}' +
+    '.au .seat svg.cat{width:52px;height:44px;display:block;margin:2px auto 0}.au .seat .nm{font-weight:800;font-size:14px}.au .seat .ch{font-size:12px;color:var(--mute)}' +
+    '.au .paddle{display:inline-block;margin-top:4px;background:#fff;color:#16130f;border:2px solid #16130f;border-radius:10px;padding:1px 8px;font-weight:900;font-size:14px;white-space:nowrap}.au .paddle.r1{background:var(--acc);border-color:var(--acc);color:#fff}.au .paddle.no{opacity:.5}' +
+    '.au .seat .rk{position:absolute;top:6px;right:8px;font-size:12px;font-weight:900;color:var(--acc)}.au .seat .lc{font-size:11px;line-height:1.3;color:var(--mute);margin-top:4px;overflow:hidden;max-height:2.6em}' +
+    '.au .bub{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:var(--acc);color:#fff;font-weight:900;font-size:13px;padding:2px 10px;border-radius:12px;white-space:nowrap;z-index:3;animation:aubub 1.4s ease-out both}' +
+    '.au .raise{animation:auraise .5s ease-out}' +
+    '.au .boxw{position:relative;border-radius:14px;overflow:hidden}.au .box{display:grid;grid-template-columns:16px repeat(30,minmax(0,1fr));gap:1px;background:var(--crate);padding:5px 5px 5px 2px}' +
+    '.au .box .c{aspect-ratio:1;background:var(--cell);border-radius:1px}.au .box .lb{font-size:9px;color:#8d867c;text-align:center;line-height:12px;white-space:nowrap}.au .box .lb.hit{color:var(--acc);font-weight:800}' +
+    '.au .c.emp{background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)}.au .c.out{background:#4a453e;cursor:pointer}.au .c.k{cursor:pointer}' +
+    '.au .ico{position:relative;pointer-events:none;z-index:2}.au .ico svg{position:absolute;left:0;top:0;width:100%;height:100%}' +
+    '.au .lid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#6b4a2b 0 22px,#5a3d23 22px 24px);border-bottom:6px solid #3d2a18;z-index:4;animation:aulid .7s ease-in both;pointer-events:none}' +
+    '.au .stamp{position:absolute;left:50%;top:50%;font-size:clamp(32px,9vw,64px);font-weight:900;color:var(--acc);border:6px solid var(--acc);border-radius:14px;padding:0 24px;background:rgba(255,255,255,.92);pointer-events:none;letter-spacing:.1em;white-space:nowrap;z-index:5;animation:austamp 2.4s cubic-bezier(.2,1.3,.4,1) .5s both}.au .stamp.cr{color:#9b5cf6;border-color:#9b5cf6}' +
+    '.au .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0 0}.au .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}' +
+    '.au .abody{display:grid;gap:12px;margin-top:12px}@media(min-width:760px){.au .abody{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}' +
+    '.au .panel{background:var(--panel);border-radius:16px;padding:12px}.au .cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}' +
+    '.au .card{text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:110px;border-width:2px;border-radius:14px;padding:10px;background:var(--bg);font-size:14px;line-height:1.35}.au .card small{font-size:12px;font-weight:900}.au .card .gl{height:6px;border-radius:3px}' +
+    '.au .t0{border-color:#9b948a}.au .t1{border-color:#3b82f6}.au .t2{border-color:#e0a400}.au .t0 .gl{background:#9b948a}.au .t1 .gl{background:#3b82f6}.au .t2 .gl{background:linear-gradient(90deg,#f2b200,#ee3a35)}' +
+    '.au .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.au .pad{display:grid;gap:10px}.au .padin{font:inherit;font-size:30px;font-weight:900;width:100%;padding:6px 12px;border:2px solid #16130f;border-radius:14px;background:#fff;color:#16130f;text-align:center;min-height:56px}' +
+    '.au .chip{border-radius:20px;padding:6px 12px;min-height:40px;font-weight:700}.au .big{font-size:24px;font-weight:900;line-height:1.15}.au .price{font-size:40px;font-weight:900;line-height:1}' +
+    '.au .cdw{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.au #au-cdbar{height:100%;background:var(--acc);transition:width .2s linear}.au .incs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.au .incs button{font-size:18px;font-weight:900;padding:12px 4px;border-radius:16px;border-width:2px}' +
+    '.au table{border-collapse:collapse;width:100%;font-size:14px}.au td,.au th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.au td.n,.au th.n{text-align:right;white-space:nowrap}.au .q{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}' +
+    '.au .sum{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 16px;margin-top:8px}.au .sum b{text-align:right}.au .good{color:var(--good)}.au .bad{color:var(--bad)}' +
+    '.au .whw{overflow-x:auto;max-width:640px}.au .wh{display:grid;gap:1px;background:var(--crate);padding:5px;border-radius:14px;width:max-content;min-width:100%}.au .wh .c{aspect-ratio:1;background:var(--cell)}.au .wh .c.it{cursor:pointer}' +
+    '.au .store>div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--panel);border-radius:12px;padding:8px 10px;margin-bottom:6px}.au .split{display:grid;gap:16px}@media(min-width:760px){.au .split{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}' +
+    '.au .pop{animation:aupop .35s cubic-bezier(.2,1.4,.4,1) both}.au .deal{animation:audeal .45s ease-out both}.au .fadeup{animation:aufade .35s ease-out both}.au .shake{animation:aushake .3s}.au .bump{display:inline-block;animation:aubump .4s ease-out}' +
+    '@keyframes aupop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}@keyframes audeal{from{transform:translateY(20px) rotateY(90deg);opacity:0}to{transform:none;opacity:1}}@keyframes aufade{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}' +
+    '@keyframes aubump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}@keyframes aushake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}@keyframes auraise{0%{transform:none}35%{transform:translateY(-12px) rotate(-6deg)}100%{transform:none}}' +
+    '@keyframes aubub{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}' +
+    '@keyframes aulid{0%{transform:none}30%{transform:translateY(-4%) rotate(-1deg)}100%{transform:translateY(-110%) rotate(-4deg);opacity:0}}' +
+    '@keyframes austamp{0%{transform:translate(-50%,-50%) scale(3) rotate(-25deg);opacity:0}18%{transform:translate(-50%,-50%) scale(.92) rotate(-12deg);opacity:1}24%{transform:translate(-50%,-50%) scale(1) rotate(-12deg)}80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-12deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05) rotate(-12deg)}}' +
+    '@media(prefers-reduced-motion:reduce){.au *{animation:none!important;transition:none!important}}';
+let auClipN = 0;
+const auRM = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const auFmt = function (n) { n = Math.round(n); let ng = n < 0; n = Math.abs(n); let s; if (n >= 1e4) { let v = n / 1e4; s = (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + ' 万'; } else s = String(n); return (ng ? '-' : '') + s; };
+const auNice = function (x) { return x >= 1e5 ? Math.round(x / 1e3) * 1e3 : x >= 1e4 ? Math.round(x / 100) * 100 : x >= 1e3 ? Math.round(x / 10) * 10 : Math.round(x); };
+const auRi = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }, auPick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+const auWpick = function (w) { let t = w.reduce(function (a, b) { return a + b; }, 0), x = Math.random() * t; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; };
+const auHex = function (n) { return '#' + ('000000' + (n >>> 0).toString(16)).slice(-6); };
+// 一件东西在箱子里占的格子（外框坐标）
+function auItemCells(it) { let c = []; it.shape.forEach(function (r, i) { for (let j = 0; j < r.length; j++) if (r[j] === '#') c.push([i, j]); }); return c; }
+function auSvgOf(it, fill) {
+    let w = it.shape[0].length * 18, h = it.shape.length * 18, m = Math.min(w, h), f = function (v) { return (+v).toFixed(1); }, X = function (v) { return f(v * w); }, Y = function (v) { return f(v * h); }, C = function (n) { return AU_AC[n] || n; }, cid = 'aucl' + (auClipN++), g = '';
+    it.draw.forEach(function (p) {
+        let t = p[0];
+        if (t === 'r') g += '<rect x="' + X(p[1]) + '" y="' + Y(p[2]) + '" width="' + X(p[3]) + '" height="' + Y(p[4]) + '" fill="' + C(p[5]) + '"/>';
+        else if (t === 'c') g += '<circle cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" r="' + f(p[3] * m) + '" fill="' + C(p[4]) + '"/>';
+        else if (t === 'e') g += '<ellipse cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" rx="' + X(p[3]) + '" ry="' + Y(p[4]) + '" fill="' + C(p[5]) + '"/>';
+        else if (t === 'p') { let pts = []; for (let i = 2; i + 1 < p.length; i += 2) pts.push(X(p[i]) + ',' + Y(p[i + 1])); g += '<polygon points="' + pts.join(' ') + '" fill="' + C(p[1]) + '"/>'; }
+        else if (t === 'l') g += '<line x1="' + X(p[3]) + '" y1="' + Y(p[4]) + '" x2="' + X(p[5]) + '" y2="' + Y(p[6]) + '" stroke="' + C(p[1]) + '" stroke-width="' + p[2] + '" stroke-linecap="round"/>';
+        else if (t === 'a') {
+            let cx = p[3] * w, cy = p[4] * h, r = p[5] * m, a0 = p[6], a1 = p[7];
+            if (a1 - a0 >= 6.2) g += '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(r) + '" fill="none" stroke="' + C(p[1]) + '" stroke-width="' + p[2] + '"/>';
+            else g += '<path d="M' + f(cx + r * Math.cos(a0)) + ' ' + f(cy + r * Math.sin(a0)) + 'A' + f(r) + ' ' + f(r) + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + f(cx + r * Math.cos(a1)) + ' ' + f(cy + r * Math.sin(a1)) + '" fill="none" stroke="' + C(p[1]) + '" stroke-width="' + p[2] + '" stroke-linecap="round"/>';
+        }
+    });
+    let cells = auItemCells(it), col = AU_QCOL[it.q];
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '">' + cells.map(function (x) { return '<rect x="' + x[1] * 18 + '" y="' + x[0] * 18 + '" width="18" height="18"/>'; }).join('') + '</clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity=".38"/>' + g + '</g>' + cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + col + '" stroke-width="1.5"/>'; }).join('') + '</svg>';
+}
+function auArt(it, mw, mh, cap) { let k = Math.min(cap || 99, mw / it.shape[0].length, mh / it.shape.length), svg = auSvgOf(it, false); return svg.replace('<svg ', '<svg width="' + (it.shape[0].length * k).toFixed(1) + '" height="' + (it.shape.length * k).toFixed(1) + '" '); }
+function auCatSvg(c, me) { return '<svg class="cat" viewBox="0 0 60 50" aria-hidden="true"><path d="M10 22L12 4l13 10M50 22L48 4 35 14" fill="' + c + '" stroke="#1d1a17" stroke-width="2" stroke-linejoin="round"/><ellipse cx="30" cy="28" rx="21" ry="17" fill="' + c + '" stroke="#1d1a17" stroke-width="2"/><ellipse cx="22" cy="26" rx="3" ry="4" fill="#1d1a17"/><ellipse cx="38" cy="26" rx="3" ry="4" fill="#1d1a17"/><circle cx="23" cy="25" r="1.1" fill="#fff"/><circle cx="39" cy="25" r="1.1" fill="#fff"/><path d="M28 32h4l-2 2z" fill="#e58a8a" stroke="#1d1a17" stroke-width="1.2"/><path d="M8 31h10M8 35h10M42 31h10M42 35h10" stroke="#1d1a17" stroke-width="1.2"/>' + (me ? '<path d="M17 42q13 7 26 0" fill="none" stroke="#ff5b1f" stroke-width="4" stroke-linecap="round"/>' : '') + '</svg>'; }
+// ── 箱子：占格表和知道的信息 ──
+function auOcc(box) { let o = []; for (let r = 0; r < AU_ROWS; r++) o.push(new Array(AU_COLS).fill(-1)); box.items.forEach(function (e, i) { auItemCells(AU_BY_ID[e.id]).forEach(function (x) { o[e.r + x[0]][e.c + x[1]] = i; }); }); return o; }
+function auNewK() { return { outline: new Set(), qual: new Set(), val: new Set(), full: new Set(), empty: new Set(), rowHit: {}, colHit: {}, facts: [] }; }
+const AUI_CARDS = [
+    { t: 0, k: 'one', n: function () { return '亮一件的轮廓'; } }, { t: 0, k: 'count', n: function () { return '一共几件'; } },
+    { t: 0, k: 'row', p: function () { return auRi(0, AU_ROWS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 行有没有东西'; } }, { t: 0, k: 'col', p: function () { return auRi(0, AU_COLS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 列有没有东西'; } },
+    { t: 0, k: 'empty', n: function () { return '空格有多少'; } }, { t: 0, k: 'min', n: function () { return '最小那件多大'; } }, { t: 0, k: 'gray', n: function () { return '有没有灰色'; } },
+    { t: 1, k: 'area', p: function () { return [auRi(0, AU_ROWS - 4), auRi(0, AU_COLS - 4)]; }, n: function (p) { return '亮第 ' + (p[0] + 1) + ' 行第 ' + (p[1] + 1) + ' 列起的 4×4'; } },
+    { t: 1, k: 'qone', n: function () { return '亮一件的品质'; } }, { t: 1, k: 'vone', n: function () { return '亮一件的价值'; } }, { t: 1, k: 'max', n: function () { return '最大那件多大'; } },
+    { t: 1, k: 'qcount', p: function () { return auRi(2, 4); }, n: function (p) { return AU_QN[p] + '色有几件'; } }, { t: 1, k: 'eff', n: function () { return '有没有特效道具'; } },
+    { t: 1, k: 'odd', n: function () { return '怪形状有几件'; } }, { t: 1, k: 'ser', p: function () { return auPick(AU_SERIES); }, n: function (p) { return '有没有' + p + '的东西'; } },
+    { t: 2, k: 'three', n: function () { return '亮三件的轮廓和品质'; } }, { t: 2, k: 'full', n: function () { return '亮一件的全部'; } }, { t: 2, k: 'range', n: function () { return '总价值大概多少'; } }, { t: 2, k: 'red', n: function () { return '有没有红色'; } },
+    { t: 2, k: 'gr', n: function () { return '金红一共几件'; } }, { t: 2, k: 'top', n: function () { return '最贵那件'; } }, { t: 2, k: 'fullrow', p: function () { return auRi(0, AU_ROWS - 1); }, n: function (p) { return '亮第 ' + (p + 1) + ' 行的所有东西'; } }
+];
+function auOffer(t) { return AUI_CARDS.filter(function (c) { return c.t === t; }).sort(function () { return Math.random() - 0.5; }).slice(0, 3).map(function (def) { let p = def.p ? def.p() : null; return { def: def, p: p, name: def.n(p), t: t }; }); }
+function auIsOdd(it) { return it.cells !== it.shape.length * it.shape[0].length; }
+function auApplyCard(card, box, K, occ) {
+    let it = box.items, p = card.p, def = function (e) { return AU_BY_ID[e.id]; }, out = function (i) { K.outline.add(i); }, ql = function (i) { K.outline.add(i); K.qual.add(i); };
+    let ids = it.map(function (e, i) { return i; }), not = function (set) { let a = ids.filter(function (i) { return !set.has(i); }); return a.length ? a : ids; }, cnt = function (f) { return it.filter(f).length; }, s = '';
+    let seen = function (set) { return set; };
+    switch (card.def.k) {
+        case 'one': { let x = auPick(not(K.outline)); out(x); s = '亮出一件，占 ' + def(it[x]).cells + ' 格'; break; }
+        case 'count': s = '一共 ' + it.length + ' 件'; break;
+        case 'row': { let h = occ[p].some(function (v) { return v >= 0; }); if (h) K.rowHit[p] = 1; else for (let c = 0; c < AU_COLS; c++) K.empty.add(p * AU_COLS + c); s = '第 ' + (p + 1) + ' 行' + (h ? '有' : '没有') + '东西'; break; }
+        case 'col': { let h = occ.some(function (r) { return r[p] >= 0; }); if (h) K.colHit[p] = 1; else for (let r = 0; r < AU_ROWS; r++) K.empty.add(r * AU_COLS + p); s = '第 ' + (p + 1) + ' 列' + (h ? '有' : '没有') + '东西'; break; }
+        case 'empty': { let e = 0; occ.forEach(function (r) { r.forEach(function (v) { if (v < 0) e++; }); }); s = '空格 ' + e + ' 个'; break; }
+        case 'min': s = '最小那件占 ' + Math.min.apply(null, it.map(function (e) { return def(e).cells; })) + ' 格'; break;
+        case 'gray': s = cnt(function (e) { return e.q === 0; }) ? '有灰色' : '没有灰色'; break;
+        case 'area': { let r0 = p[0], c0 = p[1], got = new Set(); for (let r = r0; r < r0 + 4; r++) for (let c = c0; c < c0 + 4; c++) { let v = occ[r][c]; if (v >= 0) got.add(v); else K.empty.add(r * AU_COLS + c); } got.forEach(out); s = '这块 4×4 碰到 ' + got.size + ' 件'; break; }
+        case 'qone': { let x = auPick(not(K.qual)); ql(x); s = '亮出一件' + AU_QN[it[x].q] + '色'; break; }
+        case 'vone': { let x = auPick(not(K.val)); out(x); K.val.add(x); s = '亮出一件，值 ' + auFmt(it[x].v); break; }
+        case 'max': s = '最大那件占 ' + Math.max.apply(null, it.map(function (e) { return def(e).cells; })) + ' 格'; break;
+        case 'qcount': s = AU_QN[p] + '色有 ' + cnt(function (e) { return e.q === p; }) + ' 件'; break;
+        case 'eff': { let n = cnt(function (e) { return def(e).fx; }); s = n ? '有 ' + n + ' 件特效道具' : '没有特效道具'; break; }
+        case 'odd': s = '怪形状有 ' + cnt(function (e) { return auIsOdd(def(e)); }) + ' 件'; break;
+        case 'ser': s = it.some(function (e) { let sr = def(e).series; return sr !== null && AU_SERIES[sr] === p; }) ? '有' + p + '的东西' : '没有' + p + '的东西'; break;
+        case 'three': { let a = not(K.qual).slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3); a.forEach(ql); s = '亮出三件：' + a.map(function (i) { return AU_QN[it[i].q]; }).join('、'); break; }
+        case 'full': { let x = auPick(not(K.full)); ql(x); K.val.add(x); K.full.add(x); s = '亮出' + def(it[x]).name + '，' + AU_QN[it[x].q] + '色，值 ' + auFmt(it[x].v); break; }
+        case 'range': { let v = it.reduce(function (a, e) { return a + e.v; }, 0); s = '总价值在 ' + auFmt(auNice(v * (0.7 + 0.2 * Math.random()))) + ' 到 ' + auFmt(auNice(v * (1.1 + 0.3 * Math.random()))) + ' 之间'; break; }
+        case 'red': s = cnt(function (e) { return e.q === 6; }) ? '有红色' : '没有红色'; break;
+        case 'gr': s = '金红一共 ' + cnt(function (e) { return e.q >= 5 && !def(e).fx; }) + ' 件'; break;
+        case 'top': { let x = ids.reduce(function (a, b) { return it[b].v > it[a].v ? b : a; }); ql(x); K.val.add(x); s = '最贵那件' + AU_QN[it[x].q] + '色，值 ' + auFmt(it[x].v); break; }
+        case 'fullrow': { let got = new Set(); for (let c = 0; c < AU_COLS; c++) { let v = occ[p][c]; if (v >= 0) got.add(v); else K.empty.add(p * AU_COLS + c); } got.forEach(out); s = '第 ' + (p + 1) + ' 行碰到 ' + got.size + ' 件'; break; }
+    }
+    s = AUI_TN[card.t] + '：' + s; K.facts.push(s); return s;
+}
+// ── 一局 ──
+const auA = function () { return auState(); };
+function auCharKnown(key) { return auRoleUnlocked(key); }
+function auStartFacts(G) {
+    let a = auA(), B = G.box, K = G.K, occ = G.occ, it = B.items, role = a.role || 'appraiser', def = function (e) { return AU_BY_ID[e.id]; };
+    let total = it.reduce(function (s, e) { return s + e.v; }, 0), R = Math.random;
+    if (role === 'appraiser') { let x = auRi(0, it.length - 1); K.outline.add(x); K.qual.add(x); K.facts.push('鉴定师：亮出一件' + AU_QN[it[x].q] + '色'); }
+    if (role === 'counter') { let e = 0; occ.forEach(function (r) { r.forEach(function (v) { if (v < 0) e++; }); }); K.facts.push('清点员：一共 ' + it.length + ' 件，空格 ' + e + ' 个'); }
+    if (role === 'measurer') { let x = 0; it.forEach(function (e, i) { if (def(e).cells > def(it[x]).cells) x = i; }); K.outline.add(x); K.facts.push('测量员：最大那件占 ' + def(it[x]).cells + ' 格，画出来了'); }
+    if (role === 'valuer') K.facts.push('估价师：总价值在 ' + auFmt(auNice(total * (0.5 + 0.3 * R()))) + ' 到 ' + auFmt(auNice(total * (1.2 + 0.4 * R()))) + ' 之间');
+    if (role === 'finder') K.facts.push(it.some(function (e) { return e.q >= 5 && !def(e).fx; }) ? '寻宝猫：有金红' : '寻宝猫：没有金红');
+    if (role === 'scanner') { let r0 = auRi(0, AU_ROWS - 3), c0 = auRi(0, AU_COLS - 3), got = new Set(); for (let r = r0; r < r0 + 3; r++) for (let c = c0; c < c0 + 3; c++) { let v = occ[r][c]; if (v >= 0) got.add(v); else K.empty.add(r * AU_COLS + c); } got.forEach(function (x) { K.outline.add(x); }); K.facts.push('扫描员：第 ' + (r0 + 1) + ' 行第 ' + (c0 + 1) + ' 列起的 3×3 碰到 ' + got.size + ' 件'); }
+    if (role === 'collector') { let ss = []; it.forEach(function (e) { let sr = def(e).series; if (sr !== null && ss.indexOf(AU_SERIES[sr]) < 0) ss.push(AU_SERIES[sr]); }); K.facts.push(ss.length ? '收藏家：有' + ss.join('、') + '的东西' : '收藏家：没有系列的东西'); }
+    if (role === 'veteran') K.facts.push('老江湖：' + G.bidders.slice(1).map(function (b) { return b.name + b.pers; }).join('，'));
+}
+function auEnterSite(i) {
+    let a = auA(), site = AU_SITES[i]; if (!site || a.assets < site.need) return;
+    if (AUG && AUG.timer) clearInterval(AUG.timer);
+    a.assets -= site.entry; saveProgress();
+    let seed = Math.floor(Math.random() * 1e9) + 1, box = auGenBox(site.key, seed), occ = auOcc(box);
+    let me = { name: '你', me: true, role: a.role || 'appraiser', bid: 0, tb: Math.random(), cards: [], col: auHex(typeof mySkinColor === 'function' ? mySkinColor(0x7d8fa3) : 0x7d8fa3) };
+    let roles = ['appraiser', 'counter', 'measurer', 'valuer', 'finder', 'scanner', 'collector', 'veteran'];
+    let ais = AUI_AIN.map(function (n, k) {
+        let gz = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+        return { name: n, col: auHex(typeof aiSkinColor === 'function' ? aiSkinColor([0xf08a24, 0x8e8e93, 0xf1dfbd][k]) : [0xf08a24, 0x8e8e93, 0xf1dfbd][k]), role: auPick(roles), pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: 0.5, crazy: Math.random() };
+    });
+    let shout = site.bid === 'shout';
+    AUG = { vi: i, v: site, box: box, occ: occ, K: auNewK(), round: 1, refresh: 3, ct: 0, picks: shout ? site.info.length : 0, bidders: [me].concat(ais), log: [], budget: a.assets, det: 0, phase: 'bid', before: { assets: a.assets + site.entry, cols: auCols(), roles: auRoleList().filter(function (r) { return r.done; }).map(function (r) { return r.key; }) }, hideAssets: false };
+    let G = AUG; G.shout = shout;
+    ais.forEach(function (b) { b.sig -= { appraiser: 0.06, measurer: 0.06, counter: 0.04, valuer: 0.1, finder: 0.04, scanner: 0.06, collector: 0.03 }[b.role] || 0; });
+    auStartFacts(G);
+    if (site.blind) G.log.push('这场看不到别人出价，只看得到排名');
+    auStartRound(); auTab = 'auc'; auNote = ''; auRender();
+}
+function auStartRound() {
+    let G = AUG, v = G.v;
+    if (G.shout) { if (G.picks > 0) { G.phase = 'info'; G.ct = auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); } else auStartCry(); return; }
+    if (v.info.indexOf(G.round) >= 0) { G.phase = 'info'; G.ct = auWpick(AUI_TIERW[AUI_TIER[G.vi]]); G.offer = auOffer(G.ct); } else { G.phase = 'bid'; G.pad = auNeed(G.bidders[0]); }
+}
+function auPickCard(i) {
+    let G = AUG, c = G.offer[i]; auApplyCard(c, G.box, G.K, G.occ); G.bidders[0].cards.push(c.name);
+    G.bidders.slice(1).forEach(function (a) { let k = auPick(auOffer(G.ct)); auApplyCard(k, G.box, a.K, G.occ); a.cards.push(k.name); a.sig = Math.max(0.12, a.sig - [0.08, 0.15, 0.25][k.t]); });
+    G.offer = null; G.log.push('选卡：' + G.bidders.map(function (b) { return b.name + ' ' + b.cards[b.cards.length - 1]; }).join('，'));
+    if (G.shout) { G.picks--; auDetLog(); auStartRound(); auRender(); return; }
+    G.phase = 'bid'; G.pad = auNeed(G.bidders[0]); auRender();
+}
+function auRefresh() { let G = AUG; if (G.refresh <= 0) return; G.refresh--; G.offer = auOffer(G.ct); auRender(); }
+function auDetLog() {
+    let G = AUG; if (G.bidders[0].role !== 'detective') return;
+    let ais = G.bidders.slice(1);
+    for (let k = 0; k < 3; k++) { let a = ais[(G.det + k) % 3]; if (a.K.facts.length) { G.log.push('侦探看到' + a.name + '的卡，' + a.K.facts[a.K.facts.length - 1]); G.det = (G.det + k + 1) % 3; return; } }
+    G.log.push('侦探：AI 们还没用过卡');
+}
+function auRankList() { return AUG.bidders.slice().sort(function (a, b) { return b.bid - a.bid || a.tb - b.tb; }); }
+function auRankOf(b) { return b.bid ? auRankList().indexOf(b) + 1 : 0; }
+function auNeed(b) { let G = AUG; if (G.v.blind) return b.bid > 0 ? b.bid + 1 : 1; let hi = Math.max.apply(null, G.bidders.map(function (x) { return x.bid; })); return hi > 0 ? hi + 1 : 1; }
+function auAiMax(a) {
+    let G = AUG, total = G.box.items.reduce(function (s, e) { return s + e.v; }, 0);
+    let est = Math.max(G.v.maxVal * 0.05, Math.min(G.v.maxVal, total * Math.exp(a.z * a.sig))), f = { '稳健': 0.8, '冲动': 1 + 0.25 * a.crazy, '抠门': 0.6, '托儿': 0.9 }[a.pers];
+    return { est: est, max: Math.floor(est * f) };
+}
+function auAiBid(a, need) {
+    let G = AUG, m = auAiMax(a), est = m.est, max = m.max, last = G.round === G.v.rounds;
+    if (a.pers === '托儿' && last && a.bid > est * 0.5) return null;
+    if (need > max) return null;
+    if (auRankOf(a) === 1 && !last && Math.random() < 0.6) return null;
+    let rf = G.v.rounds > 1 ? (G.round - 1) / (G.v.rounds - 1) : 1;
+    let target = last ? max * (0.85 + 0.15 * Math.random()) : max * (0.3 + 0.55 * rf) * (0.85 + 0.3 * Math.random());
+    let bid = target >= need ? target : need * (1 + { '稳健': 0.1, '冲动': 0.3, '抠门': 0.05, '托儿': 0.3 }[a.pers] * (0.5 + Math.random()));
+    bid = Math.min(bid, max); bid = bid >= 1e4 ? Math.floor(bid / 100) * 100 : Math.floor(bid / 10) * 10;
+    return Math.max(need, bid);
+}
+function auSay(b, t) { b.say = t; b.sayAt = Date.now(); b.flash = true; }
+function auResolve(my) {
+    let G = AUG, need = G.bidders.map(auNeed);
+    G.bidders[0].act = my; G.bidders.slice(1).forEach(function (a, i) { a.act = auAiBid(a, need[i + 1]); });
+    G.bidders.forEach(function (b) { if (b.act !== null && b.act !== undefined) { b.bid = b.act; b.tb = Math.random(); auSay(b, G.v.blind && !b.me ? '举牌' : auFmt(b.act)); } else auSay(b, '不出'); });
+    if (G.v.blind) G.log.push('第 ' + G.round + ' 轮' + (my === null ? '你没出' : '你出 ' + auFmt(my)) + '，排名：' + auRankList().filter(function (b) { return b.bid; }).map(function (b) { return b.name; }).join('，'));
+    else G.log.push('第 ' + G.round + ' 轮：' + G.bidders.map(function (b) { return b.name + ' ' + (b.act === null || b.act === undefined ? '不出' : auFmt(b.act)); }).join('，'));
+    auDetLog();
+    let bs = G.bidders.map(function (b) { return b.bid; }).filter(function (x) { return x > 0; }).sort(function (a, b) { return b - a; });
+    if (G.v.crush && bs.length >= 2 && bs[0] >= bs[1] * G.v.crush) { G.crushed = true; G.log.push('碾压：第一名是第二名的 ' + G.v.crush + ' 倍以上，直接成交'); auOpenBox(); return; }
+    if (G.round >= G.v.rounds) { auOpenBox(); return; }
+    G.round++; auStartRound(); auRender();
+}
+function auStartCry() { let G = AUG; G.phase = 'cry'; G.price = 0; G.leader = null; G.callAt = Date.now(); G.bidders.slice(1).forEach(function (a) { a.next = Date.now() + auRi(700, 2000); }); G.timer = setInterval(auCryTick, 200); }
+function auCryNext() { let G = AUG; return G.price ? G.v.steps : [G.v.start]; }
+function auCryCall(b, add) {
+    let G = AUG; G.price += add; G.leader = b; b.bid = G.price; b.tb = Math.random(); G.callAt = Date.now(); G.priceFlash = true;
+    auSay(b, G.price === add ? '我要了' : '加 ' + auFmt(add)); G.log.push(G.price === add ? b.name + '起拍 ' + auFmt(add) : b.name + '加 ' + auFmt(add) + '，到 ' + auFmt(G.price));
+    G.bidders.slice(1).forEach(function (a) { if (a.next !== Infinity) a.next = Date.now() + auRi(a.pers === '冲动' ? 400 : 700, a.pers === '稳健' ? 2600 : 1900); });
+}
+function auCryLeft() { let G = AUG; return Math.max(0, (G.leader ? AUI_CRY_SEC : AUI_CRY_SEC + 2) - (Date.now() - G.callAt) / 1000); }
+function auCdText(l) { let G = AUG; if (!G.leader) return '起拍 ' + auFmt(G.v.start) + '，没人要的话 ' + Math.ceil(l) + ' 秒后流拍'; return l > 3 ? '没人加的话 ' + Math.ceil(l) + ' 秒后落锤' : l > 1.5 ? auFmt(G.price) + '，一次' : auFmt(G.price) + '，两次'; }
+function auUpdCry() {
+    let l = auCryLeft(), b = auRoot && auRoot.querySelector('#au-cdbar'), t = auRoot && auRoot.querySelector('#au-cd'), G = AUG;
+    if (b) b.style.width = (l / (G.leader ? AUI_CRY_SEC : AUI_CRY_SEC + 2) * 100) + '%';
+    if (t) { let x = auCdText(l); if (t.textContent !== x) { t.textContent = x; if (G.leader && l <= 3) { t.style.color = 'var(--acc)'; t.style.fontWeight = '800'; t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); } } }
+}
+function auCryTick() {
+    let G = AUG; if (!G || G.phase !== 'cry') { clearInterval(G && G.timer); return; }
+    if (auCryLeft() <= 0) { clearInterval(G.timer); auOpenBox(); return; }
+    let now = Date.now(), acted = false;
+    G.bidders.slice(1).sort(function () { return Math.random() - 0.5; }).forEach(function (a) {
+        if (acted || a === G.leader || now < a.next) return;
+        let m = auAiMax(a), cap = a.pers === '托儿' ? Math.min(m.max, m.est * 0.6) : m.max, opts = auCryNext().filter(function (x) { return G.price + x <= cap; });
+        if (!opts.length) { a.next = Infinity; return; }
+        let add = a.pers === '冲动' ? opts[opts.length - 1] : a.pers === '抠门' ? opts[0] : auPick(opts);
+        auCryCall(a, add); acted = true;
+    });
+    if (acted) auRender(); else auUpdCry();
+}
+// ── 开箱：先一件件亮开，再按位置用特效，最后结算 ──
+function auClearTm() { auTm.forEach(clearTimeout); auTm = []; }
+function auOpenBox() {
+    let G = AUG; if (G.timer) clearInterval(G.timer);
+    let a = auA(), top = auRankList()[0], w = top.bid > 0 ? top : null;
+    G.winner = w; G.phase = 'open'; G.hideAssets = true; G.assetsBefore = a.assets;
+    let bx = { seed: G.box.seed, items: G.box.items }, res = auSettleBox(bx);
+    G.res = res; G.revSet = new Set(); G.fxN = 0; G.stage = 'reveal';
+    G.box.items.forEach(function (e) { a.seen[e.id] = (a.seen[e.id] || 0) + 1; });
+    let paid = w && w.me ? w.bid : 0, fin = auFinishGame(G.v.key, G.box, !!(w && w.me), paid, true);
+    G.myP = fin.gain; G.gain = fin.gain;
+    G.toWh = []; if (w && w.me) res.rows.filter(function (r) { return G.box.items[r.i].q >= 5 && !AU_BY_ID[r.id].fx; }).forEach(function (r) { G.toWh.push(AU_BY_ID[r.id].name + ' 进仓库'); });
+    let after = auRoleList().filter(function (r) { return r.done; }).map(function (r) { return r.key; });
+    G.unlock = []; let c2 = auCols(); if (c2 > G.before.cols) G.unlock.push('仓库多了 ' + (c2 - G.before.cols) + ' 列，现在 8×' + c2);
+    after.forEach(function (k) { if (G.before.roles.indexOf(k) < 0) G.unlock.push('解锁角色：' + AU_ROLES.filter(function (r) { return r.key === k; })[0].name); });
+    G.relief = auBankruptOffer(G.v.key);
+    auClearTm();
+    if (auRM()) { auFinishOpen(); return; }
+    // 排期：品质越高亮得越慢
+    res.reveal.forEach(function (r) { auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; G.revSet.add(r.i); auRenderBox(); }, 600 + r.at + r.dur)); });
+    let end = 600 + (res.reveal.length ? res.reveal[res.reveal.length - 1].at + res.reveal[res.reveal.length - 1].dur : 0);
+    res.steps.forEach(function (s, k) { auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; G.fxN = k + 1; G.stage = 'fx'; auRender(); }, end + 500 + k * 700)); });
+    auTm.push(setTimeout(function () { if (AUG === G) auFinishOpen(); }, end + 600 + res.steps.length * 700));
+    G.stamped = false; auRender();
+}
+function auFinishOpen() { let G = AUG; if (!G) return; auClearTm(); G.stage = 'done'; G.fxN = G.res.steps.length; G.revSet = new Set(G.res.order); G.hideAssets = false; auRender(); }
+// ── 画面 ──
+function auEnter() {
+    if (auRoot) return;
+    nav('none'); document.getElementById('ui-layer').classList.add('hidden');
+    let st = document.createElement('style'); st.id = 'au-style'; st.textContent = AUI_CSS; document.head.appendChild(st);
+    auRoot = document.createElement('div'); auRoot.className = 'au'; auRoot.id = 'au-root'; document.body.appendChild(auRoot);
+    auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><main id="au-view"></main></div>';
+    auRoot.addEventListener('click', auClick);
+    addEventListener('keydown', auEsc, true);
+    let g = auIdleClaim(); if (g > 0) auNote = '挂机攒了 ' + auFmt(g); saveProgress();
+    AUG = null; auTab = 'ven'; auShown = null; auRender();
+    if (tutShouldPlay('auction')) auTutPlay();
+}
+tutRegister('auction', function () { if (!auRoot) auEnter(); auTutPlay(); });
+function auTutPlay() {
+    let L = MODE_RULES.auction.lines();
+    showSysModal('拍卖行', L.map(function (t) { return '<div style="margin:4px 0;">' + t + '</div>'; }).join(''), [{ label: '知道了', onClick: function () { tutMark('auction'); } }]);
+}
+function auExit() {
+    if (!auRoot) return;
+    auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); AUG = null;
+    removeEventListener('keydown', auEsc, true);
+    let st = document.getElementById('au-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
+    if (auRoot.parentNode) auRoot.parentNode.removeChild(auRoot);
+    auRoot = null; saveProgress();
+    nav('screen-lobby'); selectGameMode('auction');
+}
+function auEsc(e) {
+    if (e.key !== 'Escape' || !auRoot) return;
+    if (document.getElementById('au-cat')) return;   // 图鉴自己会关
+    e.preventDefault(); e.stopPropagation();
+    if (AUG && AUG.phase !== 'open') { auGiveUp(); return; }
+    if (AUG && AUG.phase === 'open' && AUG.stage !== 'done') { auFinishOpen(); return; }
+    if (auTab !== 'ven') { auTab = 'ven'; auRender(); return; }
+    auExit();
+}
+function auGiveUp() {
+    showSysModal('放弃这局', '放弃了，入场消耗不退。', [{ label: '放弃', color: '#cf3424', onClick: function () { auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); let a = auA(); a.games++; a.lastSite = AUG.v.key; a.lastLoss = AUG.v.entry; AUG = null; auTab = 'ven'; saveProgress(); auRender(); } }, { label: '接着拍' }]);
+}
+function auSetAssets() {
+    let el = auRoot && auRoot.querySelector('#au-assets'); if (!el) return;
+    let to = AUG && AUG.hideAssets ? AUG.assetsBefore : auA().assets;
+    if (auShown === null || auRM() || to === auShown) { auShown = to; el.textContent = auFmt(to); return; }
+    let from = auShown, t0 = performance.now(); auShown = to; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    let step = function (t) { if (!auRoot) return; let k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 3); el.textContent = auFmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+}
+function auRender() {
+    if (!auRoot) return;
+    auSetAssets();
+    let live = AUG && AUG.phase !== 'open', tabs = [['ven', '场次'], ['wh', '仓库'], ['dex', '图鉴']]; if (AUG) tabs.push(['auc', live ? '拍卖中' : '上一局']);
+    auRoot.querySelector('#au-tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (auTab === t[0] ? 'on' : '') + '" data-a="tab" data-v="' + t[0] + '" ' + (live && t[0] !== 'auc' && t[0] !== 'dex' ? 'disabled' : '') + '>' + t[1] + '</button>'; }).join('') + '<button data-a="leave" style="margin-left:auto">' + (live ? '放弃' : '回大厅') + '</button>';
+    auRoot.querySelector('#au-note').innerHTML = auNote ? '<p class="note">' + auNote + '</p>' : '';
+    let pi = auRoot.querySelector('#au-bidin'), pv = pi ? pi.value : null;
+    auRoot.querySelector('#au-view').innerHTML = auTab === 'wh' ? auVWh() : auTab === 'auc' && AUG ? auVAuc() : auVVen();
+    let p2 = auRoot.querySelector('#au-bidin'); if (p2 && pv !== null && AUG && AUG.phase === 'bid' && AUG.keepPad) p2.value = pv;
+    if (AUG && auTab === 'auc') { AUG.bidders.forEach(function (b) { b.flash = false; }); AUG.priceFlash = false; AUG.logSeen = AUG.log.length; AUG.factSeen = AUG.K.facts.length; }
+}
+function auRenderBox() { let el = auRoot && auRoot.querySelector('#au-boxhost'); if (el && AUG) el.innerHTML = auVBox(); }
+function auVVen() {
+    let a = auA(), roles = auRoleList(), cur = a.role || 'appraiser';
+    let ch = roles.map(function (c) { let pr = c.need ? c.have / c.need : 1; return '<button class="' + (cur === c.key ? 'on' : '') + '" data-a="char" data-v="' + c.key + '" ' + (c.done ? '' : 'disabled') + '><b>' + c.name + '</b><small>' + c.info + '</small>' + (c.done ? '' : '<small>' + c.task + '解锁，' + auFmt(c.have) + '/' + auFmt(c.need) + '</small><div class="bar"><i style="width:' + (pr * 100) + '%"></i></div>') + '</button>'; }).join('');
+    let vs = AU_SITES.map(function (v, i) { return '<button class="fadeup" style="animation-delay:' + i * 40 + 'ms" data-a="enter" data-v="' + i + '" ' + (a.assets < v.need ? 'disabled' : '') + '><b>' + v.name + '</b><span class="lvl">' + [0, 1, 2, 3, 4, 5].map(function (k) { return '<i class="' + (k <= AUI_TIER[i] ? 'f' : '') + '"></i>'; }).join('') + '</span><span><span class="tier">价值' + v.tier + '</span> <span class="tier md">' + (v.bid === 'shout' ? '喊价' : '每轮出价') + '</span>' + (v.blind ? ' <span class="tier">不亮价</span>' : '') + '</span><span class="mute">资产要求 ' + auFmt(v.need) + '</span><span class="mute">入场 ' + auFmt(v.entry) + '</span></button>'; }).join('');
+    return '<details ' + (a.games ? '' : 'open') + '><summary>怎么玩</summary><ul><li>一局只拍一箱，箱子 15 行 30 列，开拍时什么都看不见。</li><li>信息卡三张挑一张，同一轮所有人都是同一档，一局能换 3 次。</li><li>喊价场有起拍价，只能按定好的几档加，6 秒没人跟就落锤。</li><li>每轮出价场没有起拍价，大家每轮偷偷出一个价一起亮，下一轮要比上轮最高价高。</li><li>第一名到了第二名的几倍就算碾压，立刻成交。有的场次不亮价，只看排名。</li><li>赚亏是箱子总值减出价减入场，金红也算。算完金红自动进仓库挂机，不能卖。仓库靠做任务变大。</li><li>场次越高，入场越贵，箱子越值钱，能开出的品质越高。</li><li>玩完钱不够再进这个场次，能领破产金，数目只看场次，每天 3 次。</li><li>图鉴随时能看，一共 100 件，10 件是特效道具。</li></ul></details>' +
+        '<h2>选角色</h2><div class="chars">' + ch + '</div><h2>选场次</h2><div class="ven">' + vs + '</div><p class="mute">打了 ' + a.games + ' 局，拍下 ' + a.boxes + ' 箱，一共赚过 ' + auFmt(a.totalGain) + '。</p>';
+}
+function auCellStyle(id, r, c, occ, col) {
+    let e = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]].map(function (x) { return x[0] < 0 || x[0] >= occ.length || x[1] < 0 || x[1] >= occ[0].length || occ[x[0]][x[1]] !== id; });
+    let sh = [e[0] ? 'inset 0 2px 0 ' + col : '', e[1] ? 'inset -2px 0 0 ' + col : '', e[2] ? 'inset 0 -2px 0 ' + col : '', e[3] ? 'inset 2px 0 0 ' + col : ''].filter(Boolean).join(',');
+    return 'box-shadow:' + (sh || 'none');
+}
+function auVBox() {
+    let G = AUG, occ = G.occ, items = G.box.items, K = G.K, open = G.phase === 'open', rev = G.revSet || new Set();
+    let h = '<div class="lb" style="grid-area:1/1"></div>', ic = '', n = 0;
+    for (let c = 0; c < AU_COLS; c++) h += '<div class="lb ' + (K.colHit[c] ? 'hit' : '') + '" style="grid-area:1/' + (c + 2) + '">' + (c === 0 || (c + 1) % 5 === 0 ? c + 1 : '') + '</div>';
+    for (let r = 0; r < AU_ROWS; r++) {
+        h += '<div class="lb ' + (K.rowHit[r] ? 'hit' : '') + '" style="grid-area:' + (r + 2) + '/1">' + (r + 1) + '</div>';
+        for (let c = 0; c < AU_COLS; c++) {
+            let id = occ[r][c], key = r * AU_COLS + c, cls = 'c', sty = 'grid-area:' + (r + 2) + '/' + (c + 2) + ';', tt = '', da = '', shown = id >= 0 && (rev.has(id) || (!open && K.qual.has(id)));
+            if (shown) { let e = items[id], q = AUG.res && rev.has(id) && open ? e.q : e.q; cls += ' k'; sty += 'background:' + AU_QCOL[q] + ';' + auCellStyle(id, r, c, occ, '#1d1a17'); tt = rev.has(id) || K.full.has(id) ? AU_BY_ID[e.id].name + ' ' + auFmt(e.v) : AU_QN[e.q] + '色' + (K.val.has(id) ? ' ' + auFmt(e.v) : ''); da = ' data-a="dexs" data-v="' + id + '"'; }
+            else if (id >= 0 && K.outline.has(id)) { cls += ' out'; sty += auCellStyle(id, r, c, occ, '#f4efe7'); tt = K.val.has(id) ? '值 ' + auFmt(items[id].v) : '点一下查图鉴'; da = ' data-a="dexs" data-v="' + id + '"'; }
+            else if (K.empty.has(key) || (open && G.stage !== 'reveal' && id < 0)) cls += ' emp';
+            h += '<div class="' + cls + '"' + (tt ? ' title="' + tt + '"' : '') + ' style="' + sty + '"' + da + '></div>';
+        }
+    }
+    items.forEach(function (e, i) {
+        if (!(rev.has(i) || (!open && K.full.has(i)))) return;
+        let it = AU_BY_ID[e.id], r0 = e.r, c0 = e.c, r1 = e.r + it.shape.length - 1, c1 = e.c + it.shape[0].length - 1;
+        ic += '<div class="ico pop" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true) + '</div>';
+    });
+    let ov = ''; if (open && G.stage === 'reveal' && !G.lidShown) { G.lidShown = true; ov = '<div class="lid"></div>'; }
+    if (open && G.stage === 'done' && !G.stamped) { G.stamped = true; ov += '<div class="stamp' + (G.crushed ? ' cr' : '') + '">' + (G.crushed ? '碾压' : G.winner ? '成交' : '流拍') + '</div>'; }
+    return '<div class="boxw"><div class="box">' + h + ic + '</div>' + ov + '</div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i style="background:' + AU_QCOL[i] + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点了查图鉴</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
+}
+function auVSeats() {
+    let G = AUG, v = G.v, open = G.phase === 'open', now = Date.now();
+    return '<div class="seats">' + G.bidders.map(function (b) {
+        let rk = auRankOf(b), hid = v.blind && !b.me && !open, age = now - (b.sayAt || 0), pv = b.bid ? (hid ? '？' : auFmt(b.bid)) : '没出', rl = AU_ROLES.filter(function (r) { return r.key === b.role; })[0];
+        return '<div class="seat' + (b.me ? ' me' : '') + '">' + (b.say && age < 1400 ? '<span class="bub" style="animation-delay:-' + age + 'ms">' + b.say + '</span>' : '') + (rk ? '<span class="rk">第 ' + rk + '</span>' : '') + auCatSvg(b.col, b.me) + '<div class="nm">' + b.name + '</div><div class="ch">' + (rl ? rl.name : '') + '</div><span class="paddle' + (rk === 1 ? ' r1' : '') + (b.bid ? '' : ' no') + (b.flash ? ' raise' : '') + '">' + pv + '</span>' + (b.cards.length ? '<div class="lc">' + b.cards[b.cards.length - 1] + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+}
+function auVAuc() {
+    let G = AUG, v = G.v, me = G.bidders[0], act = '';
+    if (G.phase === 'info') act = '<h3>选一张信息卡</h3><p class="mute" style="margin:0 0 8px">这轮所有人都是' + AUI_TN[G.ct] + '卡</p><div class="cards3">' + G.offer.map(function (c, i) { return '<button class="card t' + c.t + ' deal" style="animation-delay:' + i * 110 + 'ms" data-a="card" data-v="' + i + '"><small>' + AUI_TN[c.t] + '</small><span>' + c.name + '</span><span class="gl"></span></button>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button data-a="refresh" ' + (G.refresh > 0 ? '' : 'disabled') + '>换一批</button><span class="mute">这局还能换 ' + G.refresh + ' 次</span></div>';
+    else if (G.phase === 'bid') {
+        let need = auNeed(me), can = need <= G.budget, st = Math.max(10, v.entry);
+        act = '<h3>第 ' + G.round + ' 轮，举牌出价</h3><p class="mute" style="margin:0 0 8px">' + (can ? (need <= 1 ? '这轮没有最低价' : '最少 ' + auFmt(need)) + '，你最多能出 ' + auFmt(G.budget) : '钱不够跟了，只能不出') + (v.blind ? '。这场不亮价' : '') + (v.crush ? '。到第二名 ' + v.crush + ' 倍就碾压成交' : '') + '</p>' +
+            (can ? '<div class="pad"><input class="padin" type="number" id="au-bidin" inputmode="numeric" min="' + need + '" max="' + G.budget + '" value="' + Math.min(G.budget, Math.max(need, G.pad || need)) + '"><div class="row"><button class="chip" data-a="q" data-v="' + need + '">最低</button>' + [st, st * 5, st * 20].map(function (k) { return '<button class="chip" data-a="padd" data-v="' + k + '">+' + auFmt(k) + '</button>'; }).join('') + '</div><div class="row"><button class="main" data-a="bid" style="flex:1;font-size:18px">举牌出价</button><button data-a="pass">这轮不出</button></div></div>' : '<div class="row"><button class="main" data-a="pass">不出</button></div>');
+    } else if (G.phase === 'cry') {
+        let opts = auCryNext(), room = G.budget - G.price, l = auCryLeft(), lead = G.leader && G.leader.me;
+        act = '<h3>喊价</h3><div class="price"><span class="' + (G.priceFlash ? 'bump' : '') + '">' + (G.price ? auFmt(G.price) : '等人起拍') + '</span></div><p class="mute" style="margin:4px 0 8px">' + (G.leader ? '现在最高：' + G.leader.name : '起拍价 ' + auFmt(v.start)) + '</p><div class="cdw"><div id="au-cdbar" style="width:' + (l / (G.leader ? AUI_CRY_SEC : AUI_CRY_SEC + 2) * 100) + '%"></div></div><p class="mute" id="au-cd" style="margin:6px 0 10px">' + auCdText(l) + '</p>' +
+            (lead ? '<p style="margin:0;font-weight:800">你是最高价，等别人跟</p>' : '<div class="incs">' + opts.map(function (x) { return '<button data-a="cry" data-v="' + x + '" ' + (x <= room ? '' : 'disabled') + '>' + (G.price ? '加 ' : '起拍 ') + auFmt(x) + '</button>'; }).join('') + '</div><p class="mute" style="margin:6px 0 0">' + (opts[0] <= room ? '加价只能按这几档，你最多还能加 ' + auFmt(room) : '钱不够跟了') + '</p>');
+    } else act = auVRes();
+    let status = G.phase === 'open' ? '开箱了' : G.shout ? (G.phase === 'info' ? '开喊前选信息，还剩 ' + G.picks + ' 次' : '喊价中') : '第 ' + G.round + ' 轮，共 ' + v.rounds + ' 轮';
+    return '<div class="ahead"><b>' + v.name + '</b><span class="tier md">' + (G.shout ? '喊价' : '每轮出价') + '</span>' + (v.blind ? '<span class="tier">不亮价</span>' : '') + '<span>' + status + '</span><button class="sp" data-a="dexopen">图鉴</button></div>' + auVSeats() + '<div id="au-boxhost">' + auVBox() + '</div>' +
+        '<div class="abody"><div class="panel">' + act + '</div><div><div class="panel"><h3>你知道的</h3>' + (G.K.facts.length ? '<ul>' + G.K.facts.map(function (f, k) { return '<li class="' + (k >= (G.factSeen || 0) ? 'fadeup' : '') + '">' + f + '</li>'; }).join('') + '</ul>' : '<p class="mute" style="margin:0">还什么都不知道</p>') + '</div>' +
+        '<details style="margin-top:12px" ' + (G.phase === 'open' ? '' : 'open') + '><summary>记录</summary>' + (G.log.length ? '<ol>' + G.log.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol>' : '<p class="mute" style="margin:6px 0 0">还没人出价</p>') + '</details></div></div>';
+}
+function auVRes() {
+    let G = AUG, w = G.winner, res = G.res, me = w && w.me;
+    if (G.stage !== 'done') {
+        let lines = res.steps.slice(0, G.fxN).map(function (s) { let fx = AU_BY_ID[s.fx]; let hit = s.targets.map(function (i) { return AU_BY_ID[G.box.items[i].id].name; }); return '<li class="fadeup">' + fx.name + '：' + (hit.length ? hit.join('、') : '没起作用') + '</li>'; }).join('');
+        return '<h3>开箱</h3><p class="mute">' + (G.stage === 'reveal' ? '一件件亮开，品质越高亮得越慢' : '特效按位置一个个生效') + '</p>' + (lines ? '<ul>' + lines + '</ul>' : '') + '<div class="row" style="margin-top:8px"><button data-a="skip">跳过动画</button></div>';
+    }
+    let total = res.total, paid = w ? w.bid : 0, v = G.v, rows = res.rows.slice().sort(function (a, b) { return b.v - a.v; }).map(function (r, k) { let it = AU_BY_ID[r.id], q0 = G.box.items[r.i].q; return '<tr class="fadeup" style="animation-delay:' + k * 40 + 'ms"><td>' + auArt(it, 40, 28, 14) + '</td><td>' + it.name + (it.fx ? ' <span class="mute">特效</span>' : '') + (r.notes.length ? ' <span class="mute">' + r.notes.join('，') + '</span>' : '') + '</td><td><span class="q" style="background:' + AU_QCOL[r.q] + '"></span>' + (r.q !== q0 ? AU_QN[q0] + '到' + AU_QN[r.q] : AU_QN[r.q]) + '</td><td class="n">' + auFmt(r.v) + '</td></tr>'; }).join('');
+    let head, sum = '';
+    if (!w) head = '<p class="big">流拍了</p><p>没人出价，这箱值 ' + auFmt(total) + '。你亏了入场 ' + auFmt(v.entry) + '。</p>';
+    else if (me) { let p = total - w.bid - v.entry; head = '<p class="big ' + (p >= 0 ? 'good' : 'bad') + '">你拍下了，' + (p >= 0 ? '赚' : '亏') + ' ' + auFmt(Math.abs(p)) + '</p>'; sum = '<div class="sum"><span>箱子总值</span><b>' + auFmt(total) + '</b><span>你出价</span><b>-' + auFmt(w.bid) + '</b><span>入场</span><b>-' + auFmt(v.entry) + '</b><span>这局</span><b class="' + (p >= 0 ? 'good' : 'bad') + '">' + (p >= 0 ? '+' : '') + auFmt(p) + '</b></div>'; }
+    else { let p = total - w.bid; head = '<p class="big">' + w.name + '拍下了</p><p>它出了 ' + auFmt(w.bid) + '，这箱值 ' + auFmt(total) + '，它' + (p >= 0 ? '赚' : '亏') + '了 ' + auFmt(Math.abs(p)) + '。你亏了入场 ' + auFmt(v.entry) + '。</p>'; }
+    let steps = res.steps.map(function (s) { let fx = AU_BY_ID[s.fx], hit = s.targets.map(function (i) { return AU_BY_ID[G.box.items[i].id].name; }); return '<li>' + fx.name + '：' + (hit.length ? hit.join('、') : '没起作用') + '</li>'; }).join('');
+    let a = auA(), can = a.assets >= v.need;
+    return '<h3>开箱</h3>' + head + (steps ? '<p style="margin:6px 0 2px"><b>特效</b></p><ul>' + steps + '</ul>' : '') + '<div style="margin-top:8px;overflow-x:auto"><table><tr><th></th><th>东西</th><th>品质</th><th class="n">值</th></tr>' + rows + '</table></div>' + sum +
+        (G.toWh.length ? '<p style="margin:10px 0 2px"><b>进仓库</b></p><ul>' + G.toWh.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ul>' : '') + (G.unlock.length ? '<p class="note" style="margin-top:10px">' + G.unlock.join('，') + '</p>' : '') +
+        (G.relief > 0 && !G.reliefTaken ? '<div class="note" style="margin-top:10px">钱不够再进' + v.name + '了，可以领破产金。<div class="row" style="margin-top:6px"><button class="main" data-a="relief">领 ' + auFmt(G.relief) + '</button></div></div>' : '') + (G.reliefTaken ? '<p class="note" style="margin-top:10px">领到破产金 ' + auFmt(G.reliefGot) + '</p>' : '') +
+        '<div class="row" style="margin-top:12px"><button class="main" data-a="enter" data-v="' + G.vi + '" ' + (can ? '' : 'disabled') + '>再来一局</button><button data-a="tab" data-v="ven">回场次</button>' + (G.toWh.length ? '<button data-a="tab" data-v="wh">看仓库</button>' : '') + '</div>';
+}
+// ── 仓库 ──
+function auTryPlace(id, rot0) {
+    let a = auState(), cols = auCols();
+    for (let k = 0; k < 4; k++) { let rot = ((rot0 || 0) + k) % 4; for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { a.wh.push({ id: id, r: r, c: c, rot: rot }); return true; } }
+    return false;
+}
+function auVWh() {
+    let a = auState(), g = auWhGrid(), cols = auCols(), h = '';
+    for (let r = 0; r < AU_WH_ROWS; r++) for (let c = 0; c < cols; c++) {
+        let i = g[r][c]; if (i < 0) { h += '<div class="c"></div>'; continue; }
+        let p = a.wh[i], it = AU_BY_ID[p.id], e = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]].map(function (x) { return x[0] < 0 || x[0] >= AU_WH_ROWS || x[1] < 0 || x[1] >= cols || g[x[0]][x[1]] !== i; });
+        let sh = [e[0] ? 'inset 0 2px 0 #1d1a17' : '', e[1] ? 'inset -2px 0 0 #1d1a17' : '', e[2] ? 'inset 0 -2px 0 #1d1a17' : '', e[3] ? 'inset 2px 0 0 #1d1a17' : ''].filter(Boolean).join(',');
+        h += '<div class="c it" data-a="unplace" data-v="' + i + '" title="' + it.name + '" style="background:' + AU_QCOL[it.q] + ';box-shadow:' + (sh || 'none') + '"></div>';
+    }
+    let ts = auTaskList(), left = ts.filter(function (t) { return !t.done; });
+    let per = auIdlePerHour();
+    let sers = AU_SERIES.map(function (s, k) {
+        let all = AU_ITEMS.filter(function (d) { return d.series === k; }), have = new Set(a.wh.map(function (p) { return p.id; }).filter(function (id) { return AU_BY_ID[id].series === k; }));
+        return '<li><b>' + s + '</b> ' + have.size + '/' + all.length + (have.size >= 2 ? '，加 ' + Math.round((AU_SER_BONUS[have.size] || 0) * 100) + '%' : '') + '<div class="row" style="gap:6px;margin-top:4px">' + all.map(function (d) { return '<span title="' + d.name + '" style="opacity:' + (have.has(d.id) ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
+    }).join('');
+    let st = a.store.map(function (id, i) { let d = AU_BY_ID[id]; return '<div>' + auArt(d, 40, 30, 14) + '<b>' + d.name + '</b><span class="mute">' + d.cells + ' 格</span><button data-a="place" data-v="' + i + '">摆进去</button><button data-a="rot" data-v="' + i + '">换个方向再摆</button></div>'; }).join('');
+    let dup = a.wh.length - new Set(a.wh.map(function (p) { return p.id; })).size;
+    return '<div class="split"><div><h2 style="margin-top:0">仓库 8×' + cols + '</h2><div class="whw"><div class="wh" style="grid-template-columns:repeat(' + cols + ',minmax(16px,1fr))">' + h + '</div></div><p class="mute">点格子里的东西收进库房。仓库只能靠做任务变大，每做完一个多一列，最多 8×30。</p><details><summary>仓库任务 ' + (ts.length - left.length) + '/' + ts.length + '</summary><ul style="list-style:none;padding:0;margin-top:6px">' + ts.map(function (t) { return '<li style="opacity:' + (t.done ? 0.5 : 1) + '">' + (t.done ? '做完了：' : '') + t.name + (t.done ? '' : '，' + auFmt(t.have) + '/' + auFmt(t.need)) + '</li>'; }).join('') + '</ul></details></div>' +
+        '<div><div class="panel"><h3>挂机</h3><p class="big" style="margin:0">每小时 ' + auFmt(per) + '</p><p class="mute" style="margin:4px 0 0">离线最多攒 8 小时，进拍卖行时自动领。' + (dup ? '有 ' + dup + ' 件重复的不算收益。' : '') + '</p></div><div class="panel" style="margin-top:12px"><h3>系列</h3><ul style="list-style:none;padding:0">' + sers + '</ul><p class="mute" style="margin:6px 0 0">同系列摆够 2 件、3 件、全套，收益各加一截。</p></div><h2>库房</h2>' + (st ? '<div class="store">' + st + '</div>' : '<p class="mute">空的。摆不下的金红东西会先放这里，不产收益。</p>') + '</div></div>';
+}
+// ── 点击 ──
+function auClick(e) {
+    let b = e.target.closest('[data-a]'); if (!b || b.disabled || !auRoot) return;
+    let a = b.dataset.a, v = b.dataset.v, S = auA(); auNote = '';
+    if (a === 'tab') { if (v === 'dex') { auCatalogOpen(); return; } auTab = v; }
+    else if (a === 'leave') { if (AUG && AUG.phase !== 'open') auGiveUp(); else auExit(); return; }
+    else if (a === 'char') S.role = v;
+    else if (a === 'enter') { auEnterSite(+v); return; }
+    else if (a === 'card') { auPickCard(+v); return; }
+    else if (a === 'refresh') { auRefresh(); return; }
+    else if (a === 'q') { let i = auRoot.querySelector('#au-bidin'); if (i) i.value = v; return; }
+    else if (a === 'padd') { let i = auRoot.querySelector('#au-bidin'); if (i) i.value = Math.min(AUG.budget, (+i.value || 0) + +v); return; }
+    else if (a === 'bid') { let x = Math.floor(+auRoot.querySelector('#au-bidin').value), need = auNeed(AUG.bidders[0]); if (!(x >= need && x <= AUG.budget)) { auNote = '出价要在 ' + auFmt(need) + ' 到 ' + auFmt(AUG.budget) + ' 之间'; AUG.keepPad = 1; auRender(); AUG.keepPad = 0; return; } auResolve(x); return; }
+    else if (a === 'pass') { auResolve(null); return; }
+    else if (a === 'cry') { let G = AUG; if (G && G.phase === 'cry' && G.leader !== G.bidders[0] && auCryNext().indexOf(+v) >= 0 && +v <= G.budget - G.price) auCryCall(G.bidders[0], +v); auRender(); return; }
+    else if (a === 'skip') { auFinishOpen(); return; }
+    else if (a === 'dexopen') { auCatalogOpen(); return; }
+    else if (a === 'dexs') { let e2 = AUG.box.items[+v], it = AU_BY_ID[e2.id]; auCatalogOpen({ q: -1, shape: it.shape.join('/'), qk: AUG.phase === 'open' || AUG.K.qual.has(+v) ? e2.q : null }); return; }
+    else if (a === 'unplace') { let p = S.wh[+v]; S.wh.splice(+v, 1); S.store.push(p.id); }
+    else if (a === 'place' || a === 'rot') { let id = S.store[+v]; if (auTryPlace(id, a === 'rot' ? 1 : 0)) S.store.splice(+v, 1); else auNote = '摆不下，先收几件进库房'; }
+    else if (a === 'relief') { let G = AUG; if (G && G.relief > 0 && !G.reliefTaken) { G.reliefGot = auBankruptClaim(G.v.key); G.reliefTaken = true; } }
+    saveProgress(); auRender();
+}

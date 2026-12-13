@@ -96,6 +96,13 @@
                 '每个游戏怎么玩，进去会写。',
                 '声音默认关，进去后能开。'
             ]; } },
+            auction: { title: '拍卖行', lines: function () { return [
+                '你和三只 AI 猫一起拍一个黑箱子，箱子 15 行 30 列。',
+                '开拍时什么都看不见，靠信息卡和角色猜里面有什么。',
+                '喊价场按档加价，没人跟就落锤。每轮出价场大家偷偷出价一起亮。',
+                '拍下后开箱，东西一件件亮开，再算特效，赚亏马上结算。',
+                '金色和红色的东西自动进仓库挂机，不能卖。资产只在拍卖行里用。'
+            ]; } },
             tower: { title: '爬塔', lines: function () { return [
                 '跳台绕着柱子往上盘，底下的岩浆一直在涨，越往后涨得越快。',
                 '<b>单人</b>：看你能爬多高。',
@@ -657,7 +664,7 @@
             if (isEscape) { escRenderLevels(); escDailyInfoRender(); }
             document.getElementById('park-only').classList.toggle('hidden', !isPark);
             document.getElementById('cake-only').classList.toggle('hidden', !isCake);
-            let modeName = isHunt ? '寻宝队' : (isNight ? '惊魂夜' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : m === 'minigames' ? '小游戏' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '超燃');
+            let modeName = isHunt ? '寻宝队' : (isNight ? '惊魂夜' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : m === 'minigames' ? '小游戏' : m === 'auction' ? '拍卖行' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '超燃');
             document.getElementById('lobby-title').innerText = modeName;
             let mbc = document.getElementById('mode-bar-current'); if (mbc) mbc.innerText = isEscape ? modeName + ' · 第 ' + (escProg().sel || 1) + ' 关' : modeName;
             if (isNight) selectNightChar(gState.nightChar || 'cat');
@@ -672,6 +679,7 @@
             ['btn-mode-blaze', isBlaze, '#ff5722'],
             ['btn-mode-lab', m === 'lab', '#00897b'],
             ['btn-mode-minigames', m === 'minigames', '#3949ab'],
+            ['btn-mode-auction', m === 'auction', '#b26a00'],
             ['btn-mode-race', isRace, '#00897b'],
             ['btn-mode-jail', isJail, '#4527a0'],
             ['btn-mode-dodge', isDodge, '#e65100'],
