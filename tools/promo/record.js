@@ -1,4 +1,4 @@
-// 录宣传视频的原始素材：第一屏 → 大厅 → 寻宝队 → 惊魂夜 → 超燃 → 猫盾工业。
+// 录宣传视频的原始素材：第一屏 → 大厅 → 猫盾寻宝 → 猫盾追逃 → 猫盾竞技 → 猫盾工业。
 // 输出 raw/*.webm 和 segs.json（每段在视频里的起止秒数），再由 cut.sh 剪成成片。
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -31,7 +31,7 @@ async function walk(p, ms, keys) {
 
 
 async function pan(p, ms, walkMs, fight) {
-  // 镜头慢慢转一圈，开头往前走一小段；超燃里一边转一边普攻
+  // 镜头慢慢转一圈，开头往前走一小段；猫盾竞技里一边转一边普攻
   await p.evaluate(`window.__pan = setInterval(function () { if (typeof camera !== 'undefined' && camera) camera.rotation.y += 0.022; }, 40);`);
   if (walkMs) { await p.keyboard.down('KeyW'); await sleep(walkMs); await p.keyboard.up('KeyW'); }
   const end = Date.now() + ms - (walkMs || 0);
@@ -58,7 +58,7 @@ const CLEAN = `(function(){ if (document.getElementById('__rec_css')) return; le
   await p.evaluate(CLEAN); await sleep(2500);
   segs.push({ name: 'intro', a: s, b: now() });
 
-  // 寻宝队
+  // 猫盾寻宝
   await p.evaluate(`${HIDE} gState.gameMode = 'hunt'; requestStartGame(); requestEnterMap();`);
   await p.waitForFunction(() => document.getElementById('screen-lobby').classList.contains('hidden') && typeof maze !== 'undefined' && maze && maze.length, null, { timeout: 40000 }).catch(() => {});
   await sleep(2500); await p.evaluate(HIDE);
@@ -66,14 +66,14 @@ const CLEAN = `(function(){ if (document.getElementById('__rec_css')) return; le
   await p.evaluate(`(function(){ try { chooseLeave(); } catch (e) {} document.getElementById('game-over').classList.add('hidden'); nav('screen-lobby'); })()`);
   await sleep(1500);
 
-  // 惊魂夜
+  // 猫盾追逃
   await p.evaluate(`${HIDE} NIGHT_MATCH_WAIT = 0; enterNightMatch('survivor'); nightPickChar('cat');`);
   await sleep(5000); await p.evaluate(HIDE);
   s = now(); await pan(p, 9000, 1500); segs.push({ name: 'night', a: s, b: now() });
   await p.evaluate(`try { endNightGame('录完了'); } catch (e) {} ${HIDE} nav('screen-lobby');`);
   await sleep(1500);
 
-  // 超燃
+  // 猫盾竞技
   await p.evaluate(`${HIDE} blazeBegin(blazePlan([{ id: gState.id, key: 'bow' }]), gState.id, false);`);
   await sleep(4000);
   // 局前发牌：点第一张

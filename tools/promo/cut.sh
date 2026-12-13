@@ -10,7 +10,7 @@ FS=$(( W < H ? 34 : 40 )); FONT=/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc
 python3 - "$F" <<'PY' > parts.txt
 import json,sys
 S={s['name']:s for s in json.load(open('segs.json'))['segs']}
-cap={'intro':'猫盾の游戏 · 打开网页就能玩','hunt':'寻宝队 · 迷宫里开箱子，撤出去才算赢','night':'惊魂夜 · 1 个追捕者对 4 个逃生者','blaze':'超燃 · 2v2 选牌对打，还有 16 人乱斗','industry':'猫盾工业 · 从石头一路造到火箭'}
+cap={'intro':'猫盾の游戏 · 打开网页就能玩','hunt':'猫盾寻宝 · 迷宫里开箱子，撤出去才算赢','night':'猫盾追逃 · 1 个追捕者对 4 个逃生者','blaze':'猫盾竞技 · 2v2 选牌对打，还有 16 人乱斗','industry':'猫盾工业 · 从石头一路造到火箭'}
 for k in ['intro','hunt','night','blaze','industry']:
     s=S[k]; a=s['a']+(0 if k=='intro' else 0.3); d=min(s['b']-a, 4.5 if k=='intro' else 7.5)
     print('%s|%.2f|%.2f|%s'%(k,a,d,cap[k]))

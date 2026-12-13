@@ -1,7 +1,7 @@
 # 宣传视频（交接员每两天录一次）
 
 ```
-node tools/promo/record.js   # 本机起服务、无头浏览器录素材：第一屏、寻宝队、惊魂夜、超燃、猫盾工业，输出 raw/ 和 segs.json
+node tools/promo/record.js   # 本机起服务、无头浏览器录素材：第一屏、猫盾寻宝、猫盾追逃、猫盾竞技、猫盾工业，输出 raw/ 和 segs.json
 tools/promo/cut.sh           # 按 segs.json 剪成 out.mp4：每段一行字，片尾 3 秒网址
 ```
 
