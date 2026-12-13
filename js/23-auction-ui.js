@@ -84,22 +84,22 @@ function auCatSvg(c, me) { return '<svg class="cat" viewBox="0 0 60 50" aria-hid
 function auOcc(box) { let o = []; for (let r = 0; r < AU_ROWS; r++) o.push(new Array(AU_COLS).fill(-1)); box.items.forEach(function (e, i) { auItemCells(AU_BY_ID[e.id]).forEach(function (x) { o[e.r + x[0]][e.c + x[1]] = i; }); }); return o; }
 function auNewK() { return { outline: new Set(), qual: new Set(), val: new Set(), full: new Set(), empty: new Set(), rowHit: {}, colHit: {}, facts: [] }; }
 const AUI_CARDS = [
-    { t: 0, k: 'one', n: function () { return '亮一件的轮廓'; } }, { t: 0, k: 'count', n: function () { return '一共几件'; } },
+    { t: 1, k: 'one', n: function () { return '亮一件的轮廓'; } }, { t: 0, k: 'count', n: function () { return '一共几件'; } },
     { t: 0, k: 'row', p: function () { return auRi(0, AU_ROWS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 行有没有东西'; } }, { t: 0, k: 'col', p: function () { return auRi(0, AU_COLS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 列有没有东西'; } },
     { t: 0, k: 'empty', n: function () { return '空格有多少'; } }, { t: 0, k: 'min', n: function () { return '最小那件多大'; } }, { t: 0, k: 'gray', n: function () { return '有没有灰色'; } },
     { t: 1, k: 'area', p: function () { return [auRi(0, AU_ROWS - 4), auRi(0, AU_COLS - 4)]; }, n: function (p) { return '亮第 ' + (p[0] + 1) + ' 行第 ' + (p[1] + 1) + ' 列起的 4×4'; } },
     { t: 1, k: 'qone', n: function () { return '亮一件的品质'; } }, { t: 1, k: 'vone', n: function () { return '亮一件的价值'; } }, { t: 1, k: 'max', n: function () { return '最大那件多大'; } },
     { t: 1, k: 'qcount', p: function () { return auRi(2, 4); }, n: function (p) { return AU_QN[p] + '色有几件'; } }, { t: 1, k: 'eff', n: function () { return '有没有特效道具'; } },
     { t: 1, k: 'odd', n: function () { return '怪形状有几件'; } }, { t: 1, k: 'ser', p: function () { return auPick(AU_SERIES); }, n: function (p) { return '有没有' + p + '的东西'; } },
-    { t: 2, k: 'three', n: function () { return '亮三件的轮廓和品质'; } }, { t: 2, k: 'full', n: function () { return '亮一件的全部'; } }, { t: 2, k: 'red', n: function () { return '有没有红色'; } },
-    { t: 2, k: 'gr', n: function () { return '金红一共几件'; } }, { t: 2, k: 'top', n: function () { return '最贵那件'; } }, { t: 2, k: 'fullrow', p: function () { return auRi(0, AU_ROWS - 1); }, n: function (p) { return '亮第 ' + (p + 1) + ' 行的所有东西'; } },
+    { t: 2, k: 'three', n: function () { return '亮五件的轮廓和品质'; } }, { t: 2, k: 'full', n: function () { return '亮两件的全部'; } }, { t: 2, k: 'red', n: function () { return '亮所有红色的轮廓'; } },
+    { t: 2, k: 'gr', n: function () { return '金红一共几件'; } }, { t: 2, k: 'top', n: function () { return '亮最贵三件的全部'; } }, { t: 2, k: 'fullrow', p: function () { return auRi(0, AU_ROWS - 3); }, n: function (p) { return '亮第 ' + (p + 1) + ' 到 ' + (p + 3) + ' 行的所有东西'; } },
     // 价值只能问某一类东西：占地几格的、某个品质的、某个系列的，问总价或平均价；也能问占格的总数和平均
     { t: 1, k: 'sizeAvg', p: 'size', n: function (p) { return '占地 ' + p + ' 格的东西平均价'; } },
     { t: 1, k: 'qAvg', p: 'qual', n: function (p) { return AU_QN[p] + '色的东西平均价'; } },
     { t: 1, k: 'cellsAvg', n: function () { return '每件东西平均占几格'; } },
     { t: 2, k: 'sizeTotal', p: 'size', n: function (p) { return '占地 ' + p + ' 格的东西总价'; } },
     { t: 2, k: 'qTotal', p: 'qual', n: function (p) { return AU_QN[p] + '色的东西总价'; } },
-    { t: 2, k: 'cellsTotal', n: function () { return '所有东西一共占多少格'; } },
+    { t: 0, k: 'cellsTotal', n: function () { return '所有东西一共占多少格'; } },
     { t: 2, k: 'qCells', p: 'qual', n: function (p) { return AU_QN[p] + '色的东西一共占多少格'; } },
     { t: 2, k: 'serTotal', p: 'ser', n: function (p) { return p + '的东西总价'; } },
     // 再多一些种类
@@ -122,14 +122,21 @@ const AUI_CARDS = [
     { t: 2, k: 'goldRows', n: function () { return '金红的东西在哪几行'; } },
     { t: 2, k: 'topTwo', n: function () { return '亮最贵两件的轮廓和品质'; } },
     { t: 2, k: 'bigFull', n: function () { return '亮占格最大那件的全部'; } },
-    { t: 2, k: 'cheap', n: function () { return '最便宜那件的轮廓和价值'; } },
+    { t: 1, k: 'cheap', n: function () { return '最便宜那件的轮廓和价值'; } },
     { t: 2, k: 'serWhich', n: function () { return '有哪几个系列'; } },
+    { t: 0, k: 'catHas', p: 'cat', n: function (p) { return '有没有' + p + '类的东西'; } },
+    { t: 1, k: 'catCnt', p: 'cat', n: function (p) { return p + '类有几件'; } },
+    { t: 1, k: 'catOne', p: 'cat', n: function (p) { return '亮一件' + p + '类的轮廓和品质'; } },
+    { t: 1, k: 'catAvg', p: 'cat', n: function (p) { return p + '类的东西平均价'; } },
+    { t: 2, k: 'catTotal', p: 'cat', n: function (p) { return p + '类的东西总价'; } },
+    { t: 2, k: 'catAll', p: 'cat', n: function (p) { return '亮所有' + p + '类的轮廓和品质'; } },
     { t: 2, k: 'fxFull', n: function () { return '亮一件特效道具的全部'; } }
 ];
 // 摆出三张卡。问某类东西的价值时，那一类大多是箱子里真有的，偶尔问一个箱子里没有的
 function auPickParam(kind) {
     let G = AUG, real = G ? G.box.items.filter(function (e) { return !AU_BY_ID[e.id].fx; }) : [], has = real.length && Math.random() < 0.85;
     if (kind === 'size') return has ? AU_BY_ID[auPick(real).id].cells : auRi(1, 12);
+    if (kind === 'cat') return AU_CATS[has ? AU_CATS.indexOf(AU_BY_ID[auPick(real).id].cat) : auRi(0, AU_CATS.length - 1)];
     if (kind === 'qual') return has ? auPick(real).q : auRi(0, 6);
     if (kind === 'ser') { let sr = real.map(function (e) { return AU_BY_ID[e.id].series; }).filter(function (x) { return x !== null; }); return AU_SERIES[has && sr.length ? auPick(sr) : auRi(0, AU_SERIES.length - 1)]; }
     return null;
@@ -156,8 +163,8 @@ function auApplyCard(card, box, K, occ) {
         case 'eff': { let n = cnt(function (e) { return def(e).fx; }); s = n ? '有 ' + n + ' 件特效道具' : '没有特效道具'; break; }
         case 'odd': s = '怪形状有 ' + cnt(function (e) { return auIsOdd(def(e)); }) + ' 件'; break;
         case 'ser': s = it.some(function (e) { let sr = def(e).series; return sr !== null && AU_SERIES[sr] === p; }) ? '有' + p + '的东西' : '没有' + p + '的东西'; break;
-        case 'three': { let a = not(K.qual).slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3); a.forEach(ql); s = '亮出三件：' + a.map(function (i) { return AU_QN[it[i].q]; }).join('、'); break; }
-        case 'full': { let x = auPick(not(K.full)); ql(x); K.val.add(x); K.full.add(x); s = '亮出' + def(it[x]).name + '，' + AU_QN[it[x].q] + '色，值 ' + auFmt(it[x].v); break; }
+        case 'three': { let a = not(K.qual).slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5); a.forEach(ql); s = '亮出五件：' + a.map(function (i) { return AU_QN[it[i].q]; }).join('、'); break; }
+        case 'full': { let a = not(K.full).slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2); a.forEach(function (x) { ql(x); K.val.add(x); K.full.add(x); }); s = '亮出' + a.map(function (x) { return def(it[x]).name + '，' + AU_QN[it[x].q] + '色，值 ' + auFmt(it[x].v); }).join('；'); break; }
         case 'sizeAvg': case 'sizeTotal': { let g = it.filter(function (e) { return def(e).cells === p && !def(e).fx; }); if (!g.length) { s = '没有占地 ' + p + ' 格的东西'; break; } let sum = g.reduce(function (x, e) { return x + e.v; }, 0); s = '占地 ' + p + ' 格的东西有 ' + g.length + ' 件，' + (card.def.k === 'sizeAvg' ? '平均价 ' + auFmt(auNice(sum / g.length)) : '总价 ' + auFmt(auNice(sum))); break; }
         case 'qAvg': case 'qTotal': { let g = it.filter(function (e) { return e.q === p && !def(e).fx; }); if (!g.length) { s = '没有' + AU_QN[p] + '色的东西'; break; } let sum = g.reduce(function (x, e) { return x + e.v; }, 0); s = AU_QN[p] + '色的东西有 ' + g.length + ' 件，' + (card.def.k === 'qAvg' ? '平均价 ' + auFmt(auNice(sum / g.length)) : '总价 ' + auFmt(auNice(sum))); break; }
         case 'cellsAvg': { let g = it.filter(function (e) { return !def(e).fx; }); s = g.length ? '每件平均占 ' + (g.reduce(function (x, e) { return x + def(e).cells; }, 0) / g.length).toFixed(1) + ' 格' : '箱里没有东西'; break; }
@@ -186,10 +193,15 @@ function auApplyCard(card, box, K, occ) {
         case 'serWhich': { let ss = []; it.forEach(function (e) { let sr = def(e).series; if (sr !== null && ss.indexOf(AU_SERIES[sr]) < 0) ss.push(AU_SERIES[sr]); }); s = ss.length ? '有这些系列：' + ss.join('、') : '没有系列的东西'; break; }
         case 'fxFull': { let g = ids.filter(function (i) { return def(it[i]).fx; }); if (!g.length) { s = '没有特效道具'; break; } let x = auPick(g); ql(x); K.val.add(x); K.full.add(x); s = '亮出特效道具' + def(it[x]).name; break; }
         case 'serTotal': { let g = it.filter(function (e) { let sr = def(e).series; return sr !== null && AU_SERIES[sr] === p; }); if (!g.length) { s = '没有' + p + '的东西'; break; } s = p + '的东西有 ' + g.length + ' 件，总价 ' + auFmt(auNice(g.reduce(function (x, e) { return x + e.v; }, 0))); break; }
-        case 'red': s = cnt(function (e) { return e.q === 6; }) ? '有红色' : '没有红色'; break;
+        case 'catHas': s = cnt(function (e) { return def(e).cat === p; }) ? '有' + p + '类的东西' : '没有' + p + '类的东西'; break;
+        case 'catCnt': s = p + '类有 ' + cnt(function (e) { return def(e).cat === p; }) + ' 件'; break;
+        case 'catOne': { let g = ids.filter(function (i) { return def(it[i]).cat === p && !K.qual.has(i); }); if (!g.length) { s = '没有' + p + '类的东西，或都亮过了'; break; } let x = auPick(g); ql(x); s = '亮出一件' + p + '类，' + AU_QN[it[x].q] + '色'; break; }
+        case 'catAvg': case 'catTotal': { let g = it.filter(function (e) { return def(e).cat === p; }); if (!g.length) { s = '没有' + p + '类的东西'; break; } let sum = g.reduce(function (x, e) { return x + e.v; }, 0); s = p + '类有 ' + g.length + ' 件，' + (card.def.k === 'catAvg' ? '平均价 ' + auFmt(auNice(sum / g.length)) : '总价 ' + auFmt(auNice(sum))); break; }
+        case 'catAll': { let g = ids.filter(function (i) { return def(it[i]).cat === p; }); g.forEach(ql); s = g.length ? p + '类有 ' + g.length + ' 件，轮廓和品质亮出来了' : '没有' + p + '类的东西'; break; }
+        case 'red': { let g = ids.filter(function (i) { return it[i].q === 6 && !def(it[i]).fx; }); g.forEach(ql); s = g.length ? '红色有 ' + g.length + ' 件，轮廓亮出来了' : '没有红色'; break; }
         case 'gr': s = '金红一共 ' + cnt(function (e) { return e.q >= 5 && !def(e).fx; }) + ' 件'; break;
-        case 'top': { let x = ids.reduce(function (a, b) { return it[b].v > it[a].v ? b : a; }); ql(x); K.val.add(x); s = '最贵那件' + AU_QN[it[x].q] + '色，值 ' + auFmt(it[x].v); break; }
-        case 'fullrow': { let got = new Set(); for (let c = 0; c < AU_COLS; c++) { let v = occ[p][c]; if (v >= 0) got.add(v); else K.empty.add(p * AU_COLS + c); } got.forEach(out); s = '第 ' + (p + 1) + ' 行碰到 ' + got.size + ' 件'; break; }
+        case 'top': { let a = ids.slice().sort(function (x, y) { return it[y].v - it[x].v; }).slice(0, 3); a.forEach(function (x) { ql(x); K.val.add(x); K.full.add(x); }); s = '最贵的三件：' + a.map(function (x) { return def(it[x]).name + '，' + AU_QN[it[x].q] + '色，值 ' + auFmt(it[x].v); }).join('；'); break; }
+        case 'fullrow': { let got = new Set(); for (let r = p; r < p + 3; r++) for (let c = 0; c < AU_COLS; c++) { let v = occ[r][c]; if (v >= 0) got.add(v); else K.empty.add(r * AU_COLS + c); } got.forEach(ql); s = '第 ' + (p + 1) + ' 到 ' + (p + 3) + ' 行碰到 ' + got.size + ' 件，轮廓和品质亮出来了'; break; }
     }
     s = AUI_TN[card.t] + '：' + s; K.facts.push(s); return s;
 }
@@ -241,7 +253,7 @@ function auStartRound() {
 }
 function auPickCard(i) {
     let G = AUG, c = G.offer[i]; auApplyCard(c, G.box, G.K, G.occ); G.bidders[0].cards.push(c.name);
-    G.bidders.slice(1).forEach(function (a) { let k = auPick(auOffer(G.ct)); auApplyCard(k, G.box, a.K, G.occ); a.cards.push(k.name); a.sig = Math.max(0.12, a.sig - [0.08, 0.15, 0.25][k.t]); });
+    G.bidders.slice(1).forEach(function (a) { let k = auPick(auOffer(G.ct)); auApplyCard(k, G.box, a.K, G.occ); a.cards.push(k.name); a.sig = Math.max(0.12, a.sig - [0.04, 0.14, 0.3][k.t]); });
     G.offer = null; G.log.push('选卡：' + G.bidders.map(function (b) { return b.name + ' ' + b.cards[b.cards.length - 1]; }).join('，'));
     if (G.shout) { G.picks--; auDetLog(); auStartRound(); auRender(); return; }
     G.phase = 'bid'; G.pad = auNeed(G.bidders[0]); auRender();
@@ -520,9 +532,12 @@ function auVWh() {
         return '<li><b>' + s + '</b> ' + have.size + '/' + all.length + (have.size >= 2 ? '，加 ' + Math.round((AU_SER_BONUS[have.size] || 0) * 100) + '%' : '') + '<div class="row" style="gap:6px;margin-top:4px">' + all.map(function (d) { return '<span title="' + d.name + '" style="opacity:' + (have.has(d.id) ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
     }).join('');
     let st = a.store.map(function (id, i) { let d = AU_BY_ID[id]; return '<div>' + auArt(d, 40, 30, 14) + '<b>' + d.name + '</b><span class="mute">' + d.cells + ' 格</span><button data-a="place" data-v="' + i + '">摆进去</button><button data-a="rot" data-v="' + i + '">换个方向再摆</button></div>'; }).join('');
+    let csets = auCatSets().map(function (x) {
+        return '<li><b>' + x.cat + (x.q === 6 ? '红' : '金') + '套装</b> ' + x.own + '/' + x.total + '，' + (x.done ? '已齐，收益加 ' : '凑齐加 ') + Math.round(x.bonus * 100) + '%<div class="row" style="gap:6px;margin-top:4px">' + x.items.map(function (d) { let on = a.wh.some(function (p) { return p.id === d.id; }); return '<span title="' + d.name + '" style="opacity:' + (on ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
+    }).join('');
     let dup = a.wh.length - new Set(a.wh.map(function (p) { return p.id; })).size;
     return '<div class="split"><div><h2 style="margin-top:0">仓库 8×' + cols + '</h2><div class="whw"><div class="wh" style="grid-template-columns:repeat(' + cols + ',minmax(16px,1fr))">' + h + '</div></div><p class="mute">点格子里的东西收进库房。仓库只能靠做任务变大，每做完一个多一列，最多 8×30。</p><details><summary>仓库任务 ' + (ts.length - left.length) + '/' + ts.length + '</summary><ul style="list-style:none;padding:0;margin-top:6px">' + ts.map(function (t) { return '<li style="opacity:' + (t.done ? 0.5 : 1) + '">' + (t.done ? '做完了：' : '') + t.name + (t.done ? '' : '，' + auFmt(t.have) + '/' + auFmt(t.need)) + '</li>'; }).join('') + '</ul></details></div>' +
-        '<div><div class="panel"><h3>挂机</h3><p class="big" style="margin:0">每小时 ' + auFmt(per) + '</p><p class="mute" style="margin:4px 0 0">离线最多攒 8 小时，进拍卖行时自动领。' + (dup ? '有 ' + dup + ' 件重复的不算收益。' : '') + '</p></div><div class="panel" style="margin-top:12px"><h3>系列</h3><ul style="list-style:none;padding:0">' + sers + '</ul><p class="mute" style="margin:6px 0 0">同系列摆够 2 件、3 件、全套，收益各加一截。</p></div><h2>库房</h2>' + (st ? '<div class="store">' + st + '</div>' : '<p class="mute">空的。摆不下的金红东西会先放这里，不产收益。</p>') + '</div></div>';
+        '<div><div class="panel"><h3>挂机</h3><p class="big" style="margin:0">每小时 ' + auFmt(per) + '</p><p class="mute" style="margin:4px 0 0">离线最多攒 8 小时，进拍卖行时自动领。' + (dup ? '有 ' + dup + ' 件重复的不算收益。' : '') + '</p></div><div class="panel" style="margin-top:12px"><h3>系列</h3><ul style="list-style:none;padding:0">' + sers + '</ul><p class="mute" style="margin:6px 0 0">同系列摆够 2 件、3 件、全套，收益各加一截。</p></div><div class="panel" style="margin-top:12px"><h3>类别套装</h3><ul style="list-style:none;padding:0">' + csets + '</ul><p class="mute" style="margin:6px 0 0">一个类别的金色或红色摆齐，全部收益再乘一截。库房里的不算。</p></div><h2>库房</h2>' + (st ? '<div class="store">' + st + '</div>' : '<p class="mute">空的。摆不下的金红东西会先放这里，不产收益。</p>') + '</div></div>';
 }
 // ── 点击 ──
 function auClick(e) {

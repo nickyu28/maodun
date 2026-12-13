@@ -17351,6 +17351,45 @@ async function enterExit(tab, key) {
             await N.close();
             report('AU1 拍卖行第一步：物品表、箱子上限、结算特效、仓库挂机、角色任务、破产金、存档', bad.length === 0, bad.join(' / '));
         }
+        if (want('AU3')) {
+            // AU3 拍卖行第三批：6 类件数、类别套装加成、高场次红色变多、新卡片档位、图鉴搜索和筛选叠着用且打字不重画输入框
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`JSON.stringify((function () {
+                let o = {}; AU_CATS.forEach(function (c) { o[c] = AU_ITEMS.filter(function (i) { return !i.fx && i.cat === c; }).length; });
+                let red = {}; ['lux', 'black', 'night'].forEach(function (k) { let n = 0; for (let i = 0; i < 40; i++) auGenBox(k, 500 + i).items.forEach(function (e) { if (e.q === 6 && !AU_BY_ID[e.id].fx) n++; }); red[k] = n / 40; });
+                gState.au = null; let a = auState(); a.wh = []; let base0 = auIdlePerHour();
+                let g = AU_ITEMS.filter(function (i) { return !i.fx && i.cat === '古玩' && i.q === 6; });
+                g.forEach(function (i) { a.wh.push({ id: i.id, r: 0, c: 0, rot: 0 }); });
+                let sets = auCatSets(), done = sets.filter(function (x) { return x.done; }).length;
+                let tiers = [0, 1, 2].map(function (t) { return AUI_CARDS.filter(function (c) { return c.t === t; }).map(function (c) { return c.k; }); });
+                return { o: o, red: red, nsets: sets.length, done: done, g: g.length, tiers: tiers };
+            })())`));
+            const want6 = { '器皿': 16, '首饰': 14, '机械': 14, '古玩': 19, '玩乐': 16, '杂物': 11 };
+            Object.keys(want6).forEach(c => { if (r.o[c] !== want6[c]) bad.push('类别件数不对 ' + c + ' ' + r.o[c]); });
+            if (r.red.lux < 1.5 || r.red.black < 5 || r.red.night < 9) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
+            if (r.nsets < 9 || r.done < 1) bad.push('类别套装数不对 ' + r.nsets + ' ' + r.done);
+            const has = (t, k) => r.tiers[t].indexOf(k) >= 0;
+            if (!has(1, 'one') || has(0, 'one') || !has(0, 'cellsTotal') || !has(1, 'cheap') || !has(0, 'catHas') || !has(1, 'catCnt') || !has(1, 'catOne') || !has(1, 'catAvg') || !has(2, 'catTotal') || !has(2, 'catAll')) bad.push('卡片档位不对');
+            // 套装加成：古玩红摆齐比空仓库多
+            const m = await N.eval(`(function () { let a = auState(), v = auIdlePerHour(); let g = AU_ITEMS.filter(function (i) { return !i.fx && i.cat === '古玩' && i.q === 6; }); let sum = 0, seen = {}; a.wh.forEach(function (p) { if (seen[p.id]) return; seen[p.id] = 1; let it = AU_BY_ID[p.id]; sum += Math.round((it.vmin + it.vmax) / 2 * 0.004); }); return v > sum * 1.2; })()`);
+            if (m !== true) bad.push('古玩红摆齐该多加成');
+            // 图鉴：搜索、类别、品质叠着用，打字不重画输入框
+            await N.eval(`auCatalogOpen(); true;`);
+            const c1 = JSON.parse(await N.eval(`JSON.stringify((function () {
+                let inp = document.getElementById('au-cat-s'); inp.value = '古玩'; inp.dispatchEvent(new Event('input'));
+                let same = inp === document.getElementById('au-cat-s'), n1 = document.querySelectorAll('#au-cat-l canvas').length;
+                document.querySelector('#au-cat-f button[data-q="6"]').click();
+                let n2 = document.querySelectorAll('#au-cat-l canvas').length;
+                document.getElementById('au-cat-clr').click();
+                let n3 = document.querySelectorAll('#au-cat-l canvas').length;
+                return { same: same, n1: n1, n2: n2, n3: n3, total: AU_ITEMS.length };
+            })())`));
+            if (!c1.same) bad.push('打字把输入框重画了');
+            if (c1.n1 !== 19 || c1.n2 < 1 || c1.n2 >= c1.n1 || c1.n3 !== c1.total) bad.push('图鉴筛选不对 ' + JSON.stringify(c1));
+            report('AU3 拍卖行第三批：类别、套装加成、红色、卡片档位、图鉴搜索筛选', bad.length === 0, bad.join(' / '));
+            await N.close();
+        }
         if (want('AU2')) {
             // AU2 拍卖行界面：大厅能选能进；每轮出价场（快拍）选卡、出价、开箱；喊价场（跳蚤）选信息、喊价、落锤；资产不为负；Esc 一层层退；仓库和图鉴能开
             const bad = [];

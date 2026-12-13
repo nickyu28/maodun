@@ -131,12 +131,14 @@ const AU_FX = [
 ];
 function auQBase(q, cells) { let r = AU_QRANGE[q], t = (cells - 1) / 23; return Math.round(r[0] + (r[1] - r[0]) * (0.1 + 0.8 * t)); }
 function auShapeOf(sp) { return typeof sp === 'string' ? sp.split('/') : typeof sp === 'number' ? AU_ODD[sp] : auRect(sp[0], sp[1]); }
+const AU_CATS = ['器皿', '首饰', '机械', '古玩', '玩乐', '杂物'];
+const AU_CAT_OF = {'破铁罐': '器皿', '碎瓷片': '器皿', '空瓶子': '器皿', '铁勺': '器皿', '搪瓷杯': '器皿', '白瓷盘': '器皿', '老茶壶': '器皿', '铜烛台': '器皿', '蓝花碗': '器皿', '青瓷瓶': '器皿', '古铜酒杯': '器皿', '琉璃盏': '器皿', '青铜鼎': '器皿', '宫廷花瓶': '器皿', '紫金香炉': '器皿', '沉船金箱': '器皿', '破草帽': '首饰', '断梳子': '首饰', '皮手套': '首饰', '银戒指': '首饰', '玉镯子': '首饰', '铜镜': '首饰', '蓝宝石': '首饰', '紫水晶簇': '首饰', '凤冠': '首饰', '云纹玉佩': '首饰', '猫王冠': '首饰', '珍珠贝': '首饰', '黄金面具': '首饰', '祭司权杖': '首饰', '旧电池': '机械', '旧闹钟': '机械', '老收音机': '机械', '旧相机': '机械', '手摇留声机': '机械', '黄铜望远镜': '机械', '老怀表': '机械', '手摇电话': '机械', '沙漏': '机械', '珐琅钟': '机械', '卫星残片': '机械', '宇航头盔': '机械', '飞船核心': '机械', '月球样本': '机械', '旧报纸': '古玩', '断铅笔': '古玩', '旧课本': '古玩', '木尺子': '古玩', '折叠扇': '古玩', '旧地球仪': '古玩', '绣花屏风': '古玩', '古地图': '古玩', '水晶球': '古玩', '黄铜算盘': '古玩', '翡翠白菜': '古玩', '唐三彩马': '古玩', '金猫摆件': '古玩', '珊瑚杖': '古玩', '石碑拓片': '古玩', '猫玉玺': '古玩', '九命龙椅': '古玩', '海神三叉戟': '古玩', '太阳神像': '古玩', '瘪皮球': '玩乐', '瓷娃娃': '玩乐', '旧口琴': '玩乐', '铜铃铛': '玩乐', '铁皮机器人': '玩乐', '小提琴': '玩乐', '铜喇叭': '玩乐', '彩色积木': '玩乐', '蒸汽小火车': '玩乐', '编钟': '玩乐', '骨瓷棋盘': '玩乐', '古战鼓': '玩乐', '像素游戏机': '玩乐', '水晶光盘': '玩乐', '古董街机': '玩乐', '传说卡带': '玩乐', '烂雨伞': '杂物', '生锈钉子': '杂物', '旧拖鞋': '杂物', '空火柴盒': '杂物', '竹篮子': '杂物', '铜钥匙': '杂物', '旧毛线球': '杂物', '蜡烛': '杂物', '红灯笼': '杂物', '铁风铃': '杂物', '油灯': '杂物'};
 const AU_ITEMS = (function () {
     let a = AU_DEF.map(function (d, i) {
         let shape = auShapeOf(d[2]), cells = auCells(shape), base = auQBase(d[1], cells);
-        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: Math.max(AU_MIN_VALUE, Math.round(base * 0.8)), vmax: Math.max(AU_MIN_VALUE + 1, Math.round(base * 1.2)), series: d[3], draw: d[4] };
+        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: Math.max(AU_MIN_VALUE, Math.round(base * 0.8)), vmax: Math.max(AU_MIN_VALUE + 1, Math.round(base * 1.2)), series: d[3], draw: d[4], cat: AU_CAT_OF[d[0]] };
     });
-    AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: f.d, fx: true, desc: f.desc }); });
+    AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: f.d, fx: true, desc: f.desc, cat: '特效' }); });
     return a;
 })();
 const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.id] = i; }); return m; })();
@@ -156,7 +158,7 @@ const AU_SITES = [
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // 各档品质权重，灰白绿蓝紫金红。越高的场次红金越多
-const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [12, 16, 22, 22, 17, 8, 3], high: [2, 5, 12, 22, 28, 20, 11], black: [0, 2, 5, 10, 20, 33, 30], night: [0, 0, 1, 4, 10, 35, 50] };
+const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [10, 14, 20, 22, 18, 10, 6], high: [1, 3, 8, 15, 24, 26, 23], black: [0, 1, 2, 5, 12, 30, 50], night: [0, 0, 0, 2, 6, 27, 65] };
 const AU_SITE_QW = { flea: 'low', junk: 'low', normal: 'mid', fast: 'mid', blind: 'mid', antique: 'midhigh', jewel: 'midhigh', lux: 'high', black: 'black', night: 'night' };
 // 一箱：15 行 30 列，东西不转方向。东西件数在 11 到 39 件之间，越高的场次件数越多（每个场次有自己的范围 cnt）。
 // 先抽一个目标总值（lo 到上限之间），多摆几份挑最接近的；总值不超过场次上限，品质不超过场次上限，每件不低于 100
@@ -164,7 +166,7 @@ function auGenBox(siteKey, seed) {
     let site = auSite(siteKey), rnd = auRng(seed);
     let w = AU_QW[AU_SITE_QW[siteKey]].slice(0, site.maxQ + 1);
     let pickQ = function (cap) { let ww = w.slice(0, cap + 1), t = ww.reduce(function (a, b) { return a + b; }, 0) * rnd(), q = 0; while (q < ww.length - 1 && t >= ww[q]) { t -= ww[q]; q++; } return q; };
-    let target = site.lo + (site.maxVal - site.lo) * Math.pow(rnd(), 1.5), best = null;
+    let target = site.lo + (site.maxVal - site.lo) * Math.pow(rnd(), site.maxQ === 6 ? 0.6 : 1.5), best = null;
     for (let attempt = 0; attempt < 24; attempt++) {
         let n = site.cnt[0] + Math.floor(rnd() * (site.cnt[1] - site.cnt[0] + 1)), grid = [], items = [], total = 0, tries = 0;
         for (let r = 0; r < AU_ROWS; r++) grid.push(new Array(AU_COLS).fill(false));
@@ -297,12 +299,28 @@ function auStash(id) {
 }
 // ── 挂机：价值越高越多，离线最多 8 小时，同一件摆两个不叠加；系列摆够 2、3、全套各加一截 ──
 const AU_IDLE_MAX_H = 8, AU_SER_BONUS = { 2: 0.1, 3: 0.25, 4: 0.5 };
+// 类别套装：一个类别里所有金色（或所有红色）都摆进仓库，整份挂机收入再乘一截。金每件 5%，红每件 8%。库房里的不算
+const AU_CSET_BONUS = { 5: 0.05, 6: 0.08 };
+function auCatSets() {
+    let a = auState(), have = {}, out = [];
+    a.wh.forEach(function (p) { have[p.id] = 1; });
+    AU_CATS.forEach(function (c) {
+        [5, 6].forEach(function (q) {
+            let list = AU_ITEMS.filter(function (i) { return !i.fx && i.cat === c && i.q === q; });
+            if (!list.length) return;
+            let own = list.filter(function (i) { return have[i.id]; }).length;
+            out.push({ cat: c, q: q, items: list, own: own, total: list.length, done: own === list.length, bonus: list.length * AU_CSET_BONUS[q] });
+        });
+    });
+    return out;
+}
 function auIdlePerHour() {
     let a = auState(), seen = {}, per = {}, sum = 0;
     a.wh.forEach(function (p) { if (seen[p.id]) return; seen[p.id] = 1; let it = AU_BY_ID[p.id]; per[p.id] = Math.round((it.vmin + it.vmax) / 2 * 0.004); });
     let ser = {}; Object.keys(seen).forEach(function (id) { let s = AU_BY_ID[id].series; if (s !== null && s !== undefined) ser[s] = (ser[s] || 0) + 1; });
     Object.keys(per).forEach(function (id) { let s = AU_BY_ID[id].series, b = (s !== null && s !== undefined) ? (AU_SER_BONUS[ser[s]] || 0) : 0; sum += per[id] * (1 + b); });
-    return Math.round(sum);
+    let mul = 1; auCatSets().forEach(function (x) { if (x.done) mul += x.bonus; });
+    return Math.round(sum * mul);
 }
 function auIdleClaim(now) {
     let a = auState(); now = now || Date.now();
@@ -382,29 +400,57 @@ function auDrawItem(ctx, it, x, y, cell, probe) {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (it.shape[r][c] === '#') ctx.strokeRect(x + c * cell + 0.5, y + r * cell + 0.5, cell - 1, cell - 1);
     ctx.restore();
 }
-// ── 图鉴：随时能开。每件写名字、品质、价值区间、轮廓、样子、系列，见过的标出来。
-// opts.q 只看某个品质；opts.shape 只列轮廓一样的（拍卖中点一件亮出轮廓的东西进来）
+// ── 图鉴：随时能开，拍卖中也能开，不打断拍卖。顶上一个搜索框，下面品质、类别、轮廓三行筛选，可以叠着用。
+// opts.q 品质，opts.cat 类别，opts.shape 轮廓（拍卖中点一件亮出轮廓的东西进来），opts.text 搜索字
+// 打字只刷新下面的列表，不重画输入框
+function auCatMatch(it, f) {
+    if (f.q >= 0 && it.q !== f.q) return false;
+    if (f.cat && it.cat !== f.cat) return false;
+    if (f.shape && it.shape.join('/') !== f.shape) return false;
+    let t = (f.text || '').trim(); if (!t) return true;
+    let hay = [it.name, it.cat, AU_QN[it.q] + '色', AU_QN[it.q], it.cells + '格', it.cells + ' 格', it.series !== null && it.series !== undefined ? AU_SERIES[it.series] : '', it.desc || '', it.fx ? '特效' : ''].join(' ');
+    return t.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+}
 function auCatalogOpen(opts) {
-    let old = document.getElementById('au-cat'); if (old) old.parentNode.removeChild(old);
+    let old = document.getElementById('au-cat'); if (old) { if (old._close) old._close(); else if (old.parentNode) old.parentNode.removeChild(old); }
     opts = opts || {};
+    let f = { q: opts.q === undefined || opts.q === null ? -1 : opts.q, cat: opts.cat || '', shape: opts.shape || '', text: opts.text || '' };
+    if (opts.qk !== undefined && opts.qk !== null) f.q = opts.qk;
     let a = auState(), d = document.createElement('div'); d.id = 'au-cat';
     d.style.cssText = 'position:fixed; inset:0; z-index:95; background:rgba(8,10,20,.94); color:#e8ecfb; overflow:auto; padding:14px; font:14px/1.5 system-ui,sans-serif;';
-    let list = AU_ITEMS.filter(function (it) { return (opts.q === undefined || opts.q < 0 || it.q === opts.q) && (!opts.shape || (it.shape.join('/') === opts.shape && (opts.qk === undefined || opts.qk === null || it.q === opts.qk))); });
-    let seenN = Object.keys(a.seen).length;
-    let h = '<div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;"><b style="font-size:18px;">图鉴</b><span style="color:#9aa6cf;">见过 ' + seenN + ' / ' + AU_ITEMS.length + '</span><button id="au-cat-x" style="margin-left:auto; padding:10px 18px; border:none; border-radius:8px; background:#ffc857; font-weight:bold; min-height:44px;">关闭</button></div>';
-    if (opts.shape) h += '<div style="margin-bottom:8px;">只列轮廓一样的：' + list.length + ' 件　<button id="au-cat-all" style="padding:6px 12px; border:none; border-radius:8px; min-height:36px;">看全部</button></div>';
-    h += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><button data-q="-1" style="padding:6px 12px; border:none; border-radius:16px; min-height:36px; background:' + ((opts.q === undefined || opts.q < 0) && !opts.shape ? '#ffc857' : '#334') + '; color:' + ((opts.q === undefined || opts.q < 0) && !opts.shape ? '#000' : '#fff') + ';">全部</button>' + AU_QN.map(function (q, i) { return '<button data-q="' + i + '" style="padding:6px 12px; border:none; border-radius:16px; min-height:36px; background:' + (opts.q === i ? '#ffc857' : '#334') + '; color:' + (opts.q === i ? '#000' : '#fff') + ';">' + q + '</button>'; }).join('') + '</div>';
-    h += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px;">';
-    list.forEach(function (it) {
-        let i = AU_ITEMS.indexOf(it), n = a.seen[it.id];
-        h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '') + (it.series !== null ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">值 ' + it.vmin + ' 到 ' + it.vmax + '　' + it.shape.length + ' 行 ' + it.shape[0].length + ' 列 ' + it.cells + ' 格</div>' + (it.desc ? '<div style="font-size:12px;">' + it.desc + '</div>' : '') + '</div>';
-    });
-    d.innerHTML = h + '</div>'; document.body.appendChild(d);
-    list.forEach(function (it) { let cv = document.getElementById('au-c' + AU_ITEMS.indexOf(it)); if (cv) auDrawItem(cv.getContext('2d'), it, 2, 2, 32); });
+    let seenN = Object.keys(a.seen).length, shapes = {};
+    AU_ITEMS.forEach(function (it) { let k = it.shape.join('/'); if (!shapes[k]) shapes[k] = { k: k, w: it.shape[0].length, h: it.shape.length, cells: it.cells }; });
+    let sl = Object.keys(shapes).map(function (k) { return shapes[k]; }).sort(function (x, y) { return x.cells - y.cells || x.w - y.w; });
+    let chip = function (on, attr, label) { return '<button ' + attr + ' style="padding:6px 12px; border:none; border-radius:16px; min-height:36px; background:' + (on ? '#ffc857' : '#334') + '; color:' + (on ? '#000' : '#fff') + ';">' + label + '</button>'; };
+    d.innerHTML = '<div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;"><b style="font-size:18px;">图鉴</b><span style="color:#9aa6cf;">见过 ' + seenN + ' / ' + AU_ITEMS.length + '</span><button id="au-cat-x" style="margin-left:auto; padding:10px 18px; border:none; border-radius:8px; background:#ffc857; font-weight:bold; min-height:44px;">关闭</button></div>'
+        + '<input id="au-cat-s" type="search" placeholder="搜名字、类别、系列、品质、几格、特效" value="' + f.text.replace(/"/g, '') + '" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:8px; border:none; min-height:44px; font-size:16px; margin-bottom:8px;">'
+        + '<div id="au-cat-f"></div><div id="au-cat-n" style="margin:6px 0; color:#9aa6cf;"></div><div id="au-cat-l" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px;"></div>';
+    document.body.appendChild(d);
+    let listEl = d.querySelector('#au-cat-l'), numEl = d.querySelector('#au-cat-n'), fEl = d.querySelector('#au-cat-f');
+    let drawList = function () {
+        let list = AU_ITEMS.filter(function (it) { return auCatMatch(it, f); }), h = '';
+        numEl.textContent = '共 ' + list.length + ' 件';
+        list.forEach(function (it) {
+            let i = AU_ITEMS.indexOf(it), n = a.seen[it.id];
+            h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx ? it.desc : '值 ' + auFmt(it.vmin) + ' 到 ' + auFmt(it.vmax)) + '</div></div>';
+        });
+        listEl.innerHTML = h;
+        list.forEach(function (it) { let cv = document.getElementById('au-c' + AU_ITEMS.indexOf(it)); if (cv) auDrawItem(cv.getContext('2d'), it, 2, 2, 32); });
+    };
+    let drawF = function () {
+        let h = '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(f.q < 0, 'data-q="-1"', '全部品质') + AU_QN.map(function (q, i) { return chip(f.q === i, 'data-q="' + i + '"', q); }).join('') + '</div>';
+        h += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(!f.cat, 'data-cat=""', '全部类别') + AU_CATS.map(function (c) { return chip(f.cat === c, 'data-cat="' + c + '"', c); }).join('') + chip(f.cat === '特效', 'data-cat="特效"', '特效') + '</div>';
+        h += '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><select id="au-cat-o" style="padding:8px; border-radius:8px; min-height:40px; max-width:100%;"><option value="">全部轮廓</option>' + sl.map(function (x) { return '<option value="' + x.k + '"' + (f.shape === x.k ? ' selected' : '') + '>' + x.w + '×' + x.h + '，' + x.cells + ' 格' + '</option>'; }).join('') + '</select><button id="au-cat-clr" style="padding:6px 12px; border:none; border-radius:8px; min-height:40px;">清除筛选</button></div>';
+        fEl.innerHTML = h;
+        fEl.querySelectorAll('button[data-q]').forEach(function (b) { b.onclick = function () { f.q = +b.dataset.q; drawF(); drawList(); }; });
+        fEl.querySelectorAll('button[data-cat]').forEach(function (b) { b.onclick = function () { f.cat = b.dataset.cat; drawF(); drawList(); }; });
+        fEl.querySelector('#au-cat-o').onchange = function (e) { f.shape = e.target.value; drawList(); };
+        fEl.querySelector('#au-cat-clr').onclick = function () { f.q = -1; f.cat = ''; f.shape = ''; f.text = ''; d.querySelector('#au-cat-s').value = ''; drawF(); drawList(); };
+    };
     let close = function () { if (d.parentNode) d.parentNode.removeChild(d); removeEventListener('keydown', esc, true); };
     let esc = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
-    addEventListener('keydown', esc, true);
-    document.getElementById('au-cat-x').onclick = close;
-    let all = document.getElementById('au-cat-all'); if (all) all.onclick = function () { auCatalogOpen({ q: -1 }); };
-    d.querySelectorAll('button[data-q]').forEach(function (b) { b.onclick = function () { auCatalogOpen({ q: +b.dataset.q }); }; });
+    d._close = close; addEventListener('keydown', esc, true);
+    d.querySelector('#au-cat-s').oninput = function (e) { f.text = e.target.value; drawList(); };
+    d.querySelector('#au-cat-x').onclick = close;
+    drawF(); drawList();
 }
