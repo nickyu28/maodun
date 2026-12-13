@@ -101,7 +101,30 @@ const AUI_CARDS = [
     { t: 2, k: 'qTotal', p: 'qual', n: function (p) { return AU_QN[p] + '色的东西总价'; } },
     { t: 2, k: 'cellsTotal', n: function () { return '所有东西一共占多少格'; } },
     { t: 2, k: 'qCells', p: 'qual', n: function (p) { return AU_QN[p] + '色的东西一共占多少格'; } },
-    { t: 2, k: 'serTotal', p: 'ser', n: function (p) { return p + '的东西总价'; } }
+    { t: 2, k: 'serTotal', p: 'ser', n: function (p) { return p + '的东西总价'; } },
+    // 再多一些种类
+    { t: 0, k: 'rowCnt', p: function () { return auRi(0, AU_ROWS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 行碰到几件'; } },
+    { t: 0, k: 'colCnt', p: function () { return auRi(0, AU_COLS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 列碰到几件'; } },
+    { t: 0, k: 'half', n: function () { return '左右哪边的东西多'; } },
+    { t: 0, k: 'topHalf', n: function () { return '上下哪边的东西多'; } },
+    { t: 0, k: 'white', n: function () { return '有没有白色'; } },
+    { t: 0, k: 'single', n: function () { return '占 1 格的东西有几件'; } },
+    { t: 0, k: 'corner', n: function () { return '四个角有几个有东西'; } },
+    { t: 0, k: 'bigAny', n: function () { return '占 6 格以上的有几件'; } },
+    { t: 1, k: 'sizeCnt', p: 'size', n: function (p) { return '占地 ' + p + ' 格的东西有几件'; } },
+    { t: 1, k: 'qHas', p: 'qual', n: function (p) { return '有没有' + AU_QN[p] + '色'; } },
+    { t: 1, k: 'bluePlus', n: function () { return '蓝色以上有几件'; } },
+    { t: 1, k: 'fxName', n: function () { return '特效道具叫什么'; } },
+    { t: 1, k: 'lowTotal', n: function () { return '灰白绿的东西总价'; } },
+    { t: 1, k: 'oddAvg', n: function () { return '怪形状的东西平均价'; } },
+    { t: 1, k: 'serCnt', n: function () { return '带系列的东西有几件'; } },
+    { t: 2, k: 'goldTotal', n: function () { return '金红的东西总价'; } },
+    { t: 2, k: 'goldRows', n: function () { return '金红的东西在哪几行'; } },
+    { t: 2, k: 'topTwo', n: function () { return '亮最贵两件的轮廓和品质'; } },
+    { t: 2, k: 'bigFull', n: function () { return '亮占格最大那件的全部'; } },
+    { t: 2, k: 'cheap', n: function () { return '最便宜那件的轮廓和价值'; } },
+    { t: 2, k: 'serWhich', n: function () { return '有哪几个系列'; } },
+    { t: 2, k: 'fxFull', n: function () { return '亮一件特效道具的全部'; } }
 ];
 // 摆出三张卡。问某类东西的价值时，那一类大多是箱子里真有的，偶尔问一个箱子里没有的
 function auPickParam(kind) {
@@ -140,6 +163,28 @@ function auApplyCard(card, box, K, occ) {
         case 'cellsAvg': { let g = it.filter(function (e) { return !def(e).fx; }); s = g.length ? '每件平均占 ' + (g.reduce(function (x, e) { return x + def(e).cells; }, 0) / g.length).toFixed(1) + ' 格' : '箱里没有东西'; break; }
         case 'cellsTotal': s = '所有东西一共占 ' + it.reduce(function (x, e) { return x + def(e).cells; }, 0) + ' 格'; break;
         case 'qCells': { let g = it.filter(function (e) { return e.q === p && !def(e).fx; }); s = g.length ? AU_QN[p] + '色的东西一共占 ' + g.reduce(function (x, e) { return x + def(e).cells; }, 0) + ' 格' : '没有' + AU_QN[p] + '色的东西'; break; }
+        case 'rowCnt': { let g = new Set(); occ[p].forEach(function (v) { if (v >= 0) g.add(v); }); if (g.size) K.rowHit[p] = 1; else for (let c = 0; c < AU_COLS; c++) K.empty.add(p * AU_COLS + c); s = '第 ' + (p + 1) + ' 行碰到 ' + g.size + ' 件'; break; }
+        case 'colCnt': { let g = new Set(); occ.forEach(function (r) { if (r[p] >= 0) g.add(r[p]); }); if (g.size) K.colHit[p] = 1; else for (let r = 0; r < AU_ROWS; r++) K.empty.add(r * AU_COLS + p); s = '第 ' + (p + 1) + ' 列碰到 ' + g.size + ' 件'; break; }
+        case 'half': { let l = cnt(function (e) { return e.c + def(e).shape[0].length / 2 < AU_COLS / 2; }); s = '左半边 ' + l + ' 件，右半边 ' + (it.length - l) + ' 件'; break; }
+        case 'topHalf': { let u = cnt(function (e) { return e.r + def(e).shape.length / 2 < AU_ROWS / 2; }); s = '上半边 ' + u + ' 件，下半边 ' + (it.length - u) + ' 件'; break; }
+        case 'white': s = cnt(function (e) { return e.q === 1 && !def(e).fx; }) ? '有白色' : '没有白色'; break;
+        case 'single': s = '占 1 格的东西有 ' + cnt(function (e) { return def(e).cells === 1; }) + ' 件'; break;
+        case 'corner': { let c = [occ[0][0], occ[0][AU_COLS - 1], occ[AU_ROWS - 1][0], occ[AU_ROWS - 1][AU_COLS - 1]].filter(function (v) { return v >= 0; }).length; s = '四个角里 ' + c + ' 个有东西'; break; }
+        case 'bigAny': s = '占 6 格以上的有 ' + cnt(function (e) { return def(e).cells >= 6; }) + ' 件'; break;
+        case 'sizeCnt': s = '占地 ' + p + ' 格的东西有 ' + cnt(function (e) { return def(e).cells === p; }) + ' 件'; break;
+        case 'qHas': s = cnt(function (e) { return e.q === p && !def(e).fx; }) ? '有' + AU_QN[p] + '色' : '没有' + AU_QN[p] + '色'; break;
+        case 'bluePlus': s = '蓝色以上有 ' + cnt(function (e) { return e.q >= 3 && !def(e).fx; }) + ' 件'; break;
+        case 'fxName': { let g = it.filter(function (e) { return def(e).fx; }); s = g.length ? '特效道具有：' + g.map(function (e) { return def(e).name; }).join('、') : '没有特效道具'; break; }
+        case 'lowTotal': { let g = it.filter(function (e) { return e.q <= 2 && !def(e).fx; }); s = g.length ? '灰白绿的东西有 ' + g.length + ' 件，总价 ' + auFmt(auNice(g.reduce(function (x, e) { return x + e.v; }, 0))) : '没有灰白绿的东西'; break; }
+        case 'oddAvg': { let g = it.filter(function (e) { return auIsOdd(def(e)); }); s = g.length ? '怪形状的东西有 ' + g.length + ' 件，平均价 ' + auFmt(auNice(g.reduce(function (x, e) { return x + e.v; }, 0) / g.length)) : '没有怪形状的东西'; break; }
+        case 'serCnt': s = '带系列的东西有 ' + cnt(function (e) { return def(e).series !== null; }) + ' 件'; break;
+        case 'goldTotal': { let g = it.filter(function (e) { return e.q >= 5 && !def(e).fx; }); s = g.length ? '金红的东西有 ' + g.length + ' 件，总价 ' + auFmt(auNice(g.reduce(function (x, e) { return x + e.v; }, 0))) : '没有金红'; break; }
+        case 'goldRows': { let g = it.filter(function (e) { return e.q >= 5 && !def(e).fx; }), rs = []; g.forEach(function (e) { for (let r = e.r; r < e.r + def(e).shape.length; r++) if (rs.indexOf(r + 1) < 0) rs.push(r + 1); }); rs.sort(function (x, y) { return x - y; }); s = g.length ? '金红的东西在第 ' + rs.join('、') + ' 行' : '没有金红'; break; }
+        case 'topTwo': { let a2 = ids.slice().sort(function (x, y) { return it[y].v - it[x].v; }).slice(0, 2); a2.forEach(ql); s = '亮出最贵的两件：' + a2.map(function (i) { return AU_QN[it[i].q]; }).join('、'); break; }
+        case 'bigFull': { let x = ids.reduce(function (a2, b2) { return def(it[b2]).cells > def(it[a2]).cells ? b2 : a2; }); ql(x); K.val.add(x); K.full.add(x); s = '亮出占格最大的' + def(it[x]).name + '，' + AU_QN[it[x].q] + '色，值 ' + auFmt(it[x].v); break; }
+        case 'cheap': { let g = ids.filter(function (i) { return !def(it[i]).fx; }); if (!g.length) { s = '箱里没有东西'; break; } let x = g.reduce(function (a2, b2) { return it[b2].v < it[a2].v ? b2 : a2; }); out(x); K.val.add(x); s = '最便宜那件值 ' + auFmt(it[x].v) + '，轮廓亮出来了'; break; }
+        case 'serWhich': { let ss = []; it.forEach(function (e) { let sr = def(e).series; if (sr !== null && ss.indexOf(AU_SERIES[sr]) < 0) ss.push(AU_SERIES[sr]); }); s = ss.length ? '有这些系列：' + ss.join('、') : '没有系列的东西'; break; }
+        case 'fxFull': { let g = ids.filter(function (i) { return def(it[i]).fx; }); if (!g.length) { s = '没有特效道具'; break; } let x = auPick(g); ql(x); K.val.add(x); K.full.add(x); s = '亮出特效道具' + def(it[x]).name; break; }
         case 'serTotal': { let g = it.filter(function (e) { let sr = def(e).series; return sr !== null && AU_SERIES[sr] === p; }); if (!g.length) { s = '没有' + p + '的东西'; break; } s = p + '的东西有 ' + g.length + ' 件，总价 ' + auFmt(auNice(g.reduce(function (x, e) { return x + e.v; }, 0))); break; }
         case 'red': s = cnt(function (e) { return e.q === 6; }) ? '有红色' : '没有红色'; break;
         case 'gr': s = '金红一共 ' + cnt(function (e) { return e.q >= 5 && !def(e).fx; }) + ' 件'; break;
@@ -157,7 +202,7 @@ function auStartFacts(G) {
     if (role === 'appraiser') { let x = auRi(0, it.length - 1); K.outline.add(x); K.qual.add(x); K.facts.push('鉴定师：亮出一件' + AU_QN[it[x].q] + '色'); }
     if (role === 'counter') { let e = 0; occ.forEach(function (r) { r.forEach(function (v) { if (v < 0) e++; }); }); K.facts.push('清点员：一共 ' + it.length + ' 件，空格 ' + e + ' 个'); }
     if (role === 'measurer') { let x = 0; it.forEach(function (e, i) { if (def(e).cells > def(it[x]).cells) x = i; }); K.outline.add(x); K.facts.push('测量员：最大那件占 ' + def(it[x]).cells + ' 格，画出来了'); }
-    if (role === 'valuer') K.facts.push('估价师：总价值在 ' + auFmt(auNice(total * (0.5 + 0.3 * R()))) + ' 到 ' + auFmt(auNice(total * (1.2 + 0.4 * R()))) + ' 之间');
+    if (role === 'valuer') { let real = it.filter(function (e) { return !def(e).fx; }); if (real.length) { let q = auPick(real).q, g = real.filter(function (e) { return e.q === q; }); K.facts.push('估价师：' + AU_QN[q] + '色的东西有 ' + g.length + ' 件，总价 ' + auFmt(auNice(g.reduce(function (x, e) { return x + e.v; }, 0)))); } }
     if (role === 'finder') K.facts.push(it.some(function (e) { return e.q >= 5 && !def(e).fx; }) ? '寻宝猫：有金红' : '寻宝猫：没有金红');
     if (role === 'scanner') { let r0 = auRi(0, AU_ROWS - 3), c0 = auRi(0, AU_COLS - 3), got = new Set(); for (let r = r0; r < r0 + 3; r++) for (let c = c0; c < c0 + 3; c++) { let v = occ[r][c]; if (v >= 0) got.add(v); else K.empty.add(r * AU_COLS + c); } got.forEach(function (x) { K.outline.add(x); }); K.facts.push('扫描员：第 ' + (r0 + 1) + ' 行第 ' + (c0 + 1) + ' 列起的 3×3 碰到 ' + got.size + ' 件'); }
     if (role === 'collector') { let ss = []; it.forEach(function (e) { let sr = def(e).series; if (sr !== null && ss.indexOf(AU_SERIES[sr]) < 0) ss.push(AU_SERIES[sr]); }); K.facts.push(ss.length ? '收藏家：有' + ss.join('、') + '的东西' : '收藏家：没有系列的东西'); }
