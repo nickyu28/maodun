@@ -4285,7 +4285,7 @@ async function enterExit(tab, key) {
         const LBEXIT = async (T) => { await T.eval(`labExit(); true;`); await until(T, `lab === null`, 10000); };
 
         if (want('LB1')) {
-            // LB1 入口：实验室是大厅里的一个模式入口（寻宝队正下面）；LAB_ENABLED 为 false 时不显示、进不去；网址带 ?labdebug=1 才出现；仓库里没有实验室按钮；进出一次后几何体、贴图不涨
+            // LB1 入口：实验室是大厅里的一个模式入口（猫盾寻宝正下面）；LAB_ENABLED 为 false 时不显示、进不去；网址带 ?labdebug=1 才出现；仓库里没有实验室按钮；进出一次后几何体、贴图不涨
             const bad = [];
             const N = await openTab(chrome, url);   // 正常玩家：没有 labdebug
             await N.eval(`${HIDE} nav('screen-lobby'); selectGameMode('hunt'); true;`);
@@ -4303,7 +4303,7 @@ async function enterExit(tab, key) {
             if (!vis.vis || vis.btn === 'none') bad.push('带 ?labdebug=1 没出现 ' + JSON.stringify(vis));
             // 位置：和寻宝队同一列、在它正下面（紧挨着的下一行）
             const pos = JSON.parse(await T.eval(`(function(){ let a = document.getElementById('btn-mode-hunt').getBoundingClientRect(), b = document.getElementById('btn-mode-lab').getBoundingClientRect(); return JSON.stringify({ dx: Math.abs(a.left - b.left), dy: b.top - a.bottom, h: a.height }); })()`));
-            if (pos.dx > 2 || pos.dy < 0 || pos.dy > pos.h) bad.push('实验室入口不在寻宝队正下面 ' + JSON.stringify(pos));
+            if (pos.dx > 2 || pos.dy < 0 || pos.dy > pos.h) bad.push('实验室入口不在猫盾寻宝正下面 ' + JSON.stringify(pos));
             // 仓库界面是原样：没有任何实验室按钮
             await T.eval(`nav('screen-garage'); initGarage(); true;`);
             if (await T.eval(`['garage-lab-btn', 'garage-lab-list-btn', 'garage-lab-book-btn'].some(function (i) { return !!document.getElementById(i); }) || /实验室/.test(document.getElementById('screen-garage').innerText)`)) bad.push('仓库里还有实验室按钮');
@@ -4335,7 +4335,7 @@ async function enterExit(tab, key) {
             if (!(await T.eval(`!document.getElementById('screen-lobby').classList.contains('hidden') && !document.getElementById('lab-hud') && !document.getElementById('lab-panel') && !!hub`))) bad.push('退出后没回大厅或界面没收干净');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('LB1 实验室入口：大厅里的模式（寻宝队正下面）、仓库里没有；藏起来时不出现、进不去；?labdebug=1 才有；开始游戏进、「返回大厅」回；进出 3 次几何体、贴图不涨', bad.length === 0, bad.join(' / '));
+            report('LB1 实验室入口：大厅里的模式（猫盾寻宝正下面）、仓库里没有；藏起来时不出现、进不去；?labdebug=1 才有；开始游戏进、「返回大厅」回；进出 3 次几何体、贴图不涨', bad.length === 0, bad.join(' / '));
         }
 
         if (want('LB3')) {
