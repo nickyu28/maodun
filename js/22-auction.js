@@ -324,13 +324,14 @@ function auFinishGame(siteKey, box, won, paid) {
     saveProgress();
     return { gain: gain, res: res };
 }
-// ── 破产金：只补亏的一半，最多入场的 5 倍，每天 3 次；跳蚤市场免费不触发 ──
+// ── 破产金：金额只跟场次有关，是入场消耗的 2 倍，跟这局亏了多少没关系；每天最多 3 次；跳蚤市场免费不触发 ──
+const AU_BANK_MULT = 2;
 function auBankruptOffer(siteKey) {
     let a = auState(), site = auSite(siteKey), day = localDayNum();
     if (!site || site.entry <= 0 || a.lastSite !== siteKey || !a.lastLoss || a.assets >= site.need) return 0;
     if (a.bankDay !== day) { a.bankDay = day; a.bankN = 0; }
     if (a.bankN >= 3) return 0;
-    return Math.min(Math.floor(a.lastLoss / 2), site.entry * 5);
+    return site.entry * AU_BANK_MULT;
 }
 function auBankruptClaim(siteKey) {
     let g = auBankruptOffer(siteKey); if (g <= 0) return 0;

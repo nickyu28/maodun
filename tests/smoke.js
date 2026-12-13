@@ -17316,7 +17316,7 @@ async function enterExit(tab, key) {
             // 角色任务
             const ro = JSON.parse(await N.eval(`(function () { gState.au = null; let a = auState(); let o = { a: auRoleUnlocked('measurer'), b: auRoleUnlocked('appraiser') }; a.games = 5; o.c = auRoleUnlocked('measurer'); return JSON.stringify(o); })()`));
             if (ro.a || !ro.b || !ro.c) bad.push('角色解锁不对 ' + JSON.stringify(ro));
-            // 破产金：只在资产不够再进刚才场次时出现，补亏的一半，最多入场的 5 倍，每天 3 次，跳蚤市场不触发
+            // 破产金：只在资产不够再进刚才场次时出现，金额固定只跟场次有关，每天 3 次，跳蚤市场不触发
             const bk = JSON.parse(await N.eval(`(function () {
                 gState.au = null; let a = auState(), o = {};
                 a.assets = 5000; let box = auGenBox('antique', 3);
@@ -17327,9 +17327,9 @@ async function enterExit(tab, key) {
                 a.lastSite = 'flea'; a.lastLoss = 500; a.assets = 0; o.flea = auBankruptOffer('flea'); o.n = n;
                 return JSON.stringify(o); })()`));
             if (bk.assets < 0) bad.push('资产变负数 ' + bk.assets);
-            if (bk.offer2 !== 4000) bad.push('破产金该补亏的一半 ' + bk.offer2);
+            if (bk.offer2 !== 20000) bad.push('破产金该是入场的 2 倍 ' + bk.offer2);
             if (bk.other !== 0) bad.push('别的场次不该有破产金');
-            if (bk.cap5 !== 50000) bad.push('破产金上限该是入场 5 倍 ' + bk.cap5);
+            if (bk.cap5 !== 20000) bad.push('破产金不该跟亏多少有关 ' + bk.cap5);
             if (bk.n !== 3) bad.push('破产金每天该 3 次 ' + bk.n);
             if (bk.flea !== 0) bad.push('跳蚤市场不该触发破产金');
             // 存档能读回来
