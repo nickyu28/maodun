@@ -17264,7 +17264,7 @@ async function enterExit(tab, key) {
                 o.n = real.length; o.fxn = AU_FX.length;
                 AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 5 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
                 let tn = {}; AU_ITEMS.forEach(function (i) { if (tn[i.name]) o.bad.push('重名 ' + i.name); tn[i.name] = 1; });
-                AU_ITEMS.forEach(function (i) { let R = i.shape.length, C = i.shape[0].length, ratio = i.cells / (R * C); if (R >= 2 && C >= 2 && (ratio < 0.7 - 1e-9 || ratio > 0.9 + 1e-9)) o.bad.push('轮廓占外框不在 70% 到 90% ' + i.name + ' ' + ratio.toFixed(2)); });
+                AU_ITEMS.forEach(function (i) { let R = i.shape.length, C = i.shape[0].length, miss = R * C - i.cells, ratio = i.cells / (R * C); if (R >= 2 && C >= 2 && miss > 0 && (miss < 2 || ratio < 0.7 - 1e-9 || ratio > 0.9 + 1e-9)) o.bad.push('不是矩形的东西占比该在 70% 到 90%、少的不止一格 ' + i.name + ' ' + ratio.toFixed(2)); });   // 就差一格的补成矩形，真的不像矩形的才留缺口
                 AU_SERIES.forEach(function (s, k) { let c = real.filter(function (i) { return i.series === k; }); if (c.length !== 4 || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 4 件金红 ' + s); });
                 AU_SITES.forEach(function (st) {
                     for (let seed = 1; seed <= 40; seed++) {
