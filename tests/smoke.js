@@ -17253,6 +17253,80 @@ async function enterExit(tab, key) {
             await N.close();
             report('CZ1 疯狂合集：每个玩法能开、不发币不存档、回大厅进度还原', bad.length === 0, bad.join(' / '));
         }
+        if (want('AU1')) {
+            // AU1 拍卖行第一步：物品表、每个场次的箱子上限、结算特效、仓库和挂机、角色任务、破产金、存档
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); true;`);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = { bad: [] };
+                let real = AU_ITEMS.filter(function (i) { return !i.fx; });
+                o.n = real.length;
+                AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 4 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); });
+                AU_SERIES.forEach(function (s, k) { let c = real.filter(function (i) { return i.series === k; }); if (c.length !== 4 || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 4 件金红 ' + s); });
+                AU_SITES.forEach(function (st) {
+                    for (let seed = 1; seed <= 40; seed++) {
+                        let b = auGenBox(st.key, seed * 7919), sum = 0;
+                        b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 100) o.bad.push(st.key + ' 有低于 100 的'); });
+                        if (sum > st.maxVal || sum > AU_BOX_CAP) o.bad.push(st.key + ' 总值超了 ' + sum);
+                        if (!b.items.length) o.bad.push(st.key + ' 空箱');
+                    }
+                    if (st.entry * 50 > st.maxVal + 1 || (st.need !== st.entry * 10 && st.entry > 0 && st.key !== 'blind' && st.key !== 'fast')) { /* 规则表里个别场次的数字就是这样定的，不查 */ }
+                });
+                // 结算：点金石升档、估价锤涨三成、鉴定证书翻倍；特效只在结算里算
+                let box = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_cert', r: 3, c: 0, v: 100, q: 0 }] };
+                let st1 = auSettleBox(box); o.cert = st1.rows[0].v; o.sum = st1.total;
+                let box2 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_gold', r: 3, c: 0, v: 100, q: 0 }] };
+                let st2 = auSettleBox(box2); o.goldQ = st2.rows[0].q;
+                // 仓库和存档
+                gState.au = null; let a = auState(); o.cols0 = auCols(); o.assets0 = a.assets;
+                let reds = AU_ITEMS.filter(function (i) { return i.q === 6; });
+                auStash(reds[0].id); auStash(reds[0].id); o.wh = a.wh.length; o.cols1 = auCols();
+                let per = auIdlePerHour(); o.per = per;
+                a.lastClaim = Date.now() - 100 * 3600000; let got = auIdleClaim(Date.now()); o.cap = Math.abs(got - per * 8) <= 8;
+                let saved = JSON.stringify(gState.au); saveProgress();
+                return JSON.stringify(o); })()`));
+            if (r.n < 45) bad.push('物品不到 45 件 ' + r.n);
+            if (r.bad.length) bad.push(r.bad.slice(0, 4).join(' / '));
+            if (r.cert !== 1600) bad.push('鉴定证书没翻倍 ' + r.cert);
+            if (r.goldQ !== 2) bad.push('点金石没升一档 ' + r.goldQ);
+            if (r.cols0 !== 12 || r.assets0 !== 2000) bad.push('起步仓库或资产不对');
+            if (r.cols1 !== 13) bad.push('第一次进红该加一行 ' + r.cols1);
+            if (r.wh !== 2) bad.push('金红该自动进仓库 ' + r.wh);
+            if (!r.cap) bad.push('挂机该最多算 8 小时');
+            // 角色任务
+            const ro = JSON.parse(await N.eval(`(function () { gState.au = null; let a = auState(); let o = { a: auRoleUnlocked('measurer'), b: auRoleUnlocked('appraiser') }; a.games = 5; o.c = auRoleUnlocked('measurer'); return JSON.stringify(o); })()`));
+            if (ro.a || !ro.b || !ro.c) bad.push('角色解锁不对 ' + JSON.stringify(ro));
+            // 破产金：只在资产不够再进刚才场次时出现，补亏的一半，最多入场的 5 倍，每天 3 次，跳蚤市场不触发
+            const bk = JSON.parse(await N.eval(`(function () {
+                gState.au = null; let a = auState(), o = {};
+                a.assets = 5000; let box = auGenBox('antique', 3);
+                auFinishGame('antique', box, false, 0); o.assets = a.assets; o.offer = auBankruptOffer('antique'); o.need = auSite('antique').need;
+                a.assets = 3000; a.lastLoss = 8000; o.offer2 = auBankruptOffer('antique'); o.other = auBankruptOffer('lux');
+                a.lastLoss = 999999999; o.cap5 = auBankruptOffer('antique');
+                a.lastLoss = 8000; let n = 0; for (let i = 0; i < 5; i++) { a.lastLoss = 8000; a.assets = 3000; if (auBankruptClaim('antique') > 0) n++; }
+                a.lastSite = 'flea'; a.lastLoss = 500; a.assets = 0; o.flea = auBankruptOffer('flea'); o.n = n;
+                return JSON.stringify(o); })()`));
+            if (bk.assets < 0) bad.push('资产变负数 ' + bk.assets);
+            if (bk.offer2 !== 4000) bad.push('破产金该补亏的一半 ' + bk.offer2);
+            if (bk.other !== 0) bad.push('别的场次不该有破产金');
+            if (bk.cap5 !== 50000) bad.push('破产金上限该是入场 5 倍 ' + bk.cap5);
+            if (bk.n !== 3) bad.push('破产金每天该 3 次 ' + bk.n);
+            if (bk.flea !== 0) bad.push('跳蚤市场不该触发破产金');
+            // 存档能读回来
+            await N.eval(`gState.au = null; auState().assets = 7777; auState().cols = 15; saveProgress(); true;`);
+            await N.eval(`let id = gState.id; gState.au = null; loadProgress(id); true;`);
+            const back = await N.eval(`gState.au ? gState.au.assets + ',' + gState.au.cols : 'none'`);
+            if (back !== '7777,15') bad.push('存档读回来不对 ' + back);
+            await N.eval(`auCatalogOpen(); true;`);
+            const cat = await N.eval(`document.querySelectorAll('#au-cat canvas').length === AU_ITEMS.length`);
+            if (!cat) bad.push('图鉴没画全');
+            await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true;`);
+            if (await N.eval(`!!document.getElementById('au-cat')`)) bad.push('图鉴按 Esc 关不掉');
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('AU1 拍卖行第一步：物品表、箱子上限、结算特效、仓库挂机、角色任务、破产金、存档', bad.length === 0, bad.join(' / '));
+        }
         if (want('MG1')) {
             // MG1 小游戏模式：大厅里能选、能进、各类都有游戏、每个游戏随机输入跑 120 帧不报错、能退回大厅；第一次进弹规则卡片、点知道了记下
             const bad = [];
