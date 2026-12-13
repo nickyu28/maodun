@@ -142,34 +142,37 @@ const AU_ITEMS = (function () {
 const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.id] = i; }); return m; })();
 // 场次。bid: shout 喊价 / round 每轮出价；blind 不亮价
 const AU_SITES = [
-    { key: 'flea', name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 5000, maxQ: 3, start: 100, steps: [50, 100, 200], info: [0, 0], crush: 0 },
-    { key: 'junk', name: '废品回收场', bid: 'shout', tier: '低', need: 2000, entry: 200, maxVal: 10000, maxQ: 4, start: 300, steps: [100, 200, 500], info: [0], crush: 0 },
-    { key: 'normal', name: '普通拍卖会', bid: 'shout', tier: '中', need: 10000, entry: 1000, maxVal: 50000, maxQ: 4, start: 1000, steps: [500, 1000, 2000], info: [0, 0, 0], crush: 0 },
-    { key: 'fast', name: '快拍场', bid: 'round', tier: '中', need: 20000, entry: 2000, maxVal: 100000, maxQ: 5, rounds: 1, info: [1], crush: 0 },
-    { key: 'blind', name: '盲盒场', bid: 'round', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 },
-    { key: 'antique', name: '古董场', bid: 'round', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 },
-    { key: 'jewel', name: '珠宝场', bid: 'round', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 },
-    { key: 'lux', name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 5000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
-    { key: 'black', name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 15000000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
-    { key: 'night', name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 }
+    { key: 'flea', lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 5000, maxQ: 3, start: 100, steps: [50, 100, 200], info: [0, 0], crush: 0 },
+    { key: 'junk', lo: 1000, name: '废品回收场', bid: 'shout', tier: '低', need: 2000, entry: 200, maxVal: 10000, maxQ: 4, start: 300, steps: [100, 200, 500], info: [0], crush: 0 },
+    { key: 'normal', lo: 5000, name: '普通拍卖会', bid: 'shout', tier: '中', need: 10000, entry: 1000, maxVal: 50000, maxQ: 4, start: 1000, steps: [500, 1000, 2000], info: [0, 0, 0], crush: 0 },
+    { key: 'fast', lo: 10000, name: '快拍场', bid: 'round', tier: '中', need: 20000, entry: 2000, maxVal: 100000, maxQ: 5, rounds: 1, info: [1], crush: 0 },
+    { key: 'blind', lo: 10000, name: '盲盒场', bid: 'round', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 },
+    { key: 'antique', lo: 50000, name: '古董场', bid: 'round', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 },
+    { key: 'jewel', lo: 100000, name: '珠宝场', bid: 'round', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 },
+    { key: 'lux', lo: 500000, name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 5000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
+    { key: 'black', lo: 2000000, name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 15000000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
+    { key: 'night', lo: 5000000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-// 一箱：8 行 20 列，东西不转方向。总值不超过场次上限，品质不超过场次上限，每件不低于 100
+// 各档品质权重，灰白绿蓝紫金红。越高的场次红金越多
+const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [12, 16, 22, 22, 17, 8, 3], high: [2, 5, 12, 22, 28, 20, 11], black: [0, 2, 5, 10, 20, 33, 30], night: [0, 0, 1, 4, 10, 35, 50] };
+const AU_SITE_QW = { flea: 'low', junk: 'low', normal: 'mid', fast: 'mid', blind: 'mid', antique: 'midhigh', jewel: 'midhigh', lux: 'high', black: 'black', night: 'night' };
+// 一箱：8 行 20 列，东西不转方向。先抽一个目标总值（lo 到上限之间），再往里放，直到够了或放满 60 件。
+// 总值不超过场次上限，品质不超过场次上限，每件不低于 100
 function auGenBox(siteKey, seed) {
     let site = auSite(siteKey), rnd = auRng(seed), grid = []; for (let r = 0; r < AU_ROWS; r++) grid.push(new Array(AU_COLS).fill(null));
-    let tierBias = Math.min(1, site.maxVal / 2000000);
-    let pickQ = function () {
-        let w = []; for (let q = 0; q <= site.maxQ; q++) w.push(Math.pow(0.5 + 0.9 * tierBias, q) * Math.pow(0.45, q) * (q === 0 ? 1.4 : 1));
-        let t = w.reduce(function (a, b) { return a + b; }, 0) * rnd(), q = 0; while (q < w.length - 1 && t > w[q]) { t -= w[q]; q++; } return q;
-    };
-    let items = [], total = 0, target = 8 + Math.floor(rnd() * 14), tries = 0;
+    let w = AU_QW[AU_SITE_QW[siteKey]].slice(0, site.maxQ + 1);
+    let pickQ = function () { let t = w.reduce(function (a, b) { return a + b; }, 0) * rnd(), q = 0; while (q < w.length - 1 && t >= w[q]) { t -= w[q]; q++; } return q; };
+    let target = site.lo + (site.maxVal - site.lo) * Math.pow(rnd(), 1.5);
+    let items = [], total = 0, tries = 0;
     let fits = function (it, r0, c0) {
         for (let r = 0; r < it.shape.length; r++) for (let c = 0; c < it.shape[r].length; c++) if (it.shape[r][c] === '#') { let rr = r0 + r, cc = c0 + c; if (rr >= AU_ROWS || cc >= AU_COLS || grid[rr][cc]) return false; }
         return true;
     };
-    while (items.length < target && tries++ < 400) {
-        let q = pickQ(), pool = AU_ITEMS.filter(function (i) { return !i.fx && i.q === q; }); if (rnd() < 0.12) pool = AU_FX.map(function (f) { return AU_BY_ID[f.id]; });
+    while (total < target && items.length < 60 && tries++ < 800) {
+        let q = pickQ(), pool = AU_ITEMS.filter(function (i) { return !i.fx && i.q === q; });
+        if (rnd() < 0.1) pool = AU_FX.map(function (f) { return AU_BY_ID[f.id]; });
         let it = pool[Math.floor(rnd() * pool.length)], v = Math.round(it.vmin + (it.vmax - it.vmin) * rnd());
         if (total + v > site.maxVal) continue;
         let r0 = Math.floor(rnd() * AU_ROWS), c0 = Math.floor(rnd() * AU_COLS);

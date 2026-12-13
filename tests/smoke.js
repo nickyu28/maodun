@@ -17274,6 +17274,8 @@ async function enterExit(tab, key) {
                     }
                     if (st.entry * 50 > st.maxVal + 1 || (st.need !== st.entry * 10 && st.entry > 0 && st.key !== 'blind' && st.key !== 'fast')) { /* 规则表里个别场次的数字就是这样定的，不查 */ }
                 });
+                // 场次越高箱子越值钱：每档中位数都比上一档高，也都不低于这一档下限的一半
+                let prev = 0; AU_SITES.forEach(function (st) { let a = []; for (let k = 1; k <= 80; k++) a.push(auGenBox(st.key, k * 104729 + 11).total); a.sort(function (x, y) { return x - y; }); let med = a[40]; if (med <= prev) o.bad.push(st.key + ' 中位数没比上一档高 ' + med + ' ' + prev); if (med < st.lo / 2) o.bad.push(st.key + ' 中位数太低 ' + med); prev = med; });
                 // 结算：点金石升档、估价锤涨三成、鉴定证书翻倍；特效只在结算里算
                 let box = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_cert', r: 3, c: 0, v: 100, q: 0 }] };
                 let st1 = auSettleBox(box); o.cert = st1.rows[0].v; o.sum = st1.total;
