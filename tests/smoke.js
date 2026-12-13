@@ -1401,7 +1401,8 @@ async function enterExit(tab, key) {
                 return JSON.stringify([Math.round(s * 1000), n, camera.position.x.toFixed(3), camera.position.z.toFixed(3), camera.rotation.y.toFixed(3), typeof timeSecs === 'number' ? timeSecs.toFixed(1) : 0, nums]); })()`;
             for (const key of Object.keys(MODES).filter((k) => !process.env.R1_MODES || process.env.R1_MODES.split(',').indexOf(k) >= 0)) {
                 const before = T.errors.length;
-                await T.eval(`${HIDE} selectGameMode('${key}'); ${MODES[key].start}; true;`);
+                // 第一次进寻宝开局 0.4 秒会弹一个普通弹窗“新手提示”，测试卡片晚于它就排在后面打不开；这项不测它，先记成看过
+                await T.eval(`${HIDE} gState.huntTutorialShown = true; selectGameMode('${key}'); ${MODES[key].start}; true;`);
                 if (!(await until(T, `chatActiveModeKey() === '${key}'`, 30000))) bad.push(key + ' 模式没开起来（' + await T.eval('chatActiveModeKey()') + '）'); await frames(T, 8);   // 等模式真的开起来、画了几帧（不是等固定时间）
                 await T.eval(`${HIDE} true;`);
                 // 没有卡片时画面会动：按着 W，等签名真的变了（最多 30 秒），不是睡 0.9 秒就看
