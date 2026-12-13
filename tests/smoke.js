@@ -635,7 +635,7 @@ async function enterExit(tab, key) {
             report('启动（触屏设备）0 报错、进大厅', bad.length === 0, bad.join(' / '));
         }
                 if (want('N21')) {
-            // 夜间 #21：惊魂夜缺口真的开了；推推乐按住才算按着、松开就松；双人队友的手跟着变色
+            // 夜间 #21：猫盾追逃缺口真的开了；推推乐按住才算按着、松开就松；双人队友的手跟着变色
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('night'); ${MODES.night.start}; true;`); await W(3500);
@@ -652,20 +652,20 @@ async function enterExit(tab, key) {
             if (hr.n !== 2 || !hr.ok) bad.push('队友的手没变色 ' + hands);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('N21 惊魂夜二楼缺口打开；推推乐按住才算按着、松开就松；双人队友的手跟着变队伍色', bad.length === 0, bad.join(' / '));
+            report('N21 猫盾追逃二楼缺口打开；推推乐按住才算按着、松开就松；双人队友的手跟着变队伍色', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('M1')) {
-            // M1：超燃、惊魂夜结算框有「再来一局」，点了直接开下一场（不回大厅）；联机时房主等人，没点的位置换成 AI
+            // M1：猫盾竞技、猫盾追逃结算框有「再来一局」，点了直接开下一场（不回大厅）；联机时房主等人，没点的位置换成 AI
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('blaze'); ${MODES.blaze.start}; window.__old = blaze; true;`); await W(1500);
             await T.eval(`blaze.score = [BLAZE.roundsToWin - 1, 0]; blazeAwardRound(0); true;`); await W(500);
             const labels = await T.eval(`Array.prototype.map.call(document.querySelectorAll('#sys-modal-btns button'), function (b) { return b.innerText; }).join('/')`);
-            if (labels !== '再来一局/返回大厅') bad.push('超燃结算按钮 ' + labels);
+            if (labels !== '再来一局/返回大厅') bad.push('猫盾竞技结算按钮 ' + labels);
             await T.eval(`${CLICK_OK}`); await W(1500);
             const r1 = JSON.parse(await T.eval(`JSON.stringify({ fresh: blaze && blaze !== window.__old && !blaze.over, me: blaze && blaze.me && blaze.me.key, round: blaze && blaze.round, modal: ${MODAL} })`));
-            if (!r1.fresh || r1.me !== 'bow' || r1.round !== 1 || r1.modal !== null) bad.push('超燃单人没直接开下一场 ' + JSON.stringify(r1));
+            if (!r1.fresh || r1.me !== 'bow' || r1.round !== 1 || r1.modal !== null) bad.push('猫盾竞技单人没直接开下一场 ' + JSON.stringify(r1));
             // 联机（假装有个队友 fakeB）：房主点了先等；fakeB 点了就开，带着 fakeB；这一场 fakeB 不点的话 6 秒后换成 AI
             await T.eval(`window.__sent = []; let pm = bc.postMessage.bind(bc); bc.postMessage = function (m) { window.__sent.push(m); return pm(m); };
                 blazeExit(); blazeBegin(blazePlan([{ id: gState.id, key: 'bow' }, { id: 'fakeB', key: 'sword' }]), gState.id, false); window.__old = blaze;
@@ -679,26 +679,26 @@ async function enterExit(tab, key) {
             const r3 = JSON.parse(await T.eval(`JSON.stringify({ fresh: blaze !== window.__old, ids: blaze.again.plan.map(function (q) { return q.id; }), keys: blaze.again.plan.map(function (q) { return q.key; }), sent: window.__sent.filter(function (m) { return m.type === 'BZ_START'; }).length })`));
             if (!r3.fresh || r3.ids.indexOf('fakeB') >= 0 || r3.keys.indexOf('sword') < 0 || r3.sent !== 1) bad.push('对方没点，6 秒后应该换成 AI 并只在本机开 ' + JSON.stringify(r3));
             await T.eval(`blazeExit(); true;`); await W(800);
-            // 惊魂夜：结算框也有，点了直接用上一局的角色开下一场
+            // 猫盾追逃：结算框也有，点了直接用上一局的角色开下一场
             await T.eval(`${HIDE} selectGameMode('night'); ${MODES.night.start}; true;`); await W(3000);
             await T.eval(`window.__old = night; endNightGame('测试'); true;`); await W(1500);
             // 本局解锁彩蛋的话先弹一张「收下」，点掉才是结算
             if (/收下/.test(await T.eval(`document.getElementById('sys-modal-btns').innerText`))) { await T.eval(`${CLICK_OK}`); await W(800); }
             const nl = await T.eval(`Array.prototype.map.call(document.querySelectorAll('#sys-modal-btns button'), function (b) { return b.innerText; }).join('/')`);
-            if (nl !== '再来一局/返回大厅') bad.push('惊魂夜结算按钮 ' + nl);
+            if (nl !== '再来一局/返回大厅') bad.push('猫盾追逃结算按钮 ' + nl);
             await T.eval(`${CLICK_OK}`); await W(3000);
             const n1 = JSON.parse(await T.eval(`JSON.stringify({ fresh: !!night && night !== window.__old && !night.over, ch: night && night.char, pick: document.getElementById('night-pick').classList.contains('hidden') })`));
-            if (!n1.fresh || n1.ch !== 'cat' || !n1.pick) bad.push('惊魂夜没直接开下一场 ' + JSON.stringify(n1));
+            if (!n1.fresh || n1.ch !== 'cat' || !n1.pick) bad.push('猫盾追逃没直接开下一场 ' + JSON.stringify(n1));
             // 联机时刚打完的人接得到房主发来的再来一局
             const allow = await T.eval(`(function(){ night.netGame = true; gState.netHostId = 'hostX'; let a = netStartAllowed('night', { sender: 'hostX' }), b = netStartAllowed('night', { sender: 'evilY' }); night.netGame = false; return [a, b]; })()`);
             if (allow[0] !== true || allow[1] !== false) bad.push('刚打完的夜场收不到/乱收开局 ' + JSON.stringify(allow));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('M1 超燃、惊魂夜结算有「再来一局」：单人直接开；联机房主等人、没点的换成 AI', bad.length === 0, bad.join(' / '));
+            report('M1 猫盾竞技、猫盾追逃结算有「再来一局」：单人直接开；联机房主等人、没点的换成 AI', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('M2')) {
-            // M2：每天 3 个任务（最多 1 个寻宝队、至少 1 个超燃或惊魂夜，模式不重复）；做完一个 +5，三个都做完再 +10；存档里带着
+            // M2：每天 3 个任务（最多 1 个猫盾寻宝、至少 1 个猫盾竞技或猫盾追逃，模式不重复）；做完一个 +5，三个都做完再 +10；存档里带着
             const bad = [];
             const T = await openTab(chrome, url);
             const r = JSON.parse(await T.eval(`(function(){ let real = localDayNum, out = { bad: [], n: 0 };
@@ -707,8 +707,8 @@ async function enterExit(tab, key) {
                     let q = questToday(), ms = q.map(function (t) { return t.mode; });
                     out.n++;
                     if (q.length !== 3 || new Set(ms).size !== 3) out.bad.push(d + ' 重复 ' + ms);
-                    if (ms.filter(function (m) { return m === 'hunt'; }).length > 1) out.bad.push(d + ' 寻宝队多于 1');
-                    if (!ms.some(function (m) { return m === 'blaze' || m === 'night'; })) out.bad.push(d + ' 没有超燃/惊魂夜');
+                    if (ms.filter(function (m) { return m === 'hunt'; }).length > 1) out.bad.push(d + ' 猫盾寻宝多于 1');
+                    if (!ms.some(function (m) { return m === 'blaze' || m === 'night'; })) out.bad.push(d + ' 没有猫盾竞技/猫盾追逃');
                     if (JSON.stringify(q) !== JSON.stringify(questToday())) out.bad.push(d + ' 同一天不一样');
                 }
                 localDayNum = real; return JSON.stringify({ bad: out.bad.slice(0, 3), n: out.n }); })()`));
@@ -732,11 +732,11 @@ async function enterExit(tab, key) {
             if (!/今日任务 3\/3/.test(ui) || !/√/.test(ui)) bad.push('任务弹窗 ' + ui);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('M2 每日任务：每天 3 个（模式不重复、≤1 寻宝队、≥1 超燃/惊魂夜）；做完 +5，全做完 +10；存档带着', bad.length === 0, bad.join(' / '));
+            report('M2 每日任务：每天 3 个（模式不重复、≤1 猫盾寻宝、≥1 猫盾竞技/猫盾追逃）；做完 +5，全做完 +10；存档带着', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('M3')) {
-            // M3：超燃 2v2 有快速场（先赢 5 小局、每小局 60 秒后缩圈，默认）和完整场（先赢 10 小局）
+            // M3：猫盾竞技 2v2 有快速场（先赢 5 小局、每小局 60 秒后缩圈，默认）和完整场（先赢 10 小局）
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('blaze'); blazeCharOffer('blaze'); true;`); await W(500);
@@ -766,11 +766,11 @@ async function enterExit(tab, key) {
             if (f.quick || f.win !== 10 || f.delay !== 8 || f.saved !== true || f.over5) bad.push('完整场参数不对 ' + JSON.stringify(f));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('M3 超燃快速场（先赢 5 局、60 秒后缩圈，默认）和完整场（先赢 10 局）', bad.length === 0, bad.join(' / '));
+            report('M3 猫盾竞技快速场（先赢 5 局、60 秒后缩圈，默认）和完整场（先赢 10 局）', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('M4')) {
-            // M4：超燃每个角色记场数、胜场；赢 10 场「xx熟手」称号，30 场专属外观（金环），100 场「xx大师」称号；存档带着
+            // M4：猫盾竞技每个角色记场数、胜场；赢 10 场「xx熟手」称号，30 场专属外观（金环），100 场「xx大师」称号；存档带着
             const bad = [];
             const T = await openTab(chrome, url);
             const r = JSON.parse(await T.eval(`(function(){ let out = {};
@@ -815,7 +815,7 @@ async function enterExit(tab, key) {
             if (!r.list) bad.push('称号列表里没有熟手/大师');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('M4 超燃角色熟练度：记场数/胜场；赢 10 场熟手称号、30 场金环外观、100 场大师称号；存档带着', bad.length === 0, bad.join(' / '));
+            report('M4 猫盾竞技角色熟练度：记场数/胜场；赢 10 场熟手称号、30 场金环外观、100 场大师称号；存档带着', bad.length === 0, bad.join(' / '));
         }
 
         if (want('CV1')) {
@@ -891,7 +891,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('M5')) {
-            // M5：加成图鉴——全部加成卡（现在 66 张）出现在你的三选一里就点亮；选过几次、选了赢了几次；全点亮有「超燃百科」称号；存档带着
+            // M5：加成图鉴——全部加成卡（现在 66 张）出现在你的三选一里就点亮；选过几次、选了赢了几次；全点亮有「竞技百科」称号；存档带着
             const bad = [];
             const T = await openTab(chrome, url);
             const r = JSON.parse(await T.eval(`(function(){ let out = { total: BLAZE_PERKS.length };
@@ -917,7 +917,7 @@ async function enterExit(tab, key) {
                 out.noTitle = !titleOwned('bzbook');
                 // 存档
                 saveProgress(); let saved = JSON.stringify(gState.perkBook); gState.perkBook = null; loadProgress(gState.id); out.reload = JSON.stringify(gState.perkBook) === saved;
-                perkBookSee(BLAZE_PERKS); out.title = titleOwned('bzbook') && TITLES.bzbook.name === '超燃百科';
+                perkBookSee(BLAZE_PERKS); out.title = titleOwned('bzbook') && TITLES.bzbook.name === '竞技百科';
                 return JSON.stringify(out); })()`));
             if (r.total < 63) bad.push('卡少了 ' + r.total);
             if (!r.drawN || !r.seenDrawn || r.lit1 !== r.drawN) bad.push('三选一出现的没点亮 ' + JSON.stringify([r.drawN, r.lit1, r.seenDrawn]));
@@ -926,14 +926,14 @@ async function enterExit(tab, key) {
             if (r.q + r.lit !== r.total || !r.tag || !r.count) bad.push('图鉴页面不对 ' + JSON.stringify([r.q, r.lit, r.tag, r.count]));
             if (!r.noTitle) bad.push('没点满就有称号了');
             if (!r.reload) bad.push('存档读回来不一样');
-            if (!r.title) bad.push('点满没拿到「超燃百科」');
+            if (!r.title) bad.push('点满没拿到「竞技百科」');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('M5 超燃加成图鉴：出现在三选一里就点亮、记选过/选了赢了次数、点满有称号、存档带着', bad.length === 0, bad.join(' / '));
+            report('M5 猫盾竞技加成图鉴：出现在三选一里就点亮、记选过/选了赢了次数、点满有称号、存档带着', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('M6')) {
-            // M6：惊魂夜被淘汰后，观战条上有“结算回大厅”，点了直接结算，只给打完那一份（不是赢）
+            // M6：猫盾追逃被淘汰后，观战条上有“结算回大厅”，点了直接结算，只给打完那一份（不是赢）
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('night'); ${MODES.night.start}; true;`); await W(3000);
@@ -947,11 +947,11 @@ async function enterExit(tab, key) {
             if (r.parts.join(',') !== '打完' || r.gain !== 3 || r.coin - c0 !== 3) bad.push('只该给打完那一份 ' + JSON.stringify(r) + ' c0=' + c0);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('M6 惊魂夜被淘汰后点“结算回大厅”直接结算，只给打完那一份', bad.length === 0, bad.join(' / '));
+            report('M6 猫盾追逃被淘汰后点“结算回大厅”直接结算，只给打完那一份', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('M7')) {
-            // M7：惊魂夜逃出 10 次解锁「发光眼」表情；当追捕者累计抓 30 人解锁称号「夜间猎手」；存档带着；AI 也会戴
+            // M7：猫盾追逃逃出 10 次解锁「发光眼」表情；当追捕者累计抓 30 人解锁称号「夜间猎手」；存档带着；AI 也会戴
             const bad = [];
             const T = await openTab(chrome, url);
             const r = JSON.parse(await T.eval(`(function(){ let out = {};
@@ -980,7 +980,7 @@ async function enterExit(tab, key) {
             if (!r.draw || !r.ai || !r.shopHtml || !r.titleList) bad.push('脸/AI/页面 ' + JSON.stringify([r.draw, r.ai, r.shopHtml, r.titleList]));
             // 真打一局：逃生者撤离，次数 +1；追捕者抓起倒地的人，次数 +1
             await T.eval(`${HIDE} gState.nightStat = null; selectGameMode('night'); ${MODES.night.start}; true;`);
-            if (!(await until(T, `night && !night.over && night.survivors && night.survivors.length`, 30000))) bad.push('惊魂夜没开起来');
+            if (!(await until(T, `night && !night.over && night.survivors && night.survivors.length`, 30000))) bad.push('猫盾追逃没开起来');
             const pre = await T.eval(`JSON.stringify({ over: night.over, side: night.side, friendly: !!night.friendly, quit: !!night.quit })`);
             await T.eval(`night.friendly = false; night.survivors[0].escaped = true; endNightGame('测试'); true;`);   // 开局有 4% 随机成友谊局（友谊局不记次数），这里测的是记次数，所以固定成正式局
             await until(T, `nightStatOf().esc >= 1`, 30000);   // 等条件成立，不靠固定等待（CI 负载高时曾经没记上）
@@ -997,7 +997,7 @@ async function enterExit(tab, key) {
             if (grab.after !== grab.before + 1 || !grab.carrying) bad.push('抓起一个人没记上 ' + JSON.stringify(grab));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('M7 惊魂夜逃出 10 次解锁发光眼表情、当追捕者抓 30 人解锁称号；AI 也会戴；存档带着', bad.length === 0, bad.join(' / '));
+            report('M7 猫盾追逃逃出 10 次解锁发光眼表情、当追捕者抓 30 人解锁称号；AI 也会戴；存档带着', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('P2')) {
@@ -1108,7 +1108,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('D1')) {
-            // D1：大厅 ↔ 寻宝队来回 6 次，场景里的东西不堆积、几何体和贴图不增长（原来 75 → 611、13 → 69）；
+            // D1：大厅 ↔ 猫盾寻宝来回 6 次，场景里的东西不堆积、几何体和贴图不增长（原来 75 → 611、13 → 69）；
             // 从场景里拿下来的东西会连同几何体、材质、贴图一起 dispose
             const bad = [];
             const T = await openTab(chrome, url);
@@ -1124,10 +1124,10 @@ async function enterExit(tab, key) {
                 let ev = []; g.addEventListener('dispose', function () { ev.push('g'); }); m.addEventListener('dispose', function () { ev.push('m'); }); tx.addEventListener('dispose', function () { ev.push('t'); });
                 let grp = new THREE.Group(); grp.add(mesh); scene.add(grp); scene.remove(grp); return JSON.stringify(ev.sort()); })()`));
             if (d.join() !== 'g,m,t') bad.push('scene.remove 没有释放几何体/材质/贴图 ' + d.join());
-            console.log('      D1 大厅↔寻宝队 ×6：geometries ' + m0[0] + ' → ' + geo.join(' → ') + ' / textures ' + m0[1] + ' → ' + tex.join(' → '));
+            console.log('      D1 大厅↔猫盾寻宝 ×6：geometries ' + m0[0] + ' → ' + geo.join(' → ') + ' / textures ' + m0[1] + ' → ' + tex.join(' → '));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('D1 退出一局会释放模型/材质/贴图：大厅 ↔ 寻宝队 ×6 几何体、贴图不增长，场景里不堆东西', bad.length === 0, bad.join(' / '));
+            report('D1 退出一局会释放模型/材质/贴图：大厅 ↔ 猫盾寻宝 ×6 几何体、贴图不增长，场景里不堆东西', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('L2')) {
@@ -1316,7 +1316,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('D2')) {
-            // D2：彩弹占地（paint）下架——入口、规则、模式名、每周活动、每日任务池、框架里的定义都没了；老存档里记着 paint 的回到寻宝队；“全都玩过”目标 11
+            // D2：彩弹占地（paint）下架——入口、规则、模式名、每周活动、每日任务池、框架里的定义都没了；老存档里记着 paint 的回到猫盾寻宝；“全都玩过”目标 11
             const bad = [];
             const T = await openTab(chrome, url);
             const r = JSON.parse(await T.eval(`(function(){ let o = {};
@@ -1329,7 +1329,7 @@ async function enterExit(tab, key) {
                 return JSON.stringify(o); })()`));
             if (r.btn) bad.push('页面上还有入口');
             if (r.defs.join() !== 'undefined,undefined,true,-1,-1,0,undefined,false') bad.push('代码里还有定义 ' + r.defs.join());
-            if (r.mode !== 'hunt') bad.push('老存档里的 paint 没回到寻宝队 ' + r.mode);
+            if (r.mode !== 'hunt') bad.push('老存档里的 paint 没回到猫盾寻宝 ' + r.mode);
             if (r.pool !== 0) bad.push('每日任务还会出 paint ' + r.pool);
             if (r.ach !== 11) bad.push('全都玩过目标 ' + r.ach);
             if (r.html >= 0) bad.push('页面里还有“彩弹占地”');
@@ -1337,7 +1337,7 @@ async function enterExit(tab, key) {
             if (src.length) bad.push('源码里还有 ' + src.join(','));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('D2 彩弹占地下架：入口、规则、模式名、每周活动、每日任务池、框架定义都删了；老存档的 paint 回寻宝队；全都玩过目标 11', bad.length === 0, bad.join(' / '));
+            report('D2 彩弹占地下架：入口、规则、模式名、每周活动、每日任务池、框架定义都删了；老存档的 paint 回猫盾寻宝；全都玩过目标 11', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('A7')) {
@@ -1365,14 +1365,14 @@ async function enterExit(tab, key) {
         }
 
                 if (want('I1b')) {
-            // I1b：惊魂夜规则卡开着时 endNightGame，回大厅后 introOpen 是 false，单人密室能正常走（全程真点击，不用 HIDE）
+            // I1b：猫盾追逃规则卡开着时 endNightGame，回大厅后 introOpen 是 false，单人密室能正常走（全程真点击，不用 HIDE）
             const bad = [];
             const N = await openTab(chrome, url, { noLobby: true });
             await N.eval(`document.getElementById('player-id').value = 'i1b' + Date.now() % 100000; requestLobbyAccess(); true;`); await W(1500);
             for (let i = 0; i < 6 && (await N.eval(MODAL)) !== null; i++) await clickModal(N);
             await N.eval(`selectGameMode('night'); NIGHT_MATCH_WAIT = 0; enterNightMatch('survivor'); nightPickChar('cat'); true;`); await W(2500);
             const t0 = await N.eval(MODAL), open0 = await N.eval('introOpen');
-            if (!/规则/.test(t0 || '') || !open0) bad.push('惊魂夜没弹出规则卡 ' + t0 + '/' + open0);
+            if (!/规则/.test(t0 || '') || !open0) bad.push('猫盾追逃没弹出规则卡 ' + t0 + '/' + open0);
             await N.eval(`endNightGame('测试退出'); true;`); await W(1200);
             // 回大厅：把还排着的弹窗一张张点掉
             for (let i = 0; i < 10 && (await N.eval(MODAL)) !== null; i++) await clickModal(N, (await N.eval(MODAL)) === '本局结束' ? 1 : 0);   // 结算框第一个是“再来一局”，要点第二个“返回大厅”
@@ -1387,7 +1387,7 @@ async function enterExit(tab, key) {
             await N.eval(`escapeExit(); true;`);
             if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('I1b 惊魂夜规则卡开着时 endNightGame：回大厅后 introOpen 为 false，单人密室能走', bad.length === 0, bad.join(' / '));
+            report('I1b 猫盾追逃规则卡开着时 endNightGame：回大厅后 introOpen 为 false，单人密室能走', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('R1')) {
@@ -1428,7 +1428,7 @@ async function enterExit(tab, key) {
                 if (!moves) bad.push(key + '（测试本身：没有卡片时画面也不动，这项没测到）');
                 if (await T.eval('introOpen')) bad.push(key + ' 关了 introOpen 还是 true');
                 await T.eval(`${HIDE} ${MODES[key].exit}; true;`);
-                // 等这个模式真的退干净了再进下一个（惊魂夜的退出是先弹结算框、再过一会儿自己点"返回大厅"，机器忙时下一个模式已经开了它才点，会把新模式拆掉）
+                // 等这个模式真的退干净了再进下一个（猫盾追逃的退出是先弹结算框、再过一会儿自己点"返回大厅"，机器忙时下一个模式已经开了它才点，会把新模式拆掉）
                 await until(T, `chatActiveModeKey() === 'hub' && ${MODAL} === null && !(typeof night !== 'undefined' && night)`, 30000);
                 await frames(T, 10); await T.eval(`${HIDE} true;`);
                 if (T.errors.length > before) bad.push(key + ' 报错 ' + T.errors.slice(before, before + 1).join(''));
@@ -1471,7 +1471,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('R2')) {
-            // R2：平板跑步——摇杆推过半径 90% 自动跑（耗体力），没推到就走；右下角的"跑"按钮没了。寻宝队、监狱救援、躲避球都测
+            // R2：平板跑步——摇杆推过半径 90% 自动跑（耗体力），没推到就走；右下角的"跑"按钮没了。猫盾寻宝、监狱救援、躲避球都测
             const bad = [];
             const M = await openTab(chrome, url, { mobile: true });
             const th = await M.eval(`(function(){ let r = []; [0.5, 0.89, 0.91, 1].forEach(function (v) { tMove.x = v; tMove.y = 0; r.push(padAutoRun()); }); tMove.x = 0.7; tMove.y = 0.7; r.push(padAutoRun()); tMove.x = 0; tMove.y = 0; return r.join(); })()`);
@@ -1502,11 +1502,11 @@ async function enterExit(tab, key) {
             }
             if (M.errors.length) bad.push(M.errors.slice(0, 2).join(' / '));
             await M.close();
-            report('R2 平板摇杆推过 90% 自动跑：寻宝队、监狱救援、躲避球推到底耗体力、没推到不耗', bad.length === 0, bad.join(' / '));
+            report('R2 平板摇杆推过 90% 自动跑：猫盾寻宝、监狱救援、躲避球推到底耗体力、没推到不耗', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('R3')) {
-            // R3：平板的"跑"按钮——寻宝队、监狱救援、躲避球里都看得见、大于 40×40、不被别的挡住；点一下变快、体力下降、高亮，再点恢复；其它模式里不出现
+            // R3：平板的"跑"按钮——猫盾寻宝、监狱救援、躲避球里都看得见、大于 40×40、不被别的挡住；点一下变快、体力下降、高亮，再点恢复；其它模式里不出现
             const bad = [];
             const M = await openTab(chrome, url, { mobile: true });
             const STAM = { hunt: 'stamina', jail: 'jail.me.stamina', dodge: 'dodge.me.stamina' };
@@ -1553,11 +1553,11 @@ async function enterExit(tab, key) {
             await M.eval(`${HIDE} ${MODES.race.exit}; true;`);
             if (M.errors.length) bad.push(M.errors.slice(0, 2).join(' / '));
             await M.close();
-            report('R3 平板“跑”按钮：寻宝队/监狱救援/躲避球里可见、≥40×40、不被挡；点一下算跑、耗体力并高亮，再点恢复；摇杆推到边照样自动跑；别的模式没有', bad.length === 0, bad.join(' / '));
+            report('R3 平板“跑”按钮：猫盾寻宝/监狱救援/躲避球里可见、≥40×40、不被挡；点一下算跑、耗体力并高亮，再点恢复；摇杆推到边照样自动跑；别的模式没有', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('T0')) {
-            // T0 新手教程：P4 以后不再起完名字自动开始，改成第一次点寻宝队的开始时播（自动开始、没做教程不能组队这两条删了，见 TUT1）；9 步各自做到才进下一步（别的动作不算）；做完还原背包、给 20 猫盾币、存档记 tutDone；
+            // T0 新手教程：P4 以后不再起完名字自动开始，改成第一次点猫盾寻宝的开始时播（自动开始、没做教程不能组队这两条删了，见 TUT1）；9 步各自做到才进下一步（别的动作不算）；做完还原背包、给 20 猫盾币、存档记 tutDone；
             // 右上角能跳过；设置里能重播；教程里什么都不存
             const bad = [];
             const G = await openTab(chrome, url, { tut: true, noLobby: true });
@@ -1628,7 +1628,7 @@ async function enterExit(tab, key) {
             await G.eval(`${HIDE} openSettings(); true;`); await W(300);
             await G.eval(`setTabGo('游戏'); true;`);   // 设置页分组了，重玩教程在“游戏”那一组
             const p = await mouseAt(G, '#set-tut-hunt');
-            if (!p) bad.push('设置里没有寻宝队的重播按钮');
+            if (!p) bad.push('设置里没有猫盾寻宝的重播按钮');
             else { await G.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p[0], y: p[1] }); await G.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p[0], y: p[1], button: 'left', buttons: 1, clickCount: 1 }); await G.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p[0], y: p[1], button: 'left', buttons: 0, clickCount: 1 }); await W(1500); }
             if (!(await G.eval('!!gState.tutorial && isPlaying'))) bad.push('重玩没开始');
             const coin1 = await G.eval('gState.mcoin || 0');
@@ -1864,7 +1864,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `chatActiveModeKey() === 'hunt' && isPlaying`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `chatActiveModeKey() === 'hunt' && isPlaying`, 30000))) bad.push('猫盾寻宝没开起来');
             await frames(T, 5); await T.eval(`${HIDE} true;`);
             await T.eval(`window.__mk = function (u, x) { let m = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshBasicMaterial()); m.userData = Object.assign({ isItem: true, feeds: 0 }, u); m.position.set(500 + (x || 0), 1, 500); scene.add(m); groundItems.push(m); return m; };
                 window.__has = function (n) { return groundItems.some(function (g) { return g.userData.n === n; }); };
@@ -1972,7 +1972,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `isPlaying && typeof clickLottery === 'function'`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `isPlaying && typeof clickLottery === 'function'`, 30000))) bad.push('猫盾寻宝没开起来');
             await T.eval(`${HIDE} huntBigLeft = 4; gState.team = []; window.__p = Object.assign({}, shopItems['腰包'], { bag: [Object.assign({}, itemPool.gold[0]), null, Object.assign({}, HUNT_POTIONS[0])] });
                 gState.inv[0] = window.__p; gState.selectedSlot = 0; window.__g0 = groundItems.length; clickLottery(); true;`);
             if (!(await until(T, `${MODAL} === '提示' && /先清空腰包/.test(document.getElementById('sys-modal-text').innerText)`, 10000))) bad.push('非空腰包没提示"先清空腰包" ' + await T.eval(`String(${MODAL})`));
@@ -2490,7 +2490,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('S1')) {
-            // S1 声音设置：4 个滑条（总音量/音乐/音效/语音）存进 TH_settings 并真的管用；M 键在所有模式里一键静音（再按恢复）；寻宝队大地图改成 Tab；按键提示跟着改
+            // S1 声音设置：4 个滑条（总音量/音乐/音效/语音）存进 TH_settings 并真的管用；M 键在所有模式里一键静音（再按恢复）；猫盾寻宝大地图改成 Tab；按键提示跟着改
             const bad = [];
             const T = await openTab(chrome, url);
             const key = async (k, code) => { await T.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: code === 'Tab' ? 9 : k.toUpperCase().charCodeAt(0) }); await T.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: code === 'Tab' ? 9 : k.toUpperCase().charCodeAt(0) }); await W(150); };
@@ -2519,17 +2519,17 @@ async function enterExit(tab, key) {
             if (r.peak !== 0.024) bad.push('音效峰值 ' + r.peak + '（应该 0.1×0.8×0.3=0.024）');
             if (r.zero !== 0) bad.push('音效音量 0 还在响 ' + r.zero);
             if (r.voice !== 0.48 || r.voice2 !== 0.8) bad.push('语音 ' + r.voice + '/' + r.voice2);
-            // 音乐：进寻宝队，音乐总音量跟着改（setTargetAtTime 的目标 = 0.42 × 总音量 × 音乐）
+            // 音乐：进猫盾寻宝，音乐总音量跟着改（setTargetAtTime 的目标 = 0.42 × 总音量 × 音乐）
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`); await W(3000); await T.eval(`${HIDE} true;`);
             const m = JSON.parse(await T.eval(`(function(){ let t = []; let s0 = AudioParam.prototype.setTargetAtTime; AudioParam.prototype.setTargetAtTime = function (v) { t.push(v); return s0.apply(this, arguments); };
                 SETTINGS.volMusic = 0.5; SETTINGS.volMaster = 0.8; audioApply(); let a = t.slice(-1)[0]; audioMuteToggle(); let b = t.slice(-1)[0]; audioMuteToggle(); let c = t.slice(-1)[0];
                 AudioParam.prototype.setTargetAtTime = s0; return JSON.stringify({ bgm: !!bgm, a: +a.toFixed(3), b: b, c: +c.toFixed(3), muted: audioMuted() }); })()`));
             if (!m.bgm || m.a !== 0.168 || m.b !== 0 || m.c !== 0.168 || m.muted) bad.push('音乐音量 ' + JSON.stringify(m));
-            // M 键：每个模式里都是一键静音，再按恢复；寻宝队里 M 不再开地图，Tab 开
+            // M 键：每个模式里都是一键静音，再按恢复；猫盾寻宝里 M 不再开地图，Tab 开
             const hm = [];
             await key('m', 'KeyM'); hm.push(await T.eval('audioMuted()')); await key('m', 'KeyM'); hm.push(await T.eval('audioMuted()'));
             await key('Tab', 'Tab'); hm.push(await T.eval('gState.largeMapOpen')); await key('Tab', 'Tab'); hm.push(await T.eval('gState.largeMapOpen'));
-            if (hm.join() !== 'true,false,true,false') bad.push('寻宝队 M/Tab ' + hm.join());
+            if (hm.join() !== 'true,false,true,false') bad.push('猫盾寻宝 M/Tab ' + hm.join());
             await T.eval(`${HIDE} ${MODES.hunt.exit}; true;`); await W(1500);
             for (const k of ['blaze', 'race', 'night', 'jail']) {
                 await T.eval(`${HIDE} selectGameMode('${k}'); ${MODES[k].start}; true;`); await W(2500); await T.eval(`${HIDE} true;`);
@@ -2552,7 +2552,7 @@ async function enterExit(tab, key) {
             if (!/Tab/.test(rules) || !/M<\/b> 静音/.test(rules) || /M<\/b> 地图/.test(rules)) bad.push('规则里的按键提示');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('S1 声音：4 个音量滑条存 TH_settings 并真的管用；M 键所有模式一键静音（再按恢复，打字不算）；寻宝队大地图改 Tab；提示跟着改', bad.length === 0, bad.join(' / '));
+            report('S1 声音：4 个音量滑条存 TH_settings 并真的管用；M 键所有模式一键静音（再按恢复，打字不算）；猫盾寻宝大地图改 Tab；提示跟着改', bad.length === 0, bad.join(' / '));
         }
 
                         if (want('G2')) {
@@ -2702,24 +2702,24 @@ async function enterExit(tab, key) {
             const T = await openTab(chrome, url);
             await T.eval(`gState.modeIntroShown = {}; ${HIDE} true;`);
             await T.eval(`document.getElementById('btn-mode-blaze').click(); true;`);
-            if (!(await until(T, `introOpen && ${MODAL} === '超燃 · 规则'`, 15000))) bad.push('第一次点超燃没弹规则卡片 ' + await T.eval(MODAL));
+            if (!(await until(T, `introOpen && ${MODAL} === '猫盾竞技 · 规则'`, 15000))) bad.push('第一次点猫盾竞技没弹规则卡片 ' + await T.eval(MODAL));
             if (!(await T.eval(`gState.modeIntroShown.blaze === true`))) bad.push('没记进 modeIntroShown');
             await clickModal(T, 0);
             await until(T, `${MODAL} === null`, 10000);
             await T.eval(`document.getElementById('btn-mode-hunt').click(); document.getElementById('btn-mode-blaze').click(); true;`);
-            if (!(await until(T, `introOpen && ${MODAL} === '寻宝队 · 规则'`, 15000))) bad.push('第一次点寻宝队没弹规则卡片 ' + await T.eval(MODAL));
+            if (!(await until(T, `introOpen && ${MODAL} === '猫盾寻宝 · 规则'`, 15000))) bad.push('第一次点猫盾寻宝没弹规则卡片 ' + await T.eval(MODAL));
             await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
-            // 第二次点超燃：不再弹
+            // 第二次点猫盾竞技：不再弹
             await T.eval(`document.getElementById('btn-mode-night').click(); true;`);
             await until(T, `introOpen`, 15000); await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
             await T.eval(`document.getElementById('btn-mode-blaze').click(); true;`); await frames(T, 40);
-            if (await T.eval(MODAL) !== null) bad.push('第二次点超燃又弹了');
+            if (await T.eval(MODAL) !== null) bad.push('第二次点猫盾竞技又弹了');
             // 存档带着
             const saved = JSON.parse(await T.eval(`saveProgress(); JSON.stringify(JSON.parse(localStorage.getItem('TH_save_' + gState.id) || '{}').modeIntroShown || null)`));
             if (!saved || !saved.blaze || !saved.hunt || !saved.night) bad.push('存档里没有 modeIntroShown ' + JSON.stringify(saved));
             // 规则按钮重看
             await T.eval(`openRules('blaze'); true;`);
-            if (!(await until(T, `introOpen && ${MODAL} === '超燃 · 规则'`, 15000))) bad.push('规则按钮打不开');
+            if (!(await until(T, `introOpen && ${MODAL} === '猫盾竞技 · 规则'`, 15000))) bad.push('规则按钮打不开');
             await clickModal(T, 0); await until(T, `${MODAL} === null`, 10000);
             // 程序里直接选不弹
             await T.eval(`gState.modeIntroShown = {}; selectGameMode('cake'); true;`); await frames(T, 40);
@@ -2730,7 +2730,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('BR1')) {
-            // BR1 寻宝队分普通 / 化学两个分支：实验室藏着时没有分支条；开着时有，选化学出「进实验室」，开始游戏 = 进实验室；选回普通恢复原来的设置
+            // BR1 猫盾寻宝分普通 / 化学两个分支：实验室藏着时没有分支条；开着时有，选化学出「进实验室」，开始游戏 = 进实验室；选回普通恢复原来的设置
             const bad = [];
             const N = await openTab(chrome, url);
             const n0 = JSON.parse(await N.eval(`JSON.stringify({ bar: getComputedStyle(document.getElementById('hunt-branch')).display, chem: document.getElementById('hunt-chem-box').classList.contains('hidden') })`));
@@ -2745,7 +2745,7 @@ async function enterExit(tab, key) {
             r = await st();
             if (!r.chem || r.normal || r.br !== 'chem') bad.push('选化学后 ' + JSON.stringify(r));
             await T.eval(`window.__chem = 0; chemHuntStart = function () { window.__chem++; }; lobbyPrimaryStart(); true;`);
-            if ((await T.eval(`window.__chem`)) !== 1) bad.push('化学分支点开始游戏没开化学寻宝队');
+            if ((await T.eval(`window.__chem`)) !== 1) bad.push('化学分支点开始游戏没开化学寻宝');
             await T.eval(`huntChemEnter(); true;`);
             if ((await T.eval(`window.__lab`)) !== 1) bad.push('「进实验室」按钮没进实验室');
             await T.eval(`document.getElementById('hunt-br-normal').click(); true;`);
@@ -2755,7 +2755,7 @@ async function enterExit(tab, key) {
             if (await T.eval(`getComputedStyle(document.getElementById('btn-mode-lab')).display === 'none'`)) bad.push('实验室入口不见了');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('BR1 寻宝队分普通 / 化学分支：实验室藏着时不出现；化学分支开始 = 化学寻宝、另有进实验室按钮；选回普通恢复', bad.length === 0, bad.join(' / '));
+            report('BR1 猫盾寻宝分普通 / 化学分支：实验室藏着时不出现；化学分支开始 = 化学寻宝、另有进实验室按钮；选回普通恢复', bad.length === 0, bad.join(' / '));
         }
 
 
@@ -2792,7 +2792,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('CH1')) {
-            // CH1 化学寻宝队：掉落表（只有原料和粒子包、个数范围、隐藏宝箱 ×2）；开局没怪没 AI 队友、扣灯、地上 0–2 桶石油、暗室和隐藏宝箱（小地图不显示）；
+            // CH1 化学寻宝：掉落表（只有原料和粒子包、个数范围、隐藏宝箱 ×2）；开局没怪没 AI 队友、扣灯、地上 0–2 桶石油、暗室和隐藏宝箱（小地图不显示）；
             // 暗室里没灯 2 米外全黑、开灯放宽、灯耗电；撤离东西进实验室仓库箱、灯还回去、开了隐藏宝箱暗室概率重置；失败不进仓库、商店道具留着、暗室概率 +15%
             const bad = [];
             const T = await openTab(chrome, url);
@@ -2810,7 +2810,7 @@ async function enterExit(tab, key) {
             // 开一局
             await T.eval(`gState.lab = { box: { bulb: 1, bat: 3, switch: 1 } }; gState.chemDarkBoost = 0.5; gState.inv[1] = Object.assign({}, shopItems['医疗包'], { isShop: true }); true;`);
             await T.eval(`${HIDE} chemHuntStart(); true;`);
-            if (!(await until(T, `isPlaying && typeof chem !== 'undefined' && chem && chem.on`, 30000))) bad.push('化学寻宝队没开起来');
+            if (!(await until(T, `isPlaying && typeof chem !== 'undefined' && chem && chem.on`, 30000))) bad.push('化学寻宝没开起来');
             await T.eval(`${HIDE} true;`);
             const g = JSON.parse(await T.eval(`JSON.stringify({ chem: gState.chemHunt, mobs: entities.filter(function (e) { return e.userData.type !== 'ai'; }).length, ai: (gState.team || []).filter(function (m) { return m.isAI; }).length,
                 box: gState.lab.box, kit: chem.kit, oil: groundItems.filter(function (i) { return i.userData.labKey === 'oil'; }).length, tgt: gState.extractTarget, diff: gState.mapDifficulty,
@@ -2861,7 +2861,7 @@ async function enterExit(tab, key) {
             if (x.mcoin !== coin0) bad.push('化学寻宝不该给金币 ' + coin0 + '→' + x.mcoin);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('CH1 化学寻宝队：掉落表只有原料和粒子包、没怪没 AI、扣灯、石油、暗室和隐藏宝箱 ×2、灯和黑暗、撤离进实验室仓库箱、暗室概率累加/重置、失败留商店道具', bad.length === 0, bad.join(' / '));
+            report('CH1 化学寻宝：掉落表只有原料和粒子包、没怪没 AI、扣灯、石油、暗室和隐藏宝箱 ×2、灯和黑暗、撤离进实验室仓库箱、暗室概率累加/重置、失败留商店道具', bad.length === 0, bad.join(' / '));
         }
 
         if (want('MP4')) {
@@ -2907,7 +2907,7 @@ async function enterExit(tab, key) {
             report('MP4 地图 4（药剂房、水池）：能选、药剂房有药水走得到、水池在中间、木箱 2 个、怪和撤离目标同中等图', bad.length === 0, bad.join(' / '));
         }
 
-        // ── Boss 测试版（排队第 8 条，docs/boss.md 方案 A）。BOSS_GO：用固定的随机数开一局寻宝队（diff 难度、flag 是不是开着 ?bossdebug），开局消息记在 window.__start ──
+        // ── Boss 测试版（排队第 8 条，docs/boss.md 方案 A）。BOSS_GO：用固定的随机数开一局猫盾寻宝（diff 难度、flag 是不是开着 ?bossdebug），开局消息记在 window.__start ──
         const BOSS_GO = (diff, flag, rs) => `(function(){ ${HIDE} BOSS_DBG_CACHE = ${flag}; HUNT_TEST_NOMOB = false; gState.huntDiffPlayed = { easy: true, med: true, hard: true, map4: true }; gState.safeBoost = 0; gState.aiFill = false;
             selectGameMode('hunt'); gState.mapDifficulty = '${diff}'; requestStartGame(); gState.mapDifficulty = '${diff}';
             let sent = [], op = bc.postMessage.bind(bc), mr = Math.random, s0 = ${rs || 777};
@@ -3197,13 +3197,13 @@ async function enterExit(tab, key) {
         }
 
         if (want('SG1')) {
-            // SG1 信号接收器的蓝线（huntRouteFind，不限楼层）：4 种图 + 化学寻宝队各 120 个种子，从出生点到每个宝箱、到接收器自己生成的东西，每次都找得到路；
+            // SG1 信号接收器的蓝线（huntRouteFind，不限楼层）：4 种图 + 化学寻宝各 120 个种子，从出生点到每个宝箱、到接收器自己生成的东西，每次都找得到路；
             // 找路用的就是游戏自己的走路图（huntRouteNbrs：含楼梯、桌子）。小地图绿线是"只在这一层"找（floor 参数），目标在同一层但要绕别的楼层才到的格子它找不到，
             // 这是设计，所以这里也证明一下：限楼层的找法确实会有找不到的（说明这条检查能抓得到找不到的情况）
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} gState.mapDifficulty = 'easy'; selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `isPlaying`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `isPlaying`, 30000))) bad.push('猫盾寻宝没开起来');
             await T.eval(`${HIDE} true;`);
             let floorOnlyMiss = 0;
             for (const kind of ['easy', 'med', 'hard', 'map4', 'chem']) {
@@ -3223,7 +3223,7 @@ async function enterExit(tab, key) {
             if (floorOnlyMiss === 0) bad.push('限楼层的找法一次都没找不到过，这条检查可能没有抓找不到的能力');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('SG1 信号接收器蓝线：4 种图和化学寻宝队各 120 个种子，出生点到每个宝箱、到接收器生成的东西都找得到路（不限楼层）', bad.length === 0, bad.join(' / '));
+            report('SG1 信号接收器蓝线：4 种图和化学寻宝各 120 个种子，出生点到每个宝箱、到接收器生成的东西都找得到路（不限楼层）', bad.length === 0, bad.join(' / '));
         }
 
         if (want('CK1')) {
@@ -3450,7 +3450,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `isPlaying && typeof huntCraftBigLeft === 'number'`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `isPlaying && typeof huntCraftBigLeft === 'number'`, 30000))) bad.push('猫盾寻宝没开起来');
             await T.eval(`${HIDE} true;`);
             await T.eval(`window.__mk = function (u, x) { let m = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshBasicMaterial()); m.userData = Object.assign({ isItem: true, feeds: 0 }, u); m.position.set(600 + x, 3, 600); scene.add(m); groundItems.push(m); return m; };
                 window.__has = function (n) { return groundItems.some(function (g) { return g.userData.n === n; }); };
@@ -3487,7 +3487,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `isPlaying && typeof pouchViewTick === 'function'`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `isPlaying && typeof pouchViewTick === 'function'`, 30000))) bad.push('猫盾寻宝没开起来');
             await T.eval(`${HIDE} true;`);
             await T.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [Object.assign(S('腰包'), { bag: [S('医疗包'), null, S('肾上腺素')] }), S('鱼叉'), null, null, null, null]; selectSlot(0); updateHUD(); pouchViewTick(); })(); true;`);
             const show = () => T.eval(`(function(){ pouchViewTick(); let b = document.getElementById('pouch-bar'); return JSON.stringify({ disp: b.style.display, txt: Array.prototype.map.call(b.children, function (c) { return c.innerText.trim(); }) }); })()`);
@@ -3514,7 +3514,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `isPlaying && typeof huntCraftBigLeft === 'number'`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `isPlaying && typeof huntCraftBigLeft === 'number'`, 30000))) bad.push('猫盾寻宝没开起来');
             await T.eval(`${HIDE} true;`);
             // 正常开局：箱子里预先定好的大金占的是 huntBigLeft，合成名额还是满的 4 个
             const st0 = JSON.parse(await T.eval(`JSON.stringify({ craft: huntCraftBigLeft, cap: HUNT_CRAFT_BIG_CAP, chestCap: HUNT_BIG_CAP })`));
@@ -3567,7 +3567,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('U7')) {
-            // U7：寻宝队的角色、地图、合成配方在仓库界面里（大厅面板上没了）；点得到、有用；触屏尺寸下不用滚就看得见
+            // U7：猫盾寻宝的角色、地图、合成配方在仓库界面里（大厅面板上没了）；点得到、有用；触屏尺寸下不用滚就看得见
             const bad = [];
             for (const mobile of [false, true]) {
                 const tag = mobile ? '触屏' : '电脑';
@@ -3598,7 +3598,7 @@ async function enterExit(tab, key) {
                 if (T.errors.length) bad.push(tag + ' ' + T.errors.slice(0, 2).join(' / '));
                 await T.close();
             }
-            report('U7 寻宝队的角色、地图、合成配方在仓库界面里（大厅面板上没了）：点得到、有用，触屏尺寸下不用滚动就看得见', bad.length === 0, bad.join(' / '));
+            report('U7 猫盾寻宝的角色、地图、合成配方在仓库界面里（大厅面板上没了）：点得到、有用，触屏尺寸下不用滚动就看得见', bad.length === 0, bad.join(' / '));
         }
 
         if (want('BD1')) {
@@ -3606,7 +3606,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `isPlaying && typeof generateFootprintGuide === 'function'`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `isPlaying && typeof generateFootprintGuide === 'function'`, 30000))) bad.push('猫盾寻宝没开起来');
             await T.eval(`${HIDE} true;`);
             // 找一个一楼离起点远、走得到的格子当导航目标，再找一个当信号接收器的东西
             const pick = JSON.parse(await T.eval(`(function(){ let best = [], s0 = { f: 0, x: 1, z: 1 };
@@ -3639,7 +3639,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('HP1')) {
-            // HP1：手机竖屏的寻宝队顶栏。原来数据那列只剩 46px 宽、一个字一行，顶栏 193px 高，血条被挤成 2px，
+            // HP1：手机竖屏的猫盾寻宝顶栏。原来数据那列只剩 46px 宽、一个字一行，顶栏 193px 高，血条被挤成 2px，
             // 新手教程的提示压在数据和小地图上、跳过压着背包。现在数据一行一条、血条单独一行、教程提示和跳过都在顶栏下面、互相不压
             const bad = [];
             for (const [w, h, tag] of [[390, 844, '手机竖屏'], [320, 568, '小手机竖屏']]) {
@@ -3673,7 +3673,7 @@ async function enterExit(tab, key) {
                 if (bad.length) bad.push(JSON.stringify(r));
                 await T.close();
             }
-            report('HP1 手机竖屏寻宝队顶栏：数据一行一条、血条单独一行、教程提示和跳过在顶栏下面不压背包', bad.length === 0, bad.join(' / '));
+            report('HP1 手机竖屏猫盾寻宝顶栏：数据一行一条、血条单独一行、教程提示和跳过在顶栏下面不压背包', bad.length === 0, bad.join(' / '));
         }
         if (want('LP1')) {
             // LP1：手机上的大厅。原来按平板排的：手机竖屏「开始游戏」被挤出屏幕、底栏第一栏都放不下；
@@ -3720,8 +3720,8 @@ async function enterExit(tab, key) {
             report('LP1 手机上的大厅：竖屏横屏每个按钮都在屏幕里点得到，不压摇杆和跳，开始游戏和底栏第一栏完整', bad.length === 0, bad.join(' / '));
         }
         if (want('LP2')) {
-            // LP2：手机上开局前的两处。寻宝队仓库的「开始游戏」在背包和保管箱下面，竖屏要往下滑一屏多才看得到，现在粘在屏幕底下；
-            // 超燃新号只有两个猫盾，弹窗却写「本局三选一」，现在发几个写几选一
+            // LP2：手机上开局前的两处。猫盾寻宝仓库的「开始游戏」在背包和保管箱下面，竖屏要往下滑一屏多才看得到，现在粘在屏幕底下；
+            // 猫盾竞技新号只有两个猫盾，弹窗却写「本局三选一」，现在发几个写几选一
             const bad = [];
             for (const [w, h, tag] of [[390, 664, '手机竖屏'], [750, 342, '手机横屏']]) {
                 const T = await openTab(chrome, url, { mobile: true, noLobby: true });
@@ -3751,11 +3751,11 @@ async function enterExit(tab, key) {
             if (all.n !== 3 || all.t !== '本局三选一' || !all.three) bad.push('猫盾都有了，不是三选一 ' + JSON.stringify(all));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('LP2 手机上的开局：寻宝队仓库的开始游戏不用滑就点得到，超燃发几个猫盾标题就写几选一', bad.length === 0, bad.join(' / '));
+            report('LP2 手机上的开局：猫盾寻宝仓库的开始游戏不用滑就点得到，猫盾竞技发几个猫盾标题就写几选一', bad.length === 0, bad.join(' / '));
         }
         if (want('MW1')) {
             // MW1：在线只有你一个人时，「匹配真人中」只等 3 秒（原来 15 秒，没人能配上，新玩家以为卡住了）；
-            // 房间里有别人还是等满 15 秒；惊魂夜那套匹配一样。smoke 的浏览器里总开着别的标签页，所以用假的在线人数
+            // 房间里有别人还是等满 15 秒；猫盾追逃那套匹配一样。smoke 的浏览器里总开着别的标签页，所以用假的在线人数
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`window.__roc = roomOnlineCount; roomOnlineCount = function () { return 1; }; true;`);
@@ -3767,11 +3767,11 @@ async function enterExit(tab, key) {
             const b = JSON.parse(await T.eval(`(function(){ selectGameMode('cake'); lobbyPrimaryStart(); let r = { mm: !!mmActive, left: mmActive ? mmActive.left : null }; nightOrMmCancel(); return JSON.stringify(r); })()`));
             if (!b.mm || !(b.left > 10)) bad.push('有别人在线却没等满 ' + JSON.stringify(b));
             await T.eval(`roomOnlineCount = function () { return 1; }; enterNightMatch('survivor'); true;`);
-            if (!(await until(T, `!!nightMatch && nightMatch.left <= 3`, 3000))) bad.push('惊魂夜一个人在线没缩到 3 秒 ' + await T.eval(`JSON.stringify(nightMatch && nightMatch.left)`));
+            if (!(await until(T, `!!nightMatch && nightMatch.left <= 3`, 3000))) bad.push('猫盾追逃一个人在线没缩到 3 秒 ' + await T.eval(`JSON.stringify(nightMatch && nightMatch.left)`));
             await T.eval(`nightOrMmCancel(); roomOnlineCount = window.__roc; true;`);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('MW1 就你一个人在线时匹配只等 3 秒，有别人还是等满；惊魂夜一样', bad.length === 0, bad.join(' / '));
+            report('MW1 就你一个人在线时匹配只等 3 秒，有别人还是等满；猫盾追逃一样', bad.length === 0, bad.join(' / '));
         }
         if (want('U6')) {
             // U6：小地图的“全览”按钮在小地图框外面（紧贴左边、底边对齐），不挡地图内容；电脑、平板、手机竖屏／横屏（矮屏小地图会缩小）都不跟别的东西重叠、没被盖住、点得到
@@ -3781,7 +3781,7 @@ async function enterExit(tab, key) {
                 const T = await openTab(chrome, url, mobile ? { mobile: true } : {});
                 await T.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mobile });
                 await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-                if (!(await until(T, `isPlaying && document.getElementById('minimap-expand').getBoundingClientRect().width > 0`, 30000))) { bad.push(tag + ' 寻宝队没开起来'); await T.close(); continue; }
+                if (!(await until(T, `isPlaying && document.getElementById('minimap-expand').getBoundingClientRect().width > 0`, 30000))) { bad.push(tag + ' 猫盾寻宝没开起来'); await T.close(); continue; }
                 await T.eval(`${HIDE} true;`);
                 await frames(T, 3);
                 for (const safe of [false, true]) {   // 出生点（上交、撤离按钮那块显示）和外面
@@ -3864,7 +3864,7 @@ async function enterExit(tab, key) {
             // 触屏：有腰包才有小格；点一下效果一样
             const M = await openTab(chrome, url, { mobile: true });
             await M.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(M, `chatActiveModeKey() === 'hunt' && isPlaying`, 30000))) bad.push('触屏：寻宝队没开起来');
+            if (!(await until(M, `chatActiveModeKey() === 'hunt' && isPlaying`, 30000))) bad.push('触屏：猫盾寻宝没开起来');
             // 开局会陆续弹提示卡片（盖在小格上），一张张关到没有为止，不睡固定时间
             for (let i = 0; i < 20; i++) { await frames(M, 5); await M.eval(`${HIDE} true;`); if (!(await M.eval(`introOpen || ${MODAL} !== null`))) break; }
             await M.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [S('鱼叉'), null, null, null, null, null]; selectSlot(0); updateHUD(); })(); true;`);
@@ -3917,7 +3917,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('N1')) {
-            // N1 惊魂夜逃生者 7 号（牵制）：要 20 猫盾币解锁；翻板快 30%；技能：留假身 3 秒（追捕者的 AI 看着跟真人一样、打一下就没）+ 自己隐身 2 秒，冷却 30 秒；AI 也会用
+            // N1 猫盾追逃逃生者 7 号（牵制）：要 20 猫盾币解锁；翻板快 30%；技能：留假身 3 秒（追捕者的 AI 看着跟真人一样、打一下就没）+ 自己隐身 2 秒，冷却 30 秒；AI 也会用
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} gState.mcoin = 5; gState.owned = {}; NIGHT_MATCH_WAIT = 0; enterNightMatch('survivor'); true;`);
@@ -3978,7 +3978,7 @@ async function enterExit(tab, key) {
             if (!roster) bad.push('AI 队友不会刷出 7 号');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('N1 惊魂夜 7 号：20 币解锁；翻板快 30%；假身 3 秒 + 隐身 2 秒（追捕者 AI 转去追假身、打假身不掉血）、冷却 30 秒；AI 也会用', bad.length === 0, bad.join(' / '));
+            report('N1 猫盾追逃 7 号：20 币解锁；翻板快 30%；假身 3 秒 + 隐身 2 秒（追捕者 AI 转去追假身、打假身不掉血）、冷却 30 秒；AI 也会用', bad.length === 0, bad.join(' / '));
         }
 
         if (want('S2')) {
@@ -13075,12 +13075,12 @@ async function enterExit(tab, key) {
             report('IND149 成就关系图：有线、隐藏的？？规则、新成就逐个触发、主线一条链、老存档补发、总数算法', bad.length === 0, bad.join(' / '));
         }
         if (want('KB1')) {
-            // KB1 按键卡住（化学寻宝队有人报：一直往前走停不下来、背包打不开）：焦点停在大厅的单选框／复选框上，进局后 E 照样开背包；按着 W 时窗口失焦（keyup 到不了页面），回来人物不会自己往前走；文字输入框里打字还是不触发游戏键
+            // KB1 按键卡住（化学寻宝有人报：一直往前走停不下来、背包打不开）：焦点停在大厅的单选框／复选框上，进局后 E 照样开背包；按着 W 时窗口失焦（keyup 到不了页面），回来人物不会自己往前走；文字输入框里打字还是不触发游戏键
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`gState.lab = { box: { bulb: 1, bat: 3, switch: 1 } }; gState.modeIntroShown = { hunt: 1 }; document.querySelector('input[name=map_diff]').focus(); true;`);
             await T.eval(`${HIDE} chemHuntStart(); true;`);
-            if (!(await until(T, `isPlaying && typeof chem !== 'undefined' && chem && chem.on`, 30000))) bad.push('化学寻宝队没开起来');
+            if (!(await until(T, `isPlaying && typeof chem !== 'undefined' && chem && chem.on`, 30000))) bad.push('化学寻宝没开起来');
             else {
                 const key = async (k, code, vk, type) => { await T.send('Input.dispatchKeyEvent', { type: type || 'rawKeyDown', key: k, code, windowsVirtualKeyCode: vk }); };
                 await T.eval(`${HIDE} gState.backpackOpen = false; document.querySelector('input[name=map_diff]').focus(); true;`);
@@ -13409,7 +13409,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('ES3')) {
-            // ES3 每个模式的规则卡片都能按 Esc 关：选这个模式、开规则、按真的 Esc，卡片要关掉（超燃的规则卡片 Esc 关不掉，测试员 -133 报的）
+            // ES3 每个模式的规则卡片都能按 Esc 关：选这个模式、开规则、按真的 Esc，卡片要关掉（猫盾竞技的规则卡片 Esc 关不掉，测试员 -133 报的）
             const bad = [];
             const T = await openTab(chrome, url);
             const esc = async () => { await T.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await T.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await W(150); };
@@ -13421,7 +13421,7 @@ async function enterExit(tab, key) {
                 await esc();
                 if (await T.eval(`sysModalVisible()`)) bad.push(k + ' 的规则卡片 Esc 没关');
             }
-            // 第一次点开模式会自动弹规则，0.4 秒内又点"规则"按钮：不能弹出两张一样的，一次 Esc 就关干净（测试员 -133：竞速、惊魂夜、超燃要按两次）
+            // 第一次点开模式会自动弹规则，0.4 秒内又点"规则"按钮：不能弹出两张一样的，一次 Esc 就关干净（测试员 -133：竞速、猫盾追逃、猫盾竞技要按两次）
             for (const k of ['race', 'night', 'blaze']) {
                 await T.eval(`${HIDE} gState.modeIntroShown = {}; modePick('${k}'); openRules('${k}'); true;`);
                 await W(900);
@@ -15137,7 +15137,7 @@ async function enterExit(tab, key) {
             await key('w', 'KeyW', 87);
             if (!(await T.eval(`keyOf('hunt', 'throw') === 'q' && document.getElementById('set-msg') && /已经用在/.test(document.getElementById('set-msg').innerText)`))) bad.push('冲突没拒绝 ' + await T.eval(`keyOf('hunt', 'throw')`));
             if (!(await T.eval(`keyBind('hunt', 'throw', 'escape').ok === false && keyBind('all', 'jump', 'b').ok === false`))) bad.push('Esc 或已被占用的键没拒绝');
-            // 翻译：按 B 老代码收到 e；按 E 收不到（寻宝队的键只在寻宝队里翻译，这里假装现在在寻宝队）
+            // 翻译：按 B 老代码收到 e；按 E 收不到（猫盾寻宝的键只在猫盾寻宝里翻译，这里假装现在在猫盾寻宝）
             await T.eval(`window.__camk = chatActiveModeKey; window.chatActiveModeKey = function () { return 'hunt'; }; true;`);
             await T.eval(`${HIDE} document.getElementById('sys-modal').classList.add('hidden'); window.__ks = []; window.addEventListener('keydown', function (e) { window.__ks.push(e.key); }); window.addEventListener('keyup', function (e) { window.__ks.push('up:' + e.key); }); true;`);
             await key('b', 'KeyB', 66); await key('e', 'KeyE', 69);
@@ -15154,10 +15154,10 @@ async function enterExit(tab, key) {
             if ((await T.eval(`__ks.join()`)) !== 'e,up:e' || (await T.eval(`keyOf('hunt', 'bag')`)) !== 'e') bad.push('恢复默认后 E 又该是 E ' + await T.eval(`__ks.join()`));
             await T.eval(`keyBind('hunt', 'map', 'n'); keyBind('hunt', 'skill', 'k'); keyResetAll(); true;`);
             if (await T.eval(`Object.keys(SETTINGS.keymap).length !== 0 || keyOf('hunt', 'map') !== 'tab'`)) bad.push('全部恢复默认没清干净');
-            // 不在寻宝队里，寻宝队的改键不翻译
+            // 不在猫盾寻宝里，猫盾寻宝的改键不翻译
             await T.eval(`keyBind('hunt', 'bag', 'b'); window.chatActiveModeKey = window.__camk; window.__ks = []; true;`);
             await key('b', 'KeyB', 66); await key('e', 'KeyE', 69);
-            if ((await T.eval(`__ks.join()`)) !== 'b,up:b,e,up:e') bad.push('不在寻宝队里不该翻译 ' + await T.eval(`__ks.join()`));
+            if ((await T.eval(`__ks.join()`)) !== 'b,up:b,e,up:e') bad.push('不在猫盾寻宝里不该翻译 ' + await T.eval(`__ks.join()`));
             await T.eval(`keyResetAll(); true;`);
             // 登记按键：fn 被调用；自己的模式里冲突检测
             await T.eval(`window.__fk = 0; keyRegister('tst', 'act1', 'g', '测试一', function () { window.__fk++; }); keyRegister('tst', 'act2', 'h', '测试二', null); true;`);
@@ -15199,13 +15199,13 @@ async function enterExit(tab, key) {
             report('SET3 显示设置：界面大小、快捷栏位置、四个显示开关、工业按钮角、视野、视距、帧率上限，生效、存档、刷新还在', bad.length === 0, bad.join(' / '));
         }
         if (want('TUT1')) {
-            // TUT1 新手教程改成第一次进入每个模式时播（任务 P4）：新号起名不自动开教程、能直接组队；第一次点寻宝队开始播教程、tutSeen 记下、第二次不播；老存档 tutDone 有值全部算看过；别的模式第一次点开弹规则卡片（知道了和 Esc 能关）并记 tutSeen；设置里每个模式一行重播；工业和实验室没登记播放函数就不播，登记了才播
+            // TUT1 新手教程改成第一次进入每个模式时播（任务 P4）：新号起名不自动开教程、能直接组队；第一次点猫盾寻宝开始播教程、tutSeen 记下、第二次不播；老存档 tutDone 有值全部算看过；别的模式第一次点开弹规则卡片（知道了和 Esc 能关）并记 tutSeen；设置里每个模式一行重播；工业和实验室没登记播放函数就不播，登记了才播
             const bad = [];
             const T = await openTab(chrome, url, { tut: true, noLobby: true });
             await T.eval(`delete TUT_PLAYERS.industry; delete TUT_PLAYERS.lab; true;`);   // 工业实验室自己登记了播放函数（任务 161），这条测的是没登记的情况，先清掉
             await T.eval(`document.getElementById('player-id').value = 'tut1' + Date.now() % 100000; requestLobbyAccess(); true;`); await W(3500);
             if (await T.eval(`!!gState.tutorial || isPlaying`)) bad.push('新号起名后自动开教程了');
-            if (await T.eval(`Object.keys(gState.tutSeen || {}).length !== 0 || tutShouldPlay('hunt') !== true`)) bad.push('新号 tutSeen 该是空、寻宝队该要播');
+            if (await T.eval(`Object.keys(gState.tutSeen || {}).length !== 0 || tutShouldPlay('hunt') !== true`)) bad.push('新号 tutSeen 该是空、猫盾寻宝该要播');
             await T.eval(`window.__sent = []; (function(){ let b = bc.postMessage.bind(bc); bc.postMessage = function (m) { window.__sent.push(m.type); return b(m); }; })(); teamInvite('someone-else'); true;`); await W(300);
             if ((await T.eval(`window.__sent.filter(function (t) { return t === 'TEAM_INVITE'; }).length`)) !== 1) bad.push('没做教程不能组队');
             await T.eval(`${HIDE} selectGameMode('hunt'); lobbyPrimaryStart(); true;`);
@@ -15217,22 +15217,22 @@ async function enterExit(tab, key) {
             if (saved !== true) bad.push('tutSeen 没存进存档 ' + saved);
             // 别的模式：第一次点开弹规则卡片、记 tutSeen、Esc 能关；第二次不弹
             await T.eval(`${HIDE} gState.modeIntroShown = {}; gState.tutSeen = {}; modePick('night'); true;`);
-            if (!(await until(T, `sysModalVisible()`, 5000))) bad.push('第一次点惊魂夜没弹卡片');
+            if (!(await until(T, `sysModalVisible()`, 5000))) bad.push('第一次点猫盾追逃没弹卡片');
             await T.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await T.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
             if (await T.eval(`sysModalVisible()`)) bad.push('Esc 没关卡片');
-            if ((await T.eval(`gState.tutSeen.night`)) !== true) bad.push('惊魂夜卡片没记 tutSeen');
+            if ((await T.eval(`gState.tutSeen.night`)) !== true) bad.push('猫盾追逃卡片没记 tutSeen');
             await T.eval(`modePick('night'); true;`); await W(900);
             if (await T.eval(`sysModalVisible()`)) bad.push('第二次点开不该再弹');
-            // 设置里重播：每个模式一行；点惊魂夜重播弹卡片；点寻宝队重播进教程
+            // 设置里重播：每个模式一行；点猫盾追逃重播弹卡片；点猫盾寻宝重播进教程
             await T.eval(`openSettings('游戏'); true;`); await W(200);
             const rows = await T.eval(`MODE_NAME_LIST.filter(function (m) { return document.getElementById('set-tut-' + m[0]); }).length`);
             if (rows !== 11) bad.push('设置里重播按钮 ' + rows + ' 个，该是 11 个');
             if (await T.eval(`!!document.getElementById('set-tut-industry') || !!document.getElementById('set-tut-lab')`)) bad.push('工业、实验室没登记播放函数时不该有重播按钮');
             await T.eval(`document.getElementById('set-tut-night').click(); true;`);
-            if (!(await until(T, `sysModalVisible() && /规则/.test(document.getElementById('sys-modal-title').innerText)`, 5000))) bad.push('重播惊魂夜没弹卡片');
+            if (!(await until(T, `sysModalVisible() && /规则/.test(document.getElementById('sys-modal-title').innerText)`, 5000))) bad.push('重播猫盾追逃没弹卡片');
             await T.eval(`${HIDE} document.getElementById('sys-modal').classList.add('hidden'); true;`);
             await T.eval(`openSettings('游戏'); document.getElementById('set-tut-hunt').click(); true;`);
-            if (!(await until(T, `!!gState.tutorial && isPlaying`, 20000))) bad.push('重播寻宝队没进教程');
+            if (!(await until(T, `!!gState.tutorial && isPlaying`, 20000))) bad.push('重播猫盾寻宝没进教程');
             await T.eval(`tutLeave(false); true;`); await W(1000); await T.eval(`${HIDE} true;`);
             // 老存档：tutDone 有值，所有模式算看过
             await T.eval(`gState.tutSeen = {}; gState.tutDone = 'old'; tutOldSaveSeen(); true;`);
@@ -15321,12 +15321,12 @@ async function enterExit(tab, key) {
         }
 
         if (want('SET5')) {
-            // SET5 改键在真局里管用（任务 P3 补完）：寻宝队里把背包改成 B，按 B 开背包、按 E 不开；惊魂夜自己的键（互动 F）不受寻宝队的改键影响；回到大厅寻宝队的改键不再翻译
+            // SET5 改键在真局里管用（任务 P3 补完）：猫盾寻宝里把背包改成 B，按 B 开背包、按 E 不开；猫盾追逃自己的键（互动 F）不受猫盾寻宝的改键影响；回到大厅猫盾寻宝的改键不再翻译
             const bad = [];
             const T = await openTab(chrome, url);
             const key = async (k, code, vk) => { await T.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: vk }); await T.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); };
             await T.eval(`${HIDE} keyBind('hunt', 'bag', 'b'); keyBind('hunt', 'act', 'x'); selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
-            if (!(await until(T, `isPlaying && !gState.isDead`, 30000))) bad.push('寻宝队没开起来');
+            if (!(await until(T, `isPlaying && !gState.isDead`, 30000))) bad.push('猫盾寻宝没开起来');
             else {
                 await T.eval(`${HIDE} gState.backpackOpen = false; true;`);
                 await key('e', 'KeyE', 69); if (await T.eval(`gState.backpackOpen`)) bad.push('背包改成 B 以后按 E 不该开');
@@ -15336,11 +15336,11 @@ async function enterExit(tab, key) {
                 await key('x', 'KeyX', 88); if ((await T.eval(`__f`)) !== 1) bad.push('互动改成 X 以后按 X 该变成 F ' + await T.eval(`__f`));
                 await T.eval(`${MODES.hunt.exit}; true;`); await W(1500);
                 await T.eval(`window.__f = 0; true;`);
-                await key('x', 'KeyX', 88); if ((await T.eval(`__f`)) !== 0) bad.push('出了寻宝队按 X 不该再翻译成 F');
+                await key('x', 'KeyX', 88); if ((await T.eval(`__f`)) !== 0) bad.push('出了猫盾寻宝按 X 不该再翻译成 F');
             }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('SET5 改键在真局里管用：寻宝队里背包改成 B 按 B 开按 E 不开、互动改成 X 变成 F，出了寻宝队不再翻译', bad.length === 0, bad.join(' / '));
+            report('SET5 改键在真局里管用：猫盾寻宝里背包改成 B 按 B 开按 E 不开、互动改成 X 变成 F，出了猫盾寻宝不再翻译', bad.length === 0, bad.join(' / '));
         }
         if (want('IND175')) {
             // IND175 工业和实验室简单教程（任务 161）：新号第一次进工业出卡片，点完记成看过、再选玩法；第二次不出；老存档（有玩法）不出；Esc 和跳过能关；暂停菜单有重播；实验室重播能出
@@ -15822,7 +15822,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('HT1')) {
-            // HT1 寻宝队队友卡掉线（任务 P6 第三批最小版）：6 秒没收到位置 AI 顶上并弹"卡掉了，人机托管中"；3 分钟没回来按离开算；回来时交还并弹"回来了"；主动离开的不走 3 分钟计时；没有新消息所以 NET_PROTO 不动
+            // HT1 猫盾寻宝队友卡掉线（任务 P6 第三批最小版）：6 秒没收到位置 AI 顶上并弹"卡掉了，人机托管中"；3 分钟没回来按离开算；回来时交还并弹"回来了"；主动离开的不走 3 分钟计时；没有新消息所以 NET_PROTO 不动
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} window.__flash = []; blazeFlash = function (t) { window.__flash.push(t); }; window.__chat = []; chatPush = function (a, t) { window.__chat.push(t); }; isPlaying = true; gState.peerState = {}; entities = [{ userData: { type: 'ai', name: 'peerA', isRealPlayer: true, lastSync: performance.now() - 7000, hp: 100 }, position: { x: 0, y: 0, z: 0 } }, { userData: { type: 'ai', name: 'peerB', isRealPlayer: true, lastSync: performance.now() - 7000, hp: 100 }, position: { x: 0, y: 0, z: 0 } }]; huntDropTick(); true;`);
@@ -15844,11 +15844,11 @@ async function enterExit(tab, key) {
             if ((await T.eval(`entities[1].userData.takeoverAt`)) !== 0) bad.push('主动离开不该有 3 分钟计时');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('HT1 寻宝队队友卡掉线：6 秒 AI 顶上并弹提示、3 分钟没回来算离开、回来交还并弹回来了、主动离开不计时', bad.length === 0, bad.join(' / '));
+            report('HT1 猫盾寻宝队友卡掉线：6 秒 AI 顶上并弹提示、3 分钟没回来算离开、回来交还并弹回来了、主动离开不计时', bad.length === 0, bad.join(' / '));
         }
 
         if (want('HT2')) {
-            // HT2 寻宝队卡掉线退出再回同一局：开局记录和开过的箱子记进 huntLog；队友收到 HUNT_REJOIN 把整份 HUNT_REPLAY 发回去；卡到退出是安静的（不发 PLAYER_LEFT）；回来重开同一张图并重放开过的箱子；超过 3 分钟回不去；NET_PROTO 12
+            // HT2 猫盾寻宝卡掉线退出再回同一局：开局记录和开过的箱子记进 huntLog；队友收到 HUNT_REJOIN 把整份 HUNT_REPLAY 发回去；卡到退出是安静的（不发 PLAYER_LEFT）；回来重开同一张图并重放开过的箱子；超过 3 分钟回不去；NET_PROTO 12
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(BOSS_GO('easy', false, 777)); if (!(await until(T, `isPlaying`, 20000))) bad.push('没开起来');
@@ -15875,7 +15875,7 @@ async function enterExit(tab, key) {
             }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('HT2 寻宝队卡掉线退出再回同一局：开局和开箱记录、队友回发整记录、安静退出、回来重开同一张图重放箱子、3 分钟回不去', bad.length === 0, bad.join(' / '));
+            report('HT2 猫盾寻宝卡掉线退出再回同一局：开局和开箱记录、队友回发整记录、安静退出、回来重开同一张图重放箱子、3 分钟回不去', bad.length === 0, bad.join(' / '));
         }
         if (want('IND182')) {
             // IND182 体检第二批（任务 142 的 5 和 6）：钠对着水先问再出氢气；核废料加玻璃出玻璃固化块；氖灯氪灯泡能戴、耗电不同；泥土加草做墙；羊毛做毛毡垫；草喂羊牛
@@ -17142,7 +17142,7 @@ async function enterExit(tab, key) {
         }
         if (want('QS1')) {
             // QS1 第一屏：three.js 晚到 2.5 秒，页面也先画出标题（defer + 盖层透明，名字和开始按钮等加载完再露），等它到了才跑游戏代码、不报错；
-            // 名字自动填好、进过记住；点「开始玩」一下进大厅、寻宝队选中、不自动开局；标题屏不显示触屏摇杆
+            // 名字自动填好、进过记住；点「开始玩」一下进大厅、猫盾寻宝选中、不自动开局；标题屏不显示触屏摇杆
             const bad = [];
             const Q = await openTab(chrome, url, { noLobby: true, delayUrl: 'vendor/three', delayMs: 2500, navWait: 800 });
             const l = JSON.parse(await Q.eval(`(function(){ let b = document.getElementById('boot-load'), h = document.querySelector('#screen-id h1'), f = document.getElementById('id-form');
@@ -17157,13 +17157,13 @@ async function enterExit(tab, key) {
             if (!r.name || r.btn !== '开始玩') bad.push('名字没填好或按钮不对 ' + JSON.stringify(r));
             if (r.run !== 'hidden' || r.joy !== 'hidden') bad.push('标题屏露出了触屏摇杆 ' + JSON.stringify(r));
             if (Q.errors.length) bad.push('three.js 晚到时报错 ' + Q.errors.slice(0, 2).join(' / '));
-            // 点开始玩：一下进大厅，寻宝队选中，不自动开局；名字记住，下次打开还是它
+            // 点开始玩：一下进大厅，猫盾寻宝选中，不自动开局；名字记住，下次打开还是它
             const nm1 = 'qs' + Date.now() % 100000;
             await Q.eval(`document.getElementById('player-id').value = ${JSON.stringify(nm1)}; document.getElementById('id-go').click(); true;`);
             if (!(await until(Q, `!document.getElementById('screen-lobby').classList.contains('hidden')`, 8000))) bad.push('点开始玩没进大厅');
             await W(1500);
             const lb = JSON.parse(await Q.eval(`JSON.stringify({ mode: gState.gameMode, mm: !!mmActive, nm: typeof nm !== 'undefined' && !!nm, last: localStorage.getItem('TH_lastId') })`));
-            if (lb.mode !== 'hunt' || lb.mm || lb.nm) bad.push('新名字进大厅该选着寻宝队、不自动开局 ' + JSON.stringify(lb));
+            if (lb.mode !== 'hunt' || lb.mm || lb.nm) bad.push('新名字进大厅该选着猫盾寻宝、不自动开局 ' + JSON.stringify(lb));
             if (lb.last !== nm1) bad.push('没记住名字 ' + lb.last);
             await Q.eval(`${HIDE} nav('screen-id'); document.getElementById('player-id').value = ''; idPrefill(); true;`);
             if ((await Q.eval(`document.getElementById('player-id').value`)) !== nm1) bad.push('下次打开名字不是上次的');
@@ -17620,7 +17620,7 @@ async function enterExit(tab, key) {
             report('密室老进度往后挪', o.unlocked === 10 && o.sel === 9 && o.best === '9' && o.v === 2 && o2.unlocked === 3 && o2.sel === 2 && o2.best === '1,2', r + ' / v2 存档 ' + r2);
         }
 
-        // H 组：寻宝队
+        // H 组：猫盾寻宝
         await A.eval(`${HIDE} selectGameMode('hunt'); requestStartGame(); requestEnterMap(); true;`);
         await W(3000);
         {
@@ -17839,7 +17839,7 @@ async function enterExit(tab, key) {
             // blazeChar 进存档白名单
             const b = await A.eval(`(function(){ let k = gState.blazeChar; gState.blazeChar = Object.keys(BLAZE_CHARS)[1]; saveProgress(); gState.blazeChar = 'bow'; loadProgress(gState.id); let got = gState.blazeChar; gState.blazeChar = k; saveProgress(); return got; })()`);
             if (b !== (await A.eval('Object.keys(BLAZE_CHARS)[1]'))) bad.push('blazeChar 读档成 ' + b);
-            // 惊魂夜追捕者的名牌带称号：AI 用 aiRandomTitle，自己当追捕者用 myTitle
+            // 猫盾追逃追捕者的名牌带称号：AI 用 aiRandomTitle，自己当追捕者用 myTitle
             await A.eval(`window.__lblSeen = []; (function(){ let old = window.nightMakeLabel; window.__lblRestore = function(){ window.nightMakeLabel = old; window.aiRandomTitle = window.__oa; window.myTitle = window.__om; };
                 window.__oa = window.aiRandomTitle; window.__om = window.myTitle; window.aiRandomTitle = function () { return 'T_AI'; }; window.myTitle = function () { return 'T_ME'; };
                 window.nightMakeLabel = function (text, c, th, title) { if (th === false) window.__lblSeen.push(text + '=' + title); return old.apply(this, arguments); }; })(); true;`);
@@ -17847,7 +17847,7 @@ async function enterExit(tab, key) {
             const hl = await A.eval(`(function(){ let hc = NIGHT_CHARS[night.hunterChar] || NIGHT_CHARS.hunter; return window.__lblSeen.filter(function (x) { return x.indexOf(hc.name + '=') === 0; }).join(','); })()`);
             await A.eval(`window.__lblRestore(); ${HIDE} ${MODES.night.exit}; true;`); await W(1800); await A.eval(`${HIDE} true;`);
             if (!/=T_AI/.test(hl)) bad.push('AI 追捕者名牌 ' + hl);
-            report('夜间 #18：AI 打怪不跳过别的怪、超燃角色进存档、追捕者有称号', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
+            report('夜间 #18：AI 打怪不跳过别的怪、猫盾竞技角色进存档、追捕者有称号', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
         }
         await A.eval(`${HIDE} gState.inv = Array(6).fill(null); gState.garage = Array(200).fill(null); gState.money = 0; nav('screen-lobby'); true;`);
 
@@ -18038,7 +18038,7 @@ async function enterExit(tab, key) {
         }
 
         {
-            // U2：触屏（pad）时摇杆看得见——摇杆中心点最上层的元素就是摇杆本身；拖动摇杆，大厅和寻宝队里人都会动
+            // U2：触屏（pad）时摇杆看得见——摇杆中心点最上层的元素就是摇杆本身；拖动摇杆，大厅和猫盾寻宝里人都会动
             const bad = [];
             const top = `(function(){ let j = document.getElementById('joystick-left'), r = j.getBoundingClientRect(); let e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
                 return JSON.stringify({ c: [r.left + r.width / 2, r.top + r.height / 2], top: e ? (e.id || e.tagName) : null, shown: getComputedStyle(j).display !== 'none' }); })()`;
@@ -18057,13 +18057,13 @@ async function enterExit(tab, key) {
             if (h0 === h1) bad.push('大厅里拖摇杆人没动');
             await A.eval(`${HIDE} ${MODES.hunt.start}; true;`); await W(2500); await A.eval(`${HIDE} true;`); await W(400);
             j = JSON.parse(await A.eval(top));
-            if (!j.shown || j.top !== 'joystick-left') bad.push('寻宝队里摇杆被盖住 ' + JSON.stringify(j));
+            if (!j.shown || j.top !== 'joystick-left') bad.push('猫盾寻宝里摇杆被盖住 ' + JSON.stringify(j));
             const p0 = await A.eval(`camera.position.x.toFixed(2) + ',' + camera.position.z.toFixed(2)`);
             await drag(j.c);
             const p1 = await A.eval(`camera.position.x.toFixed(2) + ',' + camera.position.z.toFixed(2)`);
-            if (p0 === p1) bad.push('寻宝队里拖摇杆人没动');
+            if (p0 === p1) bad.push('猫盾寻宝里拖摇杆人没动');
             await A.eval(`${HIDE} ${MODES.hunt.exit}; selectControl('laptop'); true;`); await W(1000);
-            report('U2 触屏摇杆在最上层看得见，大厅和寻宝队里拖了人会动', bad.length === 0, bad.join(' / '));
+            report('U2 触屏摇杆在最上层看得见，大厅和猫盾寻宝里拖了人会动', bad.length === 0, bad.join(' / '));
         }
 
         {
@@ -18090,7 +18090,7 @@ async function enterExit(tab, key) {
         }
 
         {
-            // 夜间 #20（10-09）：超燃/松饼/新模式框架头顶名字用原文（名字带 & < 不再显示 &amp;）；超燃镜猫换位联机同步（两人位置、楼层，被换的是自己镜头也跟过去）
+            // 夜间 #20（10-09）：猫盾竞技/松饼/新模式框架头顶名字用原文（名字带 & < 不再显示 &amp;）；猫盾竞技镜猫换位联机同步（两人位置、楼层，被换的是自己镜头也跟过去）
             const bad = [];
             const id0 = await A.eval('gState.id');
             await A.eval(`${HIDE} gState.id = 'x&y<z'; true;`);
@@ -18103,7 +18103,7 @@ async function enterExit(tab, key) {
             const lb = await lbl(MODES.blaze.start, MODES.blaze.exit, 'blaze.actors');
             const lc = await lbl(MODES.cake.start, MODES.cake.exit, 'cake.actors');
             const ln = await lbl(MODES.sumo.start, MODES.sumo.exit, 'nm.actors');
-            if (lb !== 'x&y<z' || lc !== 'x&y<z' || ln !== 'x&y<z') bad.push('头顶名字 超燃=' + lb + ' 松饼=' + lc + ' 推推乐=' + ln);
+            if (lb !== 'x&y<z' || lc !== 'x&y<z' || ln !== 'x&y<z') bad.push('头顶名字 猫盾竞技=' + lb + ' 松饼=' + lc + ' 推推乐=' + ln);
             await A.eval(`${HIDE} gState.id = ${JSON.stringify(id0)}; true;`);
             await A.eval(`${HIDE} ${MODES.blaze.start}; true;`); await W(1200);
             const sw = await A.eval(`(function(){ let me = blaze.actors.filter(function (q) { return q.isPlayer; })[0], o = blaze.actors.filter(function (q) { return !q.isPlayer; })[0];
@@ -18111,7 +18111,7 @@ async function enterExit(tab, key) {
                 return [o.p.x, o.p.z, me.p.x, me.p.z, Math.round(camera.position.x), Math.round(camera.position.z)].join(','); })()`);
             if (sw !== '11,22,33,44,33,44') bad.push('换位同步 ' + sw);
             await A.eval(`${HIDE} ${MODES.blaze.exit}; true;`); await W(600);
-            report('夜间 #20：超燃/松饼/推推乐头顶名字用原文；镜猫换位联机同步', bad.length === 0, bad.join(' / '));
+            report('夜间 #20：猫盾竞技/松饼/推推乐头顶名字用原文；镜猫换位联机同步', bad.length === 0, bad.join(' / '));
         }
 
         {
@@ -18218,12 +18218,12 @@ async function enterExit(tab, key) {
             await N.eval(`document.getElementById('player-id').value = 'i1' + Date.now() % 100000; requestLobbyAccess(); true;`); await W(1500);
             // 进大厅可能先有别的弹窗（数据重置之类），真实点掉
             for (let i = 0; i < 6 && (await N.eval(MODAL)) !== null; i++) await clickModal(N);
-            // 1. 全新存档进寻宝队：规则卡片和新手提示都出现，一张关了出下一张
+            // 1. 全新存档进猫盾寻宝：规则卡片和新手提示都出现，一张关了出下一张
             await N.eval(`selectGameMode('hunt'); requestStartGame(); requestEnterMap(); true;`); await W(1500);
             const seen = [];
             for (let i = 0; i < 12; i++) { const t = await clickModal(N); if (t === null) { await W(700); if ((await N.eval(MODAL)) === null) break; } else seen.push(t); }
             const st1 = JSON.parse(await N.eval(`JSON.stringify({ open: introOpen, q: introQ.length, wait: sysModalWait.length })`));
-            if (seen.indexOf('寻宝队 · 规则') < 0 || seen.indexOf('新手提示') < 0) bad.push('寻宝队弹窗 ' + seen.join(' → '));
+            if (seen.indexOf('猫盾寻宝 · 规则') < 0 || seen.indexOf('新手提示') < 0) bad.push('猫盾寻宝弹窗 ' + seen.join(' → '));
             if (st1.open || st1.q || st1.wait) bad.push('点完还卡着 ' + JSON.stringify(st1));
             // 2. 接着玩单人合作密室：倒计时会走、clock 会涨
             await N.eval(`chooseLeave(); document.getElementById('game-over').classList.add('hidden'); nav('screen-lobby'); true;`); await W(800);
@@ -18256,11 +18256,11 @@ async function enterExit(tab, key) {
             if (await N.eval('introOpen')) bad.push('最后 introOpen 还是 true');
             if (N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('I1 介绍卡片不被别的弹窗盖掉、怎么关 introOpen 都会复位；新号寻宝队两张都看到；之后单人密室能走', bad.length === 0, bad.length ? bad.join(' / ') : '寻宝队依次：' + seen.join(' → '));
+            report('I1 介绍卡片不被别的弹窗盖掉、怎么关 introOpen 都会复位；新号猫盾寻宝两张都看到；之后单人密室能走', bad.length === 0, bad.length ? bad.join(' / ') : '猫盾寻宝依次：' + seen.join(' → '));
         }
 
         {
-            // P1：寻宝队难度、AI 补齐队友、惊魂夜角色刷新后还在（存在 TH_settings）；触屏设备上也测一次（加载时会读设置）
+            // P1：猫盾寻宝难度、AI 补齐队友、猫盾追逃角色刷新后还在（存在 TH_settings）；触屏设备上也测一次（加载时会读设置）
             const bad = [];
             const T = await openTab(chrome, url);
             const pick = await T.eval(`Object.keys(NIGHT_CHARS).filter(function (k) { return k !== 'cat'; })[0]`);
@@ -18281,7 +18281,7 @@ async function enterExit(tab, key) {
             if (M.errors.length) bad.push('触屏报错 ' + M.errors.slice(0, 2).join(' / '));
             await M.eval(`SETTINGS.mapDiff = null; SETTINGS.aiFill = null; SETTINGS.nightChar = null; settingsSave(); true;`);
             await M.close();
-            report('P1 寻宝队难度、AI 队友、惊魂夜角色刷新后还在（电脑和触屏）', bad.length === 0, bad.join(' / '));
+            report('P1 猫盾寻宝难度、AI 队友、猫盾追逃角色刷新后还在（电脑和触屏）', bad.length === 0, bad.join(' / '));
         }
 
         {
@@ -18302,7 +18302,7 @@ async function enterExit(tab, key) {
         }
 
         {
-            // B6：触屏设备启动——加载时 0 个页面错误、能进大厅、能进寻宝队和爬塔（B5 起触屏设备一加载就报 15 个 ReferenceError，进不了游戏）
+            // B6：触屏设备启动——加载时 0 个页面错误、能进大厅、能进猫盾寻宝和爬塔（B5 起触屏设备一加载就报 15 个 ReferenceError，进不了游戏）
             const bad = [];
             const M = await openTab(chrome, url, { mobile: true });
             try {
@@ -18310,7 +18310,7 @@ async function enterExit(tab, key) {
             if (M.errors.length) bad.push('加载时报错 ' + M.errors.length + ' 个：' + M.errors.slice(0, 2).join(' / '));
             if (s0.ctl !== 'pad' || !s0.lobby || !s0.id) bad.push('没进大厅 ' + JSON.stringify(s0));
             await M.eval(`${HIDE} ${MODES.hunt.start}; true;`); await W(2500);
-            if (!(await M.eval('isPlaying'))) bad.push('进不了寻宝队');
+            if (!(await M.eval('isPlaying'))) bad.push('进不了猫盾寻宝');
             await M.eval(`${HIDE} ${MODES.hunt.exit}; true;`); await W(1000);
             await M.eval(`${HIDE} ${MODES.tower.start}; true;`); await W(2000);
             if (!(await M.eval(`!!nm && nm.mode === 'tower'`))) bad.push('进不了爬塔');
@@ -18318,7 +18318,7 @@ async function enterExit(tab, key) {
             } catch (e) { bad.push('出错：' + String(e.message).slice(0, 200)); }
             if (M.errors.length) bad.push(M.errors.slice(0, 2).join(' / '));
             await M.close();
-            report('B6 触屏设备启动 0 报错、能进大厅、寻宝队、爬塔', bad.length === 0, bad.join(' / '));
+            report('B6 触屏设备启动 0 报错、能进大厅、猫盾寻宝、爬塔', bad.length === 0, bad.join(' / '));
         }
         {
             // B6：电脑但设置里打开了触屏模式——刷新后同样 0 个错误、能进大厅

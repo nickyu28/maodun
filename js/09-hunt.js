@@ -805,7 +805,7 @@
         function completeExtraction(text) {
             if (gState.tutorial) { tutEvent('extract'); return; }   // T0：教程里的撤离不结算、不进仓库
             // huntDiffPlayed 不在这清零了——进图那一刻（startGameMap）已经处理过。
-            if (gState.chemHunt) text += chemExtract();   // 化学寻宝队：原料和粒子包进实验室仓库箱，不算撤离统计
+            if (gState.chemHunt) text += chemExtract();   // 化学寻宝：原料和粒子包进实验室仓库箱，不算撤离统计
             else { gState.matchHistory.push(true); if (gState.matchHistory.length > 10) gState.matchHistory.shift(); }
 
             gState.inv.forEach(function (i) { if (i) nightTreasureEgg(i.n); });
@@ -858,7 +858,7 @@
             gState.spectateIdx = -1; applySpectate();
         }
 
-        // 寻宝队活着的时候原来没有任何退出方式，只能等死了在死亡页点离开，或者硬撑到撤离。
+        // 猫盾寻宝活着的时候原来没有任何退出方式，只能等死了在死亡页点离开，或者硬撑到撤离。
         // 这里就是"原地放弃"：跟死亡后离开走同一套——物资散落、本局已上交的没收。
         function huntQuitAsk() {
             if (!isPlaying || gState.isDead || gState.hasLeft) return;
@@ -881,7 +881,7 @@
             finishGame(false, quiet ? "画面太卡，先退出了。3 分钟内回大厅点开始游戏，能回到这一局，身上带的东西留在原地。" : alive && liveHumanTeammates().length ? "你中途离开了本局，携带的物资散落在地，你的位置交给 AI 队友接着打。" : "你选择离开本局，携带的物资散落在地。");
         }
 
-        // 寻宝队里真人队友的那个身体，原来只是跟着他的 POS_SYNC 走；他活着离开或者掉线了，
+        // 猫盾寻宝里真人队友的那个身体，原来只是跟着他的 POS_SYNC 走；他活着离开或者掉线了，
         // 身体就原地僵住，还一直被当成"真人"（不会救你、不会搜刮）。改成交给 AI：
         // 每台机器的 AI 队友本来就是各自本地跑的，把 isRealPlayer 关掉，下一帧就按 AI 队友的逻辑动起来。
         function huntPeerToAi(id, why, dropped) {
@@ -1022,7 +1022,7 @@
         function forfeitRun() {
             let confiscated = (gState.submittedItems || []).length;
             gState.submittedItems = [];
-            if (gState.chemHunt) {   // 化学寻宝队：不算进撤离失败的统计，也不加保险柜概率；只丢这一局捡的，商店道具留着
+            if (gState.chemHunt) {   // 化学寻宝：不算进撤离失败的统计，也不加保险柜概率；只丢这一局捡的，商店道具留着
                 carriedSlots().forEach(function (sl) { let it = sl[0][sl[1]]; if (it && !it.isShop) sl[0][sl[1]] = null; });
                 expandInventory();
                 return confiscated;
@@ -1079,7 +1079,7 @@
             isPlaying = false; if (document.pointerLockElement) document.exitPointerLock();
 
             gState.huntRunActive = false;
-            if (gState.chemHunt) chemRunEnd(won);   // 化学寻宝队：暗室概率累加、灯收起来、没有金币
+            if (gState.chemHunt) chemRunEnd(won);   // 化学寻宝：暗室概率累加、灯收起来、没有金币
             if (!won) { let lost = forfeitRun(); text += lost > 0 ? '这局上交的 ' + lost + ' 件东西没收了，背包里的也全丢了。' : '背包里的东西全丢了。'; }
             // 活着撤离也告诉队友一声，不然他们那边你的身体停止同步 6 秒后会被当成"掉线"
             else if (!gState.isDead) bc.postMessage({ type: 'PLAYER_LEFT', sender: gState.id, target: '*', alive: true, extracted: true });
@@ -1180,7 +1180,7 @@
         })();
         setupBtn('jump-btn', 'jump'); setupBtn('interact-btn', 'interact'); setupBtn('ability-btn', 'ability'); setupBtn('skill-btn', 'skill');
 
-        // 平板：惊魂夜和超燃都是靠鼠标左右键 + 键盘触发的，触屏没有这些，
+        // 平板：猫盾追逃和猫盾竞技都是靠鼠标左右键 + 键盘触发的，触屏没有这些，
         // 之前完全没接，导致平板上这两个模式点了没反应。直接触发对应函数，
         // 不走 keys/touchBtn 那套轮询 —— 这些函数自己已经做好了状态判断。
         function bindTouchTap(id, fn) {
@@ -1261,7 +1261,7 @@
 
         // ══════════════ T0 新手教程 ══════════════
         // 新玩家起完名字自动开始（右上角能跳过），设置里能重玩。专门一张小图（TUT_SIZE×TUT_SIZE，只有一个木箱），
-        // 没有怪、没有队友、不刷任务，走的是寻宝队同一套移动、开箱、背包、上交、撤离，所以学到的操作跟真打一模一样。
+        // 没有怪、没有队友、不刷任务，走的是猫盾寻宝同一套移动、开箱、背包、上交、撤离，所以学到的操作跟真打一模一样。
         // 教程里什么都不存、不进经济：背包开始时备份、结束时还原，saveProgress() 在教程里直接返回，
         // 撤离不结算不进仓库；只有做完（第一次）给 TUT_REWARD 个猫盾币。gState.tutDone：false 还没做过 / 'skip' 跳过 / 'done' 做完 / 'old' 老存档。
         const TUT_SIZE = 9, TUT_REWARD = 20, TUT_LOOT_V = 10000;
@@ -1277,7 +1277,7 @@
             { id: 'extract', text: '上交够了，点撤离', hint: function () { return '点右上角出现的 <b>撤离</b>'; } }
         ];
         // ── P4：新手教程改成第一次进入每个模式时播，设置里能重播 ──
-        // gState.tutSeen[模式名]：这个模式的新手教程或提示卡片看过了（存档白名单）。寻宝队的教程是下面这份小图（第一次点开始时播），
+        // gState.tutSeen[模式名]：这个模式的新手教程或提示卡片看过了（存档白名单）。猫盾寻宝的教程是下面这份小图（第一次点开始时播），
         // 别的模式第一次点开时弹自己的规则卡片，有「知道了」和 Esc。老存档 tutDone 有值的，全部算看过。
         // 猫盾工业和实验室的教程归 Code2：自己用 tutRegister('industry', 播放函数) 登记，进入时问 tutShouldPlay('industry')，播了调 tutMark。
         const TUT_MODES = ['hunt', 'night', 'blaze', 'race', 'jail', 'dodge', 'escape', 'park', 'cake', 'sumo', 'tower', 'industry', 'lab', 'wild'];
@@ -1292,7 +1292,7 @@
             if (modeKey === 'industry' || modeKey === 'lab') return !!TUT_PLAYERS[modeKey];
             return true;
         }
-        // 重播：设置页里点。寻宝队走小图教程，登记过的（工业、实验室）调它们自己的，别的模式再弹一次规则卡片
+        // 重播：设置页里点。猫盾寻宝走小图教程，登记过的（工业、实验室）调它们自己的，别的模式再弹一次规则卡片
         function tutReplay(modeKey) {
             if (gState.tutorial) return;
             if (modeKey === 'hunt') { tutorialStart(); return; }
@@ -1740,8 +1740,8 @@
         }
         function mobDexStart() { let D = mobDexRenderer(); if (!D.raf) D.raf = requestAnimationFrame(mobDexLoop); }
 
-        // ══════════════ 化学寻宝队（lab-spec 7.1）══════════════
-        // 寻宝队的一个开关（gState.chemHunt），不是新地图：只开简单图、没有怪、宝箱只出原料和粒子包（带回实验室仓库箱，不卖不结算、没有金币）、
+        // ══════════════ 化学寻宝（lab-spec 7.1）══════════════
+        // 猫盾寻宝的一个开关（gState.chemHunt），不是新地图：只开简单图、没有怪、宝箱只出原料和粒子包（带回实验室仓库箱，不卖不结算、没有金币）、
         // 地上刷 0–2 桶石油、一半的图有暗室（里面一个隐藏宝箱，内容 ×2）、带灯泡 + 电池（+ 开关）进暗室。
         // 实验室（js/18-lab.js）是 Code2 的文件，这里只调它的 labSt / labDef / labName。物品用实验室的 key（labKey）和数量（cnt）。
         const CHEM_RAW = [['coal', 30], ['iron', 25], ['a:29:34', 20], ['sand', 20], ['salt', 5]];   // 原料权重：煤、铁块、铜-63、沙子、食盐（食盐概率低）
@@ -1786,7 +1786,7 @@
             return kit.bulb ? '灯泡 ×1' + (kit.sw ? '、开关 ×1' : '') + '、电池 ×' + kit.bats.length : '';
         }
         function chemHuntStart() {
-            if (lobbyParty.length > 0) { showSysModal('提示', '化学寻宝队先自己玩，先退出队伍。', [{ label: '知道了' }]); return; }
+            if (lobbyParty.length > 0) { showSysModal('提示', '化学寻宝先自己玩，先退出队伍。', [{ label: '知道了' }]); return; }
             chemPrevDiff = gState.mapDifficulty; gState.mapDifficulty = 'easy';
             gState.chemHunt = true; gState.chemRun = true;
             chem = { kit: chemTakeKit(), fresh: true };
@@ -1848,7 +1848,7 @@
             el.style.display = 'block';
         }
         function chemToggleLamp() { if (chem && chem.kit && chem.kit.sw) { chem.sw = !chem.sw; chemHud(); } }
-        // 每帧（寻宝队主循环里调）：灯耗电、暗室里视野只有 2 米（没灯）、开灯放宽
+        // 每帧（猫盾寻宝主循环里调）：灯耗电、暗室里视野只有 2 米（没灯）、开灯放宽
         function chemTick(dt) {
             if (!chem || !chem.on) return;
             let k = chem.kit, on = chemLampOn();
@@ -1901,9 +1901,9 @@
         }
 
         // ══════════════ Boss 测试版（docs/boss.md 方案 A，排队第 8 条）══════════════
-        // 开关：网址带 ?bossdebug=1 才有（记在本机 TH_bossdebug，?bossdebug=0 清掉）；不带的时候寻宝队跟原来一模一样（不多取随机数、宝箱照旧）。
+        // 开关：网址带 ?bossdebug=1 才有（记在本机 TH_bossdebug，?bossdebug=0 清掉）；不带的时候猫盾寻宝跟原来一模一样（不多取随机数、宝箱照旧）。
         // 联机时以房主开局时的开关为准（START_MAP 里的 boss 字段），各端造出来的图才一样。
-        // 中等图：伪装者放大 2.2 倍（扑击）；困难图：凝视者放大 2.8 倍、速度 40（冲撞）。简单图、地图 4、教程、化学寻宝队没有 Boss。
+        // 中等图：伪装者放大 2.2 倍（扑击）；困难图：凝视者放大 2.8 倍、速度 40（冲撞）。简单图、地图 4、教程、化学寻宝没有 Boss。
         // Boss 本体各端各自跑（只追本地玩家），只有血量归房主：队员打到发 BOSS_HIT，房主扣血广播 BOSS_HP（带最后一击的人 by），房主以外发的不认。
         // 掉落只给最后一击的人；掉什么造图时就按种子定好（huntAssignLoot 里，箱子之后、信号接收器之前），另带 1 个大金（占每图大金上限）。
         const BOSS_DBG_KEY = 'TH_bossdebug';

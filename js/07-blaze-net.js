@@ -1,4 +1,4 @@
-        // ══════════════ 超燃 · 联机 ══════════════
+        // ══════════════ 猫盾竞技 · 联机 ══════════════
         // 分工：自己的人自己算（位置、技能、自己吃的伤害），主机额外负责 AI、
         // 毒圈和回合切换。伤害算完广播结果，四台机器上血量才一致 ——
         // 不这么做的话每台机器各算各的，同一刀有人扣有人没扣。
@@ -59,7 +59,7 @@
             if (!netStartAllowed('blaze', m)) return;
             // 真人对局是别人那边先广播成的——本机万一还在自己那套匹配计时里挂着
             // （倒计时没停），不清掉的话它几秒后会自己再触发一次，把刚建好的对局
-            // 顶掉，人卡在选技能选一半的画面上动不了。跟惊魂夜收到 START_NIGHT
+            // 顶掉，人卡在选技能选一半的画面上动不了。跟猫盾追逃收到 START_NIGHT
             // 先 nightCancelMatch() 一样的道理。
             mmCancel();
             // 上一场打完在结算框上点了「再来一局」：先把旧场收干净（模型、界面），再开新的
@@ -155,7 +155,7 @@
                     rankAdd('blaze', m.w === blaze.me.team);
                     blazeMasteryEnd(m.w === blaze.me.team);
                     let gain2 = coinsSettle('blaze', m.w === blaze.me.team);
-                    showSysModal(m.w === blaze.me.team ? '超燃 · 你赢了' : '超燃 · 你输了',
+                    showSysModal(m.w === blaze.me.team ? '猫盾竞技 · 你赢了' : '猫盾竞技 · 你输了',
                         '比分 ' + blaze.score[blaze.me.team] + ' : ' + blaze.score[1 - blaze.me.team] +
                         '　　猫盾币 +' + gain2 + ' · 共 ' + coinsShow() + '',
                         blazeEndButtons('#ff5722'));

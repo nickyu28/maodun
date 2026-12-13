@@ -154,7 +154,7 @@ function gfxFindSun() {
 function gfxLit(m) { return m && (m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshPhysicalMaterial); }
 // ── 观感（作者 11-19：高 = 跟现实差不多，超高 = 能做多好做多好，不用管性能；中 = 默认原样；低 = 差一些）──
 // 高和超高：降低平均的环境光、加一盏天空和地面的半球光、太阳换成偏暖的更亮，影子才有深浅；贴图各向异性过滤；超高再加大。
-// 只改亮堂堂的场景（环境光原本不低于 0.6，寻宝队这类）；惊魂夜那种本来就暗的不动，免得破坏气氛。切回中和低会还原。
+// 只改亮堂堂的场景（环境光原本不低于 0.6，猫盾寻宝这类）；猫盾追逃那种本来就暗的不动，免得破坏气氛。切回中和低会还原。
 let gfxHemi = null, gfxLookQ = -1;   // 总亮度跟原来差不多（朝上的面约 1.2），深浅拉开
 function gfxLook(r, q) {
     if (gfxLookQ === q) return;
@@ -299,7 +299,7 @@ function gfxAutoExit() {
     let k = gfxKind();
     if (k === 'industry' || k === 'lab') { gfxExitNow(k); blazeFlash('画面太卡了，已经存档退出，可以到设置里调低画质或视野'); return k; }
     if (k === 'multi') {
-        if (chatActiveModeKey() === 'hunt' && typeof huntLagLeave === 'function' && huntLagLeave()) return k;   // 寻宝队：安静退出，AI 顶上，3 分钟内能回来
+        if (chatActiveModeKey() === 'hunt' && typeof huntLagLeave === 'function' && huntLagLeave()) return k;   // 猫盾寻宝：安静退出，AI 顶上，3 分钟内能回来
         blazeFlash('画面太卡了，联机局不会自动退出，可以自己退出或调低画质'); return k;
     }
     if (k === 'single') { gfxPause(); return k; }

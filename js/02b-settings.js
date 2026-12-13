@@ -82,7 +82,7 @@ function keyRebuild() {
     });
     KEYTR = T;
 }
-// 现在这一下该用哪张表：通用的加上当前模式的（寻宝队、惊魂夜之类）
+// 现在这一下该用哪张表：通用的加上当前模式的（猫盾寻宝、猫盾追逃之类）
 function keyTranslateFor(k) {
     let cur = null; try { cur = typeof chatActiveModeKey === 'function' ? chatActiveModeKey() : null; } catch (e) { }
     let a = KEYTR.all || { map: {}, block: {} }, m = (cur && KEYTR[cur]) || { map: {}, block: {} };
@@ -130,7 +130,7 @@ function keyCodeOf(k) {
 // 老代码写死的按键，登记成 legacy，设置页里能改。通用的（所有模式一样）放 all；每个模式自己的键放那个模式，只在那个模式里翻译
 [['all', 'move_f', 'w', '前进'], ['all', 'move_b', 's', '后退'], ['all', 'move_l', 'a', '左移'], ['all', 'move_r', 'd', '右移'], ['all', 'jump', ' ', '跳，动作'], ['all', 'run', 'shift', '跑'],
 ['all', 'mute', 'm', '静音'], ['all', 'chat', 'enter', '聊天'],
-['hunt', 'bag', 'e', '背包'], ['hunt', 'map', 'tab', '大地图'], ['hunt', 'throw', 'q', '扔东西'], ['hunt', 'skill', 'r', '角色技能'], ['hunt', 'lamp', 'l', '开关灯，化学寻宝队'], ['hunt', 'act', 'f', '开箱，捡东西，互动'],
+['hunt', 'bag', 'e', '背包'], ['hunt', 'map', 'tab', '大地图'], ['hunt', 'throw', 'q', '扔东西'], ['hunt', 'skill', 'r', '角色技能'], ['hunt', 'lamp', 'l', '开关灯，化学寻宝'], ['hunt', 'act', 'f', '开箱，捡东西，互动'],
 ['night', 'act', 'f', '互动，普攻'], ['night', 'brk', 'e', '破坏板子，追捕者'], ['night', 'swap', 'q', '切换目标，追捕者'],
 ['race', 'skill', 'e', '技能'], ['race', 'item', 'q', '道具'],
 ['escape', 'act', 'e', '互动'],

@@ -24,7 +24,7 @@
             itemsPerTeam: 5,      // 每队 5 件物品，一共 10 件
             itemRange: 9,         // 摸到对方物品多近就能捡起来
             jumpV: 44, gravity: 150,           // 跳跃免费，纯移动表达，不影响抓人判定，不吃体力
-            staminaMax: 100, runSpeedMul: 1.6, runDrain: 28, runRegen: 16,   // 体力用来跑，跟寻宝队一模一样的数值
+            staminaMax: 100, runSpeedMul: 1.6, runDrain: 28, runRegen: 16,   // 体力用来跑，跟猫盾寻宝一模一样的数值
             aiVision: 70          // AI 的视野半径——看不到的敌人压根不存在，不是全图索敌
         };
 
@@ -292,7 +292,7 @@
             });
         }
 
-        // 玩家移动：跟超燃的手感一样（camera 朝向 + WASD/摇杆 + 轻微惯性）。
+        // 玩家移动：跟猫盾竞技的手感一样（camera 朝向 + WASD/摇杆 + 轻微惯性）。
         // 唯一的按键是跳（空格/触屏「跳」），花体力，体力条见底就跳不动了，
         // 站着不动/走着都会慢慢回体力。跳跃纯粹是位移表达，不影响抓人判定。
         function jailPlayerMove(a, dt) {
@@ -303,7 +303,7 @@
             if (keys['a']) strafe -= 1; if (keys['d']) strafe += 1;
             if (fwd === 0 && strafe === 0) { fwd = -tMove.y; strafe = tMove.x; }
             let isMoving = (fwd !== 0 || strafe !== 0);
-            // 体力用来跑，跟寻宝队完全一套：按住 Shift（平板是「跑/走」开关）加速 60%、吃体力，
+            // 体力用来跑，跟猫盾寻宝完全一套：按住 Shift（平板是「跑/走」开关）加速 60%、吃体力，
             // 松手或体力见底就是正常走路速度，站着/慢走会慢慢回体力。
             let isRunning = (keys['shift'] || padAutoRun()) && isMoving && a.stamina > 0;
             let wx = 0, wz = 0;
@@ -506,7 +506,7 @@
                     let e = document.getElementById(id);
                     if (e) e.style.display = on ? 'none' : '';
                 });
-            // 跳跃——借竞速那颗「跳」按钮；体力现在用来跑，借寻宝队那颗「跑/走」开关。都只有平板才需要
+            // 跳跃——借竞速那颗「跳」按钮；体力现在用来跑，借猫盾寻宝那颗「跑/走」开关。都只有平板才需要
             let pad = (gState.control === 'pad');
             let jb = document.getElementById('race-jump-btn');
             if (jb) jb.style.display = (on && pad) ? 'flex' : 'none';
@@ -545,7 +545,7 @@
             if (me.carrying) introOnce('jail.carry', '扛东西', '扛着东西走得慢。跑回自己家就算抢到，路上被抓东西会掉在原地。');
             if (me.jailed) introOnce('jail.jailed', '进监狱了', '等队友跑过来碰一下监狱，就能出来。');
             document.getElementById('blaze-roster').innerHTML = '';
-            // 体力条：借超燃的血条槽位
+            // 体力条：借猫盾竞技的血条槽位
             let pct = Math.max(0, me.stamina / JAIL.staminaMax * 100);
             let bar = document.getElementById('blaze-hpbar');
             bar.style.width = pct + '%';
@@ -635,7 +635,7 @@
         }
 
         // 10 个位置：0~4 是队伍0，5~9 是队伍1。真人一律坐队伍0（跟组队的人是队友，
-        // 不是拿真人互相对抗），队伍1 从头到尾都是 AI——跟超燃 2v2 真人配成一队、
+        // 不是拿真人互相对抗），队伍1 从头到尾都是 AI——跟猫盾竞技 2v2 真人配成一队、
         // 对面用 AI 补的思路一样，避免"随便两个匹配到的陌生人被分到敌对两队"这种
         // 更难保证公平、也更难联机同步的设计。
         function jailPlan(humans) {
@@ -771,7 +771,7 @@
         }
 
         // 组了队直接带队友进（全部坐队伍0，队伍1 从头到尾是 AI）；没组队先等最多
-        // 15 秒看房间里有没有人也想玩，凑不到就照旧配 AI——跟超燃/竞速/密室是同一套。
+        // 15 秒看房间里有没有人也想玩，凑不到就照旧配 AI——跟猫盾竞技/竞速/密室是同一套。
         function jailStartGo() {
             if (lobbyParty.length > 0) {
                 let ids = [gState.id].concat(lobbyParty.slice(0, JAIL.teamSize - 1));
@@ -826,7 +826,7 @@
             a.mvx = (m.x - a.p.x) * JAIL_ME_HZ; a.mvz = (m.z - a.p.z) * JAIL_ME_HZ;
             a.p.x = m.x; a.p.z = m.z; a.mesh.rotation.y = m.yaw;
         }
-        // 非房主这边：AI 的位置、被抓/无敌状态直接套用房主广播的，跟超燃的 BZ_W 一个思路——
+        // 非房主这边：AI 的位置、被抓/无敌状态直接套用房主广播的，跟猫盾竞技的 BZ_W 一个思路——
         // 抓人/捡东西这些判定已经靠事件（JAIL_EV）同步过一遍了，这里的 jailed/invulT
         // 只是多一层保险，万一事件哪次没接上，下一条世界状态广播也能把状态掰回来。
         function jailOnW(m) {

@@ -1199,8 +1199,8 @@
             let mat = new THREE.MeshLambertMaterial({ color: col, vertexColors: true });
             let body = new THREE.Mesh(catRoundedBodyGeometry(6, 11, 4), mat);
             body.position.y = 5.5; g.add(body);
-            addCatFace(g, 8, 2.02, faceKey);   // 超燃的身体原来没有脸
-            if (acc) addAccessories(g, 8, 2.02, 12.9, 4.2, acc);   // 配饰原来在超燃里也不显示
+            addCatFace(g, 8, 2.02, faceKey);   // 猫盾竞技的身体原来没有脸
+            if (acc) addAccessories(g, 8, 2.02, 12.9, 4.2, acc);   // 配饰原来在猫盾竞技里也不显示
             // 圆锥段数从 4 提到 8——4 段是个尖顶四棱锥，贴脸/侧着看某些角度会显得
             // 像一块扁扁的三角形（跟贴图似的），8 段看着才是个正常的圆锥耳朵。
             // 身体箱体半宽是 3，耳朵半径 1.6——之前偏移 1.8 会让耳朵外沿到 3.4，
@@ -1818,9 +1818,9 @@
         }
 
         function blazeBegin(plan, hostId, ffa, tomb, law, quick) {
-            // 别的模式的 Begin 都会先退出还开着的其它模式，超燃这里漏了：被联机拉进超燃时旧那局还在后台跑，
+            // 别的模式的 Begin 都会先退出还开着的其它模式，猫盾竞技这里漏了：被联机拉进猫盾竞技时旧那局还在后台跑，
             // 两边抢镜头和按键。
-            // 放在最前面：这些 Exit 会回大厅、藏起 blaze-hud，得在下面摆超燃自己的界面之前做完。（B2，重做夜间 PR #14；顺带加上后来才有的新模式 nm）
+            // 放在最前面：这些 Exit 会回大厅、藏起 blaze-hud，得在下面摆猫盾竞技自己的界面之前做完。（B2，重做夜间 PR #14；顺带加上后来才有的新模式 nm）
             if (race) { try { raceExit(); } catch (e) { } }
             if (jail) { try { jailExit(); } catch (e) { } }
             if (dodge) { try { dodgeExit(); } catch (e) { } }
@@ -1836,8 +1836,8 @@
             let perkElBegin = document.getElementById('blaze-perk');
             if (perkElBegin) { perkElBegin.classList.add('hidden'); perkElBegin.innerHTML = ''; }
             // 平板选完设备会把所有 .action-btn 一股脑设成 flex（包括竞速那四个键和商店键），
-            // 之前只有竞速/监狱救援自己的开场会把这些摆正，超燃这条路从来没人管过 ——
-            // 于是在平板上打超燃，冲刺/技能/道具四个键会跟超燃自己的按钮重叠在同一个位置。
+            // 之前只有竞速/监狱救援自己的开场会把这些摆正，猫盾竞技这条路从来没人管过 ——
+            // 于是在平板上打猫盾竞技，冲刺/技能/道具四个键会跟猫盾竞技自己的按钮重叠在同一个位置。
             // 商店键同理：只有乱斗用得上，2v2/葬场/立法这三种压根没人管它，一直显示着一个按了没用的键。
             ['race-jump-btn', 'race-dash-btn', 'race-skill-btn', 'race-item-btn'].forEach(function (id) {
                 let e = document.getElementById(id); if (e) e.style.display = 'none';
@@ -2084,7 +2084,7 @@
             if (statsElExit) { statsElExit.classList.add('hidden'); statsElExit.innerHTML = ''; }
             let perkElExit = document.getElementById('blaze-perk');
             if (perkElExit) { perkElExit.classList.add('hidden'); perkElExit.innerHTML = ''; }
-            // 其它模式的 tick 循环每帧都会把 blaze-roster 清空再按需重写，退出超燃
+            // 其它模式的 tick 循环每帧都会把 blaze-roster 清空再按需重写，退出猫盾竞技
             // 却唯独没人清过它——这行以前没加，回大厅后上一局的排位表会一直糊在左上角。
             let rosterExit = document.getElementById('blaze-roster');
             if (rosterExit) rosterExit.innerHTML = '';
@@ -4354,7 +4354,7 @@
                 rankAdd('blaze', win);
                 blazeMasteryEnd(win);
                 let gain = coinsSettle('blaze', win);
-                showSysModal(win ? '超燃 · 你赢了' : '超燃 · 你输了',
+                showSysModal(win ? '猫盾竞技 · 你赢了' : '猫盾竞技 · 你输了',
                     '比分 ' + blaze.score[blaze.me.team] + ' : ' + blaze.score[1 - blaze.me.team] +
                     '　　猫盾币 +' + gain + ' · 共 ' + coinsShow() + '',
                     blazeEndButtons('#ff5722'));

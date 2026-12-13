@@ -6,7 +6,7 @@
         // 局内画面上只留状态（分数、时间、剩几个人），怎么玩全放这里：大厅「规则」按钮看，
         // 第一次进某个模式自动弹一次；局里第一次碰到新机关/新道具，用 introOnce 弹一张小卡片。
         const MODE_RULES = {
-            hunt: { title: '寻宝队', lines: function () { return [
+            hunt: { title: '猫盾寻宝', lines: function () { return [
                 '迷宫里开箱子找宝贝，拿回起点那一格上交。',
                 '上交的东西值够了就能撤离，撤离出去才算赢。',
                 '上交不给钱，撤离后东西进仓库，卖掉才有钱。',
@@ -20,7 +20,7 @@
                 '用了信号接收器，跟着蓝线走就能找到那件东西，换楼层也会带路。',
                 kTxt('<b>R</b> 放角色技能，右上有冷却图标：绿色猫盾 8 秒内每秒回 5 血，黄色猫盾 2 秒内跑得快一倍、不受负重影响。', '点 <b>技能</b> 放角色技能：绿色猫盾 8 秒内每秒回 5 血，黄色猫盾 2 秒内跑得快一倍、不受负重影响。')
             ]; } },
-            night: { title: '惊魂夜', lines: function () { return [
+            night: { title: '猫盾追逃', lines: function () { return [
                 '1 个追捕者对 4 个逃生者。',
                 '<b>逃生者</b>：修好 5 台矿机，逃生门就能开，从门里跑出去。',
                 '被打两下会倒地，倒地被挂上椅子就出局，队友能救你。',
@@ -28,7 +28,7 @@
                 kTxt('<b>左键</b> 互动 / 普攻　<b>空格</b> 动作，校准、抓人、挂椅子　<b>E</b> 破坏板子　<b>Q</b> 切换', '按钮名字会跟着你在做的事变'),
                 '屏幕中间会提示现在能做什么。'
             ]; } },
-            blaze: { title: '超燃', lines: function () { return [
+            blaze: { title: '猫盾竞技', lines: function () { return [
                 '<b>2v2</b>：一条命，一队全灭输一局。快速场先赢 ' + BLAZE.quickWins + ' 局，每局 ' + BLAZE.quickPoisonDelay + ' 秒后缩圈，完整场先赢 ' + BLAZE.roundsToWin + ' 局。局间能选一项加成。',
                 '毒圈会收，站在圈外掉血。',
                 '<b>乱斗</b>：16 人混战 5 分钟，死了 10 秒后复活。击杀 +2、助攻 +2、死亡 −1。',
@@ -218,10 +218,10 @@
 
         // ── 通用匹配等待：给没组队直接点"开始"的人用——先等最多 15 秒看房间里还有
         // 没有陌生人也想玩这个模式，凑到人就真联机，凑不到就跟以前一样自己配 AI。
-        // 跟惊魂夜本来就写好的那套（nightMatch/matchPool/matchLeader）走的是同一条
+        // 跟猫盾追逃本来就写好的那套（nightMatch/matchPool/matchLeader）走的是同一条
         // 心跳（roomSelfMsg/roomOnHello/roomSync 里的 mm 字段），UI 也直接复用
         // #night-wait 那个浮层——不单独起一份、不跟玩家报"15秒"这种绝对数字，
-        // 显示的是"这一屋子里等得最久的人还剩多少秒"（mmMinLeft），跟惊魂夜一个逻辑：
+        // 显示的是"这一屋子里等得最久的人还剩多少秒"（mmMinLeft），跟猫盾追逃一个逻辑：
         // 谁先开始等，倒计时就以谁为准，晚进来的人不会让别人多等。
         const MM_WAIT = 15;
         // 不告诉玩家具体还剩几秒：一是不同人加入的时间点不一样，写死一个数字反而经常
@@ -232,7 +232,7 @@
         }
         let mmActive = null;      // 我自己在等：{ mode, cap, t0, left, onResolve, timer }
         let mmRoomPool = {};      // roomSync() 每次心跳都重新算一遍：{ id: { mode, left } }
-        const MM_MODE_LABEL = { blaze: '超燃 · 2v2', blazeffa: '超燃 · 乱斗', cake: '松饼大作战', race: '竞速', escape: '合作密室', jail: '监狱救援', dodge: '躲避球', sumo: '推推乐', tower: '爬塔' };
+        const MM_MODE_LABEL = { blaze: '猫盾竞技 · 2v2', blazeffa: '猫盾竞技 · 乱斗', cake: '松饼大作战', race: '竞速', escape: '合作密室', jail: '监狱救援', dodge: '躲避球', sumo: '推推乐', tower: '爬塔' };
         function mmMinLeft() {
             let v = mmActive ? mmActive.left : Infinity;
             Object.keys(mmRoomPool).forEach(function (id) {
@@ -242,7 +242,7 @@
             });
             return v;
         }
-        // 跟惊魂夜 matchLeader() 一模一样的思路：剩得最少的人排最前，
+        // 跟猫盾追逃 matchLeader() 一模一样的思路：剩得最少的人排最前，
         // 一样的话按 ID 字典序兜底——两边都能各自独立算出同一个结果。
         function mmLeader() {
             let ids = Object.keys(mmRoomPool);
@@ -264,7 +264,7 @@
             return ids[0];
         }
         function mmStart(mode, cap, onResolve) {
-            if (mmActive || nightMatch) return;   // 已经在排队（这个或惊魂夜那个），别重复点
+            if (mmActive || nightMatch) return;   // 已经在排队（这个或猫盾追逃那个），别重复点
             mmActive = { mode: mode, cap: cap || 99, t0: performance.now(), left: MM_WAIT, onResolve: onResolve };
             document.getElementById('night-wait').classList.remove('hidden');
             bc.postMessage(roomSelfMsg());
@@ -319,7 +319,7 @@
             onResolve(ids);
             bc.postMessage(roomSelfMsg());
         }
-        // 大厅那个浮层的"取消"按钮惊魂夜/这套通用匹配共用，谁在等就取消谁。
+        // 大厅那个浮层的"取消"按钮猫盾追逃/这套通用匹配共用，谁在等就取消谁。
         function nightOrMmCancel() {
             if (nightMatch) { nightCancelMatch(); return; }
             if (mmActive) { mmCancel(); return; }
@@ -357,7 +357,7 @@
         // 键盘和触屏一直都能用；"触屏按键"只管屏幕上那些摇杆/按钮显不显示。
         // 没设置过的时候：手指操作的设备（粗指针）或者窄屏触屏默认显示，其它默认隐藏。
         // 灵敏度原来存在 gState 里但 saveProgress 没带上它，每次刷新都回到 1——现在也放这儿存。
-        // P1：寻宝队难度、AI 补齐队友、惊魂夜选的角色也存在这里（null = 没选过，用默认），进大厅时恢复
+        // P1：猫盾寻宝难度、AI 补齐队友、猫盾追逃选的角色也存在这里（null = 没选过，用默认），进大厅时恢复
         let SETTINGS = { touch: null, sens: 1, invertY: false, sfx: true, hq: false, mapDiff: null, aiFill: null, nightChar: null, blazeFull: false, volMaster: 1, volMusic: 1, volSfx: 1, volVoice: 1, sensV: 1, muteBg: false, autoLock: true, tips: true, padScale: 1, padAlpha: 1, reg: {}, keymap: {} };
         function settingsLoad() {
             try { let v = JSON.parse(localStorage.getItem('TH_settings') || 'null'); if (v) Object.keys(SETTINGS).forEach(function (k) { if (v[k] !== undefined) SETTINGS[k] = v[k]; });
@@ -534,7 +534,7 @@
         function requestStartGame() {
             // 大厅现在默认自动进同一个房间，"房间里还有别人"不等于"跟我一队"——
             // 只有真的组了队（lobbyParty 非空）才需要等房主，单纯房间里有陌生人
-            // 不该拦你自己开寻宝队。
+            // 不该拦你自己开猫盾寻宝。
             if (lobbyParty.length && !peerIsHost) { showSysModal('提示', '等房主开局。', [{ label: '确定' }]); return; }
             huntOptOut = false;
             huntRebuildTeam();
@@ -542,7 +542,7 @@
             nav('screen-garage'); initGarage();
         }
 
-        // ── 仓库「返回大厅」（H7）：谁都能点。自己的寻宝队伍恢复成单人（+AI），
+        // ── 仓库「返回大厅」（H7）：谁都能点。自己的猫盾寻宝伍恢复成单人（+AI），
         // 用现有的 PLAYER_LEFT 告诉队友；房主把这个人从队伍里拿掉、补 AI，再用 TEAM_SYNC 同步给其他人。
         // 其他人留在仓库不受影响；回了大厅的人不会再被这局的 START_MAP 拉进去，直到房主再开一次仓库。
         let huntOptOut = false;
@@ -618,14 +618,14 @@
         function renderDailyModBanner() {
             let el = document.getElementById('daily-mod-banner');
             if (!el) return;
-            el.innerHTML = '<b>今日效果：' + DAILY_MOD.name + '</b>　' + DAILY_MOD.desc + ' · 惊魂夜、密室、乐园之外全模式生效，每天换一条' +
+            el.innerHTML = '<b>今日效果：' + DAILY_MOD.name + '</b>　' + DAILY_MOD.desc + ' · 猫盾追逃、密室、乐园之外全模式生效，每天换一条' +
                 '<div style="margin-top:4px; color:#e65100;"><b>本周活动：' + MODE_CN[weeklyMode()] + '</b>　猫盾币翻倍</div>';
         }
         function toggleModeDetail() {
             let p = document.getElementById('mode-detail-panel');
             if (p) p.classList.toggle('hidden');
         }
-        // 寻宝队的分支：普通 / 化学。化学分支现在只是进实验室的入口，实验室藏着的时候分支条也不出现
+        // 猫盾寻宝的分支：普通 / 化学。化学分支现在只是进实验室的入口，实验室藏着的时候分支条也不出现
         let huntBranch = 'normal';
         function huntBranchOn() { return typeof labVisible === 'function' && labVisible(); }
         function huntBranchSync() {
@@ -644,7 +644,7 @@
         function huntBranchSet(b) { huntBranch = (b === 'chem' && huntBranchOn()) ? 'chem' : 'normal'; huntBranchSync(); }
         function huntChemEnter() { if (huntBranchOn()) labEnter(); }
         function selectGameMode(m) {
-            if (m === 'paint') m = 'hunt';   // 这个模式下架了，老存档里记着的模式改回寻宝队
+            if (m === 'paint') m = 'hunt';   // 这个模式下架了，老存档里记着的模式改回猫盾寻宝
             if (m === 'lab' && !labVisible()) m = 'hunt';   // 实验室藏起来的时候选不到
             labRefreshButtons();
             gState.gameMode = m;
@@ -664,7 +664,7 @@
             if (isEscape) { escRenderLevels(); escDailyInfoRender(); }
             document.getElementById('park-only').classList.toggle('hidden', !isPark);
             document.getElementById('cake-only').classList.toggle('hidden', !isCake);
-            let modeName = isHunt ? '寻宝队' : (isNight ? '惊魂夜' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : m === 'minigames' ? '小游戏' : m === 'auction' ? '拍卖行' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '超燃');
+            let modeName = isHunt ? '猫盾寻宝' : (isNight ? '猫盾追逃' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : m === 'minigames' ? '小游戏' : m === 'auction' ? '拍卖行' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '猫盾竞技');
             document.getElementById('lobby-title').innerText = modeName;
             let mbc = document.getElementById('mode-bar-current'); if (mbc) mbc.innerText = isEscape ? modeName + ' · 第 ' + (escProg().sel || 1) + ' 关' : modeName;
             if (isNight) selectNightChar(gState.nightChar || 'cat');
@@ -1103,7 +1103,7 @@
             step(night.hunter);
         }
 
-        // 联机惊魂夜的"交接"：有人离开或掉线，他的角色交给 AI；走的/掉的是房主，就换一个人当房主。
+        // 联机猫盾追逃的"交接"：有人离开或掉线，他的角色交给 AI；走的/掉的是房主，就换一个人当房主。
         // 房主这个身份本来就只管三件事——跑 AI、广播世界状态、判结束，都是看 netIsHost()，
         // 换了 netHostId 新房主下一帧就接着跑，AI 从已经同步好的位置继续走。
         const NET_DROP_MS = 6000;
@@ -1269,7 +1269,7 @@
             team.innerHTML = rows.join('');
         }
 
-        // 选角色这一页原来没有任何退路——点了惊魂夜、匹配完就只能硬选一个开局。
+        // 选角色这一页原来没有任何退路——点了猫盾追逃、匹配完就只能硬选一个开局。
         // 单机的时候给个返回；联机大家已经一起进了同一张图，半路退掉别人会卡在等你选角色，不给。
         function nightPickBack() {
             if (netOn()) return;
@@ -2090,7 +2090,7 @@
         function blockedX(x, z, y, dir) { let ex = x + dir * P_RADIUS, b = y - 9; return checkCol(ex, z - EDGE_INSET, y, b) || checkCol(ex, z + EDGE_INSET, y, b); }
         function blockedZ(x, z, y, dir) { let ez = z + dir * P_RADIUS, b = y - 9; return checkCol(x - EDGE_INSET, ez, y, b) || checkCol(x + EDGE_INSET, ez, y, b); }
 
-        // ── 寻宝队玩家移动（H1、H8）──
+        // ── 猫盾寻宝玩家移动（H1、H8）──
         // 墙按身体边缘挡；楼梯和桌子按"表面高度"、看身体中心落点：脚到那里表面的落差不超过 MAX_STEP_UP 才能走进去。
         // 楼梯格（type 3）在上下两层都有，平台那段也算最高一级；桌子面高 8。
         // 脚离上一层地面不到 MAX_STEP_UP（比如从二楼楼梯井掉下来、脚在 20–24 之间）时，上一层那一格也算：

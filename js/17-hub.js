@@ -506,7 +506,7 @@
             let team = lobbyParty.concat(hub.party);
             document.getElementById('blaze-round').innerText = '队伍：' +
                 (team.length ? team.map(dispNameText).join('、') : '还没组队') +
-                (nightAwayActive() ? '　· 队友还在惊魂夜里，等他们打完' : '');
+                (nightAwayActive() ? '　· 队友还在猫盾追逃里，等他们打完' : '');
         }
         // ── 大厅广场联机：跟房间里其他真人互相广播位置，不经过房主转发。
         // 频率比正式对局低一些（8Hz）——大厅是常驻空间，没必要那么密。
@@ -744,7 +744,7 @@
             document.getElementById('night-hud').classList.add('hidden');
             document.getElementById('blaze-hud').classList.remove('hidden');
             let pe = document.getElementById('blaze-perk'); if (pe) pe.classList.add('hidden');
-            // blaze-roster 是超燃对局专用的，大厅从来不写它——但退出超燃时没人清过它，
+            // blaze-roster 是猫盾竞技对局专用的，大厅从来不写它——但退出猫盾竞技时没人清过它，
             // 上一局的排位表就一直糊在左上角，正好压在 lobby-tl 那块菜单上。
             let rosterHub = document.getElementById('blaze-roster'); if (rosterHub) rosterHub.innerHTML = '';
             // 在线人数/大厅提示这行本来是屏幕水平居中的，套用到大厅里就会跟右上角
@@ -762,7 +762,7 @@
                 scoreWrap.style.minWidth = '150px';
                 scoreWrap.style.width = 'auto'; scoreWrap.style.maxWidth = 'none';   // 左右两边卡住了，别用通用的 max-content
                 // min-width 兜底之后，窄屏下这行会比中间缝更宽，往右盖住 lobby-tr
-                // 那排"选择模式/寻宝队/开始游戏"按钮——挪到那排按钮下方，就不叠字了。
+                // 那排"选择模式/猫盾寻宝/开始游戏"按钮——挪到那排按钮下方，就不叠字了。
                 scoreWrap.style.top = window.innerWidth < 480 ? '74px' : '10px';
             }
             if (blaze) { try { blazeExit(); } catch (e) { } }

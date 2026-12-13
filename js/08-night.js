@@ -1,4 +1,4 @@
-        // ── 惊魂夜的人和人碰撞 ──
+        // ── 猫盾追逃的人和人碰撞 ──
         // 同样用「软推开」而不是硬阻挡：这个模式里追捕要扛人、要挂钩、
         // 逃生者要贴着救人，硬挡会把救援和扛人整套流程卡死。
         // 所以扛着的、倒地的、被救的、挂在椅子上的一律不参与推挤。
@@ -2777,7 +2777,7 @@
             endNightGame('你已结算回大厅。当前 ' + n + ' 人撤离。');
         }
 
-        // 惊魂夜原来只有被抓出局后的观战条里才有"离开"，活着的时候没有任何退出方式。
+        // 猫盾追逃原来只有被抓出局后的观战条里才有"离开"，活着的时候没有任何退出方式。
         // 联机的时候你的角色交给 AI 接着打（nightNetLeave），队友那局不受影响。
         function nightQuitAsk() {
             if (!night || night.over) return;
@@ -2984,7 +2984,7 @@
             bgm = null;
         }
 
-        // 超燃：G 大调琶音循环，配底鼓和踩镲。八分音符一直走，听着就想动。
+        // 猫盾竞技：G 大调琶音循环，配底鼓和踩镲。八分音符一直走，听着就想动。
         const BGM_FIGHT = [392.00, 493.88, 587.33, 493.88, 659.25, 587.33, 493.88, 392.00];
 
         function bgmKick(ctx, dest) {
@@ -3011,16 +3011,16 @@
             src.start(now);
         }
 
-        // 寻宝队：C 大调的慢速分解和弦，走得很稳，纯背景，不制造压力
+        // 猫盾寻宝：C 大调的慢速分解和弦，走得很稳，纯背景，不制造压力
         const BGM_HUNT = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
 
-        // 竞速：D 大调往上冲的跑句，十六分音符不停歇，比超燃还快一档 —— 催着你往前跑
+        // 竞速：D 大调往上冲的跑句，十六分音符不停歇，比猫盾竞技还快一档 —— 催着你往前跑
         const BGM_RACE = [
             587.33, 739.99, 880.00, 1174.66, 880.00, 739.99,
             659.25, 830.61, 987.77, 1318.51, 987.77, 830.61
         ];
 
-        // 超燃在打的时候用战斗曲；寻宝队用探索曲；惊魂夜还是原来那套平静/紧张
+        // 猫盾竞技在打的时候用战斗曲；猫盾寻宝用探索曲；猫盾追逃还是原来那套平静/紧张
         function bgmFightMode() { return !!(blaze && !blaze.over); }
         function bgmRaceMode() { return !!(race && !race.over); }
         function bgmHuntMode() { return !!(isPlaying && !night && !blaze); }
@@ -3048,7 +3048,7 @@
             if (!bgm) return;
             let ctx = bgm.ctx, now = ctx.currentTime;
 
-            // ── 寻宝队：慢悠悠的探索曲 ──
+            // ── 猫盾寻宝：慢悠悠的探索曲 ──
             if (bgmHuntMode()) {
                 if (bgm.mode !== 3) {
                     bgm.mode = 3; bgm.next = 0; bgm.step = 0;   // 换曲子要清掉上一条排好的音符
@@ -3082,7 +3082,7 @@
                 return;
             }
 
-            // ── 超燃：欢快的打斗曲 ──
+            // ── 猫盾竞技：欢快的打斗曲 ──
             if (bgmFightMode()) {
                 if (bgm.mode !== 2) {
                     bgm.mode = 2; bgm.next = 0; bgm.step = 0;
@@ -4123,7 +4123,7 @@
                 return;
             }
 
-            // 数字键原来在任何模式里都直接发快捷语——寻宝队的 1/2/3 选物品栏、腰包 1~5 全被它吃掉了，
+            // 数字键原来在任何模式里都直接发快捷语——猫盾寻宝的 1/2/3 选物品栏、腰包 1~5 全被它吃掉了，
             // 按了没反应还往聊天里发一句话。改成：回车打开快捷语列表，列表开着的时候数字才是快捷语。
             if (chatMode === 1 && keyStr >= '1' && keyStr <= '5') { chatSend(chatQuick[Number(keyStr) - 1]); return; }
             if (keyStr === 'enter' && chatIsActive() && !calib) { e.preventDefault(); chatSetMode(chatMode === 0 ? 1 : 2); return; }
@@ -4171,7 +4171,7 @@
             }
             if (isPlaying && !gState.isDead) {
                 if (keyStr === 'e') { toggleBackpackUI(); }
-                if (keyStr === 'l' && gState.chemHunt) chemToggleLamp();   // 化学寻宝队：带了开关就按 L 开关灯
+                if (keyStr === 'l' && gState.chemHunt) chemToggleLamp();   // 化学寻宝：带了开关就按 L 开关灯
                 if (keyStr === 'tab') { e.preventDefault(); toggleLargeMapUI(); }   // S1：大地图从 M 改到 Tab（M 是一键静音）
                 if (!gState.backpackOpen && !gState.largeMapOpen) {
                     if (keyStr === 'q') { if (gState.selectedSlot >= 0 && gState.selectedSlot <= 2 && gState.inv[gState.selectedSlot]) executeThrow(gState.selectedSlot); }
@@ -4240,7 +4240,7 @@
 
         // R2：平板跑步——摇杆推过半径的 90% 就自动跑
         const PAD_RUN_AT = 0.9;
-        // R3：右下角有个"跑"键，点一下切换跑/走（跑时高亮）；摇杆推到边照样自动跑。寻宝队、监狱救援、躲避球能跑
+        // R3：右下角有个"跑"键，点一下切换跑/走（跑时高亮）；摇杆推到边照样自动跑。猫盾寻宝、监狱救援、躲避球能跑
         let padRunToggle = false;
         function padAutoRun() { return padRunToggle || tMove.x * tMove.x + tMove.y * tMove.y >= PAD_RUN_AT * PAD_RUN_AT; }
         function padRunSet(on) {

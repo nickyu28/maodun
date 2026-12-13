@@ -1,4 +1,4 @@
-        // ── 寻宝队 / 惊魂夜的第三人称 ──
+        // ── 猫盾寻宝 / 猫盾追逃的第三人称 ──
         // 这两个模式原来是第一人称，而且整套逻辑（碰撞、开箱、修机、联机同步……）都把 camera.position
         // 当成"人"站的位置。那些一概不动：只在画这一帧的时候把镜头沿视线往身后挪，碰到墙就停在墙前面，
         // 朝向对准"眼睛"视线远处那一点——准星指的还是原来那个地方。画完把镜头原样放回去。
@@ -44,7 +44,7 @@
             if (u.arms) { u.arms[0].rotation.x = -Math.sin(u.tpT) * 0.7 * run; u.arms[1].rotation.x = Math.sin(u.tpT) * 0.7 * run; }
         }
 
-        // 各模式各有各的「在局内」标志：寻宝队看 isPlaying，惊魂夜看 night，超燃看 blaze……
+        // 各模式各有各的「在局内」标志：猫盾寻宝看 isPlaying，猫盾追逃看 night，猫盾竞技看 blaze……
         // 大厅广场（hub）、松饼大作战（cake）当时加的时候漏加了，导致触屏在这两个模式里转不动视角。
         function touchLookActive() {
             if (gState.backpackOpen || gState.largeMapOpen) return false;
@@ -235,7 +235,7 @@
 
             if (gState.control === 'laptop') { document.body.onclick = function (e) { if (isPlaying && !gState.backpackOpen && !gState.largeMapOpen && !e.target.closest('.action-btn') && !e.target.closest('button')) { safeLockPointer(); gState.needsLock = false; } }; }
             updateHUD(); bgmStart(); animate();
-            // 第一次进寻宝队才弹——新手不知道"捡了东西不代表到手"，得回安全区上交、撤离出去、回仓库卖掉才有钱，
+            // 第一次进猫盾寻宝才弹——新手不知道"捡了东西不代表到手"，得回安全区上交、撤离出去、回仓库卖掉才有钱，
             // 死了/没上交就白捡了，这个规则不解释一下容易被当成 bug。
             if (!gState.huntTutorialShown && !gState.tutorial) {
                 gState.huntTutorialShown = true; saveProgress();
@@ -262,7 +262,7 @@
             maze.forEach(function (fRows) { if (fRows) fRows.forEach(function (row) { if (row) row.forEach(function (m) { if (m) ['mesh', 'roof', 'roof2', 'roof3', 'roof4', 'roof5', 'roof6'].forEach(function (k) { if (m[k]) scene.remove(m[k]); }); }); }); });
             chests.forEach(function (c) { scene.remove(c); }); groundItems.forEach(function (g) { scene.remove(g); }); entities.forEach(function (e) { scene.remove(e); });
             cakePlatformMeshes.forEach(function (m) { scene.remove(m); }); cakePlatformMeshes = []; cakePlatforms = [];
-            // 惊魂夜的椅子/机子/门/板子——之前只在"开新的一局"时清（buildNightMap/buildProceduralMaze
+            // 猫盾追逃的椅子/机子/门/板子——之前只在"开新的一局"时清（buildNightMap/buildProceduralMaze
             // 开头那份一样的逻辑），退出到大厅这条路完全没走到，椅子会一直杵在场景里。
             [gState.machines, gState.chairs, gState.doors, gState.pallets].forEach(function (list) {
                 (list || []).forEach(function (o) { if (o.mesh) scene.remove(o.mesh); if (o.lintel) scene.remove(o.lintel); });
@@ -446,7 +446,7 @@
             gState.signalN = 0;
             huntMergeStatic();
             huntMap4Setup();   // 地图 4：药剂房里放一瓶药水、造水池
-            if (gState.chemHunt) chemSetupMap();   // 化学寻宝队：没怪、石油、暗室和隐藏宝箱、灯
+            if (gState.chemHunt) chemSetupMap();   // 化学寻宝：没怪、石油、暗室和隐藏宝箱、灯
             huntBossSetup();   // Boss 测试版：中等／困难图在最远的金箱子旁放 1 个（没开就什么都不做）
             if (gState.tutorial) { gState.huntTask = null; huntTaskHud(); } else huntTaskNew();
             camera.position.set(TILE, 9, TILE); camera.rotation.set(0, 0, 0);
@@ -850,7 +850,7 @@
             });
         }
 
-        // 惊魂夜的 AI 强度：反应快慢、追捕视野、队友修机效率，三样跟着隐藏分走。
+        // 猫盾追逃的 AI 强度：反应快慢、追捕视野、队友修机效率，三样跟着隐藏分走。
         // 你打得越好，追捕看得越远反应越快，AI 队友也修得越快。
         function nightSkillK() {
             let sk = (night && night.aiSkill !== undefined) ? night.aiSkill : aiSkillBase('night');
@@ -1546,7 +1546,7 @@
             });
             list['blaze_flawless'] = {
                 name: '一次都没倒下', kind: '成就', hidden: true,
-                text: '超燃打完一整场，你的名字一次都没出现在击杀播报里。'
+                text: '猫盾竞技打完一整场，你的名字一次都没出现在击杀播报里。'
             };
             list['chair_alone'] = {
                 name: '无人来救', kind: '成就', hidden: true,
@@ -1560,14 +1560,14 @@
             GOLD_EGG_NAMES.forEach(function (n) {
                 list['gold_' + n] = {
                     name: '藏品记录 · ' + n, kind: '藏品',
-                    how: '在寻宝队里拿到「' + n + '」',
+                    how: '在猫盾寻宝里拿到「' + n + '」',
                     text: '「' + n + '」被登记入册。柜台后面的人看了它很久，才盖下印章。'
                 };
             });
             RED_EGG_NAMES.forEach(function (n) {
                 list['red_' + n] = {
                     name: '传说宝物 · ' + n, kind: '藏品',
-                    how: '在寻宝队里拿到传说宝物「' + n + '」',
+                    how: '在猫盾寻宝里拿到传说宝物「' + n + '」',
                     text: '「' + n + '」不该出现在这种地方。册子上没有它的编号，只能新起一页。'
                 };
             });
@@ -1673,7 +1673,7 @@
                     '大厅里点叫朋友来玩，把链接发给朋友，打开就进你的队',
                     '把游戏链接发到聊天里会带图和简介',
                     '手机上的大厅重新排了，横着竖着按钮都点得到',
-                    '手机竖着玩寻宝队，顶上不再挤成一团',
+                    '手机竖着玩猫盾寻宝，顶上不再挤成一团',
                     '只有你一个人在线时，开局不用再干等匹配'
                 ]
             }
@@ -1739,7 +1739,7 @@
 
         // 模式的中文名（大厅里"推荐给房主"用）
         const MODE_NAME_LIST = [
-            ['hunt', '寻宝队'], ['night', '惊魂夜'], ['blaze', '超燃'], ['race', '竞速'],
+            ['hunt', '猫盾寻宝'], ['night', '猫盾追逃'], ['blaze', '猫盾竞技'], ['race', '竞速'],
             ['jail', '监狱救援'], ['dodge', '躲避球'], ['escape', '密室'], ['park', '猫盾乐园'],
             ['cake', '松饼大作战'], ['sumo', '推推乐'], ['tower', '爬塔']
         ];

@@ -12,7 +12,7 @@
         // 不然选了平板还在告诉人家「左键点击」，屏幕上根本没这个东西。
         function padOn() { return !!(gState && gState.control === 'pad'); }
         function kTxt(pc, pad) { return padOn() ? pad : pc; }
-        // 惊魂夜的按钮名随阵营变，单独一张表
+        // 猫盾追逃的按钮名随阵营变，单独一张表
         function nightKey(which) {
             if (!padOn()) return { act: '左键', space: '空格', e: 'E', q: 'Q' }[which];
             let hunter = night && night.side === 'hunter';
@@ -128,9 +128,9 @@
         // ══════════════ 测试开关面板 ══════════════
         // 所有测试用的开关都收在这里，游戏里随时按反引号键呼出来改，不用回去改代码。
         const TEST_TOGGLES = [
-            { get: function () { return BLAZE_TEST_NO_CD; }, set: function (v) { BLAZE_TEST_NO_CD = v; }, label: '超燃：你自己无冷却' },
-            { get: function () { return BLAZE_TEST_SKIP_KEY; }, set: function (v) { BLAZE_TEST_SKIP_KEY = v; }, label: '超燃：Q 跳过本局' },
-            { get: function () { return BLAZE_TEST_NO_PERK_TIMER; }, set: function (v) { BLAZE_TEST_NO_PERK_TIMER = v; }, label: '超燃：选卡不计时' },
+            { get: function () { return BLAZE_TEST_NO_CD; }, set: function (v) { BLAZE_TEST_NO_CD = v; }, label: '猫盾竞技：你自己无冷却' },
+            { get: function () { return BLAZE_TEST_SKIP_KEY; }, set: function (v) { BLAZE_TEST_SKIP_KEY = v; }, label: '猫盾竞技：Q 跳过本局' },
+            { get: function () { return BLAZE_TEST_NO_PERK_TIMER; }, set: function (v) { BLAZE_TEST_NO_PERK_TIMER = v; }, label: '猫盾竞技：选卡不计时' },
             { get: function () { return SFX_ENABLED; }, set: function (v) { SFX_ENABLED = v; }, label: '通用：音效，击杀播报等' },
             {
                 get: function () { return false; },
@@ -143,10 +143,10 @@
             {
                 get: function () { return false; },
                 set: function () {
-                    showSysModal('隐藏分', '惊魂夜：' + rankOf('night') + ' · ' + rankTierName('night') + '，\n' +
-                        '超燃：' + rankOf('blaze') + ' · ' + rankTierName('blaze') + '，\n\n' +
-                        'AI 基准强度：惊魂夜 ' + Math.round(aiSkillBase('night') * 100) + '%、' +
-                        '超燃 ' + Math.round(aiSkillBase('blaze') * 100) + '%', [{ label: '知道了' }]);
+                    showSysModal('隐藏分', '猫盾追逃：' + rankOf('night') + ' · ' + rankTierName('night') + '，\n' +
+                        '猫盾竞技：' + rankOf('blaze') + ' · ' + rankTierName('blaze') + '，\n\n' +
+                        'AI 基准强度：猫盾追逃 ' + Math.round(aiSkillBase('night') * 100) + '%、' +
+                        '猫盾竞技 ' + Math.round(aiSkillBase('blaze') * 100) + '%', [{ label: '知道了' }]);
                 },
                 label: '排位：看一眼当前隐藏分'
             },
@@ -161,15 +161,15 @@
                 },
                 label: '通用：背景音乐'
             },
-            { get: function () { return NIGHT_NO_CD; }, set: function (v) { NIGHT_NO_CD = v; }, label: '惊魂夜：你自己无冷却' },
-            { get: function () { return NIGHT_DEBUG_CAM; }, set: function (v) { NIGHT_DEBUG_CAM = v; }, label: '惊魂夜：相机诊断 HUD' },
-            { get: function () { return NIGHT_FRIENDLY_DISABLED_FOR_TESTING; }, set: function (v) { NIGHT_FRIENDLY_DISABLED_FOR_TESTING = v; }, label: '惊魂夜：关掉友好局' },
-            { get: function () { return NIGHT_MATCH_WAIT === 0; }, set: function (v) { NIGHT_MATCH_WAIT = v ? 0 : 15; }, label: '惊魂夜：跳过匹配等待' },
-            { get: function () { return HUNT_TEST_MONEY; }, set: function (v) { HUNT_TEST_MONEY = v; }, label: '寻宝队：无限资金' },
-            { get: function () { return HUNT_TEST_GOD; }, set: function (v) { HUNT_TEST_GOD = v; }, label: '寻宝队：血量体力锁满' },
-            { get: function () { return HUNT_TEST_NOMOB; }, set: function (v) { HUNT_TEST_NOMOB = v; }, label: '寻宝队：不刷怪' },
-            { get: function () { return HUNT_TEST_AI_NOLOOT; }, set: function (v) { HUNT_TEST_AI_NOLOOT = v; }, label: '寻宝队：AI 不抢宝箱' },
-            { get: function () { return HUNT_TEST_NOWEIGHT; }, set: function (v) { HUNT_TEST_NOWEIGHT = v; }, label: '寻宝队：无视负重' },
+            { get: function () { return NIGHT_NO_CD; }, set: function (v) { NIGHT_NO_CD = v; }, label: '猫盾追逃：你自己无冷却' },
+            { get: function () { return NIGHT_DEBUG_CAM; }, set: function (v) { NIGHT_DEBUG_CAM = v; }, label: '猫盾追逃：相机诊断 HUD' },
+            { get: function () { return NIGHT_FRIENDLY_DISABLED_FOR_TESTING; }, set: function (v) { NIGHT_FRIENDLY_DISABLED_FOR_TESTING = v; }, label: '猫盾追逃：关掉友好局' },
+            { get: function () { return NIGHT_MATCH_WAIT === 0; }, set: function (v) { NIGHT_MATCH_WAIT = v ? 0 : 15; }, label: '猫盾追逃：跳过匹配等待' },
+            { get: function () { return HUNT_TEST_MONEY; }, set: function (v) { HUNT_TEST_MONEY = v; }, label: '猫盾寻宝：无限资金' },
+            { get: function () { return HUNT_TEST_GOD; }, set: function (v) { HUNT_TEST_GOD = v; }, label: '猫盾寻宝：血量体力锁满' },
+            { get: function () { return HUNT_TEST_NOMOB; }, set: function (v) { HUNT_TEST_NOMOB = v; }, label: '猫盾寻宝：不刷怪' },
+            { get: function () { return HUNT_TEST_AI_NOLOOT; }, set: function (v) { HUNT_TEST_AI_NOLOOT = v; }, label: '猫盾寻宝：AI 不抢宝箱' },
+            { get: function () { return HUNT_TEST_NOWEIGHT; }, set: function (v) { HUNT_TEST_NOWEIGHT = v; }, label: '猫盾寻宝：无视负重' },
             { get: function () { return RACE_TEST_NO_CD; }, set: function (v) { RACE_TEST_NO_CD = v; }, label: '竞速：冲刺和技能无冷却' },
             { get: function () { return RACE_TEST_NO_PICK_TIMER; }, set: function (v) { RACE_TEST_NO_PICK_TIMER = v; }, label: '竞速：选技能不计时' },
             {
@@ -219,10 +219,10 @@
         if (DEV_MODE) keyRegister('dev', 'panel', '`', '开发者面板', function () { testPanelShow(); });
 
         // ══════════════ 猫盾币 / 角色解锁 ══════════════
-        // 全模式通用的一个钱包（寻宝队自己的钱是另一套，不通用）。免费角色：寻宝队全部；
-        // 惊魂夜的 4 号和 1 号；超燃的远程和剑。其余一律 20 猫盾币。
-        // 猫盾币是全模式通用的唯一货币（寻宝队的钱是单独一套，不通用）——
-        // 以前寻宝队/惊魂夜/超燃解锁角色的"金币"和商店宠物/表情用的"通用币"(gems)
+        // 全模式通用的一个钱包（猫盾寻宝自己的钱是另一套，不通用）。免费角色：猫盾寻宝全部；
+        // 猫盾追逃的 4 号和 1 号；猫盾竞技的远程和剑。其余一律 20 猫盾币。
+        // 猫盾币是全模式通用的唯一货币（猫盾寻宝的钱是单独一套，不通用）——
+        // 以前猫盾寻宝/猫盾追逃/猫盾竞技解锁角色的"金币"和商店宠物/表情用的"通用币"(gems)
         // 其实一直都是同额度发放的两份重复记账，现在合并成一份，coinsOf/coinsAdd
         // 不再区分 mode，谁存的都是同一个池子。
         const COIN_PRICE = 20;
@@ -264,10 +264,10 @@
             gState.mcoin = (gState.mcoin || 0) + n;
             saveProgress();
         }
-        const NIGHT_PAID = { c3: 1 };   // 惊魂夜里要花猫盾币解锁的角色（其余都是免费的）
+        const NIGHT_PAID = { c3: 1 };   // 猫盾追逃里要花猫盾币解锁的角色（其余都是免费的）
         function charOwned(mode, key) {
             if (TEST_INFINITE_COINS) return true;
-            if (mode === 'hunt') return true;                       // 寻宝队的角色全免费
+            if (mode === 'hunt') return true;                       // 猫盾寻宝的角色全免费
             if (mode === 'night' && !NIGHT_PAID[key]) return true;
             if (COIN_FREE[mode] && COIN_FREE[mode][key]) return true;
             return !!(gState.owned && gState.owned[mode] && gState.owned[mode][key]);
@@ -287,7 +287,7 @@
         }
 
         // ══════════════ 隐藏分（排位）══════════════
-        // 只有惊魂夜和超燃有排位。分数不给你看，它唯一的作用是决定
+        // 只有猫盾追逃和猫盾竞技有排位。分数不给你看，它唯一的作用是决定
         // 这局的 AI 有多强 —— 打得越好，队友和对手就越难缠。
         const RANK = {
             start: 1000, min: 200, max: 3000,
@@ -299,7 +299,7 @@
             { at: 1400, name: '银牌' }, { at: 1700, name: '金牌' }, { at: 2100, name: '铂金' },
             { at: 2500, name: '钻石' }
         ];
-        const RANK_MODES = { night: 1, blaze: 1 };   // 寻宝队没有排位
+        const RANK_MODES = { night: 1, blaze: 1 };   // 猫盾寻宝没有排位
 
         function rankAll() {
             if (!gState.rank) gState.rank = {};
@@ -336,10 +336,10 @@
             return Math.max(0, Math.min(1, v));
         }
 
-        // 一局打完的猫盾币（原来只有超燃给，寻宝/惊魂夜/竞速/监狱/躲避球/松饼打完一分都没有）：
+        // 一局打完的猫盾币（原来只有猫盾竞技给，寻宝/猫盾追逃/竞速/监狱/躲避球/松饼打完一分都没有）：
         //   打完 +3；赢了再 +4；连胜从第 2 连起每多一连 +1（最多 +5）；
         //   每个模式每天第一次赢 +5；本周活动模式整局翻倍。中途退出不给。
-        const MODE_CN = { hunt: '寻宝队', night: '惊魂夜', blaze: '超燃', race: '竞速', jail: '监狱救援', dodge: '躲避球', escape: '合作密室', cake: '松饼大作战', sumo: '推推乐', tower: '爬塔' };
+        const MODE_CN = { hunt: '猫盾寻宝', night: '猫盾追逃', blaze: '猫盾竞技', race: '竞速', jail: '监狱救援', dodge: '躲避球', escape: '合作密室', cake: '松饼大作战', sumo: '推推乐', tower: '爬塔' };
         const WEEKLY_MODES = ['dodge', 'race', 'jail', 'cake', 'escape', 'night', 'blaze', 'hunt', 'sumo', 'tower'];
         function weekNum() { return Math.floor((localDayNum() + 3) / 7); }   // 周一换
         function weeklyMode() { return WEEKLY_MODES[weekNum() % WEEKLY_MODES.length]; }
@@ -370,7 +370,7 @@
             return gain;
         }
         // ══════════════ 每日任务（告示板）══════════════
-        // 每天 3 个：至少 1 个超燃或惊魂夜，寻宝队最多 1 个，模式不重复。全世界当天的任务一样（按日期算）。
+        // 每天 3 个：至少 1 个猫盾竞技或猫盾追逃，猫盾寻宝最多 1 个，模式不重复。全世界当天的任务一样（按日期算）。
         // 每个做完 +5，三个都做完再 +10。打完一局时 coinsSettle 顺手检查。
         const QUEST_COIN = 5, QUEST_ALL = 10;
         const QUEST_MODES = ['hunt', 'night', 'blaze', 'race', 'jail', 'dodge', 'escape', 'cake', 'sumo', 'tower'];
@@ -381,7 +381,7 @@
             let pool = QUEST_MODES.filter(function (m) { return m !== first; });
             let picks = [first];
             while (picks.length < 3) picks.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
-            // 打乱位置，别总是超燃/惊魂夜排第一
+            // 打乱位置，别总是猫盾竞技/猫盾追逃排第一
             for (let i = picks.length - 1; i > 0; i--) { let j = Math.floor(rnd() * (i + 1)); let t = picks[i]; picks[i] = picks[j]; picks[j] = t; }
             return picks.map(function (m) { return { mode: m, kind: rnd() < 0.5 ? 'win' : 'play' }; });
         }
@@ -447,7 +447,7 @@
             { id: 'st5', name: '五连胜', desc: '同一个模式连赢 5 局', stat: 'bestStreak', goal: 5, coin: 30, title: 'streak' },
             { id: 'all', name: '全都玩过', desc: '每个模式都打完一局', stat: 'modes', goal: 11, coin: 50, title: 'allround' },
             { id: 'wk5', name: '活动达人', desc: '本周活动模式打 5 局', stat: 'weekly', goal: 5, coin: 20 },
-            { id: 'ht10', name: '跑腿专家', desc: '寻宝队小任务完成 10 次', stat: 'huntTask', goal: 10, coin: 30 },
+            { id: 'ht10', name: '跑腿专家', desc: '猫盾寻宝小任务完成 10 次', stat: 'huntTask', goal: 10, coin: 30 },
             { id: 'tw30', name: '半山腰', desc: '爬塔爬到第 30 块', stat: 'tower', goal: 30, coin: 20 },
             { id: 'tw60', name: '塔顶', desc: '爬塔爬到顶', stat: 'tower', goal: 60, coin: 40, title: 'tower' },
             { id: 'es15', name: '密室大师', desc: '合作密室所有关都过', stat: 'escLevels', goal: 22, coin: 60, title: 'escape' },
@@ -471,11 +471,11 @@
             fish: { name: '小鱼干爱好者', col: '#ffcc80', buy: 120 },
             shield: { name: '猫盾本盾', col: '#fff176', buy: 200 },
             legend: { name: '传说', col: '#ff5252', buy: 400 },
-            bzbook: { name: '超燃百科', col: '#ff7043', book: 1 },
+            bzbook: { name: '竞技百科', col: '#ff7043', book: 1 },
             nighthunter: { name: '夜间猎手', col: '#ef5350', night: 'catch' },
             rocket: { name: '火箭工程师', col: '#b39ddb', grant: '猫盾工业火箭入轨送' }
         };
-        // ── 惊魂夜奖励（M7）──
+        // ── 猫盾追逃奖励（M7）──
         // 逃出 10 次（逃生者撤离成功）解锁「发光眼」表情；当追捕者累计抓 30 人解锁称号「夜间猎手」。
         const NIGHT_ESC_GOAL = 10, NIGHT_CATCH_GOAL = 30;
         function nightStatOf() {
@@ -606,8 +606,8 @@
                         let right = on ? '<span style="font-size:12px; color:#66bb6a;">戴着</span>' :
                             own ? '<button onclick="titleWear(\'' + k + '\')" style="margin:0; padding:4px 10px; font-size:12px; background:#7e57c2; color:#fff; border:none;">戴上</button>' :
                                 T.buy ? '<button onclick="titleBuy(\'' + k + '\')" style="margin:0; padding:4px 10px; font-size:12px; background:#e6a23c; color:#fff; border:none;">' + coinBadgeHtml(T.buy, 13) + '</button>' :
-                                    T.night ? '<span style="font-size:11px; color:#9e9e9e;">惊魂夜当追捕者累计抓 ' + NIGHT_CATCH_GOAL + ' 人送，' + Math.min(NIGHT_CATCH_GOAL, nightStatOf().catch) + '/' + NIGHT_CATCH_GOAL + '</span>' :
-                                T.book ? '<span style="font-size:11px; color:#9e9e9e;">超燃加成图鉴点满送，' + perkBookLit() + '/' + BLAZE_PERKS.length + '</span>' :
+                                    T.night ? '<span style="font-size:11px; color:#9e9e9e;">猫盾追逃当追捕者累计抓 ' + NIGHT_CATCH_GOAL + ' 人送，' + Math.min(NIGHT_CATCH_GOAL, nightStatOf().catch) + '/' + NIGHT_CATCH_GOAL + '</span>' :
+                                T.book ? '<span style="font-size:11px; color:#9e9e9e;">猫盾竞技加成图鉴点满送，' + perkBookLit() + '/' + BLAZE_PERKS.length + '</span>' :
                                     T.grant ? '<span style="font-size:11px; color:#9e9e9e;">' + T.grant + '</span>' :
                                     T.bz ? '<span style="font-size:11px; color:#9e9e9e;">' + BLAZE_CHARS[T.bz].name + '赢 ' + T.need + ' 场送，' + Math.min(T.need, blazeMasteryOf(T.bz).w) + '/' + T.need + '</span>' :
                                         '<span style="font-size:11px; color:#9e9e9e;">成就「' + ACH_LIST.filter(function (a) { return a.id === T.ach; })[0].name + '」送</span>';
@@ -666,7 +666,7 @@
 
         // 表情只改脸，不影响任何数值
         // 「默认」就是游戏里猫盾本来那张脸（圆点眼 + 半涂实的嘴），原来商店里写"默认"的那张
-        // 跟游戏里的脸根本不是一张，而且选了哪张都只贴到超燃宠物身上，角色本身一直是猫盾脸——
+        // 跟游戏里的脸根本不是一张，而且选了哪张都只贴到猫盾竞技宠物身上，角色本身一直是猫盾脸——
         // 所以"换了没用"。现在选哪张，你在所有模式里的身体就贴哪张，联机别人也看得到。
         const SHOP_FACES = {
             cat: { name: '默认', price: 0, special: 'cat' },
@@ -676,7 +676,7 @@
             blank: { name: '呆滞', price: 15, eyes: 'big', mouth: 'o' },
             smug: { name: '得意', price: 25, eyes: 'wink', mouth: 'smirk' },
             cry: { name: '哭', price: 25, eyes: 'tear', mouth: 'frown' },
-            // 商店买不到：惊魂夜逃出 10 次解锁（lock）
+            // 商店买不到：猫盾追逃逃出 10 次解锁（lock）
             glow: { name: '发光眼', price: 0, lock: 'escape', eyes: 'glow', mouth: 'smirk' }
         };
 
@@ -807,7 +807,7 @@
                     'style="width:34px; height:34px; vertical-align:middle; background:#cfd8dc; border-radius:6px;"></span>' +
                     (owned
                         ? '<button onclick="shopEquipFace(\'' + k + '\')" style="margin:0; font-size:12px; padding:4px 12px; background:' + (on ? '#5cb85c' : '#999') + '; color:#fff; border:none;">' + (on ? '使用中' : '换上') + '</button>'
-                        : d.lock ? '<span style="font-size:11px; color:#9e9e9e;">惊魂夜逃出 ' + NIGHT_ESC_GOAL + ' 次解锁，' + Math.min(NIGHT_ESC_GOAL, nightStatOf().esc) + '/' + NIGHT_ESC_GOAL + '</span>'
+                        : d.lock ? '<span style="font-size:11px; color:#9e9e9e;">猫盾追逃逃出 ' + NIGHT_ESC_GOAL + ' 次解锁，' + Math.min(NIGHT_ESC_GOAL, nightStatOf().esc) + '/' + NIGHT_ESC_GOAL + '</span>'
                         : '<button onclick="shopBuyFace(\'' + k + '\')" style="margin:0; font-size:12px; padding:4px 12px; background:#e6a23c; color:#fff; border:none;">' + coinBadgeHtml(d.price, 14) + '</button>') +
                     '</div>');
             });
@@ -843,7 +843,7 @@
         }
 
         function shopCharHtml() {
-            let modes = [{ m: 'blaze', n: '超燃', list: BLAZE_ORDER, def: BLAZE_CHARS }];
+            let modes = [{ m: 'blaze', n: '猫盾竞技', list: BLAZE_ORDER, def: BLAZE_CHARS }];
             let out = '';
             modes.forEach(function (g) {
                 out += '<div style="font-weight:bold; margin:6px 0 4px; text-align:left;">' + g.n + '</div>';
@@ -982,7 +982,7 @@
         // 单数回合给功能卡，偶数回合给数值卡。
         // ── 加成图鉴（M5）──
         // 63 张加成卡：出现在你的三选一（或乱斗货架）里就点亮，不用选；没出现过显示问号。
-        // 每张记：选过几次，选了赢了几次（选过这张的那一整场赢了算一次）。全部点亮送称号「超燃百科」。
+        // 每张记：选过几次，选了赢了几次（选过这张的那一整场赢了算一次）。全部点亮送称号「竞技百科」。
         function perkBookState() {
             if (!gState.perkBook || typeof gState.perkBook !== 'object') gState.perkBook = { seen: {}, pick: {}, win: {} };
             ['seen', 'pick', 'win'].forEach(function (k) { if (!gState.perkBook[k]) gState.perkBook[k] = {}; });
@@ -998,7 +998,7 @@
                 if (!gState.titles) gState.titles = {};
                 if (!gState.titles.bzbook) {
                     gState.titles.bzbook = 1;
-                    setTimeout(function () { blazeFlash('解锁称号「超燃百科」'); sfxChime(2); }, 1800);
+                    setTimeout(function () { blazeFlash('解锁称号「竞技百科」'); sfxChime(2); }, 1800);
                     roomHello();
                 }
             }

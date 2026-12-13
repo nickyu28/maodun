@@ -82,7 +82,7 @@
         let bcRaw = null;
         try { if (window.BroadcastChannel) bcRaw = new BroadcastChannel('th_network_v5'); } catch (e) { }
 
-        // 寻宝队这一局发生过的、决定局面的消息，记下来；卡掉线退出的人回来时，队友把它整份发回去，他照着重放就追上了。
+        // 猫盾寻宝这一局发生过的、决定局面的消息，记下来；卡掉线退出的人回来时，队友把它整份发回去，他照着重放就追上了。
         const HUNT_LOG_TYPES = { CHEST_OPENED: 1, PLAYER_DOWN: 1, PLAYER_REVIVED: 1, PLAYER_LEFT: 1, HUNT_REVIVE: 1, HUNT_BIG_ACK: 1 };
         let huntLog = [];   // 第 0 条是开局记录（startGameMap 写），后面是上面这些消息
         function huntLogPush(m) {
@@ -257,19 +257,19 @@
         // A9：PeerJS 房间 id 带协议版本号。联机消息的格式或含义变了就把它加一，
         // 新旧版本的页面就不会进到同一个房间里（各算各的房间）。
         // v3：密室前面插了 8 个入门关，ESC_START 里的关卡号跟旧版对不上了
-        // v4：寻宝队箱子、保险柜、信号接收器的东西改成造图时按种子定好（H13），同一个 START_MAP 新旧版本开出来的不一样
-        // v5：寻宝队造图保证每两层之间有楼梯、坏图换种子重造（H15），少数种子新旧版本造出来的图不一样
-        // v6：超燃镜猫换位的 'swap' 事件多了楼层字段、收到的一方开始照着换位（原来发了没人收）；
+        // v4：猫盾寻宝箱子、保险柜、信号接收器的东西改成造图时按种子定好（H13），同一个 START_MAP 新旧版本开出来的不一样
+        // v5：猫盾寻宝造图保证每两层之间有楼梯、坏图换种子重造（H15），少数种子新旧版本造出来的图不一样
+        // v6：猫盾竞技镜猫换位的 'swap' 事件多了楼层字段、收到的一方开始照着换位（原来发了没人收）；
         //     同一版 ROOM_HELLO 去掉了 stats 字段（A6 删游玩记录）
-        // v7：寻宝队多了 HUNT_BIG_REQ / HUNT_BIG_ACK（大金上限全队共用，H16b），返魂药水多了 HUNT_REVIVE（H24）
-        // v12：寻宝队卡掉线的人能回到同一局，新消息 HUNT_REJOIN、HUNT_REPLAY（P6 第三批后半）
+        // v7：猫盾寻宝多了 HUNT_BIG_REQ / HUNT_BIG_ACK（大金上限全队共用，H16b），返魂药水多了 HUNT_REVIVE（H24）
+        // v12：猫盾寻宝卡掉线的人能回到同一局，新消息 HUNT_REJOIN、HUNT_REPLAY（P6 第三批后半）
         // v11：Boss 测试版——START_MAP 多了 boss 字段，新消息 BOSS_HIT / BOSS_HP，ROOM_HELLO 多了 mark（头顶皇冠）；地图 4 的 mapDiff 'map4' 也算在这一版
         const NET_PROTO = 13;
         const NET_PREFIX = 'maodun-v' + NET_PROTO + '-';
         const DEFAULT_ROOM_CODE = 'lobby';   // 没手动开过小房间的人，默认都进这一个，大厅才是真的"大家在一起"
         // 这一整套匹配等待（matchPool/matchLeader/night-wait 那个浮层）早就写好了，
-        // 只是默认值一直是"跳过"（0），测试面板里的"惊魂夜：跳过匹配等待"开关反而是默认生效的
-        // 那一档——等于真玩家这么久以来进惊魂夜其实从没真的等过匹配，一直是秒配 AI。
+        // 只是默认值一直是"跳过"（0），测试面板里的"猫盾追逃：跳过匹配等待"开关反而是默认生效的
+        // 那一档——等于真玩家这么久以来进猫盾追逃其实从没真的等过匹配，一直是秒配 AI。
         // 改成 15 秒是把这功能真的打开，不是新写的。
         let NIGHT_MATCH_WAIT = 15;
         // 房间里就你一个人（在线 1 人）时只等 3 秒：没人能匹配上，干等 15 秒只是让刚进来的新玩家以为卡住了。
@@ -624,7 +624,7 @@
                 let q = roomPeers[id];
                 if (q.matching && q.side) matchPool[id] = { side: q.side, left: q.left };
             });
-            // 超燃/松饼/竞速这几个通用匹配用的池子，跟上面 matchPool 是同一个思路，
+            // 猫盾竞技/松饼/竞速这几个通用匹配用的池子，跟上面 matchPool 是同一个思路，
             // 只是"边"（追捕/逃生）换成"模式名"——同一份房间心跳，两套匹配各取各的。
             mmRoomPool = {};
             if (mmActive) mmRoomPool[gState.id] = { mode: mmActive.mode, left: mmActive.left };
@@ -801,11 +801,11 @@
                 showSysModal('提示', '没拿到麦克风权限，检查一下浏览器/系统设置', [{ label: '知道了' }]);
             });
         }
-        // 松饼大作战、惊魂夜自己已经有"大家一起"的联机流程（邀请全票通过 / 排队匹配），
+        // 松饼大作战、猫盾追逃自己已经有"大家一起"的联机流程（邀请全票通过 / 排队匹配），
         // 不用房主批准。剩下这几个模式还是各玩各的本地对局：只有真组了队才要看房主
         // 脸色——大厅默认自动进同一个房间，"房间里有人"不代表在跟你一队，不能只因为
         // 房间里有别人（可能完全不相干）就不让你自己开一局。
-        // 联机惊魂夜中途回大厅的人：队友那局还在打，你还是房主/队伍还在，只是得等他们打完才能一起开下一局
+        // 联机猫盾追逃中途回大厅的人：队友那局还在打，你还是房主/队伍还在，只是得等他们打完才能一起开下一局
         let nightAway = null;
         function nightAwayActive() {
             if (nightAway && performance.now() > nightAway.until) nightAway = null;
@@ -816,15 +816,15 @@
             let m = gState.gameMode;
             if (nightAwayActive() && lobbyParty.length > 0) {
                 let min = Math.max(1, Math.ceil((nightAway.until - performance.now()) / 60000));
-                showSysModal('队友还在打惊魂夜', '等他们打完再开，大概还要 ' + min + ' 分钟。', [{ label: '知道了' }]);
+                showSysModal('队友还在打猫盾追逃', '等他们打完再开，大概还要 ' + min + ' 分钟。', [{ label: '知道了' }]);
                 return;
             }
             if (m === 'minigames') { mgEnter(); return; }
             if (m === 'auction') { auEnter(); return; }   // 拍卖行是单人的，不跟队伍走   // 小游戏是单人的，不跟队伍走
             if (m === 'lab') { labEnter(); return; }   // 实验室是单人的，不跟队伍走
-            if (m === 'hunt' && huntBranch === 'chem' && huntBranchOn()) { chemHuntStart(); return; }   // 寻宝队选了化学分支：开始游戏 = 开化学寻宝队
+            if (m === 'hunt' && huntBranch === 'chem' && huntBranchOn()) { chemHuntStart(); return; }   // 猫盾寻宝选了化学分支：开始游戏 = 开化学寻宝
             if (gState.rejoin && typeof huntRejoinTry === 'function' && huntRejoinTry()) return;   // 卡到退出的，3 分钟内回同一局
-            if (m === 'hunt' && lobbyParty.length === 0 && tutShouldPlay('hunt')) { tutorialStart(); return; }   // P4：第一次进寻宝队先走一遍教程小图，做完或跳过再点开始才是真局
+            if (m === 'hunt' && lobbyParty.length === 0 && tutShouldPlay('hunt')) { tutorialStart(); return; }   // P4：第一次进猫盾寻宝先走一遍教程小图，做完或跳过再点开始才是真局
             if (m !== 'night' && m !== 'cake' && lobbyParty.length > 0 && !peerIsHost) {
                 lobbySuggestModeToHost(m);
                 return;
@@ -895,7 +895,7 @@
             if (!f) return;
             if (f.room !== peerRoom) { f.room = peerRoom; f.at = Date.now(); friendSave(); friendRender(); }
         }
-        // 羁绊：跟同一个好友同房间打得越久，攒得越多，够档位在全模式（除惊魂夜外）
+        // 羁绊：跟同一个好友同房间打得越久，攒得越多，够档位在全模式（除猫盾追逃外）
         // 给点跑速加成——不用另外发明一套复杂系统，直接借用「每日效果」那几个
         // 挂速度乘数的口子就够了。
         const BOND_TIER_NAME = ['', '青铜羁绊', '白银羁绊', '黄金羁绊'];
@@ -1052,7 +1052,7 @@
         function huntRollChest(boxType, rnd) {
             rnd = rnd || Math.random;
             let pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
-            if (gState.chemHunt) return chemRollChest(boxType, rnd);   // 化学寻宝队：宝箱只出原料和粒子包
+            if (gState.chemHunt) return chemRollChest(boxType, rnd);   // 化学寻宝：宝箱只出原料和粒子包
             if (boxType === 'safe') return huntTakeBig(huntBigPool('safe'), pick);
             if (rnd() < (HUNT_BIG_P[boxType] || 0) * huntPityMul) return huntTakeBig(huntBigPool(boxType), pick);
             // 宝石：少量、值钱的金色收藏品
@@ -1234,11 +1234,11 @@
             };
             fix(gState.inv); fix(gState.garage); fix(gState.submittedItems);
         }
-        // 寻宝队进图时存档里记着"对局进行中"，结算时清掉（H5）。读档时还在，说明上次没结算就关了页面/刷新了：
+        // 猫盾寻宝进图时存档里记着"对局进行中"，结算时清掉（H5）。读档时还在，说明上次没结算就关了页面/刷新了：
         // 按撤离失败算，背包清空，这局的东西都不留，弹一次说明。不靠 beforeunload（手机上经常不触发）。
         function huntRunAbandoned() {
             gState.huntRunActive = false;
-            if (gState.chemRun) {   // 化学寻宝队：不算进撤离失败的统计；只丢这一局捡的东西（商店道具留着），暗室概率照"没开隐藏宝箱"累加（带进去的灯已经在开局时从仓库箱扣掉了）
+            if (gState.chemRun) {   // 化学寻宝：不算进撤离失败的统计；只丢这一局捡的东西（商店道具留着），暗室概率照"没开隐藏宝箱"累加（带进去的灯已经在开局时从仓库箱扣掉了）
                 gState.chemRun = false; gState.chemDarkBoost = Math.min(0.5, Math.round(((gState.chemDarkBoost || 0) + 0.15) * 100) / 100);
                 gState.inv = gState.inv.map(function (q) { return q && q.isShop ? q : null; }); expandInventory();
                 saveProgress();
@@ -1248,7 +1248,7 @@
             gState.matchHistory.push(false); if (gState.matchHistory.length > 10) gState.matchHistory.shift();
             gState.inv = new Array(INV_BASE).fill(null); expandInventory();
             saveProgress();
-            introPush('上一局没撤出去', '<div style="text-align:left; font-size:14px; line-height:1.75;">上次寻宝队没撤出去就离开了，按撤离失败算：背包里的东西都没了。</div>');
+            introPush('上一局没撤出去', '<div style="text-align:left; font-size:14px; line-height:1.75;">上次猫盾寻宝没撤出去就离开了，按撤离失败算：背包里的东西都没了。</div>');
         }
 
         // 地窖徽章只白送一次（H6）：存档记 badgeGiven。旧存档已经有徽章就直接记为送过，没有的补一个再记。
@@ -1480,7 +1480,7 @@
                 hubOnMe(msg);
             } else {
                 if (msg.target !== '*' && msg.target !== gState.id) return;
-                // 寻宝队开局只拉自己队里的人：之前房间里谁开都会把全房间的人拽进去，别的模式打一半也会被拽走
+                // 猫盾寻宝开局只拉自己队里的人：之前房间里谁开都会把全房间的人拽进去，别的模式打一半也会被拽走
                 if ((msg.type === 'START_GARAGE' || msg.type === 'START_MAP') && !(msg.sender && lobbyParty.indexOf(msg.sender) >= 0)) return;
                 if (msg.type === 'START_GARAGE') {
                     huntOptOut = false;
@@ -1505,10 +1505,10 @@
 
         function broadcastTeam() { bc.postMessage({ type: 'TEAM_SYNC', target: '*', team: gState.team, map: gState.mapDifficulty }); updateTeamListUI(); }
 
-        // 寻宝队组队实验：以前"邀请组队"点了也没用——gState.team 从进大厅那一刻就
+        // 猫盾寻宝组队实验：以前"邀请组队"点了也没用——gState.team 从进大厅那一刻就
         // 写死成"你 + 2 个固定名字的 AI"，从来没跟房间里的真人对上过。现在房主（单机时
         // 就是自己）在开局前把真正组了队、又还在房间里的真人塞进队伍，AI 只补空位，
-        // 再把这份队伍广播给所有人——大家的 gState.team 统一之后，寻宝队已有的
+        // 再把这份队伍广播给所有人——大家的 gState.team 统一之后，猫盾寻宝已有的
         // POS_SYNC（按名字找对应的队友模型）才第一次真的对得上号，能看见彼此。
         const HUNT_TEAM_SIZE = 3;
         function huntRebuildTeam() {
@@ -1531,10 +1531,10 @@
             broadcastTeam();
         }
 
-        // 快捷发言以前全模式共用一份、内容还是照着惊魂夜写的（"追捕在我这"这种），
-        // 拿去玩超燃/竞速之类完全不搭。现在按模式各存一份，设置面板里能切换着改。
+        // 快捷发言以前全模式共用一份、内容还是照着猫盾追逃写的（"追捕在我这"这种），
+        // 拿去玩猫盾竞技/竞速之类完全不搭。现在按模式各存一份，设置面板里能切换着改。
         const CHAT_MODES = [
-            ['hunt', '寻宝'], ['night', '惊魂夜'], ['blaze', '超燃'], ['race', '竞速'],
+            ['hunt', '寻宝'], ['night', '追逃'], ['blaze', '竞技'], ['race', '竞速'],
             ['jail', '监狱救援'], ['dodge', '躲避球'], ['escape', '密室'], ['park', '猫盾乐园'],
             ['cake', '松饼大作战'], ['hub', '大厅闲逛']
         ];
@@ -1564,10 +1564,10 @@
                 let v = JSON.parse(localStorage.getItem('TH_chat_v2') || 'null');
                 if (v && typeof v === 'object') chatQuickByMode = v;
             } catch (e) { }
-            // 老版本存的是一份全局共用的，没有分模式——搬到"惊魂夜"名下（原来的默认词条
+            // 老版本存的是一份全局共用的，没有分模式——搬到"猫盾追逃"名下（原来的默认词条
             // 本来就是照着这个模式写的），其它模式各自留着自己那套默认，不跟着老设置走。
             // 老 key 迁完立刻删掉、新结果立刻落盘：不然万一之后哪次不管什么原因
-            // chatQuickByMode 又变回空的（比如手动把惊魂夜那份"恢复默认"存回去，
+            // chatQuickByMode 又变回空的（比如手动把猫盾追逃那份"恢复默认"存回去，
             // 存的时候整份都跟默认一样会被清空），这段迁移逻辑会一直在，把老 key
             // 里那份过时的自定义内容重新灌回来，用户手动清掉的默认值又被悄悄改回去。
             if (!Object.keys(chatQuickByMode).length) {
@@ -1663,7 +1663,7 @@
             setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 12000);
         }
 
-        // 除惊魂夜外，其它模式的 AI 也要会说话——统一走这一个小工具：
+        // 除猫盾追逃外，其它模式的 AI 也要会说话——统一走这一个小工具：
         // 每个 key 独立冷却 14s，同一个人两句话之间至少隔 3.5s，不然人多的模式（比如
         // 躲避球 10v10）一齐开口，聊天栏瞬间被刷屏。cd 状态就记在这个人自己的对象上。
         let aiSayKeyAt = {};
@@ -1706,8 +1706,8 @@
             ov.style.display = on ? '' : 'none';
             if (on) chatQuick = chatQuickFor(key);
             if (!on && chatMode !== 0) chatSetMode(0);   // 局结束了，输入框也一起收起来
-            // 移动摇杆之前是塞在 ui-layer 里的，只有寻宝队会显示 ui-layer——
-            // 大厅/松饼/超燃/竞速/监狱救援/躲避球/密室/乐园这些模式都会把 ui-layer 藏起来，
+            // 移动摇杆之前是塞在 ui-layer 里的，只有猫盾寻宝会显示 ui-layer——
+            // 大厅/松饼/猫盾竞技/竞速/监狱救援/躲避球/密室/乐园这些模式都会把 ui-layer 藏起来，
             // 摇杆跟着一起被藏了，pad 用户在这些模式里根本摇不动人。挪到 ui-layer 外面
             // 之后单独用这个 tick 管显示，跟聊天面板一样跟着"是不是在局内"走。
             let joy = document.getElementById('joystick-left');

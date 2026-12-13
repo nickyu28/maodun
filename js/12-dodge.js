@@ -23,7 +23,7 @@
             hoopPos: { x: 0, y: 34, z: 0 }, hoopR: 9,
             boardOffset: 11, boardR: 9,
             camBack: 26, camUp: 17,
-            staminaMax: 100, runSpeedMul: 1.6, runDrain: 28, runRegen: 16,   // 体力用来跑，跟寻宝队一样的数值
+            staminaMax: 100, runSpeedMul: 1.6, runDrain: 28, runRegen: 16,   // 体力用来跑，跟猫盾寻宝一样的数值
             jumpV: 44, jumpGravity: 150, jumpCost: 10,   // 跳跃纯位移表达，不影响任何判定，但要吃一口体力
             dropEvery: 7, dropVariance: 3
         };
@@ -605,7 +605,7 @@
             if (keys['a']) strafe -= 1; if (keys['d']) strafe += 1;
             if (fwd === 0 && strafe === 0) { fwd = -tMove.y; strafe = tMove.x; }
             let isMoving = (fwd !== 0 || strafe !== 0);
-            // 体力用来跑，跟寻宝队一样：按住 Shift（平板是「跑/走」开关）加速 60%、吃体力。
+            // 体力用来跑，跟猫盾寻宝一样：按住 Shift（平板是「跑/走」开关）加速 60%、吃体力。
             let isRunning = (keys['shift'] || padAutoRun()) && isMoving && a.stamina > 0;
             let wx = 0, wz = 0;
             if (isMoving) {
@@ -632,7 +632,7 @@
             if (a.catchWindow > 0) a.catchWindow -= dt;
 
             // 跳跃：纯位移表达，不影响任何判定，但要吃 10 点体力——现在空格空出来了，
-            // 键盘用空格，触屏借超燃的「跳」键位。
+            // 键盘用空格，触屏借猫盾竞技的「跳」键位。
             let onGround = a.p.y <= 0.01;
             if ((keys[' '] || touchBtn.dodgeJump) && onGround && a.stamina >= DODGE.jumpCost) {
                 a.vy = DODGE.jumpV * DAILY_MOD.jumpMul;
@@ -736,7 +736,7 @@
             if (!a.faceDir) a.faceDir = { x: 0, z: a.team === 0 ? 1 : -1 };
         }
 
-        // 观战：淘汰后不再让自己举着相机杵在场边看，改成跟寻宝队/惊魂夜一样——
+        // 观战：淘汰后不再让自己举着相机杵在场边看，改成跟猫盾寻宝/猫盾追逃一样——
         // 跟拍一个还活着的队友（第三人称，看得见他的身体），◀▶ 切人，复活了自动收起。
         function dodgeSpectateTargets() {
             let me = dodge.me;
@@ -958,10 +958,10 @@
             let pad = (gState.control === 'pad');
             let atk = document.getElementById('blaze-atk-btn');
             // 「投」这颗键身兼捡/放/瞄准投掷三件事（点一下捡/放，按住瞄准松手丢）；
-            // 「接」借竞速的「跳」键位专门张手接球；跑步开关借寻宝队的「跑/走」键；
-            // 跳跃另外借超燃的「跳」键位——都是平板才需要
+            // 「接」借竞速的「跳」键位专门张手接球；跑步开关借猫盾寻宝的「跑/走」键；
+            // 跳跃另外借猫盾竞技的「跳」键位——都是平板才需要
             // 借来的键退出时要把字改回去：之前一直留着「投」「接」，玩过躲避球之后
-            // 超燃的普攻键写着「投」，竞速/松饼/密室的跳键写着「接」
+            // 猫盾竞技的普攻键写着「投」，竞速/松饼/密室的跳键写着「接」
             if (atk) { atk.innerText = on ? '投' : '普攻'; atk.style.display = (on && pad) ? 'flex' : 'none'; }
             let jb = document.getElementById('race-jump-btn');
             // 「接」原来跟「投」是同一个位置（bottom:100 right:20），接叠在上面，平板上根本点不到「投」
@@ -1174,7 +1174,7 @@
                 };
             });
             // 球（不管谁扔的）全归房主算物理，这里把所有球的状态一起广播出去——
-            // 飞行中的位置、被谁拿着、是哪种球，跟超燃的 AI 世界状态走的是同一条路。
+            // 飞行中的位置、被谁拿着、是哪种球，跟猫盾竞技的 AI 世界状态走的是同一条路。
             let balls = dodge.balls.map(function (b) {
                 return { i: b.idx, x: b.p.x, y: b.p.y, z: b.p.z, state: b.state, kind: b.kind, holder: b.holder ? b.holder.idx : -1 };
             });

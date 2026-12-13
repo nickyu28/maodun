@@ -1890,7 +1890,7 @@
             }
         }
 
-        // 竞速借用超燃的 HUD 容器，但超燃那套「攻/1/2/卡/血条」在这儿全是多余的。
+        // 竞速借用猫盾竞技的 HUD 容器，但猫盾竞技那套「攻/1/2/卡/血条」在这儿全是多余的。
         // 进竞速就把它们收起来，换成跳和冲刺两个键；退出去再还回原样。
         function raceTouchUI(on) {
             ['blaze-atk-btn', 'blaze-skill1-btn', 'blaze-skill2-btn', 'blaze-card-btn', 'blaze-jump-btn'].forEach(function (id) {
@@ -1939,7 +1939,7 @@
             raceStart(true);
         }
 
-        // 单排竞速真联机：跟超燃一个套路——组队面板里确认过的人（lobbyParty）+ 自己
+        // 单排竞速真联机：跟猫盾竞技一个套路——组队面板里确认过的人（lobbyParty）+ 自己
         // 组成真人名单，剩下的位置照旧用 AI 填满 16 人。
         function racePlan(humans) {
             let plan = [];
@@ -1972,7 +1972,7 @@
             raceStart(!!m.duo, m.plan, m.host);
         }
         function raceRacerByNetId(id) { return race ? race.racers.filter(function (r) { return r.netId === id; })[0] : null; }
-        // 15Hz 广播自己的位置，跟大厅/超燃一个频率——太快占带宽，太慢对面看着会一卡一卡。
+        // 15Hz 广播自己的位置，跟大厅/猫盾竞技一个频率——太快占带宽，太慢对面看着会一卡一卡。
         function raceNetTick(dt) {
             if (!race || !race.net) return;
             race.sendSelf -= dt;

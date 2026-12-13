@@ -137,7 +137,7 @@
             body.pad-ui #lobby-bottom ul { max-height: 44px !important; }
             body.pad-ui #lobby-bottom > div > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 联机那行状态长了会折成两行，底栏又高一截 */
             body.pad-ui #lobby-bottom > div { overflow-y: auto; }
-            /* 寻宝队仓库的开始游戏在背包和保管箱下面，手机上要往下滑一屏多才看得到：粘在屏幕底下，一直点得到 */
+            /* 猫盾寻宝仓库的开始游戏在背包和保管箱下面，手机上要往下滑一屏多才看得到：粘在屏幕底下，一直点得到 */
             body.pad-ui #start-game-btn { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
         }
         /* 竖屏：选模式和开始游戏那排铺满顶上一行，左边那列改成两列排在它下面，底栏一屏两栏 */
@@ -180,7 +180,7 @@
             #shop-wallet { margin-bottom: 4px !important; }
             #shop-body { max-height: calc(100vh - 150px) !important; }
         }
-        /* 手机横屏（矮屏）上寻宝队顶栏原来占掉 180px，将近半个屏幕；「背包」按钮又刚好压在「互动」上。
+        /* 手机横屏（矮屏）上猫盾寻宝顶栏原来占掉 180px，将近半个屏幕；「背包」按钮又刚好压在「互动」上。
            矮屏时六行数据排成两列、小地图缩小，背包挪到按键列左边。 */
         @media (max-height: 520px) {
             /* 基础规则写在后面，这里多带一层 #ui-layer 提高优先级 */
@@ -1120,7 +1120,7 @@
             <h1 style="font-size: 38px; color: #33691e; margin:0; text-shadow:0 2px 0 rgba(255,255,255,0.6);">猫盾の游戏</h1>
             <div style="font-size:13px; color:#558b2f; margin-top:4px;">十几种玩法 · 50 个小游戏 · 能跟朋友联机</div>
         </div>
-        <!-- QS1：名字自动填好（上次用的，第一次来随机一个），一个按钮就进大厅，寻宝队默认选中。
+        <!-- QS1：名字自动填好（上次用的，第一次来随机一个），一个按钮就进大厅，猫盾寻宝默认选中。
              加载的时候这一块先藏着，标题和小猫照常显示，不再是一整屏空白的"加载中"。 -->
         <div id="id-form" style="display:flex; flex-direction:column; align-items:center; margin-top:22px;">
             <div style="font-size:13px; color:#666;">你的名字</div>
@@ -1148,7 +1148,7 @@
     <div id="screen-lobby" class="screen hidden">
         <!-- 当前模式已经在右上角的模式网格里高亮显示了，这行标题是多余的重复信息——
              不删元素本身（selectGameMode 还在往里面写字），只是不显示。 -->
-        <h1 id="lobby-title" style="display:none;">寻宝队</h1>
+        <h1 id="lobby-title" style="display:none;">猫盾寻宝</h1>
 
         <!-- 左上角：商店 / 猫盾乐园 / 大厅广场等入口 -->
         <div id="lobby-tl">
@@ -1174,17 +1174,17 @@
         <div id="lobby-tr">
             <div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">
                 <button onclick="toggleModeDetail()" style="margin:0; font-size:12px; padding:8px 10px; background:#607d8b; color:#fff; border:none; white-space:nowrap;">选择模式</button>
-                <div id="mode-bar-current" style="flex:1; min-width:0; font-size:13px; color:#333; text-align:center; font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">寻宝队</div>
+                <div id="mode-bar-current" style="flex:1; min-width:0; font-size:13px; color:#333; text-align:center; font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">猫盾寻宝</div>
                 <button onclick="openRules()" style="margin:0; font-size:12px; padding:8px 8px; background:#8d6e63; color:#fff; border:none; white-space:nowrap;">规则</button>
                 <button id="lobby-start-btn" onclick="lobbyPrimaryStart()" style="margin:0; font-size:13px; padding:8px 12px; background:#4caf50; color:#fff; border:none; font-weight:bold; white-space:nowrap;">开始游戏！</button>
             </div>
             <div id="mode-detail-panel" class="hidden">
             <div id="game-mode-select" style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:10px;">
-                <button id="btn-mode-hunt" onclick="modePick('hunt')" style="margin:0; font-size:11px; padding:7px 2px;">寻宝队</button>
-                <button id="btn-mode-night" onclick="modePick('night')" style="margin:0; font-size:11px; padding:7px 2px;">惊魂夜</button>
-                <button id="btn-mode-blaze" onclick="modePick('blaze')" style="margin:0; font-size:11px; padding:7px 2px;">超燃</button>
+                <button id="btn-mode-hunt" onclick="modePick('hunt')" style="margin:0; font-size:11px; padding:7px 2px;">猫盾寻宝</button>
+                <button id="btn-mode-night" onclick="modePick('night')" style="margin:0; font-size:11px; padding:7px 2px;">猫盾追逃</button>
+                <button id="btn-mode-blaze" onclick="modePick('blaze')" style="margin:0; font-size:11px; padding:7px 2px;">猫盾竞技</button>
                 <button id="btn-mode-race" onclick="modePick('race')" style="margin:0; font-size:11px; padding:7px 2px;">竞速</button>
-                <!-- 实验室入口：和别的模式一样先选模式再点「开始游戏」。LAB_ENABLED 为 false 时不显示（网址带 ?labdebug=1 才出现）；放在寻宝队正下面 -->
+                <!-- 实验室入口：和别的模式一样先选模式再点「开始游戏」。LAB_ENABLED 为 false 时不显示（网址带 ?labdebug=1 才出现）；放在猫盾寻宝正下面 -->
                 <button id="btn-mode-lab" onclick="selectGameMode('lab')" style="display:none; margin:0; font-size:11px; padding:7px 2px;">实验室</button>
                 <button id="btn-mode-minigames" onclick="selectGameMode('minigames')" style="margin:0; font-size:11px; padding:7px 2px;">小游戏</button>
                 <button id="btn-mode-auction" onclick="selectGameMode('auction')" style="margin:0; font-size:11px; padding:7px 2px;">拍卖行</button>
@@ -1201,7 +1201,7 @@
             </div>
 
         <div id="hunt-only">
-        <!-- 寻宝队分两个分支：普通、化学。化学分支现在只是进实验室的入口（实验室开着才出现，跟实验室入口同一个开关） -->
+        <!-- 猫盾寻宝分两个分支：普通、化学。化学分支现在只是进实验室的入口（实验室开着才出现，跟实验室入口同一个开关） -->
         <div id="hunt-branch" style="display:none; gap:6px; margin:6px 0;">
             <button id="hunt-br-normal" onclick="huntBranchSet('normal')" style="flex:1; margin:0; font-size:13px; padding:8px 0;">普通</button>
             <button id="hunt-br-chem" onclick="huntBranchSet('chem')" style="flex:1; margin:0; font-size:13px; padding:8px 0;">化学</button>
@@ -1214,7 +1214,7 @@
             </div>
         </div>
         <div id="hunt-chem-box" class="hidden" style="width:100%; box-sizing:border-box; margin:6px 0; background:#e0f2f1; border:1px solid #80cbc4; border-radius:6px; padding:12px 14px; text-align:left;">
-            <div style="font-size:14px; color:#00695c; font-weight:bold; margin-bottom:2px;">寻宝队 · 化学</div>
+            <div style="font-size:14px; color:#00695c; font-weight:bold; margin-bottom:2px;">猫盾寻宝 · 化学</div>
             <div style="font-size:12px; color:#00796b; line-height:1.6;">没有怪，宝箱只出原料和粒子包，带回实验室用。地上有石油，有的图有暗室，进去要带灯。</div>
             <div style="display:flex; gap:6px; margin-top:8px;">
                 <button onclick="chemHuntStart()" style="flex:1; margin:0; background:#00897b; color:#fff; border:none; padding:9px 0; font-size:14px;">开始化学寻宝</button>
@@ -1333,7 +1333,7 @@
         </div>
 
         <div id="blaze-only" class="hidden" style="width:100%; box-sizing:border-box; margin:0 0 8px; background:#fff3e0; border:1px solid #ffcc80; border-radius:6px; padding:12px 14px; text-align:left;">
-            <div style="font-size:14px; color:#e64a19; font-weight:bold; margin-bottom:2px;">超燃 · 2v2</div>
+            <div style="font-size:14px; color:#e64a19; font-weight:bold; margin-bottom:2px;">猫盾竞技 · 2v2</div>
 
             <div id="blaze-coins" style="font-size:12px; color:#e6a23c; margin-bottom:6px;"></div>
             <div id="blaze-chars" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
@@ -1360,7 +1360,7 @@
                 <div style="font-size:12px; color:#666; margin-bottom:4px;">组队，需对方同意，最多 4 人</div>
                 <button id="team-link-btn" onclick="teamShareLink()" style="margin:0 0 6px; background:#00acc1; color:#fff; border:none; padding:6px 12px; font-size:13px; font-weight:bold;">叫朋友来玩</button>
                 <ul id="lobby-team-list" style="text-align:left; font-size:12px; color:#333; margin:0; padding-left:16px; max-height:104px; overflow-y:auto;"></ul>
-                <div style="font-size:10px; color:#999; margin-top:4px;">在右边房间列表里点「邀请组队」发邀请。超燃：1 人乱斗单排、2 人乱斗双人、3/4 人开 2v2，3 人自动补一个 AI</div>
+                <div style="font-size:10px; color:#999; margin-top:4px;">在右边房间列表里点「邀请组队」发邀请。猫盾竞技：1 人乱斗单排、2 人乱斗双人、3/4 人开 2v2，3 人自动补一个 AI</div>
             </div>
             <div>
                 <div style="font-size:12px; color:#666; margin-bottom:4px;">联机　<span id="net-status" style="color:#999;">未连接</span></div>
@@ -1416,7 +1416,7 @@
             <div class="funds">资金: $<span id="garage-money">10000</span></div>
         </div>
         <div id="garage-workspace">
-            <!-- U7：寻宝队的角色、地图、合成配方放在仓库里（原来在大厅面板上） -->
+            <!-- U7：猫盾寻宝的角色、地图、合成配方放在仓库里（原来在大厅面板上） -->
             <div id="garage-hunt-setup" style="width:100%; box-sizing:border-box; margin:0 0 4px; text-align:center;">
                 <div class="inv-section-title">出发前</div>
                 <div style="margin: 0 0 8px;">
@@ -1580,8 +1580,8 @@
         <div class="action-btn" id="skill-btn">技能</div>
     </div>
 
-    <!-- 移动摇杆挪到 ui-layer 外面单独放——ui-layer 只在寻宝队里显示，之前摇杆塞在
-         里面导致其它模式（大厅/松饼/超燃/竞速/监狱救援/躲避球/密室/乐园）pad 用户
+    <!-- 移动摇杆挪到 ui-layer 外面单独放——ui-layer 只在猫盾寻宝里显示，之前摇杆塞在
+         里面导致其它模式（大厅/松饼/猫盾竞技/竞速/监狱救援/躲避球/密室/乐园）pad 用户
          压根摇不动人。显示逻辑在 chatVisTick 里统一管，跟"是不是在局内"走。 -->
     <div class="joystick-zone" id="joystick-left" style="display:none;"><div class="knob" id="knob-left"></div></div>
     <div class="action-btn" id="run-btn" style="bottom:50px; right:72px; width:46px; height:46px; display:none; z-index:25; font-size:15px;">跑</div>
@@ -1630,7 +1630,7 @@
 
     </div>
 
-    <!-- 聊天：独立于所有模式的顶层浮层，寻宝队/惊魂夜/超燃/竞速/监狱救援共用同一份。
+    <!-- 聊天：独立于所有模式的顶层浮层，猫盾寻宝/猫盾追逃/猫盾竞技/竞速/监狱救援共用同一份。
          左下只负责显示，右下是输入面板。显示与否由 chatVisTick 按当前在哪个模式里决定。 -->
     <div id="chat-overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:20; display:none;">
         <div id="chat-log" style="position:absolute; left:12px; bottom:14px; width:290px; max-height:170px; overflow:hidden;
@@ -1740,7 +1740,7 @@
         <div id="test-panel-list" style="line-height:2;"></div>
         <div style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
             <div style="display:flex; justify-content:space-between;">
-                <span>超燃：几分算赢</span><b id="test-win-val" style="color:#ffd54f;">10</b>
+                <span>猫盾竞技：几分算赢</span><b id="test-win-val" style="color:#ffd54f;">10</b>
             </div>
             <input id="test-win-slider" type="range" min="1" max="20" value="10"
                    oninput="testSetWinScore(this.value)" style="width:100%; margin-top:4px;">
