@@ -17395,6 +17395,11 @@ async function enterExit(tab, key) {
             })())`));
             if (!c1.same) bad.push('打字把输入框重画了');
             if (c1.n1 !== 19 || c1.n2 < 1 || c1.n2 >= c1.n1 || c1.n3 !== c1.total) bad.push('图鉴筛选不对 ' + JSON.stringify(c1));
+            const cs = await N.eval(`(function () { let fk = Object.keys(SHOP_FACES).filter(function (k) { return k !== 'cat'; })[0]; let sv = auCatSvg('#fff', false, fk, { head: 'crown', waist: 'bell' }); let sv0 = auCatSvg('#fff', false, 'cat', null); return sv.indexOf('<image') >= 0 && sv.indexOf('#ffca28') >= 0 && sv0.indexOf('<image') < 0; })()`);
+            if (cs !== true) bad.push('座位上的猫没戴表情配饰');
+            await N.eval(`gState.au = null; auState().assets = 50000; auEnter(); auEnterSite(3); true;`);
+            const wf = await N.eval(`AUG.bidders.length === 4 && AUG.bidders.every(function (b) { return b.face !== undefined && 'acc' in b; })`);
+            if (wf !== true) bad.push('每只猫该有 face 和 acc');
             report('AU3 拍卖行第三批：类别、套装加成、红色、卡片档位、图鉴搜索筛选', bad.length === 0, bad.join(' / '));
             await N.close();
         }

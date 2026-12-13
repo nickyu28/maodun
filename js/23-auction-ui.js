@@ -21,7 +21,7 @@ const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--pan
     '.au details{background:var(--panel);border-radius:12px;padding:10px 14px;margin:10px 0}.au summary{cursor:pointer;font-weight:800}.au ul,.au ol{margin:6px 0 2px;padding-left:20px}.au li{margin:2px 0;font-size:15px}' +
     '.au .ahead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px}.au .ahead b{font-size:20px}.au .ahead .sp{margin-left:auto}' +
     '.au .seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 10px}.au .seat{position:relative;background:var(--panel);border-radius:16px;padding:8px 4px;text-align:center;border:2px solid transparent}.au .seat.me{border-color:var(--acc)}' +
-    '.au .seat svg.cat{width:52px;height:44px;display:block;margin:2px auto 0}.au .seat .nm{font-weight:800;font-size:14px}.au .seat .ch{font-size:12px;color:var(--mute)}' +
+    '.au .seat svg.cat{width:52px;height:50px;display:block;margin:2px auto 0}.au .seat .nm{font-weight:800;font-size:14px}.au .seat .ch{font-size:12px;color:var(--mute)}' +
     '.au .paddle{display:inline-block;margin-top:4px;background:#fff;color:#16130f;border:2px solid #16130f;border-radius:10px;padding:1px 8px;font-weight:900;font-size:14px;white-space:nowrap}.au .paddle.r1{background:var(--acc);border-color:var(--acc);color:#fff}.au .paddle.no{opacity:.5}' +
     '.au .seat .rk{position:absolute;top:6px;right:8px;font-size:12px;font-weight:900;color:var(--acc)}.au .seat .lc{font-size:11px;line-height:1.3;color:var(--mute);margin-top:4px;overflow:hidden;max-height:2.6em}' +
     '.au .bub{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:var(--acc);color:#fff;font-weight:900;font-size:13px;padding:2px 10px;border-radius:12px;white-space:nowrap;z-index:3;animation:aubub 1.4s ease-out both}' +
@@ -79,7 +79,29 @@ function auSvgOf(it, fill) {
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '">' + cells.map(function (x) { return '<rect x="' + x[1] * 18 + '" y="' + x[0] * 18 + '" width="18" height="18"/>'; }).join('') + '</clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity=".38"/>' + g + '</g>' + cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + col + '" stroke-width="1.5"/>'; }).join('') + '</svg>';
 }
 function auArt(it, mw, mh, cap) { let k = Math.min(cap || 99, mw / it.shape[0].length, mh / it.shape.length), svg = auSvgOf(it, false); return svg.replace('<svg ', '<svg width="' + (it.shape[0].length * k).toFixed(1) + '" height="' + (it.shape.length * k).toFixed(1) + '" '); }
-function auCatSvg(c, me) { return '<svg class="cat" viewBox="0 0 60 50" aria-hidden="true"><path d="M10 22L12 4l13 10M50 22L48 4 35 14" fill="' + c + '" stroke="#1d1a17" stroke-width="2" stroke-linejoin="round"/><ellipse cx="30" cy="28" rx="21" ry="17" fill="' + c + '" stroke="#1d1a17" stroke-width="2"/><ellipse cx="22" cy="26" rx="3" ry="4" fill="#1d1a17"/><ellipse cx="38" cy="26" rx="3" ry="4" fill="#1d1a17"/><circle cx="23" cy="25" r="1.1" fill="#fff"/><circle cx="39" cy="25" r="1.1" fill="#fff"/><path d="M28 32h4l-2 2z" fill="#e58a8a" stroke="#1d1a17" stroke-width="1.2"/><path d="M8 31h10M8 35h10M42 31h10M42 35h10" stroke="#1d1a17" stroke-width="1.2"/>' + (me ? '<path d="M17 42q13 7 26 0" fill="none" stroke="#ff5b1f" stroke-width="4" stroke-linecap="round"/>' : '') + '</svg>'; }
+const AU_FACE_URL = {};
+function auFaceUrl(k) { if (!AU_FACE_URL[k]) { try { AU_FACE_URL[k] = faceCanvas(k).toDataURL(); } catch (e) { AU_FACE_URL[k] = ''; } } return AU_FACE_URL[k]; }
+// 头饰和腰饰：简单画在小猫上，商店里的配饰 AI 也戴
+function auAccSvg(acc) {
+    if (!acc) return '';
+    let h = '', hd = acc.head, w = acc.waist;
+    if (hd === 'cap') h += '<path d="M14 14q16-14 32 0z" fill="#e53935" stroke="#1d1a17" stroke-width="1.5"/><path d="M12 14h18" stroke="#1d1a17" stroke-width="2.5" stroke-linecap="round"/>';
+    else if (hd === 'party') h += '<path d="M30 -2l-9 17h18z" fill="#ab47bc" stroke="#1d1a17" stroke-width="1.5" stroke-linejoin="round"/><circle cx="30" cy="-2" r="2.5" fill="#ffee58"/>';
+    else if (hd === 'crown') h += '<path d="M17 14l2-10 6 6 5-9 5 9 6-6 2 10z" fill="#ffca28" stroke="#1d1a17" stroke-width="1.5" stroke-linejoin="round"/>';
+    else if (hd === 'glasses') h += '<circle cx="22" cy="26" r="6" fill="none" stroke="#1d1a17" stroke-width="1.8"/><circle cx="38" cy="26" r="6" fill="none" stroke="#1d1a17" stroke-width="1.8"/><path d="M28 26h4" stroke="#1d1a17" stroke-width="1.8"/>';
+    else if (hd === 'shades') h += '<rect x="15" y="21" width="13" height="9" rx="3" fill="#111"/><rect x="32" y="21" width="13" height="9" rx="3" fill="#111"/><path d="M28 25h4" stroke="#111" stroke-width="2"/>';
+    else if (hd === 'star') h += '<path d="M30 0l2.4 5.6 6 .5-4.6 4 1.4 5.9L30 12.8l-5.2 3.2 1.4-5.9-4.6-4 6-.5z" fill="#ffee58" stroke="#1d1a17" stroke-width="1.2" stroke-linejoin="round"/>';
+    if (w === 'fish') h += '<path d="M40 44q5-4 10 0-5 4-10 0zM50 44l4-3v6z" fill="#90caf9" stroke="#1d1a17" stroke-width="1.2"/>';
+    else if (w === 'coin') h += '<circle cx="46" cy="45" r="4.5" fill="#ffca28" stroke="#1d1a17" stroke-width="1.3"/>';
+    else if (w === 'bell') h += '<circle cx="30" cy="45" r="4" fill="#ffd54f" stroke="#1d1a17" stroke-width="1.3"/><path d="M30 46v2" stroke="#1d1a17" stroke-width="1.2"/>';
+    else if (w === 'yarn') h += '<circle cx="14" cy="45" r="4.5" fill="#ef5350" stroke="#1d1a17" stroke-width="1.3"/><path d="M11 44q3 3 6 0" fill="none" stroke="#1d1a17" stroke-width="1"/>';
+    return h;
+}
+function auCatSvg(c, me, face, acc) {
+    let fu = face && face !== 'cat' ? auFaceUrl(face) : '';
+    let eyes = fu ? '<image href="' + fu + '" x="10" y="8" width="40" height="40"/>' : '<ellipse cx="22" cy="26" rx="3" ry="4" fill="#1d1a17"/><ellipse cx="38" cy="26" rx="3" ry="4" fill="#1d1a17"/><circle cx="23" cy="25" r="1.1" fill="#fff"/><circle cx="39" cy="25" r="1.1" fill="#fff"/><path d="M28 32h4l-2 2z" fill="#e58a8a" stroke="#1d1a17" stroke-width="1.2"/>';
+    return '<svg class="cat" viewBox="0 -8 60 58" aria-hidden="true" style="overflow:visible"><path d="M10 22L12 4l13 10M50 22L48 4 35 14" fill="' + c + '" stroke="#1d1a17" stroke-width="2" stroke-linejoin="round"/><ellipse cx="30" cy="28" rx="21" ry="17" fill="' + c + '" stroke="#1d1a17" stroke-width="2"/>' + eyes + '<path d="M8 31h10M8 35h10M42 31h10M42 35h10" stroke="#1d1a17" stroke-width="1.2"/>' + (me ? '<path d="M17 42q13 7 26 0" fill="none" stroke="#ff5b1f" stroke-width="4" stroke-linecap="round"/>' : '') + auAccSvg(acc) + '</svg>';
+}
 // ── 箱子：占格表和知道的信息 ──
 function auOcc(box) { let o = []; for (let r = 0; r < AU_ROWS; r++) o.push(new Array(AU_COLS).fill(-1)); box.items.forEach(function (e, i) { auItemCells(AU_BY_ID[e.id]).forEach(function (x) { o[e.r + x[0]][e.c + x[1]] = i; }); }); return o; }
 function auNewK() { return { outline: new Set(), qual: new Set(), val: new Set(), full: new Set(), empty: new Set(), rowHit: {}, colHit: {}, facts: [] }; }
@@ -232,11 +254,11 @@ function auEnterSite(i) {
     if (AUG && AUG.timer) clearInterval(AUG.timer);
     a.assets -= site.entry; saveProgress();
     let seed = Math.floor(Math.random() * 1e9) + 1, box = auGenBox(site.key, seed), occ = auOcc(box);
-    let me = { name: '你', me: true, role: a.role || 'appraiser', bid: 0, tb: Math.random(), cards: [], col: auHex(typeof mySkinColor === 'function' ? mySkinColor(0x7d8fa3) : 0x7d8fa3) };
+    let me = { name: '你', me: true, role: a.role || 'appraiser', bid: 0, tb: Math.random(), cards: [], face: typeof myFace === 'function' ? myFace() : 'cat', acc: gState.acc || null, title: typeof myTitle === 'function' ? myTitle() : null, col: auHex(typeof mySkinColor === 'function' ? mySkinColor(0x7d8fa3) : 0x7d8fa3) };
     let roles = ['appraiser', 'counter', 'measurer', 'valuer', 'finder', 'scanner', 'collector', 'veteran', 'tally', 'fxman', 'serman', 'sniper', 'stat', 'bookworm'];
     let ais = AUI_AIN.map(function (n, k) {
         let gz = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-        return { name: n, col: auHex(typeof aiSkinColor === 'function' ? aiSkinColor([0xf08a24, 0x8e8e93, 0xf1dfbd][k]) : [0xf08a24, 0x8e8e93, 0xf1dfbd][k]), role: auPick(roles), pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: 0.5, crazy: Math.random() };
+        return { name: n, col: auHex(typeof aiSkinColor === 'function' ? aiSkinColor([0xf08a24, 0x8e8e93, 0xf1dfbd][k]) : [0xf08a24, 0x8e8e93, 0xf1dfbd][k]), face: aiRandomFace(), acc: aiRandomAcc(), title: aiRandomTitle(), role: auPick(roles), pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: 0.5, crazy: Math.random() };
     });
     let shout = site.bid === 'shout';
     AUG = { vi: i, v: site, box: box, occ: occ, K: auNewK(), round: 1, refresh: 3, ct: 0, picks: shout ? site.info.length : 0, bidders: [me].concat(ais), log: [], budget: a.assets, det: 0, phase: 'bid', before: { assets: a.assets + site.entry, cols: auCols(), roles: auRoleList().filter(function (r) { return r.done; }).map(function (r) { return r.key; }) }, hideAssets: false };
@@ -473,7 +495,7 @@ function auVSeats() {
     let G = AUG, v = G.v, open = G.phase === 'open', now = Date.now();
     return '<div class="seats">' + G.bidders.map(function (b) {
         let rk = auRankOf(b), hid = v.blind && !b.me && !open, age = now - (b.sayAt || 0), pv = b.bid ? (hid ? '？' : auFmt(b.bid)) : '没出', rl = AU_ROLES.filter(function (r) { return r.key === b.role; })[0];
-        return '<div class="seat' + (b.me ? ' me' : '') + '">' + (b.say && age < 1400 ? '<span class="bub" style="animation-delay:-' + age + 'ms">' + b.say + '</span>' : '') + (rk ? '<span class="rk">第 ' + rk + '</span>' : '') + auCatSvg(b.col, b.me) + '<div class="nm">' + b.name + '</div><div class="ch">' + (rl ? rl.name : '') + '</div><span class="paddle' + (rk === 1 ? ' r1' : '') + (b.bid ? '' : ' no') + (b.flash ? ' raise' : '') + '">' + pv + '</span>' + (b.cards.length ? '<div class="lc">' + b.cards[b.cards.length - 1] + '</div>' : '') + '</div>';
+        return '<div class="seat' + (b.me ? ' me' : '') + '">' + (b.say && age < 1400 ? '<span class="bub" style="animation-delay:-' + age + 'ms">' + b.say + '</span>' : '') + (rk ? '<span class="rk">第 ' + rk + '</span>' : '') + auCatSvg(b.col, b.me, b.face, b.acc) + '<div class="nm">' + b.name + '</div>' + (b.title && typeof TITLES !== 'undefined' && TITLES[b.title] ? '<div class="ch">' + TITLES[b.title].name + '</div>' : '') + '<div class="ch">' + (rl ? rl.name : '') + '</div><span class="paddle' + (rk === 1 ? ' r1' : '') + (b.bid ? '' : ' no') + (b.flash ? ' raise' : '') + '">' + pv + '</span>' + (b.cards.length ? '<div class="lc">' + b.cards[b.cards.length - 1] + '</div>' : '') + '</div>';
     }).join('') + '</div>';
 }
 function auVAuc() {
