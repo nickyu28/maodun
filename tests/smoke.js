@@ -17367,7 +17367,9 @@ async function enterExit(tab, key) {
                 if (!(await N.eval(`AUG.phase === 'bid' && AUG.K.facts.length >= 1`))) bad.push('选完卡该进出价并多一条信息');
                 await N.eval(`auResolve(auNeed(AUG.bidders[0])); true;`);
                 if (!(await N.eval(`AUG.phase === 'open'`))) bad.push('快拍出完价该开箱');
-                await N.eval(`auFinishOpen(); true;`);
+                if (!(await N.eval(`!!auRoot.querySelector('.stamp') && !!auRoot.querySelector('.lid')`))) bad.push('开箱一开始该先盖章');
+                await N.eval(`AUG.winner = AUG.bidders[0]; AUG.box.items.forEach(function (e) { e.q = 6; }); auFinishOpen(); true;`);
+                if (!(await N.eval(`AUG.flown === true`))) bad.push('拍下金红该有飞进仓库的动画');
                 const r1 = JSON.parse(await N.eval(`JSON.stringify({ stage: AUG.stage, assets: auState().assets, games: auState().games, shown: auRoot.querySelector('#au-view').innerText.indexOf('开箱') >= 0, ico: auRoot.querySelectorAll('.ico').length, total: AUG.res.total })`));
                 if (r1.stage !== 'done' || !r1.shown) bad.push('开箱结果没出来 ' + JSON.stringify(r1));
                 if (r1.assets < 0 || r1.games !== 1) bad.push('结算后资产或局数不对 ' + JSON.stringify(r1));
