@@ -17261,8 +17261,9 @@ async function enterExit(tab, key) {
             const r = JSON.parse(await N.eval(`(function () {
                 let o = { bad: [] };
                 let real = AU_ITEMS.filter(function (i) { return !i.fx; });
-                o.n = real.length;
-                AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 4 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); });
+                o.n = real.length; o.fxn = AU_FX.length;
+                AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 4 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
+                let tn = {}; AU_ITEMS.forEach(function (i) { if (tn[i.name]) o.bad.push('重名 ' + i.name); tn[i.name] = 1; });
                 AU_SERIES.forEach(function (s, k) { let c = real.filter(function (i) { return i.series === k; }); if (c.length !== 4 || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 4 件金红 ' + s); });
                 AU_SITES.forEach(function (st) {
                     for (let seed = 1; seed <= 40; seed++) {
@@ -17282,16 +17283,17 @@ async function enterExit(tab, key) {
                 gState.au = null; let a = auState(); o.cols0 = auCols(); o.assets0 = a.assets;
                 let reds = AU_ITEMS.filter(function (i) { return i.q === 6; });
                 auStash(reds[0].id); auStash(reds[0].id); o.wh = a.wh.length; o.cols1 = auCols();
-                let per = auIdlePerHour(); o.per = per;
+                o.tasks = auTaskList().length; let per = auIdlePerHour(); o.per = per;
                 a.lastClaim = Date.now() - 100 * 3600000; let got = auIdleClaim(Date.now()); o.cap = Math.abs(got - per * 8) <= 8;
                 let saved = JSON.stringify(gState.au); saveProgress();
                 return JSON.stringify(o); })()`));
-            if (r.n < 45) bad.push('物品不到 45 件 ' + r.n);
+            if (r.n !== 90 || r.fxn !== 10) bad.push('物品该是 90 件加 10 个特效 ' + r.n + ' ' + r.fxn);
             if (r.bad.length) bad.push(r.bad.slice(0, 4).join(' / '));
             if (r.cert !== 1600) bad.push('鉴定证书没翻倍 ' + r.cert);
             if (r.goldQ !== 2) bad.push('点金石没升一档 ' + r.goldQ);
             if (r.cols0 !== 12 || r.assets0 !== 2000) bad.push('起步仓库或资产不对');
-            if (r.cols1 !== 13) bad.push('第一次进红该加一行 ' + r.cols1);
+            if (r.cols1 !== 13) bad.push('第一次进红该加一列 ' + r.cols1);
+            if (r.tasks !== 18) bad.push('仓库任务该是 18 个 ' + r.tasks);
             if (r.wh !== 2) bad.push('金红该自动进仓库 ' + r.wh);
             if (!r.cap) bad.push('挂机该最多算 8 小时');
             // 角色任务
