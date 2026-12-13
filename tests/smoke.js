@@ -17274,11 +17274,23 @@ async function enterExit(tab, key) {
                     }
                     if (st.entry * 50 > st.maxVal + 1 || (st.need !== st.entry * 10 && st.entry > 0 && st.key !== 'blind' && st.key !== 'fast')) { /* 规则表里个别场次的数字就是这样定的，不查 */ }
                 });
+                // 场次越高箱子越值钱：每档中位数都比上一档高，也都不低于这一档下限的一半
+                let prev = 0; AU_SITES.forEach(function (st) { let a = []; for (let k = 1; k <= 80; k++) a.push(auGenBox(st.key, k * 104729 + 11).total); a.sort(function (x, y) { return x - y; }); let med = a[40]; if (med <= prev) o.bad.push(st.key + ' 中位数没比上一档高 ' + med + ' ' + prev); if (med < st.lo / 2) o.bad.push(st.key + ' 中位数太低 ' + med); prev = med; });
                 // 结算：点金石升档、估价锤涨三成、鉴定证书翻倍；特效只在结算里算
                 let box = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_cert', r: 3, c: 0, v: 100, q: 0 }] };
                 let st1 = auSettleBox(box); o.cert = st1.rows[0].v; o.sum = st1.total;
                 let box2 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_gold', r: 3, c: 0, v: 100, q: 0 }] };
                 let st2 = auSettleBox(box2); o.goldQ = st2.rows[0].q;
+                // 不同种类的特效能叠在同一件上，同一种特效不改同一件两次；亮开顺序从上到下从左到右
+                let box3 = { seed: 5, items: [{ id: 'it10', r: 5, c: 0, v: 800, q: 1 }, { id: 'it3', r: 0, c: 9, v: 300, q: 0 }, { id: 'fx_gold', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
+                let st3 = auSettleBox(box3); o.order = st3.order.join(','); o.steps = st3.steps.map(function (x) { return x.targets.length; }).join(',');
+                o.once = 0;
+                let rvb = { seed: 5, items: [{ id: 'it0', r: 0, c: 0, v: 150, q: 0 }, { id: 'it89', r: 1, c: 0, v: 900000, q: 6 }, { id: 'it30', r: 2, c: 0, v: 1500, q: 2 }] };
+                let rp = auSettleBox(rvb).reveal; o.rvOrder = rp.map(function (x) { return x.i; }).join(','); o.rvDur = rp.map(function (x) { return x.dur; }).join(','); o.rvAt = rp.map(function (x) { return x.at; }).join(',');
+                let box4 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_gold', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
+                let st4 = auSettleBox(box4); o.one = st4.rows[0].notes.join('+');
+                let box5 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_cert', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
+                o.same = auSettleBox(box5).rows[0].v;
                 // 仓库和存档
                 gState.au = null; let a = auState(); o.cols0 = auCols(); o.assets0 = a.assets;
                 let reds = AU_ITEMS.filter(function (i) { return i.q === 6; });
@@ -17290,6 +17302,11 @@ async function enterExit(tab, key) {
             if (r.n !== 90 || r.fxn !== 10) bad.push('物品该是 90 件加 10 个特效 ' + r.n + ' ' + r.fxn);
             if (r.bad.length) bad.push(r.bad.slice(0, 4).join(' / '));
             if (r.cert !== 1600) bad.push('鉴定证书没翻倍 ' + r.cert);
+            if (r.order !== '1,0,2,3' && r.order !== '1,2,3,0') bad.push('亮开顺序不对 ' + r.order);
+            if (r.rvOrder !== '0,1,2') bad.push('扫过去的顺序不对 ' + r.rvOrder);
+            if (r.rvDur !== '150,2400,400' || r.rvAt !== '0,150,2550') bad.push('品质越高亮得越慢 ' + r.rvDur + ' ' + r.rvAt);
+                        if (r.one !== '升一档+翻倍') bad.push('不同种类的特效该能叠 ' + r.one);
+            if (r.same !== 1600) bad.push('同一种特效不该改同一件两次 ' + r.same);
             if (r.goldQ !== 2) bad.push('点金石没升一档 ' + r.goldQ);
             if (r.cols0 !== 12 || r.assets0 !== 2000) bad.push('起步仓库或资产不对');
             if (r.cols1 !== 13) bad.push('第一次进红该加一列 ' + r.cols1);
@@ -17299,7 +17316,7 @@ async function enterExit(tab, key) {
             // 角色任务
             const ro = JSON.parse(await N.eval(`(function () { gState.au = null; let a = auState(); let o = { a: auRoleUnlocked('measurer'), b: auRoleUnlocked('appraiser') }; a.games = 5; o.c = auRoleUnlocked('measurer'); return JSON.stringify(o); })()`));
             if (ro.a || !ro.b || !ro.c) bad.push('角色解锁不对 ' + JSON.stringify(ro));
-            // 破产金：只在资产不够再进刚才场次时出现，补亏的一半，最多入场的 5 倍，每天 3 次，跳蚤市场不触发
+            // 破产金：只在资产不够再进刚才场次时出现，金额固定只跟场次有关，每天 3 次，跳蚤市场不触发
             const bk = JSON.parse(await N.eval(`(function () {
                 gState.au = null; let a = auState(), o = {};
                 a.assets = 5000; let box = auGenBox('antique', 3);
@@ -17310,9 +17327,9 @@ async function enterExit(tab, key) {
                 a.lastSite = 'flea'; a.lastLoss = 500; a.assets = 0; o.flea = auBankruptOffer('flea'); o.n = n;
                 return JSON.stringify(o); })()`));
             if (bk.assets < 0) bad.push('资产变负数 ' + bk.assets);
-            if (bk.offer2 !== 4000) bad.push('破产金该补亏的一半 ' + bk.offer2);
+            if (bk.offer2 !== 20000) bad.push('破产金该是入场的 2 倍 ' + bk.offer2);
             if (bk.other !== 0) bad.push('别的场次不该有破产金');
-            if (bk.cap5 !== 50000) bad.push('破产金上限该是入场 5 倍 ' + bk.cap5);
+            if (bk.cap5 !== 20000) bad.push('破产金不该跟亏多少有关 ' + bk.cap5);
             if (bk.n !== 3) bad.push('破产金每天该 3 次 ' + bk.n);
             if (bk.flea !== 0) bad.push('跳蚤市场不该触发破产金');
             // 存档能读回来
