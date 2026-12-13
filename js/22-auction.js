@@ -179,33 +179,46 @@ function auGenBox(siteKey, seed) {
     }
     return { site: siteKey, seed: seed, items: items, total: total };
 }
-// 结算：先算升降档，再算涨价和翻倍。返回每件结算后的值和一份说明
+// 结算：先一件一件亮开（从上到下，从左到右），全部亮开以后，特效道具也按这个顺序一个个生效。
+// 一件东西最多被一个特效改一次，已经被改过的，后面的特效不再碰它（冲突的不叠加）。
+// 返回 order 亮开顺序，steps 每个特效干了什么，rows 每件结算后的样子，total 总值
 function auSettleBox(box, rnd) {
     rnd = rnd || auRng(box.seed ^ 0x9e3779b9);
-    let rows = box.items.map(function (e, i) { return { i: i, id: e.id, q: e.q, v: e.v, notes: [] }; });
+    let rows = box.items.map(function (e, i) { return { i: i, id: e.id, q: e.q, v: e.v, r: e.r, c: e.c, notes: [], touched: false }; });
+    rows.sort(function (a, b) { return a.r - b.r || a.c - b.c; });
+    let order = rows.map(function (r) { return r.i; });
     let real = rows.filter(function (r) { return !AU_BY_ID[r.id].fx; });
+    let free = function () { return real.filter(function (r) { return !r.touched; }); };
+    let steps = [];
     let shift = function (r, d) {
-        let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return;
+        let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return false;
         let a = AU_QRANGE[r.q], b = AU_QRANGE[q2], t = (r.v - a[0]) / Math.max(1, a[1] - a[0]);
-        r.v = Math.max(AU_MIN_VALUE, Math.round(b[0] + (b[1] - b[0]) * Math.max(0, Math.min(1, t)))); r.q = q2; r.notes.push(d > 0 ? '升一档' : '降一档');
+        r.v = Math.max(AU_MIN_VALUE, Math.round(b[0] + (b[1] - b[0]) * Math.max(0, Math.min(1, t)))); r.q = q2; r.notes.push(d > 0 ? '升一档' : '降一档'); return true;
     };
-    let has = function (id) { return rows.some(function (r) { return r.id === id; }); };
-    let count = function (id) { return rows.filter(function (r) { return r.id === id; }).length; };
-    let pickOne = function () { return real[Math.floor(rnd() * real.length)]; };
-    // 先算升降档
-    for (let n = count('fx_gold'); n > 0 && real.length; n--) shift(pickOne(), 1);
-    for (let n = count('fx_luck'); n > 0; n--) real.forEach(function (r) { if (rnd() < 0.15) shift(r, 1); });
-    for (let n = count('fx_spray'); n > 0 && real.length; n--) shift(pickOne(), -1);
-    for (let n = count('fx_sieve'); n > 0 && real.length; n--) shift(real.reduce(function (a, b) { return b.v < a.v ? b : a; }), 1);
-    for (let n = count('fx_stain'); n > 0 && real.length; n--) shift(real.reduce(function (a, b) { return b.v > a.v ? b : a; }), -1);
-    // 再算涨价和翻倍
-    for (let n = count('fx_hammer'); n > 0 && real.length; n--) { let q = pickOne().q; real.forEach(function (r) { if (r.q === q) { r.v = Math.round(r.v * 1.3); r.notes.push('涨三成'); } }); }
-    for (let n = count('fx_lens'); n > 0 && real.length; n--) { let sm = real.reduce(function (a, b) { return AU_BY_ID[b.id].cells < AU_BY_ID[a.id].cells ? b : a; }); sm.v = Math.round(sm.v * 1.5); sm.notes.push('涨五成'); }
-    for (let n = count('fx_table'); n > 0; n--) real.forEach(function (r) { if (r.q <= 2) { r.v = Math.round(r.v * 1.2); r.notes.push('涨两成'); } });
-    for (let n = count('fx_thread'); n > 0; n--) real.forEach(function (r) { let s2 = AU_BY_ID[r.id].series; if (s2 !== null && s2 !== undefined) { r.v = Math.round(r.v * 1.2); r.notes.push('涨两成'); } });
-    for (let n = count('fx_cert'); n > 0 && real.length; n--) { let top = real.reduce(function (a, b) { return b.v > a.v ? b : a; }); top.v *= 2; top.notes.push('翻倍'); }
+    let mul = function (r, k, note) { r.v = Math.round(r.v * k); r.notes.push(note); };
+    let pick = function (arr) { return arr[Math.floor(rnd() * arr.length)]; };
+    let low = function (arr) { return arr.reduce(function (a, b) { return b.v < a.v ? b : a; }); };
+    let top = function (arr) { return arr.reduce(function (a, b) { return b.v > a.v ? b : a; }); };
+    rows.filter(function (r) { return AU_BY_ID[r.id].fx; }).forEach(function (f) {
+        let hit = [], pool = free(), t;
+        if (pool.length) {
+            if (f.id === 'fx_gold') { t = pick(pool); if (shift(t, 1)) hit.push(t); }
+            else if (f.id === 'fx_luck') { pool.forEach(function (r) { if (rnd() < 0.15 && shift(r, 1)) hit.push(r); }); }
+            else if (f.id === 'fx_spray') { t = pick(pool); if (shift(t, -1)) hit.push(t); }
+            else if (f.id === 'fx_sieve') { t = low(pool); if (shift(t, 1)) hit.push(t); }
+            else if (f.id === 'fx_stain') { t = top(pool); if (shift(t, -1)) hit.push(t); }
+            else if (f.id === 'fx_hammer') { let q = pick(pool).q; pool.forEach(function (r) { if (r.q === q) { mul(r, 1.3, '涨三成'); hit.push(r); } }); }
+            else if (f.id === 'fx_lens') { t = pool.reduce(function (a, b) { return AU_BY_ID[b.id].cells < AU_BY_ID[a.id].cells ? b : a; }); mul(t, 1.5, '涨五成'); hit.push(t); }
+            else if (f.id === 'fx_table') { pool.forEach(function (r) { if (r.q <= 2) { mul(r, 1.2, '涨两成'); hit.push(r); } }); }
+            else if (f.id === 'fx_thread') { pool.forEach(function (r) { let sr = AU_BY_ID[r.id].series; if (sr !== null && sr !== undefined) { mul(r, 1.2, '涨两成'); hit.push(r); } }); }
+            else if (f.id === 'fx_cert') { t = top(pool); mul(t, 2, '翻倍'); hit.push(t); }
+        }
+        hit.forEach(function (r) { r.touched = true; });
+        steps.push({ fx: f.id, from: f.i, targets: hit.map(function (r) { return r.i; }) });
+    });
     let sum = rows.reduce(function (a, r) { return a + r.v; }, 0);
-    return { rows: rows, total: sum };
+    rows.sort(function (a, b) { return a.i - b.i; });
+    return { rows: rows, total: sum, order: order, steps: steps };
 }
 // ── 存档：gState.au ──
 function auState() {
