@@ -190,16 +190,16 @@ function auRevealPlan(items) {
     return list.map(function (x) { let o = { i: x.i, at: t, dur: AU_REVEAL_MS[x.q] }; t += o.dur; return o; });
 }
 // 结算：先一件一件亮开（从上到下，从左到右），全部亮开以后，特效道具也按这个顺序一个个生效。
-// 一件东西最多被一个特效改一次，已经被改过的，后面的特效不再碰它（冲突的不叠加）。
+// 不同种类的特效可以叠在同一件上，同一种特效不会改同一件两次。
 // 返回 order 亮开顺序，steps 每个特效干了什么，rows 每件结算后的样子，total 总值
 function auSettleBox(box, rnd) {
     rnd = rnd || auRng(box.seed ^ 0x9e3779b9);
-    let rows = box.items.map(function (e, i) { return { i: i, id: e.id, q: e.q, v: e.v, r: e.r, c: e.c, notes: [], touched: false }; });
+    let rows = box.items.map(function (e, i) { return { i: i, id: e.id, q: e.q, v: e.v, r: e.r, c: e.c, notes: [], used: {} }; });
     rows.sort(function (a, b) { return a.r - b.r || a.c - b.c; });
     let order = rows.map(function (r) { return r.i; });
     let reveal = auRevealPlan(box.items);
     let real = rows.filter(function (r) { return !AU_BY_ID[r.id].fx; });
-    let free = function () { return real.filter(function (r) { return !r.touched; }); };
+    let free = function (id) { return real.filter(function (r) { return !r.used[id]; }); };
     let steps = [];
     let shift = function (r, d) {
         let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return false;
@@ -211,7 +211,7 @@ function auSettleBox(box, rnd) {
     let low = function (arr) { return arr.reduce(function (a, b) { return b.v < a.v ? b : a; }); };
     let top = function (arr) { return arr.reduce(function (a, b) { return b.v > a.v ? b : a; }); };
     rows.filter(function (r) { return AU_BY_ID[r.id].fx; }).forEach(function (f) {
-        let hit = [], pool = free(), t;
+        let hit = [], pool = free(f.id), t;
         if (pool.length) {
             if (f.id === 'fx_gold') { t = pick(pool); if (shift(t, 1)) hit.push(t); }
             else if (f.id === 'fx_luck') { pool.forEach(function (r) { if (rnd() < 0.15 && shift(r, 1)) hit.push(r); }); }
@@ -224,7 +224,7 @@ function auSettleBox(box, rnd) {
             else if (f.id === 'fx_thread') { pool.forEach(function (r) { let sr = AU_BY_ID[r.id].series; if (sr !== null && sr !== undefined) { mul(r, 1.2, '涨两成'); hit.push(r); } }); }
             else if (f.id === 'fx_cert') { t = top(pool); mul(t, 2, '翻倍'); hit.push(t); }
         }
-        hit.forEach(function (r) { r.touched = true; });
+        hit.forEach(function (r) { r.used[f.id] = 1; });
         steps.push({ fx: f.id, from: f.i, targets: hit.map(function (r) { return r.i; }) });
     });
     let sum = rows.reduce(function (a, r) { return a + r.v; }, 0);

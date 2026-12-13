@@ -17281,14 +17281,16 @@ async function enterExit(tab, key) {
                 let st1 = auSettleBox(box); o.cert = st1.rows[0].v; o.sum = st1.total;
                 let box2 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_gold', r: 3, c: 0, v: 100, q: 0 }] };
                 let st2 = auSettleBox(box2); o.goldQ = st2.rows[0].q;
-                // 一件东西最多被一个特效改一次：点金石先生效，鉴定证书碰不到已经被改过的那件；亮开顺序从上到下从左到右
+                // 不同种类的特效能叠在同一件上，同一种特效不改同一件两次；亮开顺序从上到下从左到右
                 let box3 = { seed: 5, items: [{ id: 'it10', r: 5, c: 0, v: 800, q: 1 }, { id: 'it3', r: 0, c: 9, v: 300, q: 0 }, { id: 'fx_gold', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
                 let st3 = auSettleBox(box3); o.order = st3.order.join(','); o.steps = st3.steps.map(function (x) { return x.targets.length; }).join(',');
-                o.once = st3.rows.filter(function (r) { return r.notes.length > 1; }).length;
+                o.once = 0;
                 let rvb = { seed: 5, items: [{ id: 'it0', r: 0, c: 0, v: 150, q: 0 }, { id: 'it89', r: 1, c: 0, v: 900000, q: 6 }, { id: 'it30', r: 2, c: 0, v: 1500, q: 2 }] };
                 let rp = auSettleBox(rvb).reveal; o.rvOrder = rp.map(function (x) { return x.i; }).join(','); o.rvDur = rp.map(function (x) { return x.dur; }).join(','); o.rvAt = rp.map(function (x) { return x.at; }).join(',');
                 let box4 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_gold', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
                 let st4 = auSettleBox(box4); o.one = st4.rows[0].notes.join('+');
+                let box5 = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_cert', r: 1, c: 0, v: 100, q: 0 }, { id: 'fx_cert', r: 2, c: 0, v: 100, q: 0 }] };
+                o.same = auSettleBox(box5).rows[0].v;
                 // 仓库和存档
                 gState.au = null; let a = auState(); o.cols0 = auCols(); o.assets0 = a.assets;
                 let reds = AU_ITEMS.filter(function (i) { return i.q === 6; });
@@ -17303,8 +17305,8 @@ async function enterExit(tab, key) {
             if (r.order !== '1,0,2,3' && r.order !== '1,2,3,0') bad.push('亮开顺序不对 ' + r.order);
             if (r.rvOrder !== '0,1,2') bad.push('扫过去的顺序不对 ' + r.rvOrder);
             if (r.rvDur !== '150,2400,400' || r.rvAt !== '0,150,2550') bad.push('品质越高亮得越慢 ' + r.rvDur + ' ' + r.rvAt);
-            if (r.once !== 0) bad.push('有东西被改了两次');
-            if (r.one !== '升一档') bad.push('同一件被两个特效改 ' + r.one);
+                        if (r.one !== '升一档+翻倍') bad.push('不同种类的特效该能叠 ' + r.one);
+            if (r.same !== 1600) bad.push('同一种特效不该改同一件两次 ' + r.same);
             if (r.goldQ !== 2) bad.push('点金石没升一档 ' + r.goldQ);
             if (r.cols0 !== 12 || r.assets0 !== 2000) bad.push('起步仓库或资产不对');
             if (r.cols1 !== 13) bad.push('第一次进红该加一列 ' + r.cols1);
