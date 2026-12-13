@@ -315,12 +315,18 @@ const AU_ROLES = [
     { key: 'appraiser', name: '鉴定师', info: '开拍亮出一件东西的轮廓和品质', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
     { key: 'counter', name: '清点员', info: '开拍知道一共几件、空格多少', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
     { key: 'measurer', name: '测量员', info: '开拍亮出最大那件的轮廓', task: '打满 5 局', ok: function (a) { return a.games >= 5; }, prog: function (a) { return [a.games, 5]; } },
-    { key: 'valuer', name: '估价师', info: '开拍知道总价值的大概范围', task: '一局赚到 5000', ok: function (a) { return a.bestGain >= 5000; }, prog: function (a) { return [a.bestGain, 5000]; } },
+    { key: 'valuer', name: '估价师', info: '开拍知道某个品质的东西总价', task: '一局赚到 5000', ok: function (a) { return a.bestGain >= 5000; }, prog: function (a) { return [a.bestGain, 5000]; } },
     { key: 'detective', name: '侦探', info: '每轮看到一只 AI 的卡亮了什么', task: '拍下 10 箱', ok: function (a) { return a.boxes >= 10; }, prog: function (a) { return [a.boxes, 10]; } },
     { key: 'finder', name: '寻宝猫', info: '开拍知道有没有金红', task: '仓库进 1 件金红', ok: function (a) { return a.goldRed >= 1; }, prog: function (a) { return [a.goldRed, 1]; } },
     { key: 'scanner', name: '扫描员', info: '开拍亮出一块 3×3', task: '一共赚到 5 万', ok: function (a) { return a.totalGain >= 50000; }, prog: function (a) { return [a.totalGain, 50000]; } },
     { key: 'collector', name: '收藏家', info: '开拍知道箱子里有哪些系列', task: '仓库进 5 件金红', ok: function (a) { return a.goldRed >= 5; }, prog: function (a) { return [a.goldRed, 5]; } },
-    { key: 'veteran', name: '老江湖', info: '开拍知道每只 AI 的性格', task: '打满 30 局', ok: function (a) { return a.games >= 30; }, prog: function (a) { return [a.games, 30]; } }
+    { key: 'veteran', name: '老江湖', info: '开拍知道每只 AI 的性格', task: '打满 30 局', ok: function (a) { return a.games >= 30; }, prog: function (a) { return [a.games, 30]; } },
+    { key: 'tally', name: '数格员', info: '开拍知道所有东西一共占多少格', task: '打满 3 局', ok: function (a) { return a.games >= 3; }, prog: function (a) { return [a.games, 3]; } },
+    { key: 'fxman', name: '特效通', info: '开拍知道有哪些特效道具', task: '拍下 20 箱', ok: function (a) { return a.boxes >= 20; }, prog: function (a) { return [a.boxes, 20]; } },
+    { key: 'serman', name: '系列通', info: '开拍知道箱里有几个系列', task: '凑齐 1 个系列', ok: function (a) { return Object.keys(a.serDone || {}).length >= 1; }, prog: function (a) { return [Object.keys(a.serDone || {}).length, 1]; } },
+    { key: 'sniper', name: '神射手', info: '开拍亮出一件金红的轮廓', task: '仓库进 3 件金红', ok: function (a) { return a.goldRed >= 3; }, prog: function (a) { return [a.goldRed, 3]; } },
+    { key: 'stat', name: '统计员', info: '开拍亮出最小那件的轮廓', task: '打满 40 局', ok: function (a) { return a.games >= 40; }, prog: function (a) { return [a.games, 40]; } },
+    { key: 'bookworm', name: '图鉴迷', info: '开拍亮出最贵那件的轮廓', task: '图鉴见过 50 件', ok: function (a) { return Object.keys(a.seen).length >= 50; }, prog: function (a) { return [Object.keys(a.seen).length, 50]; } },
 ];
 function auRoleUnlocked(key) { let a = auState(), r = AU_ROLES.filter(function (x) { return x.key === key; })[0]; return !!r && r.ok(a); }
 function auRoleList() { let a = auState(); return AU_ROLES.map(function (r) { let p = r.prog(a); return { key: r.key, name: r.name, info: r.info, task: r.task, done: r.ok(a), have: Math.min(p[0], p[1]), need: p[1] }; }); }

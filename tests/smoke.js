@@ -17377,13 +17377,27 @@ async function enterExit(tab, key) {
                 const cd = JSON.parse(await N.eval(`(function () {
                     let o = { keys: AUI_CARDS.map(function (c) { return c.k; }), bad: [] };
                     AUG = { box: auGenBox('antique', 77), K: auNewK() }; AUG.occ = auOcc(AUG.box);
-                    ['sizeAvg', 'sizeTotal', 'qAvg', 'qTotal', 'cellsAvg', 'cellsTotal', 'qCells', 'serTotal'].forEach(function (k) {
+                    o.n = AUI_CARDS.length; o.tn = [0, 1, 2].map(function (t) { return AUI_CARDS.filter(function (c) { return c.t === t; }).length; });
+                    AUI_CARDS.map(function (c) { return c.k; }).forEach(function (k) {
                         let def = AUI_CARDS.filter(function (c) { return c.k === k; })[0]; if (!def) { o.bad.push('缺 ' + k); return; }
-                        for (let n = 0; n < 12; n++) { let p = typeof def.p === 'string' ? auPickParam(def.p) : null, name = def.n(p), K = auNewK(), t = auApplyCard({ def: def, p: p, name: name, t: def.t }, AUG.box, K, AUG.occ); if (!/格|价/.test(name) || !/格|价|没有/.test(t)) o.bad.push(k + ' ' + name + ' ' + t); }
+                        for (let n = 0; n < 12; n++) { let p = typeof def.p === 'string' ? auPickParam(def.p) : def.p ? def.p() : null, name = def.n(p), K = auNewK(), t = auApplyCard({ def: def, p: p, name: name, t: def.t }, AUG.box, K, AUG.occ); if (!name || !t || /undefined|NaN/.test(name + t)) o.bad.push(k + ' ' + name + ' ' + t); }
                     });
                     return JSON.stringify(o); })()`));
                 if (cd.keys.indexOf('range') >= 0) bad.push('不指类的总价值卡该去掉');
+                if (cd.n < 45 || Math.min.apply(null, cd.tn) < 12) bad.push('信息卡种类太少 ' + cd.n + ' ' + cd.tn.join(','));
                 if (cd.bad.length) bad.push(cd.bad.slice(0, 3).join(' / '));
+                await N.eval(`AUG = null; true;`);
+                // 角色：一共 15 个，每个开拍给的信息不超过 1 到 2 张卡，只给信息不改别的
+                const rl = JSON.parse(await N.eval(`(function () {
+                    let o = { n: AU_ROLES.length, bad: [] }, a = auState();
+                    AU_ROLES.forEach(function (r) {
+                        let box = auGenBox('antique', 5 + AU_ROLES.indexOf(r)); AUG = { box: box, K: auNewK(), occ: auOcc(box), bidders: [{ name: '你' }, { name: 'a', pers: '稳健' }, { name: 'b', pers: '稳健' }, { name: 'c', pers: '稳健' }] };
+                        a.role = r.key; auStartFacts(AUG);
+                        if (r.key !== 'detective' && (!AUG.K.facts.length || /undefined|NaN/.test(AUG.K.facts.join('')))) o.bad.push(r.key + ' ' + AUG.K.facts.join('|'));
+                    });
+                    a.role = 'appraiser'; return JSON.stringify(o); })()`));
+                if (rl.n !== 15) bad.push('角色该是 15 个 ' + rl.n);
+                if (rl.bad.length) bad.push('角色开拍没给出信息 ' + rl.bad.slice(0, 3).join(' / '));
                 await N.eval(`AUG = null; true;`);
                 // 喊价场：跳蚤市场
                 await N.eval(`auEnterSite(0); true;`);
