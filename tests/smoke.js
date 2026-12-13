@@ -17373,6 +17373,18 @@ async function enterExit(tab, key) {
                 const r1 = JSON.parse(await N.eval(`JSON.stringify({ stage: AUG.stage, assets: auState().assets, games: auState().games, shown: auRoot.querySelector('#au-view').innerText.indexOf('开箱') >= 0, ico: auRoot.querySelectorAll('.ico').length, total: AUG.res.total })`));
                 if (r1.stage !== 'done' || !r1.shown) bad.push('开箱结果没出来 ' + JSON.stringify(r1));
                 if (r1.assets < 0 || r1.games !== 1) bad.push('结算后资产或局数不对 ' + JSON.stringify(r1));
+                // 价值类信息卡：必须问某一类东西（占几格、某个品质、某个系列），也能问占格总数和平均；没有"总价值大概多少"这种不指类的
+                const cd = JSON.parse(await N.eval(`(function () {
+                    let o = { keys: AUI_CARDS.map(function (c) { return c.k; }), bad: [] };
+                    AUG = { box: auGenBox('antique', 77), K: auNewK() }; AUG.occ = auOcc(AUG.box);
+                    ['sizeAvg', 'sizeTotal', 'qAvg', 'qTotal', 'cellsAvg', 'cellsTotal', 'qCells', 'serTotal'].forEach(function (k) {
+                        let def = AUI_CARDS.filter(function (c) { return c.k === k; })[0]; if (!def) { o.bad.push('缺 ' + k); return; }
+                        for (let n = 0; n < 12; n++) { let p = typeof def.p === 'string' ? auPickParam(def.p) : null, name = def.n(p), K = auNewK(), t = auApplyCard({ def: def, p: p, name: name, t: def.t }, AUG.box, K, AUG.occ); if (!/格|价/.test(name) || !/格|价|没有/.test(t)) o.bad.push(k + ' ' + name + ' ' + t); }
+                    });
+                    return JSON.stringify(o); })()`));
+                if (cd.keys.indexOf('range') >= 0) bad.push('不指类的总价值卡该去掉');
+                if (cd.bad.length) bad.push(cd.bad.slice(0, 3).join(' / '));
+                await N.eval(`AUG = null; true;`);
                 // 喊价场：跳蚤市场
                 await N.eval(`auEnterSite(0); true;`);
                 await N.eval(`auPickCard(0); true;`); await N.eval(`auPickCard(0); true;`);
