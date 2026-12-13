@@ -15,8 +15,8 @@
                 kTxt('<b>F / 左键</b> 开箱子、捡东西、打怪　<b>右键</b> 用手上的东西', '<b>互动</b> 开箱子、捡东西、打怪　<b>道具</b> 用手上的东西'),
                 kTxt('<b>1 2 3</b> 换手上的东西　<b>Q</b> 扔　<b>E</b> 背包　<b>Tab</b> 地图　<b>M</b> 静音', '点下面的格子换手上的东西，<b>背包</b> 看全部'),
                 kTxt('<b>Shift</b> 跑　<b>空格</b> 跳', '摇杆推到底就跑　<b>跳</b> 在右下角'),
-                '每个腰包自带 3 格。在背包或仓库里点一下腰包打开，东西拖进拖出；腰包不能放进腰包。',
-                kTxt('<b>4 5 6</b> 把腰包里的第 1～3 格拿到手上，腰包是手上拿着的那个，没有就背包里第一个；也可以按 <b>E</b> 打开背包，点腰包展开，点里面的东西放到手上。', '快捷栏旁边的 3 个小格是腰包的格子，点一下把那件拿到手上；也可以打开背包，点腰包展开，点里面的东西放到手上。'),
+                '每个挎包自带 3 格。在背包或仓库里点一下挎包打开，东西拖进拖出；挎包不能放进挎包。',
+                kTxt('<b>4 5 6</b> 把挎包里的第 1～3 格拿到手上，挎包是手上拿着的那个，没有就背包里第一个；也可以按 <b>E</b> 打开背包，点挎包展开，点里面的东西放到手上。', '快捷栏旁边的 3 个小格是挎包的格子，点一下把那件拿到手上；也可以打开背包，点挎包展开，点里面的东西放到手上。'),
                 '用了信号接收器，跟着蓝线走就能找到那件东西，换楼层也会带路。',
                 kTxt('<b>R</b> 放角色技能，右上有冷却图标：绿色猫盾 8 秒内每秒回 5 血，黄色猫盾 2 秒内跑得快一倍、不受负重影响。', '点 <b>技能</b> 放角色技能：绿色猫盾 8 秒内每秒回 5 血，黄色猫盾 2 秒内跑得快一倍、不受负重影响。')
             ]; } },
@@ -1403,8 +1403,8 @@
 
         const INV_BASE = 6, POUCH_SLOTS = 3;
 
-        // ── 腰包（H14）：背包固定 6 格；每个腰包自带 3 格，东西存在腰包这件物品身上（it.bag），
-        // 跟着腰包走——放仓库、扔地上、捡回来都还在。腰包不能放进腰包。重量算上里面的东西。
+        // ── 挎包（H14）：背包固定 6 格；每个挎包自带 3 格，东西存在挎包这件物品身上（it.bag），
+        // 跟着挎包走——放仓库、扔地上、捡回来都还在。挎包不能放进挎包。重量算上里面的东西。
         function isPouch(it) { return !!(it && it.type === 'backpack_ext'); }
         function pouchBag(it) {
             if (!isPouch(it)) return null;
@@ -1420,14 +1420,14 @@
             return w;
         }
         function invWeight() { return gState.inv.reduce(function (s, i) { return s + itemWeight(i); }, 0); }
-        // 身上所有的格子（背包 6 格 + 背包里每个腰包的 3 格），返回 [数组, 下标]
+        // 身上所有的格子（背包 6 格 + 背包里每个挎包的 3 格），返回 [数组, 下标]
         function carriedSlots() {
             let out = [];
             for (let i = 0; i < INV_BASE; i++) out.push([gState.inv, i]);
             gState.inv.forEach(function (it) { if (isPouch(it)) pouchBag(it).forEach(function (q, k) { out.push([it.bag, k]); }); });
             return out;
         }
-        // 身上找个空格放 it：先背包，再背包里的腰包（腰包本身不能进腰包）
+        // 身上找个空格放 it：先背包，再背包里的挎包（挎包本身不能进挎包）
         function carryFreeSlot(it) {
             let L = carriedSlots();
             for (let k = 0; k < L.length; k++) {
@@ -1438,8 +1438,8 @@
             return null;
         }
 
-        // 名字是老的（到处在调），现在只做两件事：背包固定 6 格、每个腰包都有 3 格；
-        // 老存档里腰包撑出来的第 7~9 格的东西，挪进腰包（放不下就放背包空格或仓库）。
+        // 名字是老的（到处在调），现在只做两件事：背包固定 6 格、每个挎包都有 3 格；
+        // 老存档里挎包撑出来的第 7~9 格的东西，挪进挎包（放不下就放背包空格或仓库）。
         function expandInventory() {
             let extra = gState.inv.length > INV_BASE ? gState.inv.slice(INV_BASE).filter(function (q) { return q; }) : [];
             if (gState.inv.length > INV_BASE) gState.inv.length = INV_BASE;
@@ -1447,7 +1447,7 @@
             gState.inv.forEach(pouchBag);
             (gState.garage || []).forEach(pouchBag);
             extra.forEach(function (it) {
-                // 先放进背包里的腰包（原来就是腰包撑出来的格子），再背包空格，再仓库
+                // 先放进背包里的挎包（原来就是挎包撑出来的格子），再背包空格，再仓库
                 let slot = null;
                 if (!isPouch(it)) gState.inv.some(function (p) { let b = pouchBag(p); let k = b ? b.indexOf(null) : -1; if (k >= 0) { slot = [b, k]; return true; } return false; });
                 if (!slot) slot = carryFreeSlot(it);
@@ -1459,12 +1459,12 @@
         }
 
         // ── 宝物不能带上场 ──
-        // 只有商店买的家伙事（鱼叉、医疗包、腰包、徽章……）能跟着进图，
+        // 只有商店买的家伙事（鱼骨棒、猫罐头、挎包、回家哨……）能跟着进图，
         // 捡来的宝物一律留在仓库（猫神护身符是例外）。不然可以把上一局的战利品带进去直接凑够上交额度。
         // 找到的功能道具（信号器、时空沙漏、圣剑这些）本身也是宝物，同样留下。
         function isCarryOn(it) { return !!(it && (it.isShop || it.type === 'godcat')); }   // 猫神护身符也能从仓库带进图
 
-        // 旧存档兵库：背包（和背包里的腰包）里本来就不该有宝物（UI 已经不让放了），
+        // 旧存档兵库：背包（和背包里的挎包）里本来就不该有宝物（UI 已经不让放了），
         // 但以前存的档可能带着。开局静静挪回仓库，仓库满了就留着 ——
         // 宁可放它过去，也绝不把玩家的东西弄丢。
         function stashLootBeforeRun() {
@@ -1481,7 +1481,7 @@
             return { moved: moved, stuck: stuck };
         }
 
-        // 自动整理：背包里把空位挤掉，东西往前排。不把东西移进或移出腰包。
+        // 自动整理：背包里把空位挤掉，东西往前排。不把东西移进或移出挎包。
         function tidyInv() {
             expandInventory();
             let items = gState.inv.filter(function (i) { return i; });
@@ -1495,8 +1495,8 @@
 
         // H26：「一键整理」是真排序——道具（商店买的）在前、按商店价格从大到小；宝物在后、按价值从大到小。
         // （tidyInv / tidyGarage 只是把空位挤掉，每次画仓库都会调，不能排序，不然手动摆的位置会被打乱）
-        // 道具按商店标价排（地窖徽章 v=0，不能按 v 排）：地窖徽章 > 腰包 > 鱼叉 > 肾上腺素 > 医疗包 = 返魂药水
-        const SHOP_PRICE = { '医疗包': 10000, '鱼叉': 25000, '腰包': 40000, '返魂药水': 10000, '肾上腺素': 20000 };
+        // 道具按商店标价排（回家哨 v=0，不能按 v 排）：回家哨 > 挎包 > 鱼骨棒 > 能量糖 > 猫罐头 = 猫薄荷
+        const SHOP_PRICE = { '猫罐头': 10000, '鱼骨棒': 25000, '挎包': 40000, '猫薄荷': 10000, '能量糖': 20000 };
         function shopPriceOf(it) {
             if (SHOP_PRICE[it.n] !== undefined) return SHOP_PRICE[it.n];
             if (shopItems[it.n] && shopItems[it.n].price) return shopItems[it.n].price;
@@ -1516,11 +1516,11 @@
             let items = huntSortItems(gState.garage.filter(function (i) { return i; }));
             for (let i = 0; i < gState.garage.length; i++) gState.garage[i] = items[i] || null;
         }
-        // H26：格子底色。宝物 ≥200 万红、3 万～200 万金、<3 万紫；商店道具蓝，地窖徽章金，鱼叉、腰包紫
+        // H26：格子底色。宝物 ≥200 万红、3 万～200 万金、<3 万紫；商店道具蓝，回家哨金，鱼骨棒、挎包紫
         function slotTier(it) {
             if (!it) return '';
             if (it.type === 'bcrown') return 'red';
-            if (it.isShop) return it.type === 'badge' ? 'gold' : (it.n === '鱼叉' || it.type === 'backpack_ext') ? 'purple' : 'blue';
+            if (it.isShop) return it.type === 'badge' ? 'gold' : (it.n === '鱼骨棒' || it.type === 'backpack_ext') ? 'purple' : 'blue';
             let v = it.v || 0;
             return v >= 2000000 ? 'red' : v >= 30000 ? 'gold' : 'purple';
         }
@@ -1532,10 +1532,10 @@
         // 以前一按下就开始拖，松手时 endDrag 重画了所有格子，click 就丢了，鼠标怎么点都选不中。
         let slotPress = null, slotTapAt = 0;
         const SLOT_DRAG_PX = 6;
-        // 当前展开的腰包（同一时间只展开一个）。它的 3 格在界面上的容器名是 'bag'
+        // 当前展开的挎包（同一时间只展开一个）。它的 3 格在界面上的容器名是 'bag'
         let openPouch = null;
         function slotArr(c) { return c === 'inv' ? gState.inv : c === 'garage' ? gState.garage : c === 'bag' ? pouchBag(openPouch) : null; }
-        // 点了一个格子：点腰包就展开/收起它，点别的格子收起
+        // 点了一个格子：点挎包就展开/收起它，点别的格子收起
         function pouchToggleFor(item) { openPouch = (isPouch(item) && openPouch !== item) ? item : null; }
 
         // U1：仓库里用手指（触屏）时，上下滑是滚动列表；按住约 0.3 秒不动才开始拖，拖起来格子放大发亮；
@@ -1584,7 +1584,7 @@
             dragGhost.style.top = (e.clientY || (e.touches && e.touches[0].clientY)) - 30 + 'px';
         }
         window.addEventListener('pointermove', moveGhost); window.addEventListener('touchmove', moveGhost, { passive: false });
-        // 点格子以外的地方，展开的腰包收起来
+        // 点格子以外的地方，展开的挎包收起来
         ['screen-garage', 'backpack-overlay-page'].forEach(function (id) {
             let el = document.getElementById(id); if (!el) return;
             el.addEventListener('click', function (e) {
@@ -1597,17 +1597,17 @@
         window.addEventListener('pointercancel', function () { if (slotPress && slotPress.hold) slotPressCancel(); });
 
         // 拖一件东西过去行不行；不行就返回原因（H2、H14）。空格当然可以放。
-        // 腰包不能放进腰包（局里局外都管）。
-        // 宝物放不进背包和腰包（只在仓库里管；进图之后捡到的照常放）：拖进去不行，把工具换出来、宝物换进去也不行。
+        // 挎包不能放进挎包（局里局外都管）。
+        // 宝物放不进背包和挎包（只在仓库里管；进图之后捡到的照常放）：拖进去不行，把工具换出来、宝物换进去也不行。
         function garageDropProblem(srcC, srcI, dstC, dstI) {
             let srcArr = slotArr(srcC), dstArr = slotArr(dstC);
             if (!srcArr || !dstArr) return '这里放不了。';
             let a = srcArr[srcI], b = dstArr[dstI];
             if (srcArr === dstArr && srcI === dstI) return '';
-            if ((dstC === 'bag' && isPouch(a)) || (srcC === 'bag' && isPouch(b))) return '腰包不能放进腰包。';
+            if ((dstC === 'bag' && isPouch(a)) || (srcC === 'bag' && isPouch(b))) return '挎包不能放进挎包。';
             if (isPlaying) return '';
             let carry = function (c) { return c === 'inv' || c === 'bag'; };
-            if ((carry(dstC) && a && !isCarryOn(a)) || (carry(srcC) && b && !isCarryOn(b))) return '宝物不能带上场，只有商店买的道具和猫神护身符能放进背包和腰包。';
+            if ((carry(dstC) && a && !isCarryOn(a)) || (carry(srcC) && b && !isCarryOn(b))) return '宝物不能带上场，只有商店买的道具和猫神护身符能放进背包和挎包。';
             return '';
         }
 
@@ -1631,7 +1631,7 @@
                 if (why) showSysModal('放不了', why, [{ label: '知道了' }]);
                 else { srcArr[dragSourceObj.idx] = destArr[destIdx]; destArr[destIdx] = temp; }
             } else {
-                // 局里把东西拖出背包窗口（白框）松手 = 扔到面前地上，跟按 Q 一样；腰包里的东西单独扔那一件，扔腰包本身里面的东西跟着走。
+                // 局里把东西拖出背包窗口（白框）松手 = 扔到面前地上，跟按 Q 一样；挎包里的东西单独扔那一件，扔挎包本身里面的东西跟着走。
                 // 大厅仓库里拖出窗口不扔，东西留在原位（下面照常重画）。
                 if (isPlaying && !gState.isDead && (dragSourceObj.container === 'inv' || dragSourceObj.container === 'bag')) {
                     let hudBox = document.getElementById('hud-hotbar-container'); let bpBox = document.getElementById('backpack-grid-box');
@@ -1745,13 +1745,13 @@
             let w = Math.round(v / 1000) / 10;   // 保留一位小数
             return (w % 1 === 0 ? w.toFixed(0) : w.toFixed(1)) + '万';
         }
-        // 格子里显示的字：名字 + 重量 + 价值（腰包算上里面的），腰包再标上装了几件、是不是展开着
+        // 格子里显示的字：名字 + 重量 + 价值（挎包算上里面的），挎包再标上装了几件、是不是展开着
         function slotLabelHtml(it) {
             if (!it) return '';
             let extra = isPouch(it) ? '<div style="font-size:10px; color:#e65100;">' + pouchCount(it) + '/' + POUCH_SLOTS + (openPouch === it ? ' ▾' : ' ▸') + '</div>' : '';
             return '<div>' + it.n + '</div><div>重:' + itemWeight(it) + '</div>' + (it.v > 0 ? '<div style="font-size:10px; color:#8d6e63;">值:' + itemValueText(it.v) + '</div>' : '') + extra;
         }
-        // 展开的腰包：在 anchor 后面画一行 3 格（容器名 'bag'），能和背包、仓库互相拖
+        // 展开的挎包：在 anchor 后面画一行 3 格（容器名 'bag'），能和背包、仓库互相拖
         function pouchRowEl(anchor, id) {
             let row = document.getElementById(id);
             if (!row) { row = document.createElement('div'); row.id = id; anchor.parentNode.insertBefore(row, anchor.nextSibling); }
@@ -1762,7 +1762,7 @@
             let bag = pouchBag(openPouch);
             if (!bag) { row.style.display = 'none'; return; }
             row.style.cssText = 'display:flex; gap:6px; justify-content:center; align-items:center; margin:6px auto; padding:6px; border:1px dashed #e65100; border-radius:6px; max-width:320px;';
-            let t = document.createElement('div'); t.style.cssText = 'font-size:12px; color:#e65100;'; t.innerText = '腰包'; row.appendChild(t);
+            let t = document.createElement('div'); t.style.cssText = 'font-size:12px; color:#e65100;'; t.innerText = '挎包'; row.appendChild(t);
             bag.forEach(function (q, k) {
                 let div = document.createElement('div'); div.className = 'slot' + slotTierClass(q);
                 div.innerHTML = slotLabelHtml(q);
@@ -1798,7 +1798,7 @@
             if (gState.selectedContainer === 'garage' && gState.garage[gState.selectedSlot]) {
                 let item = gState.garage[gState.selectedSlot];
                 if (item.type === 'badge' || item.type === 'bcrown') {
-                    let t = document.createElement('div'); t.innerText = item.type === 'bcrown' ? '头目皇冠不能卖，只能戴' : '地窖徽章不能卖'; t.style.cssText = 'color:#999; font-size:13px; margin:6px 0;'; sellDiv.appendChild(t);
+                    let t = document.createElement('div'); t.innerText = item.type === 'bcrown' ? '头目皇冠不能卖，只能戴' : '回家哨不能卖'; t.style.cssText = 'color:#999; font-size:13px; margin:6px 0;'; sellDiv.appendChild(t);
                 } else {
                     let sBtn = document.createElement('button'); sBtn.innerText = '卖掉，$' + garageSellPrice(item).toLocaleString() + '' + kTxt('　Backspace', ''); sBtn.style.background = '#f39c12'; sBtn.style.color = '#fff'; sBtn.style.minWidth = '200px';
                     sBtn.onclick = garageSellSelected; sellDiv.appendChild(sBtn);
@@ -1862,14 +1862,14 @@
             saveProgress();
         }
 
-        // 卖掉仓库里选中的那一件（H3）：宝物原价，商店道具半价；地窖徽章不能卖。卖完清空选中
+        // 卖掉仓库里选中的那一件（H3）：宝物原价，商店道具半价；回家哨不能卖。卖完清空选中
         function garageSellPrice(item) { return item.isShop ? Math.floor(item.v / 2) : item.v; }
         function garageSellSelected() {
             let item = gState.selectedContainer === 'garage' ? gState.garage[gState.selectedSlot] : null;
             if (!item) return;
-            if (item.type === 'badge') { showSysModal('卖不了', '地窖徽章不能卖。', [{ label: '知道了' }]); return; }
+            if (item.type === 'badge') { showSysModal('卖不了', '回家哨不能卖。', [{ label: '知道了' }]); return; }
             if (item.type === 'bcrown') { showSysModal('卖不了', '头目皇冠不能卖，只能戴。', [{ label: '知道了' }]); return; }
-            if (pouchCount(item) > 0) { showSysModal('卖不了', '腰包里还有东西，先拿出来再卖。', [{ label: '知道了' }]); return; }
+            if (pouchCount(item) > 0) { showSysModal('卖不了', '挎包里还有东西，先拿出来再卖。', [{ label: '知道了' }]); return; }
             if (openPouch === item) openPouch = null;
             gState.money += garageSellPrice(item); gState.garage[gState.selectedSlot] = null;
             gState.selectedSlot = -1;

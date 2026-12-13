@@ -1181,16 +1181,16 @@ async function enterExit(tab, key) {
         }
 
                 if (want('B7')) {
-            // B7：地上的东西用自己的贴图，外面一圈稀有度颜色的光（颜色规则跟背包格子 slotTier 同一个函数）：扔出腰包是腰包贴图+紫光；开箱掉出来的、抽奖弹出来的也一样
+            // B7：地上的东西用自己的贴图，外面一圈稀有度颜色的光（颜色规则跟背包格子 slotTier 同一个函数）：扔出挎包是挎包贴图+紫光；开箱掉出来的、抽奖弹出来的也一样
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`); await W(3000); await T.eval(`${HIDE} true;`);
             const r = JSON.parse(await T.eval(`(function(){ let o = {};
                 let glowOf = function (m) { let g = m.children.filter(function (c) { return c.name === 'glow'; })[0]; return g ? g.material.color.getHex() : null; };
-                // 扔腰包
-                gState.inv[3] = Object.assign({}, shopItems['腰包']); let n0 = groundItems.length; executeThrow(3);
+                // 扔挎包
+                gState.inv[3] = Object.assign({}, shopItems['挎包']); let n0 = groundItems.length; executeThrow(3);
                 let m = groundItems[groundItems.length - 1];
-                o.pouch = [groundItems.length - n0, m.userData.n, m.material.map === createProceduralTexture('pouch', 0xd35400, '#ffffff'), glowOf(m) === HUNT_GLOW[slotTier(shopItems['腰包'])], slotTier(shopItems['腰包'])];
+                o.pouch = [groundItems.length - n0, m.userData.n, m.material.map === createProceduralTexture('pouch', 0xd35400, '#ffffff'), glowOf(m) === HUNT_GLOW[slotTier(shopItems['挎包'])], slotTier(shopItems['挎包'])];
                 // 扔一件红/金/紫的宝物，光的颜色跟 slotTier 一致
                 o.tiers = [[2000000, 'red'], [100000, 'gold'], [1000, 'purple']].map(function (q) { gState.inv[3] = { n: 'x' + q[0], v: q[0], w: 1, tex: 'misc', c: 0x123456 }; executeThrow(3); let mm = groundItems[groundItems.length - 1];
                     return [slotTier(mm.userData), glowOf(mm) === HUNT_GLOW[q[1]], mm.material.map === createProceduralTexture('misc', 0x123456, '#ffffff')]; });
@@ -1199,7 +1199,7 @@ async function enterExit(tab, key) {
                 o.lottery = [groundItems.length - n1, lm.material.map === createProceduralTexture('cup', 0xffb300, '#ffffff'), glowOf(lm) === HUNT_GLOW.gold];
                 document.getElementById('sys-modal').classList.add('hidden');
                 return JSON.stringify(o); })()`));
-            if (r.pouch[0] !== 1 || r.pouch[1] !== '腰包' || !r.pouch[2] || !r.pouch[3] || r.pouch[4] !== 'purple') bad.push('扔腰包 ' + JSON.stringify(r.pouch));
+            if (r.pouch[0] !== 1 || r.pouch[1] !== '挎包' || !r.pouch[2] || !r.pouch[3] || r.pouch[4] !== 'purple') bad.push('扔挎包 ' + JSON.stringify(r.pouch));
             r.tiers.forEach((t, i) => { if (!t[0] || !t[1] || !t[2]) bad.push('稀有度光/贴图 ' + i + ' ' + JSON.stringify(t)); });
             if (r.lottery[0] !== 1 || !r.lottery[1] || !r.lottery[2]) bad.push('抽奖弹出的 ' + JSON.stringify(r.lottery));
             // 开箱掉出来的（真的开一次箱子，把掉落预设成一件红宝）
@@ -1211,11 +1211,11 @@ async function enterExit(tab, key) {
             if (!c || !c.map || !c.glow) bad.push('开箱掉出来的 ' + JSON.stringify(c));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('B7 地上的东西用自己的贴图 + 稀有度光圈（扔腰包是腰包贴图+紫光；开箱、抽奖掉出来的也一样）', bad.length === 0, bad.join(' / '));
+            report('B7 地上的东西用自己的贴图 + 稀有度光圈（扔挎包是挎包贴图+紫光；开箱、抽奖掉出来的也一样）', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('B8')) {
-            // B8：1～3 永远只切快捷栏（手上拿着腰包也一样）；腰包里的东西在背包界面里点开腰包、点一下放到手上的空格，手上没空格就跟当前手上的换；提示和规则一起改
+            // B8：1～3 永远只切快捷栏（手上拿着挎包也一样）；挎包里的东西在背包界面里点开挎包、点一下放到手上的空格，手上没空格就跟当前手上的换；提示和规则一起改
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`); await W(3000); await T.eval(`${HIDE} true;`);
@@ -1223,47 +1223,47 @@ async function enterExit(tab, key) {
             const click = async (sel) => { const p = await mouseAt(T, sel); if (!p) throw new Error('找不到 ' + sel);
                 const ev = (type) => T.send('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
                 await ev('mouseMoved'); await ev('mousePressed'); await ev('mouseReleased'); await W(300); };
-            // 拿着腰包按 2：选中快捷栏第 2 格，腰包里的东西不动
+            // 拿着挎包按 2：选中快捷栏第 2 格，挎包里的东西不动
             await T.eval(`(function(){ let S = function (n) { return Object.assign({}, shopItems[n], { isShop: true }); };
-                gState.inv = [S('腰包'), S('医疗包'), null, null, null, null]; gState.inv[0].bag = [S('鱼叉'), null, null]; selectSlot(0); updateHUD(); return true; })()`);
+                gState.inv = [S('挎包'), S('猫罐头'), null, null, null, null]; gState.inv[0].bag = [S('鱼骨棒'), null, null]; selectSlot(0); updateHUD(); return true; })()`);
             await key('2', 50);
             const k2 = JSON.parse(await T.eval(`JSON.stringify({ sel: gState.selectedSlot, inv: gState.inv.map(function (q) { return q && q.n; }), bag: gState.inv[0].bag.map(function (q) { return q && q.n; }) })`));
-            if (k2.sel !== 1 || k2.inv.join() !== '腰包,医疗包,,,,' || k2.bag.join() !== '鱼叉,,') bad.push('拿着腰包按 2 ' + JSON.stringify(k2));
+            if (k2.sel !== 1 || k2.inv.join() !== '挎包,猫罐头,,,,' || k2.bag.join() !== '鱼骨棒,,') bad.push('拿着挎包按 2 ' + JSON.stringify(k2));
             await key('1', 49);
             if ((await T.eval('gState.selectedSlot')) !== 0) bad.push('按 1 没选中第 1 格');
             await key('3', 51);
             if ((await T.eval('gState.selectedSlot')) !== 2) bad.push('按 3 没选中第 3 格');
-            // 背包里点开腰包 → 点里面的鱼叉 → 放到手上的空格（第 3 格是空的）
+            // 背包里点开挎包 → 点里面的鱼骨棒 → 放到手上的空格（第 3 格是空的）
             await T.eval(`toggleBackpackUI(); selectSlot(0); ${HIDE} true;`); await W(300);
-            await click('#bp-hotbar-slots .slot:nth-child(1)'); await W(200);   // 点腰包展开
-            if (!(await T.eval(`!!document.querySelector('#bp-pouch-row .slot')`))) bad.push('点腰包没展开');
+            await click('#bp-hotbar-slots .slot:nth-child(1)'); await W(200);   // 点挎包展开
+            if (!(await T.eval(`!!document.querySelector('#bp-pouch-row .slot')`))) bad.push('点挎包没展开');
             await click('#bp-pouch-row > div:nth-child(2)');
             const t1 = JSON.parse(await T.eval(`JSON.stringify({ inv: gState.inv.slice(0, 3).map(function (q) { return q && q.n; }), bag: gState.inv[0].bag.map(function (q) { return q && q.n; }), sel: gState.selectedSlot })`));
-            if (t1.inv.join() !== '腰包,医疗包,鱼叉' || t1.bag.join() !== ',,') bad.push('点腰包里的东西没放到手上的空格 ' + JSON.stringify(t1));
-            // 手上三格都满了：点腰包里的东西，跟当前手上这格对换
-            await T.eval(`gState.inv[0].bag = [Object.assign({}, shopItems['肾上腺素'], { isShop: true }), null, null]; selectSlot(1); openPouch = gState.inv[0]; updateHUD(); true;`); await W(300);
+            if (t1.inv.join() !== '挎包,猫罐头,鱼骨棒' || t1.bag.join() !== ',,') bad.push('点挎包里的东西没放到手上的空格 ' + JSON.stringify(t1));
+            // 手上三格都满了：点挎包里的东西，跟当前手上这格对换
+            await T.eval(`gState.inv[0].bag = [Object.assign({}, shopItems['能量糖'], { isShop: true }), null, null]; selectSlot(1); openPouch = gState.inv[0]; updateHUD(); true;`); await W(300);
             await click('#bp-pouch-row > div:nth-child(2)');
             const t2 = JSON.parse(await T.eval(`JSON.stringify({ inv: gState.inv.slice(0, 3).map(function (q) { return q && q.n; }), bag: gState.inv[0].bag.map(function (q) { return q && q.n; }), sel: gState.selectedSlot })`));
-            if (t2.inv.join() !== '腰包,肾上腺素,鱼叉' || t2.bag.join() !== '医疗包,,') bad.push('手上满了应该跟当前手上这格对换 ' + JSON.stringify(t2));
+            if (t2.inv.join() !== '挎包,能量糖,鱼骨棒' || t2.bag.join() !== '猫罐头,,') bad.push('手上满了应该跟当前手上这格对换 ' + JSON.stringify(t2));
             // 提示和规则
             const txt = JSON.parse(await T.eval(`JSON.stringify({ rules: Object.keys(MODE_RULES).map(function (k) { return rulesHtml(k); }).join(''), pv: (function () { selectSlot(0); updateHUD(); return document.getElementById('pouch-view').innerText; })() })`));
-            if (/按 ?1 ?2 ?3[^换]*把里面|按 1～|按 E 打开背包拿/.test(txt.rules + txt.pv)) bad.push('提示里还写着按 1～3 从腰包取 ' + txt.pv);
+            if (/按 ?1 ?2 ?3[^换]*把里面|按 1～|按 E 打开背包拿/.test(txt.rules + txt.pv)) bad.push('提示里还写着按 1～3 从挎包取 ' + txt.pv);
             if (!/点里面的东西放到手上/.test(txt.rules)) bad.push('规则没改');
             await T.eval(`toggleBackpackUI(); true;`);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('B8 1～3 只切快捷栏（拿着腰包也是）；背包里点腰包里的东西放到手上空格、没空格就对换；提示和规则改了', bad.length === 0, bad.join(' / '));
+            report('B8 1～3 只切快捷栏（拿着挎包也是）；背包里点挎包里的东西放到手上空格、没空格就对换；提示和规则改了', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('B9')) {
-            // B9：局里在背包界面把东西拖出窗口（白框外）松手 = 扔到面前地上（跟 Q 一样；腰包里的东西单独扔那一件）；触屏也行；大厅仓库里拖出窗口不扔
+            // B9：局里在背包界面把东西拖出窗口（白框外）松手 = 扔到面前地上（跟 Q 一样；挎包里的东西单独扔那一件）；触屏也行；大厅仓库里拖出窗口不扔
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`); await W(3000); await T.eval(`${HIDE} true;`);
             const state = () => T.eval(`JSON.stringify({ inv: gState.inv.slice(0, 6).map(function (q) { return q && q.n; }), bag: gState.inv[1] && gState.inv[1].bag ? gState.inv[1].bag.map(function (q) { return q && q.n; }) : null, ground: groundItems.map(function (g) { return g.userData.n; }) })`).then(JSON.parse);
             const setup = () => T.eval(`(function(){ let S = function (n) { return Object.assign({}, shopItems[n], { isShop: true }); }, L = function (n, v) { return { n: n, v: v, w: 1, tex: 'misc', c: 0xffffff }; };
                 groundItems.forEach(function (g) { scene.remove(g); }); groundItems.length = 0;
-                gState.inv = [S('鱼叉'), S('腰包'), null, L('银杯', 5000), L('金杯', 50000), null]; gState.inv[1].bag = [L('袋里的杯', 7000), null, null]; openPouch = null;
+                gState.inv = [S('鱼骨棒'), S('挎包'), null, L('银杯', 5000), L('金杯', 50000), null]; gState.inv[1].bag = [L('袋里的杯', 7000), null, null]; openPouch = null;
                 if (!gState.backpackOpen) toggleBackpackUI(); ${HIDE} updateHUD(); return true; })()`);
             const dragOut = async (sel) => { const p = await mouseAt(T, sel); if (!p) throw new Error('找不到 ' + sel); await mouseDrag(T, sel, null, 40 - p[0]); await W(300); };
             // 1) 背包里一件宝物拖到窗口外：背包少了它，地上多了它
@@ -1276,22 +1276,22 @@ async function enterExit(tab, key) {
             await mouseDrag(T, '#bp-backpack-slots .slot:nth-child(1)', '#bp-backpack-slots .slot:nth-child(3)'); await W(300);
             st = await state();
             if (st.ground.length !== 0 || st.inv[3] !== null && st.inv[5] !== null && st.inv[3] !== '银杯') bad.push('拖进窗口里的格子不该扔 ' + JSON.stringify(st));
-            // 3) 腰包里的东西拖出窗口：只扔那一件，腰包还在
+            // 3) 挎包里的东西拖出窗口：只扔那一件，挎包还在
             await setup();
             await T.eval(`openPouch = gState.inv[1]; updateHUD(); true;`); await W(300);
             await dragOut('#bp-pouch-row > div:nth-child(2)');
             st = await state();
-            if (st.bag.join() !== ',,' || st.ground.join() !== '袋里的杯' || st.inv[1] !== '腰包') bad.push('腰包里的东西拖出窗口 ' + JSON.stringify(st));
-            // 4) 把腰包本身拖出去：里面的东西跟着腰包走
+            if (st.bag.join() !== ',,' || st.ground.join() !== '袋里的杯' || st.inv[1] !== '挎包') bad.push('挎包里的东西拖出窗口 ' + JSON.stringify(st));
+            // 4) 把挎包本身拖出去：里面的东西跟着挎包走
             await setup();
             await dragOut('#bp-hotbar-slots .slot:nth-child(2)');
             st = await state();
-            const thrown = await T.eval(`(function(){ let g = groundItems.filter(function (x) { return x.userData.n === '腰包'; })[0]; return g ? JSON.stringify(g.userData.bag.map(function (q) { return q && q.n; })) : null; })()`);
-            if (st.inv[1] !== null || st.ground.join() !== '腰包' || thrown !== '["袋里的杯",null,null]') bad.push('拖出腰包 ' + JSON.stringify([st, thrown]));
+            const thrown = await T.eval(`(function(){ let g = groundItems.filter(function (x) { return x.userData.n === '挎包'; })[0]; return g ? JSON.stringify(g.userData.bag.map(function (q) { return q && q.n; })) : null; })()`);
+            if (st.inv[1] !== null || st.ground.join() !== '挎包' || thrown !== '["袋里的杯",null,null]') bad.push('拖出挎包 ' + JSON.stringify([st, thrown]));
             await T.eval(`toggleBackpackUI(); true;`);
             // 5) 大厅仓库（另开一个页面，没进过局）：拖出窗口不扔，东西还在原位
             const G = await openTab(chrome, url);
-            await G.eval(GARAGE_SETUP(`[S('鱼叉'), null, null, null, null, null]`, `[L('银杯')]`, 1000));
+            await G.eval(GARAGE_SETUP(`[S('鱼骨棒'), null, null, null, null, null]`, `[L('银杯')]`, 1000));
             await W(500);
             const g0 = await mouseAt(G, GAR_SLOT(0));
             await mouseDrag(G, GAR_SLOT(0), null, 3 - g0[0]); await W(300);
@@ -1312,7 +1312,7 @@ async function enterExit(tab, key) {
             await M.close();
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('B9 局里把东西拖出背包窗口 = 扔到面前地上（鼠标、触屏；腰包里的东西单独扔，腰包本身带着里面的走）；仓库里拖出窗口不扔', bad.length === 0, bad.join(' / '));
+            report('B9 局里把东西拖出背包窗口 = 扔到面前地上（鼠标、触屏；挎包里的东西单独扔，挎包本身带着里面的走）；仓库里拖出窗口不扔', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('D2')) {
@@ -1786,10 +1786,10 @@ async function enterExit(tab, key) {
                 });
                 let crownIn = CROWN_BASE_V + HUNT_GEMS.reduce(function (s, g) { return s + g.v; }, 0);
                 rows.push(['crown', CROWN_FULL_V, crownIn]);
-                // 老存档：剑 100 万，放在背包、仓库、腰包里
+                // 老存档：剑 100 万，放在背包、仓库、挎包里
                 let old = { n: '猫盾骑士剑', v: 1000000, w: 5, type: 'wep', dmg: 150, spd: 1.15, hp: 40 };
                 gState.inv[2] = Object.assign({}, old); gState.garage[0] = Object.assign({}, old);
-                gState.inv[3] = { n: '腰包', isShop: true, type: 'backpack_ext', bag: [Object.assign({}, old), null, null] };
+                gState.inv[3] = { n: '挎包', isShop: true, type: 'backpack_ext', bag: [Object.assign({}, old), null, null] };
                 saveProgress();
                 let d = JSON.parse(localStorage.getItem('TH_save_' + gState.id)); d.inv[2].v = 1000000; d.garage[0].v = 1000000; d.inv[3].bag[0].v = 1000000;
                 localStorage.setItem('TH_save_' + gState.id, JSON.stringify(d));
@@ -1805,7 +1805,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('H19')) {
-            // H19：骑士剑血量 +200，带在身上（背包或腰包里）就算；攻击、移速加成还是拿在手上才算；上限变化时当前血量按比例换算
+            // H19：骑士剑血量 +200，带在身上（背包或挎包里）就算；攻击、移速加成还是拿在手上才算；上限变化时当前血量按比例换算
             const bad = [];
             const T = await openTab(chrome, url);
             const SW = `{ n: '猫盾骑士剑', v: SWORD_V, w: 5, type: 'wep', dmg: 150, spd: 1.15, hp: SWORD_HP }`;
@@ -1817,10 +1817,10 @@ async function enterExit(tab, key) {
             await T.eval(`gState.hp = 150; gState.inv[4] = null; true;`); await until(T, `effectiveMaxHp() === 100 && gState.hp === 50`, 20000);
             const b = JSON.parse(await T.eval(`JSON.stringify({ max: effectiveMaxHp(), hp: gState.hp })`));
             if (b.max !== 100 || b.hp !== 50) bad.push('放下剑 ' + JSON.stringify(b));
-            // 腰包里的剑也算
-            await T.eval(`gState.inv[3] = { n: '腰包', isShop: true, type: 'backpack_ext', bag: [${SW}, null, null] }; true;`); await until(T, `effectiveMaxHp() === 300 && gState.hp === 150`, 20000);
+            // 挎包里的剑也算
+            await T.eval(`gState.inv[3] = { n: '挎包', isShop: true, type: 'backpack_ext', bag: [${SW}, null, null] }; true;`); await until(T, `effectiveMaxHp() === 300 && gState.hp === 150`, 20000);
             const c = JSON.parse(await T.eval(`JSON.stringify({ max: effectiveMaxHp(), hp: gState.hp, spd: weaponSpeedMul() })`));
-            if (c.max !== 300 || c.hp !== 150 || c.spd !== 1) bad.push('腰包里 ' + JSON.stringify(c));
+            if (c.max !== 300 || c.hp !== 150 || c.spd !== 1) bad.push('挎包里 ' + JSON.stringify(c));
             // 拿在手上：移速 ×1.15，血量加成不变不重复
             await T.eval(`gState.inv[3] = null; gState.inv[0] = ${SW}; gState.selectedSlot = 0; true;`); await until(T, `effectiveMaxHp() === 300 && weaponSpeedMul() === 1.15`, 20000);
             const d = JSON.parse(await T.eval(`JSON.stringify({ max: effectiveMaxHp(), spd: weaponSpeedMul(), hp: gState.hp })`));
@@ -1831,7 +1831,7 @@ async function enterExit(tab, key) {
             await T.eval(`${HIDE} ${MODES.hunt.exit}; true;`); await W(1200);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('H19 骑士剑血量 +200 带在身上就算（背包/腰包），攻击移速拿在手上才算，上限变了血量按比例换算', bad.length === 0, bad.join(' / '));
+            report('H19 骑士剑血量 +200 带在身上就算（背包/挎包），攻击移速拿在手上才算，上限变了血量按比例换算', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('H20')) {
@@ -1947,7 +1947,7 @@ async function enterExit(tab, key) {
             if (names.some((x) => x[1] !== 'purple' && x[1] !== 'gold')) bad.push('有东西归不了档 ' + JSON.stringify(names.filter((x) => x[1] !== 'purple' && x[1] !== 'gold')));
             const kind = Object.fromEntries(names);
             if (kind['药剂 治疗药剂'] !== 'gold' || kind['药剂 加速药剂'] !== 'gold') bad.push('药剂（5～8 万）该投金色 ' + kind['药剂 治疗药剂']);
-            if (kind['商店 医疗包'] !== 'purple' || kind['猫盾'] !== 'purple' || kind['金苹果'] !== 'gold') bad.push('归档不对 ' + JSON.stringify([kind['商店 医疗包'], kind['猫盾'], kind['金苹果']]));
+            if (kind['商店 猫罐头'] !== 'purple' || kind['猫盾'] !== 'purple' || kind['金苹果'] !== 'gold') bad.push('归档不对 ' + JSON.stringify([kind['商店 猫罐头'], kind['猫盾'], kind['金苹果']]));
             // 真点抽奖：每一种都能投进去、槽位清空、弹出结果（而不是"只能投入紫色或金色物品"）
             await T.eval(`huntBigLeft = 4; gState.team = []; true;`);
             const total = names.length;
@@ -1968,26 +1968,26 @@ async function enterExit(tab, key) {
         }
 
                 if (want('LT2')) {
-            // LT2 抽奖保护：里面有东西的腰包不收（提示"先清空腰包"，腰包和里面的东西都不动、地上不多东西）；空腰包照常能投
+            // LT2 抽奖保护：里面有东西的挎包不收（提示"先清空挎包"，挎包和里面的东西都不动、地上不多东西）；空挎包照常能投
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
             if (!(await until(T, `isPlaying && typeof clickLottery === 'function'`, 30000))) bad.push('猫盾寻宝没开起来');
-            await T.eval(`${HIDE} huntBigLeft = 4; gState.team = []; window.__p = Object.assign({}, shopItems['腰包'], { bag: [Object.assign({}, itemPool.gold[0]), null, Object.assign({}, HUNT_POTIONS[0])] });
+            await T.eval(`${HIDE} huntBigLeft = 4; gState.team = []; window.__p = Object.assign({}, shopItems['挎包'], { bag: [Object.assign({}, itemPool.gold[0]), null, Object.assign({}, HUNT_POTIONS[0])] });
                 gState.inv[0] = window.__p; gState.selectedSlot = 0; window.__g0 = groundItems.length; clickLottery(); true;`);
-            if (!(await until(T, `${MODAL} === '提示' && /先清空腰包/.test(document.getElementById('sys-modal-text').innerText)`, 10000))) bad.push('非空腰包没提示"先清空腰包" ' + await T.eval(`String(${MODAL})`));
+            if (!(await until(T, `${MODAL} === '提示' && /先清空挎包/.test(document.getElementById('sys-modal-text').innerText)`, 10000))) bad.push('非空挎包没提示"先清空挎包" ' + await T.eval(`String(${MODAL})`));
             const keep = JSON.parse(await T.eval(`JSON.stringify({ same: gState.inv[0] === window.__p, bag: window.__p.bag.map(function (q) { return q ? q.n : null; }), ground: groundItems.length - window.__g0 })`));
-            if (!keep.same || keep.bag.join() !== '黄金书,,治疗药剂' || keep.ground !== 0) bad.push('非空腰包被动了 ' + JSON.stringify(keep));
+            if (!keep.same || keep.bag.join() !== '黄金书,,治疗药剂' || keep.ground !== 0) bad.push('非空挎包被动了 ' + JSON.stringify(keep));
             // 清空以后再投：收下，槽位空了，出抽奖结果
             await T.eval(`${HIDE} window.__p.bag = [null, null, null]; clickLottery(); true;`);
-            if (!(await until(T, `!gState.inv[0] && ${MODAL} === '抽奖结果'`, 10000))) bad.push('空腰包投不进去 ' + await T.eval(`JSON.stringify({ slot: !!gState.inv[0], modal: ${MODAL} })`));
+            if (!(await until(T, `!gState.inv[0] && ${MODAL} === '抽奖结果'`, 10000))) bad.push('空挎包投不进去 ' + await T.eval(`JSON.stringify({ slot: !!gState.inv[0], modal: ${MODAL} })`));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('LT2 抽奖保护：非空腰包不收、提示先清空、东西不动；空腰包能投', bad.length === 0, bad.join(' / '));
+            report('LT2 抽奖保护：非空挎包不收、提示先清空、东西不动；空挎包能投', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('H21')) {
-            // H21（改）运气猫爪下架：物品、配方、效果代码、抽奖加成都没了，不留悬空引用；老存档里的猫爪（仓库、背包、腰包里）载入时全部拿走、按价值折成钱还给玩家并弹一条提示；SAVE_VER 不动
+            // H21（改）运气猫爪下架：物品、配方、效果代码、抽奖加成都没了，不留悬空引用；老存档里的猫爪（仓库、背包、挎包里）载入时全部拿走、按价值折成钱还给玩家并弹一条提示；SAVE_VER 不动
             const bad = [];
             const T = await openTab(chrome, url);
             const core = fs.readFileSync(path.join(ROOT, 'js', '01-core.js'), 'utf8');
@@ -2003,13 +2003,13 @@ async function enterExit(tab, key) {
             if (g.fn.some((t) => t !== 'undefined') || g.luck !== undefined) bad.push('运气的函数／状态还在 ' + JSON.stringify(g));
             if (g.tbl.join() !== '0.05,0.25,0.15,0.55') bad.push('抽奖表被运气改过 ' + g.tbl);
             if (g.ver !== 2) bad.push('SAVE_VER 动了');
-            // 老存档：仓库、背包、腰包里的猫爪载入时拿走，按价值折现；没写价值的按 10 万（载入时调用的位置也查一下）
+            // 老存档：仓库、背包、挎包里的猫爪载入时拿走，按价值折现；没写价值的按 10 万（载入时调用的位置也查一下）
             if (!/loadProgress\(pid\); luckClawRefund\(\);/.test(fs.readFileSync(path.join(ROOT, 'js', '02-lobby.js'), 'utf8'))) bad.push('载入存档后没调用折现');
             const r = JSON.parse(await T.eval(`(function(){
                 let claw = function (v) { let c = { n: '运气猫爪', v: v, w: 1, tex: 'cat_shield', c: 0xff80ab, type: 'luckclaw' }; if (v === undefined) delete c.v; return c; };
                                 let inv = new Array(INV_BASE).fill(null), garage = new Array(200).fill(null);
                 inv[0] = claw(100000); inv[1] = { n: '猫盾', v: 15000, w: 1, tex: 'cat_shield', c: 0x9c27b0 };
-                inv[2] = { n: '腰包', v: 40000, w: 4, tex: 'pouch', c: 0xd35400, type: 'backpack_ext', isShop: true, bag: [claw(100000), null, { n: '猫盾', v: 15000, w: 1 }] };
+                inv[2] = { n: '挎包', v: 40000, w: 4, tex: 'pouch', c: 0xd35400, type: 'backpack_ext', isShop: true, bag: [claw(100000), null, { n: '猫盾', v: 15000, w: 1 }] };
                 garage[0] = claw(100000); garage[5] = claw(); garage[9] = { n: '黄金书', v: 30000, w: 3 };
                 gState.inv = inv; gState.garage = garage; gState.money = 1000; gState.recipes = { luckclaw: 111, gcat: 222 }; let m0 = gState.money;
                 let total = luckClawRefund();
@@ -2017,7 +2017,7 @@ async function enterExit(tab, key) {
                 let saved = localStorage.getItem('TH_save_' + gState.id) || '';
                 let again = luckClawRefund();
                 return JSON.stringify({ m0: m0, total: total, money: gState.money, left: left, keep: [gState.inv[1] && gState.inv[1].n, gState.garage[9] && gState.garage[9].n, gState.inv[2].bag[2] && gState.inv[2].bag[2].n], savedHas: saved.indexOf('运气猫爪'), again: again, rec: Object.keys(gState.recipes).join(), savedRec: saved.indexOf('luckclaw') }); })()`));
-            if (r.m0 !== 1000 || r.total !== 400000 || r.money !== 401000) bad.push('折现：4 个猫爪（含腰包里的、没写价值的按 10 万）应该返 40 万 ' + JSON.stringify(r));
+            if (r.m0 !== 1000 || r.total !== 400000 || r.money !== 401000) bad.push('折现：4 个猫爪（含挎包里的、没写价值的按 10 万）应该返 40 万 ' + JSON.stringify(r));
             if (r.left !== -1 || r.savedHas !== -1 || r.again !== 0) bad.push('猫爪没拿干净／存档里还有／重复折现 ' + JSON.stringify(r));
             if (r.keep.join() !== '猫盾,黄金书,猫盾') bad.push('别的东西被动了 ' + r.keep);
             if (r.rec !== 'gcat' || r.savedRec !== -1) bad.push('配方图鉴里的猫爪记录没清（别的记录要留） ' + r.rec);
@@ -2025,7 +2025,7 @@ async function enterExit(tab, key) {
             if (/保底|必出/.test(refundSrc.match(/运气猫爪已下架[^']*/)[0])) bad.push('提示里有不该写的词');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('H21 运气猫爪下架：物品、配方、效果代码、抽奖加成都没了；老存档里的猫爪（仓库、背包、腰包）载入时折现（含没写价值的）并弹提示一次', bad.length === 0, bad.join(' / '));
+            report('H21 运气猫爪下架：物品、配方、效果代码、抽奖加成都没了；老存档里的猫爪（仓库、背包、挎包）载入时折现（含没写价值的）并弹提示一次', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('H22b')) {
@@ -2112,21 +2112,21 @@ async function enterExit(tab, key) {
                 gState.godcatUsed = false; gState.isDead = false; gState.inv[3] = am(); let near1 = mob('angel', 10), far1 = mob('puppet', 80);
                 gState.hp = 0; triggerAgentDeath();
                 o.state = [gState.isDead, gState.hp, effectiveMaxHp(), gState.inv[3] === null, entities.indexOf(near1) < 0, entities.indexOf(far1) >= 0, gState.godcatUsed];
-                // 同一局又带了第二个（腰包里）：本局已经生效过一个，这个不管用，照样倒下，护身符还在
-                gState.inv[4] = { n: '腰包', isShop: true, type: 'backpack_ext', bag: [am(), null, null] }; gState.hp = 0; triggerAgentDeath();
+                // 同一局又带了第二个（挎包里）：本局已经生效过一个，这个不管用，照样倒下，护身符还在
+                gState.inv[4] = { n: '挎包', isShop: true, type: 'backpack_ext', bag: [am(), null, null] }; gState.hp = 0; triggerAgentDeath();
                 o.second = [gState.isDead, gState.inv[4].bag[0] !== null];
-                // 下一局（godcatUsed 归零）：腰包里这个又能生效
+                // 下一局（godcatUsed 归零）：挎包里这个又能生效
                 gState.isDead = false; gState.godcatUsed = false; gState.hp = 0; triggerAgentDeath();
                 o.third = [gState.isDead, gState.hp, effectiveMaxHp(), gState.inv[4].bag[0] === null];
                 // 没有护身符：真的倒下
                 gState.godcatUsed = false; gState.hp = 0; triggerAgentDeath(); o.fourth = gState.isDead;
                 gState.isDead = false; gState.hp = effectiveMaxHp();
-                // 从仓库带进下一局：护身符能放进背包和腰包，别的宝物不行
-                o.carry = [isCarryOn(am()), isCarryOn({ n: '金杯', v: 5000, w: 1 }), isCarryOn({ n: '鱼叉', isShop: true })];
+                // 从仓库带进下一局：护身符能放进背包和挎包，别的宝物不行
+                o.carry = [isCarryOn(am()), isCarryOn({ n: '金杯', v: 5000, w: 1 }), isCarryOn({ n: '鱼骨棒', isShop: true })];
                 return JSON.stringify(o); })()`));
             if (d.state.join() !== 'false,100,100,true,true,true,true') bad.push('带护身符死亡 ' + d.state.join());
             if (d.second.join() !== 'true,true') bad.push('同一局第二个护身符又生效了 ' + d.second.join());
-            if (d.third.join() !== 'false,100,100,true') bad.push('下一局腰包里的护身符 ' + d.third.join());
+            if (d.third.join() !== 'false,100,100,true') bad.push('下一局挎包里的护身符 ' + d.third.join());
             if (d.fourth !== true) bad.push('没护身符却没死');
             if (d.carry.join() !== 'true,false,true') bad.push('能不能带进图 ' + d.carry.join());
             // 新的一局归零
@@ -2198,17 +2198,17 @@ async function enterExit(tab, key) {
         }
 
                 if (want('H24')) {
-            // H24：医疗包每次回 15；肾上腺素 3 次、每次 20 秒内跑步不耗体力；返魂药水只能给倒下的队友（6 米内、按住互动 3 秒、救起来 30 血，真人走 HUNT_REVIVE）
+            // H24：猫罐头每次回 15；能量糖 3 次、每次 20 秒内跑步不耗体力；猫薄荷只能给倒下的队友（3 格内、按住互动 3 秒、救起来 30 血，真人走 HUNT_REVIVE）
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`); await W(3000); await T.eval(`${HIDE} true;`);
-            // 医疗包
-            await T.eval(`gState.hp = 50; gState.inv[0] = Object.assign({}, shopItems['医疗包']); selectSlot(0); true;`);
+            // 猫罐头
+            await T.eval(`gState.hp = 50; gState.inv[0] = Object.assign({}, shopItems['猫罐头']); selectSlot(0); true;`);
             for (let i = 0; i < 200 && (await T.eval('gState.inv[0] && gState.inv[0].uses')) === 5; i++) await W(300);   // 要站着不动 4 秒游戏时间，CI 帧率低就要等一会儿
             const med = JSON.parse(await T.eval(`JSON.stringify([gState.hp, gState.inv[0] && gState.inv[0].uses, HUNT_MED_HEAL])`));
-            if (med[0] !== 65 || med[1] !== 4 || med[2] !== 15) bad.push('医疗包 ' + med.join());
-            // 肾上腺素：打一针，跑 1 秒体力不降；再打不扣次数；3 次后没了
-            await T.eval(`gState.inv[0] = null; gState.inv[1] = Object.assign({}, shopItems['肾上腺素']); selectSlot(1); stamina = 100; keys['rmb'] = true; true;`); await until(T, `gState.inv[1].uses === 2`, 20000);
+            if (med[0] !== 65 || med[1] !== 4 || med[2] !== 15) bad.push('猫罐头 ' + med.join());
+            // 能量糖：打一针，跑 1 秒体力不降；再打不扣次数；3 次后没了
+            await T.eval(`gState.inv[0] = null; gState.inv[1] = Object.assign({}, shopItems['能量糖']); selectSlot(1); stamina = 100; keys['rmb'] = true; true;`); await until(T, `gState.inv[1].uses === 2`, 20000);
             const s1 = JSON.parse(await T.eval(`JSON.stringify([gState.inv[1].uses, gState.stimT])`));
             await T.eval(`keys['rmb'] = true; true;`); await frames(T, 30);
             const s1b = await T.eval('gState.inv[1].uses');
@@ -2218,19 +2218,19 @@ async function enterExit(tab, key) {
             await T.eval(`keys['shift'] = true; keys['w'] = true; true;`); await until(T, `stamina < 90`, 20000);
             const st2 = await T.eval('stamina');
             await T.eval(`keys['shift'] = false; keys['w'] = false; stamina = 100; true;`);
-            if (s1[0] !== 2 || !(s1[1] > 15 && s1[1] <= 20) || s1b !== 2) bad.push('肾上腺素 ' + s1.join() + ' / ' + s1b);
+            if (s1[0] !== 2 || !(s1[1] > 15 && s1[1] <= 20) || s1b !== 2) bad.push('能量糖 ' + s1.join() + ' / ' + s1b);
             if (st1 < 99 || st2 > st1 - 3) bad.push('体力：有针 ' + st1 + '，没针 ' + st2);
             for (let i = 0; i < 2; i++) { await T.eval(`gState.stimT = 0; keys['rmb'] = true; true;`); await until(T, `!gState.inv[1] || gState.inv[1].uses <= ${1 - i}`, 20000); }
             if ((await T.eval('gState.inv[1]')) !== null) bad.push('用完 3 次还在');
-            // 返魂药水
+            // 猫薄荷
             const mk = `(function(){ let m = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshLambertMaterial()); m.position.copy(camera.position); m.position.y -= 4; m.userData = { type: 'ai', name: 'NAME', hp: HP, hasRev: false, isRealPlayer: REAL }; scene.add(m); entities.push(m); return m; })()`;
-            await T.eval(`gState.inv[2] = Object.assign({}, shopItems['返魂药水']); selectSlot(2); window.__sent = []; (function(){ let b = bc.postMessage.bind(bc); window.__bp = b; bc.postMessage = function (m) { window.__sent.push(m); return b(m); }; })(); true;`);
+            await T.eval(`gState.inv[2] = Object.assign({}, shopItems['猫薄荷']); selectSlot(2); window.__sent = []; (function(){ let b = bc.postMessage.bind(bc); window.__bp = b; bc.postMessage = function (m) { window.__sent.push(m); return b(m); }; })(); true;`);
             // 旁边没人倒下：按住也没用
             await T.eval(`huntHold.f = true; true;`); await frames(T, 60);
             if (!(await T.eval('!!gState.inv[2]'))) bad.push('没人倒下药水却用掉了');
-            // 倒下的 AI 队友在 6 米外：不行；挪到 6 米内：按住 3 秒救起来 30 血
-            await T.eval(`window.__ai = ${mk.replace('NAME', 'ai-mate').replace('HP', '0').replace('REAL', 'false')}; window.__ai.position.x += 40; true;`); await frames(T, 40);
-            if (!(await T.eval('!!gState.inv[2]'))) bad.push('6 米外也能救');
+            // 倒下的 AI 队友在 3 格外：不行；挪到 3 格内：按住 3 秒救起来 30 血
+            await T.eval(`window.__ai = ${mk.replace('NAME', 'ai-mate').replace('HP', '0').replace('REAL', 'false')}; window.__ai.position.x += HUNT_REVIVE_RANGE + 20; true;`); await frames(T, 40);
+            if (!(await T.eval('!!gState.inv[2]'))) bad.push('3 格外也能救');
                         // 按住 3 秒：直接喂时间（CI 帧率低，真等 3 秒游戏时间要很久）；松手就清零
             // 摆位置和算进度放在同一次执行里：AI 队友会自己跑去搜箱子，分两次的话负载高时已经跑出 6 米了
             const prog = JSON.parse(await T.eval(`(function(){ window.__ai.position.copy(camera.position); window.__ai.position.x += 20; huntHold.f = false; gState.reviveT = 0; let sel = gState.inv[2], o = []; huntReviveTick(1.5, sel, true); o.push(gState.reviveT); huntReviveTick(0.1, sel, false); o.push(gState.reviveT); huntReviveTick(1.5, sel, true); huntReviveTick(1.4, sel, true); o.push(!!gState.inv[2]); huntReviveTick(0.2, sel, true); o.push(!!gState.inv[2]); return JSON.stringify(o); })()`));
@@ -2239,7 +2239,7 @@ async function enterExit(tab, key) {
             if (ai[0] !== 30 || ai[1] !== null) bad.push('救 AI 队友 ' + JSON.stringify(ai));
             // 真人队友倒下（peerState）：发 HUNT_REVIVE
             await T.eval(`gState.team = [{ id: gState.id, isLeader: true, isAI: false }, { id: 'peer-q', isAI: false }]; gState.peerState['peer-q'] = 'down'; window.__hum = ${mk.replace('NAME', 'peer-q').replace('HP', '100').replace('REAL', 'true')}; window.__hum.position.x += 12;
-                gState.inv[2] = Object.assign({}, shopItems['返魂药水']); selectSlot(2); window.__sent.length = 0; true;`);
+                gState.inv[2] = Object.assign({}, shopItems['猫薄荷']); selectSlot(2); window.__sent.length = 0; true;`);
             await T.eval(`(function(){ let sel = gState.inv[2]; for (let i = 0; i < 4; i++) huntReviveTick(1, sel, true); return true; })()`);
             const sent = await T.eval(`window.__sent.filter(function (m) { return m.type === 'HUNT_REVIVE'; })`);
             if (sent.length !== 1 || sent[0].target !== 'peer-q' || sent[0].sender === undefined) bad.push('真人没发 HUNT_REVIVE ' + JSON.stringify(sent));
@@ -2263,7 +2263,7 @@ async function enterExit(tab, key) {
             await T.eval(`${HIDE} ${MODES.hunt.exit}; true;`); await W(1200);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('H24 医疗包回 15；肾上腺素 3 次 20 秒不耗体力；返魂药水给 6 米内倒下的队友、按住互动 3 秒、救起来 30 血（真人走 HUNT_REVIVE）', bad.length === 0, bad.join(' / '));
+            report('H24 猫罐头回 15；能量糖 3 次 20 秒不耗体力；猫薄荷给 3 格内倒下的队友、按住互动 3 秒、救起来 30 血（真人走 HUNT_REVIVE）', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('H25')) {
@@ -2335,15 +2335,15 @@ async function enterExit(tab, key) {
         }
 
                 if (want('H26')) {
-            // H26：格子底色（宝物 ≥200 万红 / 3 万～200 万金 / <3 万紫；道具蓝，地窖徽章金，鱼叉、腰包紫）；一键整理真排序（道具在前按商店价格、宝物在后按价值，从大到小）
+            // H26：格子底色（宝物 ≥200 万红 / 3 万～200 万金 / <3 万紫；道具蓝，回家哨金，鱼骨棒、挎包紫）；一键整理真排序（道具在前按商店价格、宝物在后按价值，从大到小）
             const bad = [];
             const T = await openTab(chrome, url);
             const r = JSON.parse(await T.eval(`(function(){
                 ${HIDE} selectGameMode('hunt'); requestStartGame();
                 let sh = function (n) { return Object.assign({}, shopItems[n], { isShop: true }); }, tr = function (n, v) { return { n: n, v: v, w: 1, tex: 'misc', c: 0xffffff }; };
-                gState.inv = [tr('小金', 100000), sh('医疗包'), tr('红宝', 2000000), sh('腰包'), null, sh('鱼叉')];
+                gState.inv = [tr('小金', 100000), sh('猫罐头'), tr('红宝', 2000000), sh('挎包'), null, sh('鱼骨棒')];
                 gState.garage = Array(200).fill(null);
-                let g = [tr('紫1', 29999), tr('金下限', 30000), tr('金上限', 1999999), tr('红下限', 2000000), sh('地窖徽章'), sh('返魂药水'), tr('紫2', 100), sh('肾上腺素')];
+                let g = [tr('紫1', 29999), tr('金下限', 30000), tr('金上限', 1999999), tr('红下限', 2000000), sh('回家哨'), sh('猫薄荷'), tr('紫2', 100), sh('能量糖')];
                 g.forEach(function (q, i) { gState.garage[i * 2 + 1] = q; });   // 中间留空位，也不应该被排序（只是挤掉空位）
                 gState.selectedContainer = 'inv'; gState.selectedSlot = -1; initGarage();
                 let cls = function (sel) { return Array.prototype.map.call(document.querySelectorAll(sel), function (e) { return (e.className.match(/t-(\\w+)/) || [, ''])[1]; }); };
@@ -2356,24 +2356,24 @@ async function enterExit(tab, key) {
                 o.sortedInv = gState.inv.filter(Boolean).map(function (x) { return x.n; });
                 o.hole = gState.inv.slice(0, o.sortedInv.length).every(Boolean) && gState.garage.slice(0, o.sortedGarage.length).every(Boolean);
                 return JSON.stringify(o); })()`));
-            if (r.names.join() !== '紫1,金下限,金上限,红下限,地窖徽章,返魂药水,紫2,肾上腺素') bad.push('画仓库时被排序了 ' + r.names.join());
+            if (r.names.join() !== '紫1,金下限,金上限,红下限,回家哨,猫薄荷,紫2,能量糖') bad.push('画仓库时被排序了 ' + r.names.join());
             if (r.garage.join() !== 'purple,gold,gold,red,gold,blue,purple,blue') bad.push('仓库格子颜色 ' + r.garage.join());
             if (r.inv.join() !== 'gold,blue,red,purple,,purple') bad.push('背包格子颜色 ' + r.inv.join());
             if (r.bg !== 'rgb(255, 210, 210)') bad.push('红色底 ' + r.bg);
-            const shopOrder = ['地窖徽章', '肾上腺素', '返魂药水'];   // 商店标价：900000 > 20000 > 10000
+            const shopOrder = ['回家哨', '能量糖', '猫薄荷'];   // 商店标价：900000 > 20000 > 10000
             const wantGarage = shopOrder.concat(['红下限', '金上限', '金下限', '紫1', '紫2']);
             if (r.sortedGarage.join() !== wantGarage.join()) bad.push('仓库整理后 ' + r.sortedGarage.join() + '（应该 ' + wantGarage.join() + '）');
-            if (r.sortedInv.join() !== '腰包,鱼叉,医疗包,红宝,小金') bad.push('背包整理后 ' + r.sortedInv.join());
+            if (r.sortedInv.join() !== '挎包,鱼骨棒,猫罐头,红宝,小金') bad.push('背包整理后 ' + r.sortedInv.join());
             if (!r.hole) bad.push('整理后有空位夹在中间');
-            // 六种道具全放进去：整理后第一个是地窖徽章，然后 腰包 > 鱼叉 > 肾上腺素 > 医疗包 = 返魂药水（同价保持原来的先后，这里放进去时返魂药水在前）；标价跟商店页面上写的一样
+            // 六种道具全放进去：整理后第一个是回家哨，然后 挎包 > 鱼骨棒 > 能量糖 > 猫罐头 = 猫薄荷（同价保持原来的先后，这里放进去时猫薄荷在前）；标价跟商店页面上写的一样
             const t6 = JSON.parse(await T.eval(`(function(){ let sh = function (n) { return Object.assign({}, shopItems[n], { isShop: true }); };
-                gState.inv = [sh('返魂药水'), sh('医疗包'), sh('肾上腺素'), sh('鱼叉'), sh('腰包'), sh('地窖徽章')]; sortInv();
+                gState.inv = [sh('猫薄荷'), sh('猫罐头'), sh('能量糖'), sh('鱼骨棒'), sh('挎包'), sh('回家哨')]; sortInv();
                 let a = gState.inv.filter(Boolean).map(function (x) { return x.n; });
-                gState.inv = [sh('医疗包'), sh('返魂药水'), null, null, null, null]; sortInv(); let b = gState.inv.filter(Boolean).map(function (x) { return x.n; });
+                gState.inv = [sh('猫罐头'), sh('猫薄荷'), null, null, null, null]; sortInv(); let b = gState.inv.filter(Boolean).map(function (x) { return x.n; });
                 let html = Array.prototype.map.call(document.querySelectorAll('.shop-item'), function (e) { let m = e.innerText.match(/^(\\S+) \\$([\\d,]+)/); return m ? [m[1], +m[2].replace(/,/g, '')] : null; }).filter(Boolean);
                 return JSON.stringify({ a: a, b: b, html: html.filter(function (x) { return SHOP_PRICE[x[0]] !== undefined; }).every(function (x) { return SHOP_PRICE[x[0]] === x[1]; }), n: html.length }); })()`));
-            if (t6.a.join() !== '地窖徽章,腰包,鱼叉,肾上腺素,返魂药水,医疗包') bad.push('六种道具整理后 ' + t6.a.join());
-            if (t6.b.join() !== '医疗包,返魂药水') bad.push('同价应保持原来的先后 ' + t6.b.join());
+            if (t6.a.join() !== '回家哨,挎包,鱼骨棒,能量糖,猫薄荷,猫罐头') bad.push('六种道具整理后 ' + t6.a.join());
+            if (t6.b.join() !== '猫罐头,猫薄荷') bad.push('同价应保持原来的先后 ' + t6.b.join());
             if (!t6.html || t6.n < 5) bad.push('商店页面价格跟 SHOP_PRICE 对不上 ' + JSON.stringify([t6.html, t6.n]));
             // H16 抽奖机文案：短、口语
             const lot = JSON.parse(await T.eval(`(function(){ let o = {}; huntLotteryShow({ n: '银杯', v: 5000, w: 1, tex: 'misc', c: 0xffffff });
@@ -2384,7 +2384,7 @@ async function enterExit(tab, key) {
             if (lot.lose[0] !== '没抽中，东西没了' || lot.lose[1] !== '好') bad.push('没抽中文案 ' + JSON.stringify(lot.lose));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('H26 格子底色（红/金/紫/蓝，徽章金，鱼叉腰包紫）；一键整理真排序：道具在前按商店价格、宝物在后按价值，从大到小', bad.length === 0, bad.join(' / '));
+            report('H26 格子底色（红/金/紫/蓝，徽章金，鱼骨棒挎包紫）；一键整理真排序：道具在前按商店价格、宝物在后按价值，从大到小', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('H27')) {
@@ -2400,9 +2400,9 @@ async function enterExit(tab, key) {
                 // 无限资金：显示“无限”，真实余额不变，买东西不扣
                 HUNT_TEST_MONEY = true; gState.money = 1234; gState.garage = Array(200).fill(null); initGarage();
                 o.inf = document.getElementById('garage-money').innerText; o.kept = gState.money;
-                buy('医疗包', 10000); o.boughtInf = gState.garage.some(function (g) { return g && g.n === '医疗包'; }); o.afterBuy = gState.money;
+                buy('猫罐头', 10000); o.boughtInf = gState.garage.some(function (g) { return g && g.n === '猫罐头'; }); o.afterBuy = gState.money;
                 gState.garage.forEach(function (g, i) { if (g && g.type === 'badge') gState.garage[i] = Object.assign({}, g, { uses: 0 }); });
-                HUNT_TEST_MONEY = false; o.noInfBuy = (function () { let m0 = gState.money; buy('医疗包', 10000); return gState.money === m0; })();   // 钱不够：不买
+                HUNT_TEST_MONEY = false; o.noInfBuy = (function () { let m0 = gState.money; buy('猫罐头', 10000); return gState.money === m0; })();   // 钱不够：不买
                 // 猫盾币：不封顶；无限只显示
                 TEST_INFINITE_COINS = false; gState.mcoin = 1e12; coinsAdd('x', 5); o.coins = [gState.mcoin, coinsShow(), coinsOf()];
                 TEST_INFINITE_COINS = true; let m1 = gState.mcoin; o.cinf = [coinsShow(), coinsOf(), shopSpend(500), gState.mcoin === m1];
@@ -2808,7 +2808,7 @@ async function enterExit(tab, key) {
             if (t.bad || t.big) bad.push('掉落表有不合规的 ' + JSON.stringify(t));
             if (!(t.salt / t.raws < 0.1 && t.salt > 0 && t.packs > 0 && t.raws > 0)) bad.push('食盐该少、原料和粒子包都要有 ' + JSON.stringify([t.salt, t.raws, t.packs]));
             // 开一局
-            await T.eval(`gState.lab = { box: { bulb: 1, bat: 3, switch: 1 } }; gState.chemDarkBoost = 0.5; gState.inv[1] = Object.assign({}, shopItems['医疗包'], { isShop: true }); true;`);
+            await T.eval(`gState.lab = { box: { bulb: 1, bat: 3, switch: 1 } }; gState.chemDarkBoost = 0.5; gState.inv[1] = Object.assign({}, shopItems['猫罐头'], { isShop: true }); true;`);
             await T.eval(`${HIDE} chemHuntStart(); true;`);
             if (!(await until(T, `isPlaying && typeof chem !== 'undefined' && chem && chem.on`, 30000))) bad.push('化学寻宝没开起来');
             await T.eval(`${HIDE} true;`);
@@ -2848,7 +2848,7 @@ async function enterExit(tab, key) {
             if (e.box.coal !== 3 || e.box['pack:2:3'] !== 1) bad.push('原料没进实验室仓库箱 ' + JSON.stringify(e.box));
             if (!e.box.bulb || !e.box.switch || !(e.box.bat >= 1)) bad.push('灯没还回去 ' + JSON.stringify(e.box));
             if (e.boost !== 0 || e.run || e.over !== '撤离成功') bad.push('撤离后状态 ' + JSON.stringify([e.boost, e.run, e.over]));
-            if (e.inv.indexOf('医疗包') < 0 || e.inv.some(function (n) { return n && /煤|粒子包/.test(n); })) bad.push('撤离后背包 ' + e.inv.join());
+            if (e.inv.indexOf('猫罐头') < 0 || e.inv.some(function (n) { return n && /煤|粒子包/.test(n); })) bad.push('撤离后背包 ' + e.inv.join());
             // 第二局：没开隐藏宝箱就失败 → 暗室概率 +15%、东西不进仓库、商店道具留着、没金币
             await T.eval(`${HIDE} gState.chemDarkBoost = 0; chemHuntStart(); true;`);
             await until(T, `isPlaying && chem && chem.on`, 30000);
@@ -2857,7 +2857,7 @@ async function enterExit(tab, key) {
             await until(T, `!gState.chemHunt`, 15000);
             const x = JSON.parse(await T.eval(`JSON.stringify({ box: gState.lab.box, boost: gState.chemDarkBoost, inv: gState.inv.map(function (q) { return q && q.n; }), mcoin: gState.mcoin, hist: (gState.matchHistory || []).length })`));
             if (x.box.iron || x.boost !== 0.15) bad.push('失败后 ' + JSON.stringify(x));
-            if (x.inv.indexOf('医疗包') < 0 || x.inv.some(function (n) { return n && /铁块/.test(n); })) bad.push('失败后背包 ' + x.inv.join());
+            if (x.inv.indexOf('猫罐头') < 0 || x.inv.some(function (n) { return n && /铁块/.test(n); })) bad.push('失败后背包 ' + x.inv.join());
             if (x.mcoin !== coin0) bad.push('化学寻宝不该给金币 ' + coin0 + '→' + x.mcoin);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
@@ -3483,29 +3483,29 @@ async function enterExit(tab, key) {
         }
 
         if (want('K2')) {
-            // K2 腰包快捷栏：选中腰包时快捷栏上方出 3 格假快捷栏（显示腰包里的东西），点一下拿到手上；选别的就收起来
+            // K2 挎包快捷栏：选中挎包时快捷栏上方出 3 格假快捷栏（显示挎包里的东西），点一下拿到手上；选别的就收起来
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
             if (!(await until(T, `isPlaying && typeof pouchViewTick === 'function'`, 30000))) bad.push('猫盾寻宝没开起来');
             await T.eval(`${HIDE} true;`);
-            await T.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [Object.assign(S('腰包'), { bag: [S('医疗包'), null, S('肾上腺素')] }), S('鱼叉'), null, null, null, null]; selectSlot(0); updateHUD(); pouchViewTick(); })(); true;`);
+            await T.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [Object.assign(S('挎包'), { bag: [S('猫罐头'), null, S('能量糖')] }), S('鱼骨棒'), null, null, null, null]; selectSlot(0); updateHUD(); pouchViewTick(); })(); true;`);
             const show = () => T.eval(`(function(){ pouchViewTick(); let b = document.getElementById('pouch-bar'); return JSON.stringify({ disp: b.style.display, txt: Array.prototype.map.call(b.children, function (c) { return c.innerText.trim(); }) }); })()`);
             let b = JSON.parse(await show());
-            if (b.disp !== 'flex' || b.txt.join() !== '医疗包,空,肾上腺素') bad.push('选中腰包没出假快捷栏 ' + JSON.stringify(b));
-            // 点第 3 格（肾上腺素）：拿到手上的空格（第 3 格），腰包里那格空了
+            if (b.disp !== 'flex' || b.txt.join() !== '猫罐头,空,能量糖') bad.push('选中挎包没出假快捷栏 ' + JSON.stringify(b));
+            // 点第 3 格（能量糖）：拿到手上的空格（第 3 格），挎包里那格空了
             await T.eval(`document.querySelectorAll('#pouch-bar .pouch-bar-cell')[2].click(); true;`);
             const after = JSON.parse(await T.eval(`JSON.stringify({ hand: gState.inv.slice(0, 3).map(function (q) { return q && q.n; }), bag: gState.inv[0] && gState.inv[0].bag ? gState.inv[0].bag.map(function (q) { return q && q.n; }) : null, sel: gState.selectedSlot })`));
-            if (after.hand.join() !== '腰包,鱼叉,肾上腺素' || after.sel !== 2) bad.push('点假快捷栏没拿到手上 ' + JSON.stringify(after));
-            // 手上换成不是腰包的：收起来
+            if (after.hand.join() !== '挎包,鱼骨棒,能量糖' || after.sel !== 2) bad.push('点假快捷栏没拿到手上 ' + JSON.stringify(after));
+            // 手上换成不是挎包的：收起来
             b = JSON.parse(await show());
-            if (b.disp !== 'none') bad.push('选中的不是腰包还在 ' + JSON.stringify(b));
+            if (b.disp !== 'none') bad.push('选中的不是挎包还在 ' + JSON.stringify(b));
             await T.eval(`selectSlot(0); true;`);
             b = JSON.parse(await show());
-            if (b.disp !== 'flex' || b.txt.join() !== '医疗包,空,空') bad.push('重新选中腰包 ' + JSON.stringify(b));
+            if (b.disp !== 'flex' || b.txt.join() !== '猫罐头,空,空') bad.push('重新选中挎包 ' + JSON.stringify(b));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('K2 腰包快捷栏：选中腰包时快捷栏上方出 3 格，点一下拿到手上，选别的收起', bad.length === 0, bad.join(' / '));
+            report('K2 挎包快捷栏：选中挎包时快捷栏上方出 3 格，点一下拿到手上，选别的收起', bad.length === 0, bad.join(' / '));
         }
 
         if (want('H28')) {
@@ -3602,7 +3602,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('BD1')) {
-            // BD1 用了地窖徽章（传回起点）以后，小地图导航的绿线和信号接收器的蓝线都还在，并且从起点重新画
+            // BD1 用了回家哨（传回起点）以后，小地图导航的绿线和信号接收器的蓝线都还在，并且从起点重新画
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
@@ -3622,10 +3622,17 @@ async function enterExit(tab, key) {
                     gState.signal = gState.signal || {}; gState.signal.mesh = m; signalRouteTick(true); return true; })()`);
                 const before = JSON.parse(await T.eval(`JSON.stringify({ green: !!(huntNavRoute.mesh && huntNavRoute.to), blue: !!huntSignalRoute.mesh })`));
                 if (!before.green || !before.blue) bad.push('用地窖前就没画出路线 ' + JSON.stringify(before));
-                // 选中地窖徽章，按“用道具”
-                await T.eval(`(function(){ let i = gState.inv.findIndex(function (q) { return q && q.type === 'badge'; }); if (i < 0) { gState.inv[0] = Object.assign({}, shopItems['地窖徽章']); i = 0; } else if (i !== 0) { let t = gState.inv[0]; gState.inv[0] = gState.inv[i]; gState.inv[i] = t; }
+                // 选中回家哨，按“用道具”
+                await T.eval(`(function(){ let i = gState.inv.findIndex(function (q) { return q && q.type === 'badge'; }); if (i < 0) { gState.inv[0] = Object.assign({}, shopItems['回家哨']); i = 0; } else if (i !== 0) { let t = gState.inv[0]; gState.inv[0] = gState.inv[i]; gState.inv[i] = t; }
                     gState.inv[0].uses = 1; gState.selectedSlot = 0; keys['rmb'] = true; return true; })()`);
-                if (!(await until(T, `gState.inv[0] && gState.inv[0].uses === 0 && Math.abs(camera.position.x - TILE) < 3 && Math.abs(camera.position.z - TILE) < 3`, 20000))) bad.push('地窖徽章没把人传回起点');
+                // 回家哨：按了只是开始吹。走动、挨打都会断，断了不扣次数；站着吹满 3 秒才回起点（直接喂时间，CI 帧率低）
+                if (!(await until(T, `!!gState.whistle`, 20000))) bad.push('按了回家哨没开始吹');
+                const cut = JSON.parse(await T.eval(`(function(){ let o = []; camera.position.x += 5; huntWhistleTick(0.1); o.push(!gState.whistle, gState.inv[0].uses); camera.position.x -= 5;
+                    keys['rmb'] = true; handlePlayerEngine(0.01); gState.hp -= 5; huntWhistleTick(0.1); o.push(!gState.whistle, gState.inv[0].uses); gState.hp += 5;
+                    keys['rmb'] = true; handlePlayerEngine(0.01); o.push(!!gState.whistle); return JSON.stringify(o); })()`));
+                if (cut.join() !== 'true,1,true,1,true') bad.push('回家哨走动或挨打没断 ' + cut.join());
+                await T.eval(`(function(){ if (gState.whistle) { gState.whistle.x = camera.position.x; gState.whistle.z = camera.position.z; gState.whistle.hp = gState.hp; } huntWhistleTick(HUNT_WHISTLE_SECS + 0.1); return true; })()`);
+                if (!(await until(T, `gState.inv[0] && gState.inv[0].uses === 0 && Math.abs(camera.position.x - TILE) < 3 && Math.abs(camera.position.z - TILE) < 3`, 20000))) bad.push('回家哨没把人传回起点');
                 await frames(T, 5);
                 const after = JSON.parse(await T.eval(`JSON.stringify({ green: !!(huntNavRoute.mesh && huntNavRoute.mesh.parent === scene && huntNavRoute.mesh.visible), to: huntNavRoute.to, greenFrom: huntNavRoute.key, blue: !!(huntSignalRoute.mesh && huntSignalRoute.mesh.parent === scene && huntSignalRoute.mesh.visible), blueFrom: huntSignalRoute.key, start: huntPlayerNode() })`));
                 if (!after.green || !after.to || after.to.x !== pick[0][0] || after.to.z !== pick[0][1]) bad.push('用了地窖以后绿线没了 ' + JSON.stringify(after));
@@ -3635,7 +3642,7 @@ async function enterExit(tab, key) {
             }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('BD1 用了地窖徽章（传回起点）以后，导航绿线和信号接收器蓝线都还在、从起点重新画', bad.length === 0, bad.join(' / '));
+            report('BD1 回家哨站着吹 3 秒才回起点，走动挨打会断；回起点以后，导航绿线和信号接收器蓝线都还在、从起点重新画', bad.length === 0, bad.join(' / '));
         }
 
         if (want('HP1')) {
@@ -3819,58 +3826,58 @@ async function enterExit(tab, key) {
         }
 
         if (want('U5')) {
-            // U5：腰包按键——1～3 快捷栏，4～6 对应腰包 3 格（手上拿着腰包用它，没拿就用背包里第一个），按了把那件拿到手上（手上有空格放空格，满了跟当前手上的对换）；触屏：有腰包时快捷栏旁边多 3 个小格
+            // U5：挎包按键——1～3 快捷栏，4～6 对应挎包 3 格（手上拿着挎包用它，没拿就用背包里第一个），按了把那件拿到手上（手上有空格放空格，满了跟当前手上的对换）；触屏：有挎包时快捷栏旁边多 3 个小格
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`); await W(3000); await T.eval(`${HIDE} true;`);
             const key = async (k) => { await T.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code: 'Digit' + k, windowsVirtualKeyCode: 48 + (+k) }); await T.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: 'Digit' + k, windowsVirtualKeyCode: 48 + (+k) }); await W(200); };
             const st = async () => JSON.parse(await T.eval(`JSON.stringify({ inv: gState.inv.map(function (q) { return q ? q.n : ''; }), bag: (gState.inv.filter(isPouch)[0] ? pouchBag(gState.inv.filter(isPouch)[0]) : []).map(function (q) { return q ? q.n : ''; }), sel: gState.selectedSlot })`));
             const setup = (inv, bag, sel) => T.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; };
-                gState.inv = ${JSON.stringify(inv)}.map(function (n) { return n === '腰包' ? Object.assign(S('腰包'), { bag: ${JSON.stringify(bag)}.map(S) }) : S(n); }); openPouch = null; selectSlot(${sel}); updateHUD(); return true; })()`);
-            // 1) 手上拿着腰包，手上有空格：按 4 把第 1 格放到空格
-            await setup(['腰包', '', '', '', '', ''], ['鱼叉', '医疗包', ''], 0);
+                gState.inv = ${JSON.stringify(inv)}.map(function (n) { return n === '挎包' ? Object.assign(S('挎包'), { bag: ${JSON.stringify(bag)}.map(S) }) : S(n); }); openPouch = null; selectSlot(${sel}); updateHUD(); return true; })()`);
+            // 1) 手上拿着挎包，手上有空格：按 4 把第 1 格放到空格
+            await setup(['挎包', '', '', '', '', ''], ['鱼骨棒', '猫罐头', ''], 0);
             await key('4');
             let r = await st();
-            if (r.inv.slice(0, 3).join() !== '腰包,鱼叉,' || r.bag.join() !== ',医疗包,' || r.sel !== 1) bad.push('按 4 没把腰包第 1 格放到手上空格 ' + JSON.stringify(r));
+            if (r.inv.slice(0, 3).join() !== '挎包,鱼骨棒,' || r.bag.join() !== ',猫罐头,' || r.sel !== 1) bad.push('按 4 没把挎包第 1 格放到手上空格 ' + JSON.stringify(r));
             // 2) 手上满了：按 5 跟当前手上（第 2 格）对换
-            await setup(['腰包', '鱼叉', '医疗包', '', '', ''], ['', '肾上腺素', ''], 1);
+            await setup(['挎包', '鱼骨棒', '猫罐头', '', '', ''], ['', '能量糖', ''], 1);
             await key('5');
             r = await st();
-            if (r.inv.slice(0, 3).join() !== '腰包,肾上腺素,医疗包' || r.bag.join() !== ',鱼叉,' || r.sel !== 1) bad.push('按 5 手满了没对换 ' + JSON.stringify(r));
-            // 3) 手上没拿腰包：用背包里第一个腰包，按 6 拿第 3 格
-            await setup(['鱼叉', '', '', '腰包', '', ''], ['', '', '医疗包'], 0);
+            if (r.inv.slice(0, 3).join() !== '挎包,能量糖,猫罐头' || r.bag.join() !== ',鱼骨棒,' || r.sel !== 1) bad.push('按 5 手满了没对换 ' + JSON.stringify(r));
+            // 3) 手上没拿挎包：用背包里第一个挎包，按 6 拿第 3 格
+            await setup(['鱼骨棒', '', '', '挎包', '', ''], ['', '', '猫罐头'], 0);
             await key('6');
             r = await st();
-            if (r.inv.slice(0, 3).join() !== '鱼叉,医疗包,' || r.bag.join() !== ',,') bad.push('手上没腰包，按 6 没用背包里的腰包 ' + JSON.stringify(r));
-            // 4) 空格子 / 没有腰包：不变
-            await setup(['腰包', '', '', '', '', ''], ['鱼叉', '', ''], 0);
+            if (r.inv.slice(0, 3).join() !== '鱼骨棒,猫罐头,' || r.bag.join() !== ',,') bad.push('手上没挎包，按 6 没用背包里的挎包 ' + JSON.stringify(r));
+            // 4) 空格子 / 没有挎包：不变
+            await setup(['挎包', '', '', '', '', ''], ['鱼骨棒', '', ''], 0);
             await key('5');
             r = await st();
-            if (r.inv.slice(0, 3).join() !== '腰包,,' || r.bag.join() !== '鱼叉,,') bad.push('空格子不该变 ' + JSON.stringify(r));
-            await setup(['鱼叉', '', '', '', '', ''], [], 0);
+            if (r.inv.slice(0, 3).join() !== '挎包,,' || r.bag.join() !== '鱼骨棒,,') bad.push('空格子不该变 ' + JSON.stringify(r));
+            await setup(['鱼骨棒', '', '', '', '', ''], [], 0);
             await key('4');
             r = await st();
-            if (r.inv.slice(0, 3).join() !== '鱼叉,,') bad.push('没腰包不该变 ' + JSON.stringify(r));
+            if (r.inv.slice(0, 3).join() !== '鱼骨棒,,') bad.push('没挎包不该变 ' + JSON.stringify(r));
             // 5) 1～3 还是切快捷栏
-            await setup(['腰包', '鱼叉', '医疗包', '', '', ''], ['', '', ''], 0);
+            await setup(['挎包', '鱼骨棒', '猫罐头', '', '', ''], ['', '', ''], 0);
             await key('3'); if ((await st()).sel !== 2) bad.push('按 3 没选第 3 格');
             // 提示：电脑上写按 4/5/6；小格不显示
-            await setup(['腰包', '', '', '', '', ''], ['鱼叉', '', ''], 0);
+            await setup(['挎包', '', '', '', '', ''], ['鱼骨棒', '', ''], 0);
             await W(400);
             const hint = JSON.parse(await T.eval(`JSON.stringify({ t: document.getElementById('pouch-view').innerText, hidden: document.getElementById('pouch-view').classList.contains('hidden'), cells: document.getElementById('pouch-cells').style.display })`));
             if (hint.hidden || !/4 ?\/ ?5 ?\/ ?6/.test(hint.t) || /按 E 打开背包拿/.test(hint.t) || hint.cells !== 'none') bad.push('电脑上的提示不对 ' + JSON.stringify(hint));
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            // 触屏：有腰包才有小格；点一下效果一样
+            // 触屏：有挎包才有小格；点一下效果一样
             const M = await openTab(chrome, url, { mobile: true });
             await M.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
             if (!(await until(M, `chatActiveModeKey() === 'hunt' && isPlaying`, 30000))) bad.push('触屏：猫盾寻宝没开起来');
             // 开局会陆续弹提示卡片（盖在小格上），一张张关到没有为止，不睡固定时间
             for (let i = 0; i < 20; i++) { await frames(M, 5); await M.eval(`${HIDE} true;`); if (!(await M.eval(`introOpen || ${MODAL} !== null`))) break; }
-            await M.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [S('鱼叉'), null, null, null, null, null]; selectSlot(0); updateHUD(); })(); true;`);
-            if (!(await until(M, `document.getElementById('pouch-cells').style.display === 'none'`, 3000))) bad.push('触屏：没腰包也有小格');
-            await M.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [S('鱼叉'), null, null, Object.assign(S('腰包'), { bag: [S('医疗包'), null, S('肾上腺素')] }), null, null]; selectSlot(0); updateHUD(); })(); true;`);
-            if (!(await until(M, `document.getElementById('pouch-cells').style.display === 'flex'`, 3000))) bad.push('触屏：有腰包没出小格');
+            await M.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [S('鱼骨棒'), null, null, null, null, null]; selectSlot(0); updateHUD(); })(); true;`);
+            if (!(await until(M, `document.getElementById('pouch-cells').style.display === 'none'`, 3000))) bad.push('触屏：没挎包也有小格');
+            await M.eval(`(function(){ let S = function (n) { return n ? Object.assign({}, shopItems[n], { isShop: true }) : null; }; gState.inv = [S('鱼骨棒'), null, null, Object.assign(S('挎包'), { bag: [S('猫罐头'), null, S('能量糖')] }), null, null]; selectSlot(0); updateHUD(); })(); true;`);
+            if (!(await until(M, `document.getElementById('pouch-cells').style.display === 'flex'`, 3000))) bad.push('触屏：有挎包没出小格');
             // 机器慢时提示卡片会晚一点才弹出来盖住小格：等的时候遇到弹窗就关掉，直到小格都点得到
             for (let i = 0; i < 50; i++) {
                 if (await M.eval(`Array.prototype.slice.call(document.querySelectorAll('#pouch-cells .pouch-cell')).every(function (c) { const r = c.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest('.pouch-cell')); })`)) break;
@@ -3880,24 +3887,24 @@ async function enterExit(tab, key) {
                 return { n: cs.length, sizes: cs.map(function (c) { const r = c.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }), txt: cs.map(function (c) { return c.innerText.trim(); }), side: cs[0].getBoundingClientRect().left >= hb.right - 2,
                     free: cs.map(function (c) { const r = c.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest('.pouch-cell')); }), cover: cs.map(function (c) { const r = c.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e ? (e.id || e.className || e.tagName) : null; }) }; })())`));
             if (cg.n !== 3 || cg.sizes.some((z) => z[0] < 40 || z[1] < 40) || !cg.side || cg.free.some((f) => !f)) bad.push('触屏小格大小/位置/被挡 ' + JSON.stringify(cg));
-            if (cg.txt.join('|') !== '医疗包|空|肾上腺素') bad.push('小格内容 ' + cg.txt.join('|'));
+            if (cg.txt.join('|') !== '猫罐头|空|能量糖') bad.push('小格内容 ' + cg.txt.join('|'));
             await M.eval(`document.querySelectorAll('#pouch-cells .pouch-cell')[2].dispatchEvent(new Event('touchstart', { cancelable: true })); true;`);
             const tr = JSON.parse(await M.eval(`JSON.stringify({ inv: gState.inv.slice(0, 3).map(function (q) { return q ? q.n : ''; }), bag: pouchBag(gState.inv[3]).map(function (q) { return q ? q.n : ''; }) })`));
-            if (tr.inv.join() !== '鱼叉,肾上腺素,' || tr.bag.join() !== '医疗包,,') bad.push('点小格没把第 3 格拿到手上 ' + JSON.stringify(tr));
+            if (tr.inv.join() !== '鱼骨棒,能量糖,' || tr.bag.join() !== '猫罐头,,') bad.push('点小格没把第 3 格拿到手上 ' + JSON.stringify(tr));
             if (M.errors.length) bad.push(M.errors.slice(0, 2).join(' / '));
             await M.close();
-            report('U5 腰包按键 4/5/6：拿到手上（有空格放空格，满了对换）、手上没腰包用背包里第一个；触屏有腰包时快捷栏旁 3 个小格，点一下一样；提示改了', bad.length === 0, bad.join(' / '));
+            report('U5 挎包按键 4/5/6：拿到手上（有空格放空格，满了对换）、手上没挎包用背包里第一个；触屏有挎包时快捷栏旁 3 个小格，点一下一样；提示改了', bad.length === 0, bad.join(' / '));
         }
 
         if (want('U4')) {
-            // U4：背包、腰包、仓库格子里，宝物除了名字和重量再显示价值；≥1 万用“万”
+            // U4：背包、挎包、仓库格子里，宝物除了名字和重量再显示价值；≥1 万用“万”
             const bad = [];
             const T = await openTab(chrome, url);
             const t = JSON.parse(await T.eval(`JSON.stringify([800000, 15000, 10000, 123456, 9999, 120].map(itemValueText))`));
             if (t.join() !== '80万,1.5万,1万,12.3万,9999,120') bad.push('价值写法 ' + t.join());
             await T.eval(`${HIDE} (function(){ let it = function (n, v, w) { return { n: n, v: v, w: w }; };
                 gState.inv = [it('黄金猫盾', 800000, 5), it('小鱼干', 15000, 1), null, null, null, null];
-                gState.inv[3] = { n: '腰包', type: 'backpack_ext', v: 0, w: 1, bag: [it('铜钱', 600, 1), null, null] };
+                gState.inv[3] = { n: '挎包', type: 'backpack_ext', v: 0, w: 1, bag: [it('铜钱', 600, 1), null, null] };
                 gState.garage = Array(200).fill(null); gState.garage[0] = it('皇冠', 3000000, 9); gState.garage[1] = it('铜币', 80, 1); openPouch = gState.inv[3]; initGarage(); updateHUD(); })(); true;`);
             const txt = JSON.parse(await T.eval(`JSON.stringify({
                 inv: Array.prototype.map.call(document.getElementById('garage-active-inv').children, function (c) { return c.innerText.replace(/\s+/g, ' '); }).slice(0, 4),
@@ -3908,12 +3915,12 @@ async function enterExit(tab, key) {
             if (!/黄金猫盾/.test(txt.inv[0]) || !/重:5/.test(txt.inv[0]) || !/值:80万/.test(txt.inv[0])) bad.push('仓库界面的背包格 ' + txt.inv[0]);
             if (!/值:1\.5万/.test(txt.inv[1])) bad.push('1.5 万 ' + txt.inv[1]);
             if (!/值:300万/.test(txt.gar[0]) || !/值:80/.test(txt.gar[1])) bad.push('仓库格 ' + txt.gar.join(' | '));
-            if (!/值:600/.test(txt.bag[0])) bad.push('腰包格 ' + txt.bag.join(' | '));
+            if (!/值:600/.test(txt.bag[0])) bad.push('挎包格 ' + txt.bag.join(' | '));
             if (!/值:80万/.test(txt.bp[0])) bad.push('局里背包格 ' + txt.bp.join(' | '));
             if (!/值:80万/.test(txt.hud)) bad.push('快捷栏 ' + txt.hud);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('U4 格子里宝物显示价值：背包、腰包、仓库、局内背包和快捷栏；≥1 万写“万”', bad.length === 0, bad.join(' / '));
+            report('U4 格子里宝物显示价值：背包、挎包、仓库、局内背包和快捷栏；≥1 万写“万”', bad.length === 0, bad.join(' / '));
         }
 
         if (want('N1')) {
@@ -17645,20 +17652,20 @@ async function enterExit(tab, key) {
         {
             // H2：仓库拖放。空格能放；宝物进不了背包；钱不够、仓库满了有提示
             const before = A.errors.length, bad = [];
-            await A.eval(GARAGE_SETUP(`[S('鱼叉'), S('医疗包'), null, null, null, null]`, `[L('金杯')]`, 0));
+            await A.eval(GARAGE_SETUP(`[S('鱼骨棒'), S('猫罐头'), null, null, null, null]`, `[L('金杯')]`, 0));
             await mouseDrag(A, INV_SLOT(0), GAR_SLOT(5));
-            if ((await A.eval(MODAL)) !== null || (await A.eval(`gState.garage.some(function (q) { return q && q.n === '鱼叉'; }) && !gState.inv[0]`)) !== true) bad.push('背包→仓库空格 ' + (await A.eval(MODAL)));
+            if ((await A.eval(MODAL)) !== null || (await A.eval(`gState.garage.some(function (q) { return q && q.n === '鱼骨棒'; }) && !gState.inv[0]`)) !== true) bad.push('背包→仓库空格 ' + (await A.eval(MODAL)));
             await A.eval(`${HIDE} true;`);
             await mouseDrag(A, INV_SLOT(1), INV_SLOT(3));
-            if ((await A.eval(MODAL)) !== null || (await A.eval(`!!(gState.inv[3] && gState.inv[3].n === '医疗包' && !gState.inv[1])`)) !== true) bad.push('背包内拖到空格 ' + (await A.eval(MODAL)));
+            if ((await A.eval(MODAL)) !== null || (await A.eval(`!!(gState.inv[3] && gState.inv[3].n === '猫罐头' && !gState.inv[1])`)) !== true) bad.push('背包内拖到空格 ' + (await A.eval(MODAL)));
             await A.eval(`${HIDE} true;`);
             await mouseDrag(A, GAR_SLOT(0), INV_SLOT(0));
             const m1 = await A.eval(`${MODAL} + ' ' + document.getElementById('sys-modal-text').innerText`);
             if (!/宝物/.test(m1) || (await A.eval(`!!gState.inv[0]`))) bad.push('宝物进背包没拦住 ' + m1);
-            await A.eval(`${HIDE} buy('鱼叉', 25000); true;`);
+            await A.eval(`${HIDE} buy('鱼骨棒', 25000); true;`);
             const m2 = await A.eval(MODAL);
             if (m2 !== '钱不够') bad.push('钱不够没提示 ' + m2);
-            await A.eval(`${HIDE} gState.money = 99999999; for (let i = 0; i < 200; i++) if (!gState.garage[i]) gState.garage[i] = { n: '石头', v: 1, w: 1 }; buy('鱼叉', 25000); true;`);
+            await A.eval(`${HIDE} gState.money = 99999999; for (let i = 0; i < 200; i++) if (!gState.garage[i]) gState.garage[i] = { n: '石头', v: 1, w: 1 }; buy('鱼骨棒', 25000); true;`);
             const m3 = await A.eval(MODAL);
             if (m3 !== '仓库满了') bad.push('仓库满了没提示 ' + m3);
             report('H2 仓库拖放和购买提示', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
@@ -17667,19 +17674,19 @@ async function enterExit(tab, key) {
             // H3：鼠标/触屏点一下就选中；Backspace / Delete 只卖选中的仓库物品，价格和按钮一样；卖完清空选中；徽章不能卖；进图重置选中
             const before = A.errors.length, bad = [];
             const key = async (k, code, rep) => { await A.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code: k, windowsVirtualKeyCode: code, autoRepeat: !!rep }); await A.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k, windowsVirtualKeyCode: code }); await W(200); };
-            await A.eval(GARAGE_SETUP(`[S('医疗包'), null, null, null, null, null]`, `[L('金杯'), S('鱼叉'), Object.assign({}, S('鱼叉'), { n: '地窖徽章', type: 'badge', v: 50000 })]`, 0));
+            await A.eval(GARAGE_SETUP(`[S('猫罐头'), null, null, null, null, null]`, `[L('金杯'), S('鱼骨棒'), Object.assign({}, S('鱼骨棒'), { n: '回家哨', type: 'badge', v: 50000 })]`, 0));
             await mouseDrag(A, GAR_SLOT(0), null, 3);
             const sel = await A.eval(`gState.selectedContainer + ':' + gState.selectedSlot + ' ' + document.getElementById('sell-btn-container').innerText`);
             if (!/^garage:0 卖掉，\$5,000/.test(sel)) bad.push('鼠标点不中 ' + sel);
             await key('Backspace', 8);
             const r1 = await A.eval(`gState.money + ' ' + gState.selectedSlot + ' ' + gState.garage.filter(function (q) { return q; }).map(function (q) { return q.n; }).join(',')`);
-            if (r1 !== '5000 -1 鱼叉,地窖徽章') bad.push('Backspace 卖金杯 ' + r1);
+            if (r1 !== '5000 -1 鱼骨棒,回家哨') bad.push('Backspace 卖金杯 ' + r1);
             await mouseDrag(A, GAR_SLOT(0), null, 2);
             await key('Delete', 46, true);
             if ((await A.eval('gState.money')) !== 5000) bad.push('按键重复也卖了');
             await key('Delete', 46);
             const r2 = await A.eval(`gState.money + ' ' + gState.selectedSlot + ' ' + gState.garage.filter(function (q) { return q; }).map(function (q) { return q.n; }).join(',')`);
-            if (r2 !== '17500 -1 地窖徽章') bad.push('Delete 半价卖鱼叉 ' + r2);
+            if (r2 !== '17500 -1 回家哨') bad.push('Delete 半价卖鱼骨棒 ' + r2);
             // 触屏点一下
             await A.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
             const p = await mouseAt(A, GAR_SLOT(0));
@@ -17688,7 +17695,7 @@ async function enterExit(tab, key) {
             await W(300);
             await A.send('Emulation.setTouchEmulationEnabled', { enabled: false });
             const r3 = await A.eval(`gState.selectedContainer + ':' + gState.selectedSlot + ' ' + document.getElementById('sell-btn-container').innerText`);
-            if (r3 !== 'garage:0 地窖徽章不能卖') bad.push('触屏点不中或徽章能卖 ' + r3);
+            if (r3 !== 'garage:0 回家哨不能卖') bad.push('触屏点不中或徽章能卖 ' + r3);
             await key('Backspace', 8);
             const r4 = await A.eval(`${MODAL} + ' ' + gState.money + ' ' + !!gState.garage[0]`);
             if (r4 !== '卖不了 17500 true') bad.push('徽章 ' + r4);
@@ -17703,12 +17710,12 @@ async function enterExit(tab, key) {
             const r5 = await A.eval(`gState.selectedContainer + ':' + gState.selectedSlot`);
             if (r5 !== 'inv:0') bad.push('进图没重置 ' + r5);
             await A.eval(`${HIDE} ${MODES.hunt.exit}; true;`); await W(1800); await A.eval(`${HIDE} true;`);
-            report('H3 仓库点选、卖出、徽章、进图重置', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
+            report('H3 仓库点选、卖出、回家哨、进图重置', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
         }
         {
             // H4：上交不给钱，撤离后进仓库，卖掉才有钱；撤离失败不扣钱，上交的东西没收
             const before = A.errors.length, bad = [];
-            const enter = async () => { await A.eval(GARAGE_SETUP(`[S('鱼叉'), null, null, null, null, null]`, `[]`, 1000)); await A.eval(`${HIDE} requestEnterMap(); true;`); await W(2500); await A.eval(`${HIDE} true;`); };
+            const enter = async () => { await A.eval(GARAGE_SETUP(`[S('鱼骨棒'), null, null, null, null, null]`, `[]`, 1000)); await A.eval(`${HIDE} requestEnterMap(); true;`); await W(2500); await A.eval(`${HIDE} true;`); };
             const submit = `(function(){ gState.inv[1] = L('金杯'); camera.position.set(TILE, 9, TILE); clickSubmit(); return gState.money + ' ' + gState.totalSubmitted + ' ' + gState.submittedItems.length; })()`;
             await enter();
             const s1 = await A.eval(submit);
@@ -17718,7 +17725,7 @@ async function enterExit(tab, key) {
             if (s2 !== '1000 1') bad.push('撤离后 钱/仓库里的金杯 ' + s2);
             // H9：撤离后商店道具留在背包，宝物进仓库
             const s9 = await A.eval(`gState.inv.filter(function (q) { return q; }).map(function (q) { return q.n; }).join(',') + ' ' + gState.garage.filter(function (q) { return q && q.isShop; }).length + ' ' + gState.garage.filter(function (q) { return q && !q.isShop; }).map(function (q) { return q.n; }).sort().join(',')`);
-            if (s9 !== '鱼叉 0 金杯,银杯') bad.push('H9 撤离后 背包/仓库里的道具 ' + s9);
+            if (s9 !== '鱼骨棒 0 金杯,银杯') bad.push('H9 撤离后 背包/仓库里的道具 ' + s9);
             await A.eval(`${HIDE} returnToGarageFromOver(); gState.selectedContainer = 'garage'; gState.selectedSlot = gState.garage.findIndex(function (q) { return q && q.n === '金杯'; }); garageSellSelected(); true;`);
             if ((await A.eval('gState.money')) !== 6000) bad.push('卖掉后钱不对 ' + (await A.eval('gState.money')));
             await enter();
@@ -17730,10 +17737,10 @@ async function enterExit(tab, key) {
             report('H4 上交不给钱，卖掉才有钱；H9 撤离后道具留在背包', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
         }
         {
-            // H5：中途退出算撤离失败，背包全丢（腰包、徽章也是）；没结算就刷新，下次读档按撤离失败算
+            // H5：中途退出算撤离失败，背包全丢（挎包、回家哨也是）；没结算就刷新，下次读档按撤离失败算
             const before = A.errors.length, bad = [];
             const saved = (t) => t.eval(`JSON.parse(localStorage.getItem('TH_save_' + gState.id)).huntRunActive`);
-            const kit = `[S('鱼叉'), S('腰包'), Object.assign({}, S('鱼叉'), { n: '地窖徽章', type: 'badge', uses: 1, maxUses: 1 }), null, null, null]`;
+            const kit = `[S('鱼骨棒'), S('挎包'), Object.assign({}, S('鱼骨棒'), { n: '回家哨', type: 'badge', uses: 1, maxUses: 1 }), null, null, null]`;
             await A.eval(GARAGE_SETUP(kit, `[]`, 0)); await A.eval(`${HIDE} requestEnterMap(); true;`); await W(2500); await A.eval(`${HIDE} true;`);
             if ((await saved(A)) !== true) bad.push('进图没记"对局进行中"');
             await A.eval(`huntQuitAsk(); true;`); await W(200);
@@ -17757,11 +17764,11 @@ async function enterExit(tab, key) {
             report('H5 中途退出、刷新都算撤离失败', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
         }
         {
-            // H6：地窖徽章只送一次；商店能买，价格单独存，v 不变
+            // H6：回家哨只送一次；商店能买，价格单独存，v 不变
             const bad = [];
             const D = await openTab(chrome, url, { name: 'h6' + Math.floor(Math.random() * 100000) });
             const oldSave = (withBadge) => D.eval(`(function(){ let k = 'TH_save_' + gState.id, d = JSON.parse(localStorage.getItem(k)); delete d.badgeGiven;
-                d.inv = [Object.assign({}, shopItems['鱼叉']), ${withBadge ? "Object.assign({}, shopItems['地窖徽章'])" : 'null'}, null, null, null, null]; d.garage = Array(200).fill(null);
+                d.inv = [Object.assign({}, shopItems['鱼骨棒']), ${withBadge ? "Object.assign({}, shopItems['回家哨'])" : 'null'}, null, null, null, null]; d.garage = Array(200).fill(null);
                 localStorage.setItem(k, JSON.stringify(d)); loadProgress(gState.id);
                 return gState.badgeGiven + ' ' + gState.inv.concat(gState.garage).filter(function (q) { return q && q.type === 'badge'; }).length; })()`);
             let r = await oldSave(true);
@@ -17771,8 +17778,16 @@ async function enterExit(tab, key) {
             r = await D.eval(`(function(){ gState.inv = gState.inv.map(function (q) { return q && q.type === 'badge' ? null : q; }); saveProgress(); loadProgress(gState.id);
                 return gState.badgeGiven + ' ' + gState.inv.concat(gState.garage).filter(function (q) { return q && q.type === 'badge'; }).length; })()`);
             if (r !== 'true 0') bad.push('送过以后又送了 ' + r);
+            // 寻宝商店道具改名（12-13）：老存档里的旧名字，背包、挎包里、仓库都换成新名字
+            r = await D.eval(`(function(){ let k = 'TH_save_' + gState.id, d = JSON.parse(localStorage.getItem(k)), o = function (n, t) { return { n: n, v: 1, w: 1, type: t, isShop: true }; };
+                let bag = o('腰包', 'backpack_ext'); bag.bag = [o('返魂药水', 'revive'), o('肾上腺素', 'stim'), null];
+                d.inv = [o('鱼叉', 'wep'), bag, o('地窖徽章', 'badge'), null, null, null]; d.garage = Array(200).fill(null); d.garage[3] = o('医疗包', 'med');
+                localStorage.setItem(k, JSON.stringify(d)); loadProgress(gState.id);
+                let names = []; let walk = function (arr) { (arr || []).forEach(function (q) { if (!q) return; names.push(q.n); walk(q.bag); }); };
+                walk(gState.inv); walk(gState.garage); return names.join(','); })()`);
+            if (r !== '鱼骨棒,挎包,猫薄荷,能量糖,回家哨,猫罐头') bad.push('老存档道具没换新名字 ' + r);
             await D.eval(`${HIDE} selectGameMode('hunt'); requestStartGame(); gState.money = 900000; gState.garage = Array(200).fill(null); initGarage();
-                Array.from(document.querySelectorAll('#shop-modal .shop-item')).find(function (x) { return /地窖徽章/.test(x.innerText); }).click(); true;`);
+                Array.from(document.querySelectorAll('#shop-modal .shop-item')).find(function (x) { return /回家哨/.test(x.innerText); }).click(); true;`);
             r = await D.eval(`(function(){ let b = gState.garage.find(function (q) { return q && q.type === 'badge'; }); return gState.money + ' ' + (b ? b.v + ' ' + b.price + ' ' + b.isShop : 'none'); })()`);
             if (r !== '0 0 900000 true') bad.push('商店买徽章 ' + r);
             // 夜间 PR #17：三个字段进存档白名单；旧存档没有这三个字段按默认值
@@ -17785,7 +17800,7 @@ async function enterExit(tab, key) {
             if (r !== 'true,true,4 / false,false,0') bad.push('三个存档字段 ' + r);
             if (D.errors.length) bad.push(D.errors.slice(0, 2).join(' / '));
             await D.close();
-            report('H6 地窖徽章只送一次、商店能买；三个存档字段刷新不丢', bad.length === 0, bad.join(' / '));
+            report('H6 回家哨只送一次、商店能买；三个存档字段刷新不丢；老存档里的旧道具名换成新的', bad.length === 0, bad.join(' / '));
         }
         {
             // H7：仓库「返回大厅」谁都能点；组队时一个人回大厅，房主和其他人留在仓库，开局不再把他拉进去
@@ -17820,7 +17835,7 @@ async function enterExit(tab, key) {
             // 夜间 PR #18：AI 队友打死怪时，排在后面的怪这一帧照常更新；被打死的从 entities 拿掉
             const before = A.errors.length, bad = [];
             await A.eval(`gState.aiFill = true; true;`);
-            await A.eval(GARAGE_SETUP(`[S('鱼叉'), null, null, null, null, null]`, `[]`, 0)); await A.eval(`${HIDE} requestEnterMap(); true;`); await W(2500); await A.eval(`${HIDE} true;`);
+            await A.eval(GARAGE_SETUP(`[S('鱼骨棒'), null, null, null, null, null]`, `[]`, 0)); await A.eval(`${HIDE} requestEnterMap(); true;`); await W(2500); await A.eval(`${HIDE} true;`);
             const r = await A.eval(`(function(){
                 let ai = entities.find(function (e) { return e.userData.type === 'ai' && !e.userData.isRealPlayer; }); if (!ai) return 'no-ai';
                 let keep = entities.slice(), calls = [], oldIntro = window.introOnce;
@@ -17970,71 +17985,71 @@ async function enterExit(tab, key) {
         }
 
         {
-            // H14：腰包自己装东西
+            // H14：挎包自己装东西
             const before = A.errors.length, bad = [];
-            const P = `(function(){ let p = S('腰包'); p.bag = [null, null, null]; return p; })()`;
-            // 容量：两个腰包能装 6 + 2×3 − 2 = 10 件
+            const P = `(function(){ let p = S('挎包'); p.bag = [null, null, null]; return p; })()`;
+            // 容量：两个挎包能装 6 + 2×3 − 2 = 10 件
             let r = await A.eval(`(function(){ gState.inv = [${P}, ${P}, null, null, null, null]; let n = 0; while (n < 20) { let sl = carryFreeSlot(L('杯' + n)); if (!sl) break; sl[0][sl[1]] = L('杯' + n); n++; }
                 return n + ' ' + invWeight(); })()`);
-            // 重量：两个腰包各 4 + 10 件各 1
-            if (r !== '10 ' + (2 * 4 + 10)) bad.push('两个腰包能装/重量 ' + r);
-            // 老存档：第 7~9 格的东西挪进腰包
-            r = await A.eval(`(function(){ gState.inv = [${P}, S('鱼叉'), null, null, null, null, S('医疗包'), null, S('医疗包')]; expandInventory();
+            // 重量：两个挎包各 4 + 10 件各 1
+            if (r !== '10 ' + (2 * 4 + 10)) bad.push('两个挎包能装/重量 ' + r);
+            // 老存档：第 7~9 格的东西挪进挎包
+            r = await A.eval(`(function(){ gState.inv = [${P}, S('鱼骨棒'), null, null, null, null, S('猫罐头'), null, S('猫罐头')]; expandInventory();
                 return gState.inv.length + ' ' + pouchCount(gState.inv[0]); })()`);
             if (r !== '6 2') bad.push('老存档迁移 ' + r);
-            // 仓库里：点一下展开、再点收起、点别处收起；腰包拖不进腰包；宝物拖不进腰包；工具能拖进去
-            await A.eval(GARAGE_SETUP(`[${P}, null, null, null, null, null]`, `[${P}, S('鱼叉'), L('金杯')]`, 0));
+            // 仓库里：点一下展开、再点收起、点别处收起；挎包拖不进挎包；宝物拖不进挎包；工具能拖进去
+            await A.eval(GARAGE_SETUP(`[${P}, null, null, null, null, null]`, `[${P}, S('鱼骨棒'), L('金杯')]`, 0));
             await mouseDrag(A, INV_SLOT(0), null, 2);
             const rowShown = () => A.eval(`(function(){ let r = document.getElementById('garage-pouch-row'); return !!r && r.style.display !== 'none' && r.querySelectorAll('.slot').length === 3; })()`);
             if (!(await rowShown())) bad.push('点一下没展开');
             await mouseDrag(A, GAR_SLOT(1), '#garage-pouch-row .slot:nth-child(2)');
-            if ((await A.eval(`pouchCount(gState.inv[0]) + ' ' + (gState.inv[0].bag[0] && gState.inv[0].bag[0].n)`)) !== '1 鱼叉') bad.push('工具拖不进腰包 ' + (await A.eval(MODAL)));
+            if ((await A.eval(`pouchCount(gState.inv[0]) + ' ' + (gState.inv[0].bag[0] && gState.inv[0].bag[0].n)`)) !== '1 鱼骨棒') bad.push('工具拖不进挎包 ' + (await A.eval(MODAL)));
             await A.eval(`${HIDE} true;`);
             const gCup = await A.eval(`gState.garage.findIndex(function (q) { return q && q.n === '金杯'; })`);
             await mouseDrag(A, GAR_SLOT(gCup), '#garage-pouch-row .slot:nth-child(3)');
             const m1 = await A.eval(`${MODAL} + ' ' + document.getElementById('sys-modal-text').innerText`);
-            if (!/宝物/.test(m1)) bad.push('宝物进腰包没拦住 ' + m1);
+            if (!/宝物/.test(m1)) bad.push('宝物进挎包没拦住 ' + m1);
             await A.eval(`${HIDE} true;`);
             const gP = await A.eval(`gState.garage.findIndex(function (q) { return isPouch(q); })`);
             await mouseDrag(A, GAR_SLOT(gP), '#garage-pouch-row .slot:nth-child(4)');
             const m2 = await A.eval(`${MODAL} + ' ' + document.getElementById('sys-modal-text').innerText`);
-            if (!/腰包不能放进腰包/.test(m2)) bad.push('腰包进腰包没拦住 ' + m2);
+            if (!/挎包不能放进挎包/.test(m2)) bad.push('挎包进挎包没拦住 ' + m2);
             await A.eval(`${HIDE} true;`);
             await mouseDrag(A, INV_SLOT(0), null, 2);
             if (await rowShown()) bad.push('再点一下没收起');
             await mouseDrag(A, INV_SLOT(0), null, 2);
             await A.eval(`document.querySelector('#screen-garage h1').click(); true;`); await W(200);
             if (await rowShown()) bad.push('点别处没收起');
-            // 卖腰包：不空不让卖
+            // 卖挎包：不空不让卖
             r = await A.eval(`(function(){ gState.garage[0] = gState.inv[0]; gState.inv[0] = null; gState.selectedContainer = 'garage'; gState.selectedSlot = 0; garageSellSelected(); return ${MODAL} + ' ' + isPouch(gState.garage[0]); })()`);
-            if (r !== '卖不了 true') bad.push('不空的腰包能卖 ' + r);
+            if (r !== '卖不了 true') bad.push('不空的挎包能卖 ' + r);
             await A.eval(`${HIDE} true;`);
-            // 一键整理不把东西移进移出腰包
-            r = await A.eval(`(function(){ let p = ${P}; p.bag[1] = S('医疗包'); gState.inv = [null, p, null, S('鱼叉'), null, null]; tidyAll(); return isPouch(gState.inv[0]) + ' ' + pouchCount(gState.inv[0]) + ' ' + (gState.inv[0].bag[1] && gState.inv[0].bag[1].n) + ' ' + gState.inv.filter(function (q) { return q; }).length; })()`);
-            if (r !== 'true 1 医疗包 2') bad.push('一键整理 ' + r);
-            // 进图：腰包里的宝物挪回仓库
+            // 一键整理不把东西移进移出挎包
+            r = await A.eval(`(function(){ let p = ${P}; p.bag[1] = S('猫罐头'); gState.inv = [null, p, null, S('鱼骨棒'), null, null]; tidyAll(); return isPouch(gState.inv[0]) + ' ' + pouchCount(gState.inv[0]) + ' ' + (gState.inv[0].bag[1] && gState.inv[0].bag[1].n) + ' ' + gState.inv.filter(function (q) { return q; }).length; })()`);
+            if (r !== 'true 1 猫罐头 2') bad.push('一键整理 ' + r);
+            // 进图：挎包里的宝物挪回仓库
             await A.eval(`(function(){ let p = gState.inv[0]; p.bag[2] = L('宝杯'); gState.garage = Array(200).fill(null); return true; })()`);
             await A.eval(`${HIDE} requestEnterMap(); true;`); await W(2500); await A.eval(`${HIDE} true;`);
             r = await A.eval(`(gState.inv[0].bag[2] === null) + ' ' + gState.garage.some(function (q) { return q && q.n === '宝杯'; })`);
-            if (r !== 'true true') bad.push('进图腰包宝物没挪回仓库 ' + r);
-            // 上交：腰包里的宝物一起上交
+            if (r !== 'true true') bad.push('进图挎包宝物没挪回仓库 ' + r);
+            // 上交：挎包里的宝物一起上交
             r = await A.eval(`(function(){ gState.inv[0].bag[2] = L('金杯'); camera.position.set(TILE, 9, TILE); let n0 = gState.submittedItems.length; clickSubmit(); return (gState.submittedItems.length - n0) + ' ' + (gState.inv[0].bag[2] === null) + ' ' + (gState.inv[0].bag[1] && gState.inv[0].bag[1].n); })()`);
-            if (r !== '1 true 医疗包') bad.push('上交 ' + r);
-            // 扔腰包、捡回来东西还在
+            if (r !== '1 true 猫罐头') bad.push('上交 ' + r);
+            // 扔挎包、捡回来东西还在
             r = await A.eval(`(function(){ selectSlot(0); executeThrow(0); let g = groundItems[groundItems.length - 1]; let back = huntItemFromGround(g.userData); return isPouch(back) + ' ' + pouchCount(back) + ' ' + (gState.inv[0] === null); })()`);
             if (r !== 'true 1 true') bad.push('扔了再捡 ' + r);
-            // 撤离成功：腰包里的宝物进仓库，工具留在腰包里
-            r = await A.eval(`(function(){ let p = ${P}; p.bag[0] = S('鱼叉'); p.bag[1] = L('银杯'); gState.inv[0] = p; gState.garage = Array(200).fill(null); completeExtraction('撤离成功');
+            // 撤离成功：挎包里的宝物进仓库，工具留在挎包里
+            r = await A.eval(`(function(){ let p = ${P}; p.bag[0] = S('鱼骨棒'); p.bag[1] = L('银杯'); gState.inv[0] = p; gState.garage = Array(200).fill(null); completeExtraction('撤离成功');
                 return (gState.inv[0].bag[0] && gState.inv[0].bag[0].n) + ' ' + (gState.inv[0].bag[1] === null) + ' ' + gState.garage.some(function (q) { return q && q.n === '银杯'; }); })()`);
-            if (r !== '鱼叉 true true') bad.push('撤离成功 ' + r);
+            if (r !== '鱼骨棒 true true') bad.push('撤离成功 ' + r);
             await A.eval(`${HIDE} returnToGarageFromOver(); true;`);
-            // 撤离失败：腰包和里面的东西一起丢
+            // 撤离失败：挎包和里面的东西一起丢
             await A.eval(`${HIDE} requestEnterMap(); true;`); await W(2500); await A.eval(`${HIDE} true;`);
             await A.eval(`finishGame(false, '测试'); true;`); await W(300);
             r = await A.eval(`gState.inv.filter(function (q) { return q; }).length`);
-            if (r !== 0) bad.push('撤离失败腰包还在 ' + r);
+            if (r !== 0) bad.push('撤离失败挎包还在 ' + r);
             await A.eval(`${HIDE} returnToGarageFromOver(); gState.inv = Array(6).fill(null); gState.garage = Array(200).fill(null); nav('screen-lobby'); true;`);
-            report('H14 腰包自己装东西：容量、展开收起、不能套娃、进图/上交/撤离/扔/卖/整理', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
+            report('H14 挎包自己装东西：容量、展开收起、不能套娃、进图/上交/撤离/扔/卖/整理', bad.length === 0 && A.errors.length === before, bad.join(' / ') + A.errors.slice(before, before + 2).join(' / '));
         }
 
         {

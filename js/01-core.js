@@ -261,10 +261,10 @@
         // v5：猫盾寻宝造图保证每两层之间有楼梯、坏图换种子重造（H15），少数种子新旧版本造出来的图不一样
         // v6：猫盾竞技镜猫换位的 'swap' 事件多了楼层字段、收到的一方开始照着换位（原来发了没人收）；
         //     同一版 ROOM_HELLO 去掉了 stats 字段（A6 删游玩记录）
-        // v7：猫盾寻宝多了 HUNT_BIG_REQ / HUNT_BIG_ACK（大金上限全队共用，H16b），返魂药水多了 HUNT_REVIVE（H24）
+        // v7：猫盾寻宝多了 HUNT_BIG_REQ / HUNT_BIG_ACK（大金上限全队共用，H16b），猫薄荷多了 HUNT_REVIVE（H24）
         // v12：猫盾寻宝卡掉线的人能回到同一局，新消息 HUNT_REJOIN、HUNT_REPLAY（P6 第三批后半）
         // v11：Boss 测试版——START_MAP 多了 boss 字段，新消息 BOSS_HIT / BOSS_HP，ROOM_HELLO 多了 mark（头顶皇冠）；地图 4 的 mapDiff 'map4' 也算在这一版
-        const NET_PROTO = 13;
+        const NET_PROTO = 14;   // 14：寻宝商店道具改名，消息里带的道具名变了（12-13）
         const NET_PREFIX = 'maodun-v' + NET_PROTO + '-';
         const DEFAULT_ROOM_CODE = 'lobby';   // 没手动开过小房间的人，默认都进这一个，大厅才是真的"大家在一起"
         // 这一整套匹配等待（matchPool/matchLeader/night-wait 那个浮层）早就写好了，
@@ -1137,11 +1137,11 @@
             return { n: g.n, v: g.v, w: 1, tex: 'jade', c: g.c, type: 'gem', gem: g.id, gold: true };
         }
 
-        const shopItems = { '医疗包': { n: '医疗包', v: 10000, w: 2, tex: 'med', c: 0xffaaaa, uses: 5, maxUses: 5, type: 'med', isShop: true }, '鱼叉': { n: '鱼叉', v: 25000, w: 5, tex: 'wep', c: 0xaaaaaa, type: 'wep', dmg: 5, isShop: true }, '腰包': { n: '腰包', v: 40000, w: 4, tex: 'pouch', c: 0xd35400, type: 'backpack_ext', isShop: true }, '返魂药水': { n: '返魂药水', v: 10000, w: 1, tex: 'revive', c: 0x5500ff, type: 'revive', isShop: true }, '肾上腺素': { n: '肾上腺素', v: 20000, w: 1, tex: 'stim', c: 0xff5555, uses: 3, type: 'stim', isShop: true },
-            '地窖徽章': { n: '地窖徽章', v: 0, w: 1, tex: 'badge', c: 0x8e44ad, uses: 1, maxUses: 1, type: 'badge', isShop: true, repairCost: 45000, price: 900000 } };
+        const shopItems = { '猫罐头': { n: '猫罐头', v: 10000, w: 2, tex: 'med', c: 0xffaaaa, uses: 5, maxUses: 5, type: 'med', isShop: true }, '鱼骨棒': { n: '鱼骨棒', v: 25000, w: 5, tex: 'wep', c: 0xaaaaaa, type: 'wep', dmg: 5, isShop: true }, '挎包': { n: '挎包', v: 40000, w: 4, tex: 'pouch', c: 0xd35400, type: 'backpack_ext', isShop: true }, '猫薄荷': { n: '猫薄荷', v: 10000, w: 1, tex: 'revive', c: 0x5500ff, type: 'revive', isShop: true }, '能量糖': { n: '能量糖', v: 20000, w: 1, tex: 'stim', c: 0xff5555, uses: 3, type: 'stim', isShop: true },
+            '回家哨': { n: '回家哨', v: 0, w: 1, tex: 'badge', c: 0x8e44ad, uses: 1, maxUses: 1, type: 'badge', isShop: true, repairCost: 45000, price: 900000 } };
         const BADGE_REPAIR_COST = 45000;
 
-        let initArr = new Array(6).fill(null); initArr[0] = { ...shopItems['鱼叉'] }; initArr[1] = { ...shopItems['地窖徽章'] };
+        let initArr = new Array(6).fill(null); initArr[0] = { ...shopItems['鱼骨棒'] }; initArr[1] = { ...shopItems['回家哨'] };
         const gState = {
             control: 'laptop', char: 'green', id: '', money: 10000, team: [], aiFill: false, runCash: 0, aiSubmitted: 0, aiChestsTaken: 0, blazeChar: 'bow', mouseSensitivity: 1,
             mcoin: 0, skins: {}, skinColor: null, acc: { head: null, waist: null }, ownedAcc: {}, parkUnlocked: {}, owned: {}, streak: { hunt: 0, night: 0, blaze: 0 }, checkinStreak: 0, checkinLastDay: -1, inv: initArr, garage: new Array(200).fill(null),
@@ -1179,7 +1179,7 @@
             try { localStorage.setItem('TH_save_' + gState.id, JSON.stringify(data)); } catch (e) { }
         }
 
-        // 运气猫爪下架：载入存档时把仓库、背包（含腰包里）、已上交的东西里的运气猫爪全部拿走，按价值（没写价值按 10 万）折成钱还给玩家，弹一条提示。
+        // 运气猫爪下架：载入存档时把仓库、背包（含挎包里）、已上交的东西里的运气猫爪全部拿走，按价值（没写价值按 10 万）折成钱还给玩家，弹一条提示。
         // 只在载入时处理，存档的字段和格式都不变（不动 SAVE_VER 和白名单）；拿走以后下一次存档里就没有了，所以每个存档只会提示一次。
         const LUCKCLAW_DEFAULT_V = 100000;
         function luckClawRefund() {
@@ -1210,25 +1210,37 @@
                         gState.money = data.money; gState.inv = data.inv; gState.garage = data.garage || new Array(200).fill(null); gState.huntDiffPlayed = data.huntDiffPlayed || {}; gState.safeBoost = +data.safeBoost || 0; gState.matchHistory = data.matchHistory || []; gState.nightHistory = data.nightHistory || []; gState.nightFriendlyStreak = data.nightFriendlyStreak || 0; gState.mcoin = Math.max(0, +data.mcoin || 0);   // H27：余额不封顶；读到负数（老 bug 留下的）改成 0 gState.skins = data.skins || {}; gState.skinColor = data.skinColor || null; gState.parkUnlocked = data.parkUnlocked || {}; gState.owned = data.owned || {}; gState.streak = data.streak || { hunt: 0, night: 0, blaze: 0 }; gState.acc = migrateAccData(data.acc); gState.ownedAcc = data.ownedAcc || {}; gState.checkinStreak = data.checkinStreak || 0; gState.checkinLastDay = (data.checkinLastDay === undefined) ? -1 : data.checkinLastDay; gState.recipes = data.recipes || {}; gState.raceRec = data.raceRec || {}; gState.escProg = data.escProg || null;
                         gState.au = (data.au && typeof data.au === 'object') ? data.au : null; gState.dailyWin = data.dailyWin || {}; gState.towerBest = data.towerBest || 0; gState.towerDay = data.towerDay || null; gState.escDaily = data.escDaily || null; gState.escDraft = data.escDraft || null; gState.ach = data.ach || null; gState.quest = data.quest || null; gState.blazeMastery = data.blazeMastery || null; gState.perkBook = data.perkBook || null; gState.nightStat = data.nightStat || null; gState.title = data.title || null; gState.titles = data.titles || {}; gState.parkDraft = data.parkDraft || null; gState.parkDraftName = data.parkDraftName || ''; gState.parkDraftGoal = typeof data.parkDraftGoal === 'string' ? data.parkDraftGoal.slice(0, 80) : ''; gState.parkRefunded = !!data.parkRefunded; gState.introSeen = data.introSeen || {}; gState.modeIntroShown = data.modeIntroShown || {}; gState.huntRunActive = !!data.huntRunActive; gState.lab = (data.lab && typeof data.lab === 'object') ? data.lab : null; gState.badgeGiven = !!data.badgeGiven; gState.huntTutorialShown = !!data.huntTutorialShown; gState.weightWarnShown = !!data.weightWarnShown; gState.skinPity = data.skinPity || 0; gState.blazeChar = data.blazeChar || 'bow'; gState.tutDone = data.tutDone === undefined ? 'old' : data.tutDone; gState.tutSeen = (data.tutSeen && typeof data.tutSeen === 'object') ? data.tutSeen : {}; tutOldSaveSeen(); gState.huntMobSeen = data.huntMobSeen || {}; gState.huntMobKills = data.huntMobKills || {}; gState.chemDarkBoost = Math.max(0, Math.min(0.5, +data.chemDarkBoost || 0)); gState.chemRun = !!data.chemRun; gState.overMark = data.overMark === 'crown' ? 'crown' : null;
                         gState.shop = data.shop || null; gState.rank = data.rank || null;
-                        expandInventory(); huntFixSwordValue(); grantBadgeIfMissing();
+                        expandInventory(); huntFixSwordValue(); huntRenameShopItems(); grantBadgeIfMissing();
                         if (gState.huntRunActive) huntRunAbandoned();
                         return;
                     }
                     // 版本对不上：老存档，忽略，走下面全新初始化
                 }
             } catch (e) { }
-            gState.money = 10000; gState.inv = new Array(6).fill(null); gState.inv[0] = { ...shopItems['鱼叉'] }; gState.inv[1] = { ...shopItems['地窖徽章'] }; gState.garage = new Array(200).fill(null); gState.huntDiffPlayed = {}; gState.safeBoost = 0; gState.matchHistory = []; gState.nightHistory = []; gState.nightFriendlyStreak = 0;
+            gState.money = 10000; gState.inv = new Array(6).fill(null); gState.inv[0] = { ...shopItems['鱼骨棒'] }; gState.inv[1] = { ...shopItems['回家哨'] }; gState.garage = new Array(200).fill(null); gState.huntDiffPlayed = {}; gState.safeBoost = 0; gState.matchHistory = []; gState.nightHistory = []; gState.nightFriendlyStreak = 0;
             gState.mcoin = 0; gState.skins = {}; gState.skinColor = null; gState.acc = { head: null, waist: null }; gState.ownedAcc = {}; gState.escProg = null; gState.parkUnlocked = {}; gState.owned = {}; gState.streak = { hunt: 0, night: 0, blaze: 0 }; gState.checkinStreak = 0; gState.checkinLastDay = -1;
             gState.au = null; gState.dailyWin = {}; gState.towerBest = 0; gState.towerDay = null; gState.escDaily = null; gState.escDraft = null; gState.ach = null; gState.quest = null; gState.blazeMastery = null; gState.perkBook = null; gState.nightStat = null; gState.title = null; gState.titles = {}; gState.parkDraft = null; gState.parkDraftName = ''; gState.parkRefunded = false; gState.introSeen = {}; gState.modeIntroShown = {}; gState.huntRunActive = false; gState.lab = null; gState.badgeGiven = true; gState.huntTutorialShown = false; gState.weightWarnShown = false; gState.skinPity = 0; gState.tutDone = false; gState.tutSeen = {}; gState.huntMobSeen = {}; gState.huntMobKills = {}; gState.chemDarkBoost = 0; gState.chemRun = false; gState.overMark = null;
             expandInventory();
         }
 
-        // H18/H19：老存档里的猫盾骑士剑（背包、仓库、腰包里的、上交寄存的）一起改成新价格
+        // H18/H19：老存档里的猫盾骑士剑（背包、仓库、挎包里的、上交寄存的）一起改成新价格
         function huntFixSwordValue() {
             let fix = function (arr) {
                 (arr || []).forEach(function (it) {
                     if (!it) return;
                     if (it.n === '猫盾骑士剑') { if (it.v !== SWORD_V) it.v = SWORD_V; if (it.hp !== SWORD_HP) it.hp = SWORD_HP; }
+                    if (Array.isArray(it.bag)) fix(it.bag);
+                });
+            };
+            fix(gState.inv); fix(gState.garage); fix(gState.submittedItems);
+        }
+        // 寻宝商店道具改名（作者 12-13，防侵权）：老存档里的旧名字换成新的，背包、仓库、挎包里的、上交寄存的都换。存档格式不变
+        const SHOP_RENAME = { '地窖徽章': '回家哨', '返魂药水': '猫薄荷', '鱼叉': '鱼骨棒', '医疗包': '猫罐头', '肾上腺素': '能量糖', '腰包': '挎包' };
+        function huntRenameShopItems() {
+            let fix = function (arr) {
+                (arr || []).forEach(function (it) {
+                    if (!it) return;
+                    if (SHOP_RENAME[it.n]) it.n = SHOP_RENAME[it.n];
                     if (Array.isArray(it.bag)) fix(it.bag);
                 });
             };
@@ -1251,15 +1263,15 @@
             introPush('上一局没撤出去', '<div style="text-align:left; font-size:14px; line-height:1.75;">上次猫盾寻宝没撤出去就离开了，按撤离失败算：背包里的东西都没了。</div>');
         }
 
-        // 地窖徽章只白送一次（H6）：存档记 badgeGiven。旧存档已经有徽章就直接记为送过，没有的补一个再记。
+        // 回家哨只白送一次（H6）：存档记 badgeGiven。旧存档已经有徽章就直接记为送过，没有的补一个再记。
         // 之后丢了（撤离失败）就得去商店买。
         function grantBadgeIfMissing() {
             if (gState.badgeGiven) return;
             let has = gState.inv.some(function (i) { return i && i.type === 'badge'; }) || gState.garage.some(function (g) { return g && g.type === 'badge'; });
             if (!has) {
                 let slot = gState.inv.findIndex(function (i) { return i === null; });
-                if (slot !== -1) gState.inv[slot] = { ...shopItems['地窖徽章'] };
-                else { let g = gState.garage.findIndex(function (i) { return i === null; }); if (g !== -1) gState.garage[g] = { ...shopItems['地窖徽章'] }; else return; }
+                if (slot !== -1) gState.inv[slot] = { ...shopItems['回家哨'] };
+                else { let g = gState.garage.findIndex(function (i) { return i === null; }); if (g !== -1) gState.garage[g] = { ...shopItems['回家哨'] }; else return; }
             }
             gState.badgeGiven = true; saveProgress();
         }

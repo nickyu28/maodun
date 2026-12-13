@@ -500,7 +500,7 @@
                 border-width: 2px;
             }
 
-        /* H26：格子底色。红 = 宝物 ≥200 万，金 = 3 万～200 万，紫 = <3 万；蓝 = 商店道具，地窖徽章金，鱼叉、腰包紫 */
+        /* H26：格子底色。红 = 宝物 ≥200 万，金 = 3 万～200 万，紫 = <3 万；蓝 = 商店道具，回家哨金，鱼骨棒、挎包紫 */
         .slot.t-red { background: #ffd2d2; border-color: #e53935; }
         .slot.t-gold { background: #fff0b8; border-color: #f9a825; }
         .slot.t-purple { background: #ead6f5; border-color: #8e24aa; }
@@ -1462,12 +1462,12 @@
         <div id="shop-modal" class="hidden">
             <h2 style="color: #5cb85c; margin-top: 0;">商店</h2>
             <div class="shop-grid">
-                <div class="shop-item" onclick="buy('医疗包', 10000)">医疗包 $10,000</div>
-                <div class="shop-item" onclick="buy('鱼叉', 25000)">鱼叉 $25,000</div>
-                <div class="shop-item" onclick="buy('腰包', 40000)">腰包 $40,000</div>
-                <div class="shop-item" onclick="buy('返魂药水', 10000)">返魂药水 $10,000</div>
-                <div class="shop-item" onclick="buy('肾上腺素', 20000)">肾上腺素 $20,000</div>
-                <div class="shop-item" onclick="buy('地窖徽章', shopItems['地窖徽章'].price)">地窖徽章 $900,000</div>
+                <div class="shop-item" onclick="buy('猫罐头', 10000)">猫罐头 $10,000</div>
+                <div class="shop-item" onclick="buy('鱼骨棒', 25000)">鱼骨棒 $25,000</div>
+                <div class="shop-item" onclick="buy('挎包', 40000)">挎包 $40,000</div>
+                <div class="shop-item" onclick="buy('猫薄荷', 10000)">猫薄荷 $10,000</div>
+                <div class="shop-item" onclick="buy('能量糖', 20000)">能量糖 $20,000</div>
+                <div class="shop-item" onclick="buy('回家哨', shopItems['回家哨'].price)">回家哨 $900,000</div>
                 <div class="shop-item" onclick="repairSelected()" style="grid-column: span 2; text-align:center; background:#eee;">充能维护</div>
             </div>
             <button onclick="document.getElementById('shop-modal').classList.add('hidden')" style="width: 100%; margin-top:10px;">关闭</button>

@@ -3652,7 +3652,7 @@
         }
 
 
-        // 地上的东西捡起来：整件拷回来（腰包里装的东西、商店道具标记、宝石/底座的数据都跟着），去掉地上用的字段
+        // 地上的东西捡起来：整件拷回来（挎包里装的东西、商店道具标记、宝石/底座的数据都跟着），去掉地上用的字段
         function huntItemFromGround(ud) {
             let it = Object.assign({}, ud);
             delete it.isItem; delete it.vel; delete it.fromSignal; delete it.loot;
@@ -3676,11 +3676,11 @@
         }
         function executeThrow(idx) {
             if (idx < 0 || idx >= gState.maxInv) return; let itemData = gState.inv[idx]; if (!itemData) return;
-            if (openPouch === itemData) openPouch = null;   // 腰包扔出去，里面的东西跟着它走（it.bag）
+            if (openPouch === itemData) openPouch = null;   // 挎包扔出去，里面的东西跟着它走（it.bag）
             gState.inv[idx] = null; updateHUD();
             huntThrowItem(itemData);
         }
-        // 把一件东西扔到面前地上（背包里扔、腰包里的东西拖出窗口，都走这里）
+        // 把一件东西扔到面前地上（背包里扔、挎包里的东西拖出窗口，都走这里）
         function huntThrowItem(itemData) {
             let itemMesh = huntGroundMesh(itemData);
             let launchDir = new THREE.Vector3(); camera.getWorldDirection(launchDir); itemMesh.position.copy(camera.position).add(launchDir.clone().multiplyScalar(4)); itemMesh.userData = { ...itemData, isItem: true, vel: launchDir.multiplyScalar(60), gravityActive: true }; scene.add(itemMesh); groundItems.push(itemMesh);
@@ -3728,7 +3728,7 @@
             return (w && w.type === 'wep') ? w : null;
         }
         function weaponSpeedMul() { let w = huntEquippedWeapon(); return (w && w.spd) || 1; }
-        // H19：血量加成只要带在身上（背包或腰包里）就算，不用拿在手上；攻击、移速加成还是拿在手上才算
+        // H19：血量加成只要带在身上（背包或挎包里）就算，不用拿在手上；攻击、移速加成还是拿在手上才算
         function weaponHpBonus() {
             let best = 0;
             carriedSlots().forEach(function (sl) { let it = sl[0][sl[1]]; if (it && it.type === 'wep' && it.hp > best) best = it.hp; });
@@ -3803,10 +3803,11 @@
             }
         }
 
-        // ── 医疗包、肾上腺素、返魂药水（H24）──
+        // ── 猫罐头、能量糖、猫薄荷（H24）──
         const HUNT_M = 5;   // 1 米 = 5 个单位（一格 24 ≈ 5 米）
-        const HUNT_MED_HEAL = 15, HUNT_STIM_SECS = 20, HUNT_REVIVE_RANGE = 6 * HUNT_M, HUNT_REVIVE_SECS = 3, HUNT_REVIVE_HP = 30;
-        // 倒下的队友：真人（队友告诉过我他倒了，身体停在他倒下的地方）或 AI（血量 ≤ 0），6 米内最近的一个
+        const HUNT_MED_HEAL = 15, HUNT_STIM_SECS = 20, HUNT_REVIVE_RANGE = 3 * 24,   // 猫薄荷隔 3 格也能救（作者 12-13，原来 6 米）
+            HUNT_REVIVE_SECS = 3, HUNT_REVIVE_HP = 30;
+        // 倒下的队友：真人（队友告诉过我他倒了，身体停在他倒下的地方）或 AI（血量 ≤ 0），3 格内最近的一个
         function huntReviveTarget() {
             let best = null, bd = HUNT_REVIVE_RANGE + 1;
             entities.forEach(function (e) {
@@ -3818,7 +3819,7 @@
             });
             return best;
         }
-        // 手上拿着返魂药水、旁边有倒下的队友、按住互动 3 秒 → 把他救起来（30 血），药水用掉。只能给队友用
+        // 手上拿着猫薄荷、旁边有倒下的队友、按住互动 3 秒 → 把他救起来（30 血），药水用掉。只能给队友用
         function huntReviveTick(dt, sel, held) {
             let t = (sel && sel.type === 'revive' && gState.selectedSlot <= 2) ? huntReviveTarget() : null;
             if (!t || !held) { if (gState.reviveT > 0) { gState.reviveT = 0; let b = document.getElementById('progress-bg'); if (b && !actionTarget) b.style.display = 'none'; } return; }
@@ -4123,7 +4124,7 @@
                 return;
             }
 
-            // 数字键原来在任何模式里都直接发快捷语——猫盾寻宝的 1/2/3 选物品栏、腰包 1~5 全被它吃掉了，
+            // 数字键原来在任何模式里都直接发快捷语——猫盾寻宝的 1/2/3 选物品栏、挎包 1~5 全被它吃掉了，
             // 按了没反应还往聊天里发一句话。改成：回车打开快捷语列表，列表开着的时候数字才是快捷语。
             if (chatMode === 1 && keyStr >= '1' && keyStr <= '5') { chatSend(chatQuick[Number(keyStr) - 1]); return; }
             if (keyStr === 'enter' && chatIsActive() && !calib) { e.preventDefault(); chatSetMode(chatMode === 0 ? 1 : 2); return; }
@@ -4175,7 +4176,7 @@
                 if (keyStr === 'tab') { e.preventDefault(); toggleLargeMapUI(); }   // S1：大地图从 M 改到 Tab（M 是一键静音）
                 if (!gState.backpackOpen && !gState.largeMapOpen) {
                     if (keyStr === 'q') { if (gState.selectedSlot >= 0 && gState.selectedSlot <= 2 && gState.inv[gState.selectedSlot]) executeThrow(gState.selectedSlot); }
-                    // 1～3 切快捷栏；4～6 把腰包（手上选中的，没有就背包里第一个）的第 1～3 格拿到手上
+                    // 1～3 切快捷栏；4～6 把挎包（手上选中的，没有就背包里第一个）的第 1～3 格拿到手上
                     if (code >= 49 && code <= 51) selectSlot(code - 49);
                     else if (code >= 52 && code <= 54) pouchKeyTake(code - 52);
                 }
@@ -4258,7 +4259,7 @@
 
         function drawCapacityCircle() {
             let canvas = document.getElementById('cap-circle'); if (!canvas) return; let ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, 60, 60);
-            let all = carriedSlots(); let max = all.length; let used = all.filter(function (sl) { return sl[0][sl[1]]; }).length; let remain = max - used;   // 背包 + 身上腰包的格子
+            let all = carriedSlots(); let max = all.length; let used = all.filter(function (sl) { return sl[0][sl[1]]; }).length; let remain = max - used;   // 背包 + 身上挎包的格子
             let cx = 30, cy = 30, r = 24; ctx.lineWidth = 6;
             for (let i = 0; i < max; i++) {
                 ctx.beginPath(); let startAngle = (i * 2 * Math.PI / max) - Math.PI / 2; let endAngle = ((i + 1) * 2 * Math.PI / max) - Math.PI / 2 - 0.1;
@@ -4444,6 +4445,7 @@
         function handlePlayerEngine(dt) {
             let w = HUNT_TEST_NOWEIGHT ? 0 : invWeight();
             let useTrigger = keys['rmb'] || touchBtn.ability; let selectedInv = gState.inv[gState.selectedSlot];
+            huntWhistleTick(dt);
 
             if (useTrigger && gState.selectedSlot <= 2 && selectedInv && selectedInv.type === 'signal') {
                 keys['rmb'] = false; touchBtn.ability = false;
@@ -4455,11 +4457,11 @@
 
             if (useTrigger && gState.selectedSlot <= 2 && selectedInv && selectedInv.type === 'stim') {
                 keys['rmb'] = false; touchBtn.ability = false;
-                if (gState.stimT > 0) blazeFlash('肾上腺素还在起效');
+                if (gState.stimT > 0) blazeFlash('能量糖还在起效');
                 else {
                     selectedInv.uses--; gState.stimT = HUNT_STIM_SECS;
                     if (selectedInv.uses <= 0) gState.inv[gState.selectedSlot] = null;
-                    updateHUD(); blazeFlash('打了一针肾上腺素，' + HUNT_STIM_SECS + ' 秒内跑步不耗体力');
+                    updateHUD(); blazeFlash('吃了一颗能量糖，' + HUNT_STIM_SECS + ' 秒内跑步不耗体力');
                 }
                 return;
             }
@@ -4475,15 +4477,12 @@
 
             if (useTrigger && gState.selectedSlot <= 2 && selectedInv && selectedInv.type === 'badge') {
                 keys['rmb'] = false; touchBtn.ability = false;
-                if (selectedInv.uses > 0) {
-                    selectedInv.uses = 0;
-                    camera.position.set(TILE, 9, TILE); pVel.set(0, 0, 0); onGround = true;
-                    // 传回起点后，导航绿线和信号接收器蓝线都从新位置重画（以前这里把绿线连目标一起清掉了，用完地窖路线就没了）
-                    navRouteTick(true); signalRouteTick(true);
-                    gState.inSafeZone = true; if (document.pointerLockElement) document.exitPointerLock();
-                    updateHUD();
+                if (gState.whistle) { }   // 已经在吹了
+                else if (selectedInv.uses > 0) {
+                    gState.whistle = { item: selectedInv, x: camera.position.x, z: camera.position.z, hp: gState.hp }; gState.whistleT = 0;
+                    blazeFlash('吹回家哨，站着别动 ' + HUNT_WHISTLE_SECS + ' 秒');
                 } else {
-                    showSysModal('提示', '地窖徽章已耗尽，需要回仓库充能维护。', [{ label: '确定' }]);
+                    showSysModal('提示', '回家哨用过了，回仓库充能才能再用。', [{ label: '确定' }]);
                 }
                 return;
             }
@@ -4632,7 +4631,7 @@
                     }
                     else if (activeObj.userData.isItem) {
                         expandInventory();
-                        let picked = huntItemFromGround(activeObj.userData), slot = carryFreeSlot(picked);   // 背包满了就放进身上腰包的空格
+                        let picked = huntItemFromGround(activeObj.userData), slot = carryFreeSlot(picked);   // 背包满了就放进身上挎包的空格
                         if (slot) {
                             huntItemIntro(activeObj.userData);
                             tutEvent('pick');
@@ -4652,6 +4651,34 @@
         }
 
         const HUNT_GRAB_TYPES = { angel: 1, puppet: 1, high: 1, splitter: 1, curser: 1, boss: 1 };
+        // 回家哨（原来叫回家哨，作者 12-13 改名改用法）：拿在手上用一下开始吹，站着吹满 3 秒才回到起点。
+        // 走开、挨打、换手上的东西、倒下都会断，断了不扣次数，可以再吹。
+        const HUNT_WHISTLE_SECS = 3;
+        function huntWhistleStop(msg) {
+            gState.whistle = null; gState.whistleT = 0;
+            let b = document.getElementById('progress-bg'); if (b && !actionTarget) b.style.display = 'none';
+            if (msg) blazeFlash(msg);
+        }
+        function huntWhistleTick(dt) {
+            let w = gState.whistle; if (!w) return;
+            if (gState.isDead || !isPlaying) { huntWhistleStop(); return; }
+            if (gState.inv[gState.selectedSlot] !== w.item) { huntWhistleStop('换了手上的东西，回家哨断了'); return; }
+            let dx = camera.position.x - w.x, dz = camera.position.z - w.z;
+            if (dx * dx + dz * dz > 4) { huntWhistleStop('走动了，回家哨断了'); return; }
+            if (gState.hp < w.hp - 0.01) { huntWhistleStop('挨打了，回家哨断了'); return; }
+            w.hp = gState.hp;   // 回血不算，只看掉血
+            gState.whistleT += dt;
+            let b = document.getElementById('progress-bg'); if (b && !actionTarget) { b.style.display = 'block'; document.getElementById('progress-fill').style.width = Math.min(100, gState.whistleT / HUNT_WHISTLE_SECS * 100) + '%'; }
+            if (gState.whistleT < HUNT_WHISTLE_SECS) return;
+            huntWhistleStop();
+            w.item.uses = 0;
+            camera.position.set(TILE, 9, TILE); pVel.set(0, 0, 0); onGround = true;
+            // 传回起点后，导航绿线和信号接收器蓝线都从新位置重画
+            navRouteTick(true); signalRouteTick(true);
+            gState.inSafeZone = true; if (document.pointerLockElement) document.exitPointerLock();
+            updateHUD();
+        }
+
         // 第一次碰到某种怪/某种道具，弹一张说明（只弹一次）
         const HUNT_MOB_INTRO = {
             angel: '你看着它，它就不动；一转身它就冲过来。',
@@ -4665,11 +4692,12 @@
             signal: ['信号接收器', '拿在手上用一下，图上会出现一件好东西，跟着蓝线就能走过去，换楼层也认路。'],
             time_stop: ['时空沙漏', '用了以后怪物会停住一会儿。'],
             amulet: ['永恒誓言', '带在身上，凝视者和伪装者就不会靠近你。'],
-            badge: ['地窖徽章', '用了直接回到起点。只能用一次，回仓库能充能。']
+            badge: ['回家哨', '站着吹 3 秒回到起点，走动或者挨打就断了。吹成一次要回仓库充能。'],
+            revive: ['猫薄荷', '队友倒下了，隔着 3 格以内也能救：拿着它按住互动 3 秒。']
         };
         function huntItemIntro(d) {
             let t = HUNT_ITEM_INTRO[d && d.type]; if (!t) return;
-            introOnce('hunt.item.' + d.type, t[0], t[1] + (d.type === 'wep' ? '' : '<br>' + kTxt('选中它按 <b>右键</b> 用。', '选中它点 <b>道具</b> 用。')));
+            introOnce('hunt.item.' + d.type, t[0], t[1] + (d.type === 'wep' || d.type === 'revive' ? '' : '<br>' + kTxt('选中它按 <b>右键</b> 用。', '选中它点 <b>道具</b> 用。')));
         }
         function huntNearestInteract() {
             let dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();

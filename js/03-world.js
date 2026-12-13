@@ -206,7 +206,7 @@
             gState.safeOpenedThisGame = false; gState.backpackOpen = false; gState.largeMapOpen = false; gState.monstersSpawned = false; gState.inSafeZone = true; gState.needsLock = false; gState.pAtkCd = 0; gState.timeStop = 0;
             gState.debuff = { type: 0, timer: 0, cooldown: 0 };
             gState.maxHp = 100; gState.hp = effectiveMaxHp(); huntMaxHpSync(true);
-            huntMergeReset(); gState.godcatUsed = false; gState.speedT = 0; gState.springT = 0; gState.stimT = 0; gState.reviveT = 0;   // H22：护身符本局用过没有、加速药剂、弹簧鞋的剩余秒数，每局归零
+            huntMergeReset(); gState.godcatUsed = false; gState.speedT = 0; gState.springT = 0; gState.stimT = 0; gState.reviveT = 0; gState.whistle = null; gState.whistleT = 0;   // H22：护身符本局用过没有、加速药剂、弹簧鞋的剩余秒数，每局归零
             huntLure = null;
             huntLureFx.forEach(function (f) { scene.remove(f.o); }); huntLureFx = [];
             gState.hasLeft = false; gState.deathPos = null; gState.spectating = null; gState.spectateIdx = -1; gState.peerState = {}; hideDeathUI();

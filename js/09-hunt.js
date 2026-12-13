@@ -455,15 +455,15 @@
             let hint = document.getElementById('bp-repair-hint');
             if (hint) {
                 let sel = gState.inv[gState.selectedSlot];
-                if (sel && sel.type === 'badge') hint.innerText = `地窖徽章 ${sel.uses}/${sel.maxUses}　维护费 $${BADGE_REPAIR_COST}　资金 ${HUNT_TEST_MONEY ? '无限' : '$' + gState.money}`;
-                else if (sel && sel.type === 'med') hint.innerText = `医疗包 ${sel.uses}/${sel.maxUses}　维护费 $${(sel.maxUses - sel.uses) * 1000}　资金 ${HUNT_TEST_MONEY ? '无限' : '$' + gState.money}`;
-                else hint.innerText = '在快捷栏选中地窖徽章或医疗包后可充能维护';
+                if (sel && sel.type === 'badge') hint.innerText = `回家哨 ${sel.uses}/${sel.maxUses}　维护费 $${BADGE_REPAIR_COST}　资金 ${HUNT_TEST_MONEY ? '无限' : '$' + gState.money}`;
+                else if (sel && sel.type === 'med') hint.innerText = `猫罐头 ${sel.uses}/${sel.maxUses}　维护费 $${(sel.maxUses - sel.uses) * 1000}　资金 ${HUNT_TEST_MONEY ? '无限' : '$' + gState.money}`;
+                else hint.innerText = '在快捷栏选中回家哨或猫罐头后可充能维护';
             }
             drawCapacityCircle();
         }
 
-        // U5：腰包的 3 格对应按键 4/5/6（触屏是快捷栏旁边的 3 个小格）。用哪个腰包：手上（快捷栏）选中的是腰包就用它，不然用背包里第一个腰包。
-        // 腰包里的东西不能直接用：按键/点小格把那件拿到手上（手上有空格放空格，没有就跟当前手上的对换）。
+        // U5：挎包的 3 格对应按键 4/5/6（触屏是快捷栏旁边的 3 个小格）。用哪个挎包：手上（快捷栏）选中的是挎包就用它，不然用背包里第一个挎包。
+        // 挎包里的东西不能直接用：按键/点小格把那件拿到手上（手上有空格放空格，没有就跟当前手上的对换）。
         function pouchActive() {
             let held = gState.inv[gState.selectedSlot];
             if (gState.selectedSlot >= 0 && gState.selectedSlot <= 2 && isPouch(held)) return held;
@@ -473,12 +473,12 @@
         function pouchOpen() { return !!pouchActive(); }
         function pouchKeyTake(n) {
             let p = pouchActive();
-            if (!p) { blazeFlash('身上没有腰包'); return; }
-            if (!pouchBag(p)[n]) { blazeFlash('腰包第 ' + (n + 1) + ' 格是空的'); return; }
+            if (!p) { blazeFlash('身上没有挎包'); return; }
+            if (!pouchBag(p)[n]) { blazeFlash('挎包第 ' + (n + 1) + ' 格是空的'); return; }
             pouchTakeToHand(n, p);
         }
 
-        // 点腰包里第 n 格：放到手上的空格；手上没空格，就跟当前手上这格对换（腰包不能放进腰包）
+        // 点挎包里第 n 格：放到手上的空格；手上没空格，就跟当前手上这格对换（挎包不能放进挎包）
         function pouchTakeToHand(n, src) {
             src = src || openPouch;
             let bag = pouchBag(src);
@@ -487,10 +487,10 @@
             if (!gState.inv[cur]) to = cur;
             else for (let i = 0; i < 3; i++) if (!gState.inv[i]) { to = i; break; }
             if (to < 0) {
-                if (isPouch(gState.inv[cur])) { blazeFlash('腰包不能放进腰包'); return; }
+                if (isPouch(gState.inv[cur])) { blazeFlash('挎包不能放进挎包'); return; }
                 to = cur;
             }
-            if (isPouch(gState.inv[to])) { blazeFlash('腰包不能放进腰包'); return; }
+            if (isPouch(gState.inv[to])) { blazeFlash('挎包不能放进挎包'); return; }
             let a = bag[n];
             bag[n] = gState.inv[to];
             gState.inv[to] = a;
@@ -506,7 +506,7 @@
             if (!isPlaying) huntMergeUiSet(null);
             if (!p) { el.classList.add('hidden'); if (cells) cells.style.display = 'none'; let b0 = document.getElementById('pouch-bar'); if (b0) b0.style.display = 'none'; return; }
             let bag = pouchBag(p);
-            // 手上拿着腰包（选中的就是腰包）：快捷栏上方出一排 3 格"假快捷栏"，显示腰包里的东西，点一下拿到手上（跟按 4 / 5 / 6 一样）
+            // 手上拿着挎包（选中的就是挎包）：快捷栏上方出一排 3 格"假快捷栏"，显示挎包里的东西，点一下拿到手上（跟按 4 / 5 / 6 一样）
             let bar = document.getElementById('pouch-bar'), heldPouch = gState.selectedSlot >= 0 && gState.selectedSlot <= 2 && isPouch(gState.inv[gState.selectedSlot]);
             if (bar) {
                 bar.style.display = heldPouch ? 'flex' : 'none';
@@ -520,7 +520,7 @@
             if (heldPouch) {
                 if (cells) cells.style.display = 'none';
                 el.style.bottom = '164px';
-                el.innerHTML = '<div style="color:#ffd54f;">腰包，点一下，或按 4 / 5 / 6 拿到手上</div>';
+                el.innerHTML = '<div style="color:#ffd54f;">挎包，点一下，或按 4 / 5 / 6 拿到手上</div>';
                 el.classList.remove('hidden');
                 return;
             }
@@ -539,7 +539,7 @@
                 return;
             }
             if (cells) cells.style.display = 'none';
-            el.innerHTML = '<div style="color:#ffd54f;">腰包，按 4 / 5 / 6 拿到手上</div>' +
+            el.innerHTML = '<div style="color:#ffd54f;">挎包，按 4 / 5 / 6 拿到手上</div>' +
                 bag.map(function (it, n) {
                     return '<div>' + (n + 4) + '、' + (it ? it.n + '　重:' + itemWeight(it) : '<span style="color:#888;">空</span>') + '</div>';
                 }).join('');
@@ -779,7 +779,7 @@
         function submitLoot() {
             let submittedNow = 0, cashNow = 0;
             if (!gState.submittedItems) gState.submittedItems = [];
-            // 背包和身上腰包里的宝物一起上交（H14）
+            // 背包和身上挎包里的宝物一起上交（H14）
             carriedSlots().forEach(function (sl) {
                 let item = sl[0][sl[1]];
                 if (item && !item.isShop && item.type !== 'godcat') {   // 护身符不上交（不然带进去上交一次、撤离又回仓库，能反复刷额度）
@@ -811,8 +811,8 @@
             gState.inv.forEach(function (i) { if (i) nightTreasureEgg(i.n); });
 
             tidyGarage();
-            // 背上的宝物 + 这一局上交过的，搬进仓库；商店道具（鱼叉、医疗包、腰包、徽章……）留在背包，下局接着用（H9）
-            // 腰包里的宝物也进仓库，工具留在腰包里（H14）
+            // 背上的宝物 + 这一局上交过的，搬进仓库；商店道具（鱼骨棒、猫罐头、挎包、回家哨……）留在背包，下局接着用（H9）
+            // 挎包里的宝物也进仓库，工具留在挎包里（H14）
             let carry = [];
             carriedSlots().forEach(function (sl) { let it = sl[0][sl[1]]; if (it && !it.isShop) { carry.push(it); sl[0][sl[1]] = null; } });
             carry = carry.concat(gState.submittedItems || []);
@@ -863,7 +863,7 @@
         function huntQuitAsk() {
             if (!isPlaying || gState.isDead || gState.hasLeft) return;
             if (document.pointerLockElement) document.exitPointerLock();
-            showSysModal('离开本局？', '算撤离失败：背包里的东西全丢，腰包、徽章也是，这局上交的也没收。' +
+            showSysModal('离开本局？', '算撤离失败：背包里的东西全丢，挎包、回家哨也是，这局上交的也没收。' +
                 (liveHumanTeammates().length ? '<br>你的位置交给 AI。' : ''), [
                 { label: '离开', color: '#d9534f', onClick: function () { if (!isPlaying || gState.isDead) return; gState.leavingAlive = true; triggerAgentDeath(); chooseLeave(); } },
                 { label: '继续玩' }
@@ -1029,7 +1029,7 @@
             }
             gState.matchHistory.push(false); if (gState.matchHistory.length > 10) gState.matchHistory.shift();
             if (!gState.quitNoPay) huntSafeAddFail();   // S4：死了（倒下后离开 / 全队阵亡）算一次；活着中途退出（quitNoPay）不加
-            // 撤离失败：背包里剩下的全部丢掉，腰包和徽章也一样（H5）
+            // 撤离失败：背包里剩下的全部丢掉，挎包和回家哨也一样（H5）
             gState.inv = new Array(INV_BASE).fill(null); expandInventory();
 
             if (confiscated > 0 || gState.totalSubmitted > 0) {
@@ -1121,7 +1121,7 @@
         // 大金走 huntTakeBig(huntBigPool('safe'))（占这张图的大金上限），奖励都从 itemPool 里拿，不手写。
         // 抽奖机收什么：背包里能拿在手上的东西都收（以前只认紫色池、金色池里的名字，药剂、合成物、商店道具都被拒）。
         // 紫色池、金色池里的按自己的池子，宝石算金色；别的（药剂、合成物、商店道具、大金……）按格子底色 slotTier：紫/蓝 → 投紫色，金/红 → 投金色。
-        // 例外：里面有东西的腰包不收（clickLottery 里提示"先清空腰包"），空腰包照常收
+        // 例外：里面有东西的挎包不收（clickLottery 里提示"先清空挎包"），空挎包照常收
         function huntLotteryKind(it) {
             if (!it) return null;
             if (itemPool.purple.some(function (p) { return p.n === it.n; })) return 'purple';
@@ -1149,8 +1149,8 @@
             let slot = gState.selectedSlot; let item = gState.inv[slot];
             if (!item) { showSysModal('提示', '请先在快捷栏选择要用于抽奖的物品', [{ label: '确定' }]); return; }
 
-            // 腰包里还有东西不让投（不然里面的东西会跟着一起没了），东西不动；空腰包可以投
-            if (isPouch(item) && pouchBag(item).some(function (q) { return q; })) { showSysModal('提示', '先清空腰包', [{ label: '好' }]); return; }
+            // 挎包里还有东西不让投（不然里面的东西会跟着一起没了），东西不动；空挎包可以投
+            if (isPouch(item) && pouchBag(item).some(function (q) { return q; })) { showSysModal('提示', '先清空挎包', [{ label: '好' }]); return; }
             let kind = huntLotteryKind(item);
             if (openPouch === item) openPouch = null;
             gState.inv[slot] = null; updateHUD();
