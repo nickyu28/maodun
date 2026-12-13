@@ -17387,7 +17387,7 @@ async function enterExit(tab, key) {
                 if (cd.n < 45 || Math.min.apply(null, cd.tn) < 12) bad.push('信息卡种类太少 ' + cd.n + ' ' + cd.tn.join(','));
                 if (cd.bad.length) bad.push(cd.bad.slice(0, 3).join(' / '));
                 await N.eval(`AUG = null; true;`);
-                // 角色：一共 21 个，每个开拍都能给出信息，只给信息不改别的
+                // 角色：一共 15 个，每个开拍给的信息不超过 1 到 2 张卡，只给信息不改别的
                 const rl = JSON.parse(await N.eval(`(function () {
                     let o = { n: AU_ROLES.length, bad: [] }, a = auState();
                     AU_ROLES.forEach(function (r) {
@@ -17396,7 +17396,7 @@ async function enterExit(tab, key) {
                         if (r.key !== 'detective' && (!AUG.K.facts.length || /undefined|NaN/.test(AUG.K.facts.join('')))) o.bad.push(r.key + ' ' + AUG.K.facts.join('|'));
                     });
                     a.role = 'appraiser'; return JSON.stringify(o); })()`));
-                if (rl.n < 20) bad.push('角色不到 20 个 ' + rl.n);
+                if (rl.n !== 15) bad.push('角色该是 15 个 ' + rl.n);
                 if (rl.bad.length) bad.push('角色开拍没给出信息 ' + rl.bad.slice(0, 3).join(' / '));
                 await N.eval(`AUG = null; true;`);
                 // 喊价场：跳蚤市场

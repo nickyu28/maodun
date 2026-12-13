@@ -208,17 +208,11 @@ function auStartFacts(G) {
     if (role === 'collector') { let ss = []; it.forEach(function (e) { let sr = def(e).series; if (sr !== null && ss.indexOf(AU_SERIES[sr]) < 0) ss.push(AU_SERIES[sr]); }); K.facts.push(ss.length ? '收藏家：有' + ss.join('、') + '的东西' : '收藏家：没有系列的东西'); }
     let real = it.filter(function (e) { return !def(e).fx; }), idx = function (e) { return it.indexOf(e); };
     if (role === 'tally') K.facts.push('数格员：所有东西一共占 ' + it.reduce(function (x, e) { return x + def(e).cells; }, 0) + ' 格');
-    if (role === 'rat') K.facts.push('灰鼠：灰色有 ' + real.filter(function (e) { return e.q === 0; }).length + ' 件');
-    if (role === 'rowscout') { let rs = []; for (let r = 0; r < AU_ROWS; r++) if (occ[r].every(function (v) { return v < 0; })) { rs.push(r + 1); for (let c = 0; c < AU_COLS; c++) K.empty.add(r * AU_COLS + c); } K.facts.push(rs.length ? '行侦察：第 ' + rs.join('、') + ' 行是空的' : '行侦察：每一行都有东西'); }
-    if (role === 'colscout') { let cs = []; for (let c = 0; c < AU_COLS; c++) if (occ.every(function (r) { return r[c] < 0; })) { cs.push(c + 1); for (let r = 0; r < AU_ROWS; r++) K.empty.add(r * AU_COLS + c); } K.facts.push(cs.length ? '列侦察：第 ' + cs.join('、') + ' 列是空的' : '列侦察：每一列都有东西'); }
-    if (role === 'taster') K.facts.push('品鉴师：蓝色以上有 ' + real.filter(function (e) { return e.q >= 3; }).length + ' 件');
     if (role === 'fxman') { let g = it.filter(function (e) { return def(e).fx; }); K.facts.push(g.length ? '特效通：有 ' + g.map(function (e) { return def(e).name; }).join('、') : '特效通：没有特效道具'); }
-    if (role === 'sides') { let l = it.filter(function (e) { return e.c + def(e).shape[0].length / 2 < AU_COLS / 2; }).length; K.facts.push('左右手：左边 ' + l + ' 件，右边 ' + (it.length - l) + ' 件'); }
     if (role === 'serman') { let ss = []; it.forEach(function (e) { let sr = def(e).series; if (sr !== null && ss.indexOf(sr) < 0) ss.push(sr); }); K.facts.push('系列通：箱里有 ' + ss.length + ' 个系列'); }
     if (role === 'sniper') { let g = it.filter(function (e) { return e.q >= 5 && !def(e).fx; }); if (g.length) { let x = idx(auPick(g)); K.outline.add(x); K.qual.add(x); K.facts.push('神射手：亮出一件' + AU_QN[it[x].q] + '色'); } else K.facts.push('神射手：没有金红'); }
     if (role === 'stat' && real.length) { let x = idx(real.reduce(function (a2, b2) { return def(b2).cells < def(a2).cells ? b2 : a2; })); K.outline.add(x); K.facts.push('统计员：最小那件占 ' + def(it[x]).cells + ' 格，画出来了'); }
     if (role === 'bookworm' && real.length) { let x = idx(real.reduce(function (a2, b2) { return b2.v > a2.v ? b2 : a2; })); K.outline.add(x); K.facts.push('图鉴迷：最贵那件的轮廓画出来了'); }
-    if (role === 'purse') { let g = real.filter(function (e) { return e.q >= 5; }); K.facts.push(g.length ? '钱袋子：金红的东西有 ' + g.length + ' 件，总价 ' + auFmt(auNice(g.reduce(function (x, e) { return x + e.v; }, 0))) : '钱袋子：没有金红'); }
     if (role === 'veteran') K.facts.push('老江湖：' + G.bidders.slice(1).map(function (b) { return b.name + b.pers; }).join('，'));
 }
 function auEnterSite(i) {
@@ -227,7 +221,7 @@ function auEnterSite(i) {
     a.assets -= site.entry; saveProgress();
     let seed = Math.floor(Math.random() * 1e9) + 1, box = auGenBox(site.key, seed), occ = auOcc(box);
     let me = { name: '你', me: true, role: a.role || 'appraiser', bid: 0, tb: Math.random(), cards: [], col: auHex(typeof mySkinColor === 'function' ? mySkinColor(0x7d8fa3) : 0x7d8fa3) };
-    let roles = ['appraiser', 'counter', 'measurer', 'valuer', 'finder', 'scanner', 'collector', 'veteran', 'tally', 'rat', 'rowscout', 'colscout', 'taster', 'fxman', 'sides', 'serman', 'sniper', 'stat', 'bookworm', 'purse'];
+    let roles = ['appraiser', 'counter', 'measurer', 'valuer', 'finder', 'scanner', 'collector', 'veteran', 'tally', 'fxman', 'serman', 'sniper', 'stat', 'bookworm'];
     let ais = AUI_AIN.map(function (n, k) {
         let gz = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
         return { name: n, col: auHex(typeof aiSkinColor === 'function' ? aiSkinColor([0xf08a24, 0x8e8e93, 0xf1dfbd][k]) : [0xf08a24, 0x8e8e93, 0xf1dfbd][k]), role: auPick(roles), pers: auPick(AUI_PERS), bid: 0, tb: Math.random(), cards: [], K: auNewK(), z: Math.max(-1.5, Math.min(1.5, gz)), sig: 0.5, crazy: Math.random() };
