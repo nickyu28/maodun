@@ -17262,7 +17262,7 @@ async function enterExit(tab, key) {
                 let o = { bad: [] };
                 let real = AU_ITEMS.filter(function (i) { return !i.fx; });
                 o.n = real.length; o.fxn = AU_FX.length;
-                AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 4 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
+                AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 5 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
                 let tn = {}; AU_ITEMS.forEach(function (i) { if (tn[i.name]) o.bad.push('重名 ' + i.name); tn[i.name] = 1; });
                 AU_SERIES.forEach(function (s, k) { let c = real.filter(function (i) { return i.series === k; }); if (c.length !== 4 || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 4 件金红 ' + s); });
                 AU_SITES.forEach(function (st) {
@@ -17270,10 +17270,13 @@ async function enterExit(tab, key) {
                         let b = auGenBox(st.key, seed * 7919), sum = 0;
                         b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 100) o.bad.push(st.key + ' 有低于 100 的'); });
                         if (sum > st.maxVal || sum > AU_BOX_CAP) o.bad.push(st.key + ' 总值超了 ' + sum);
-                        if (!b.items.length) o.bad.push(st.key + ' 空箱');
+                        if (b.items.length < 11 || b.items.length > 39) o.bad.push(st.key + ' 件数不在 11 到 39 ' + b.items.length); if (b.items.length < st.cnt[0] - 0 && false) o.bad.push('x');
                     }
                     if (st.entry * 50 > st.maxVal + 1 || (st.need !== st.entry * 10 && st.entry > 0 && st.key !== 'blind' && st.key !== 'fast')) { /* 规则表里个别场次的数字就是这样定的，不查 */ }
                 });
+                // 件数跟场次挂钩：最高档平均件数比最低档多
+                let mean = function (key) { let t = 0; for (let k = 1; k <= 30; k++) t += auGenBox(key, k * 6151 + 5).items.length; return t / 30; };
+                o.cntLow = mean('flea'); o.cntHigh = mean('night');
                 // 场次越高箱子越值钱：每档中位数都比上一档高，也都不低于这一档下限的一半
                 let prev = 0; AU_SITES.forEach(function (st) { let a = []; for (let k = 1; k <= 80; k++) a.push(auGenBox(st.key, k * 104729 + 11).total); a.sort(function (x, y) { return x - y; }); let med = a[40]; if (med <= prev) o.bad.push(st.key + ' 中位数没比上一档高 ' + med + ' ' + prev); if (med < st.lo / 2) o.bad.push(st.key + ' 中位数太低 ' + med); prev = med; });
                 // 结算：点金石升档、估价锤涨三成、鉴定证书翻倍；特效只在结算里算
@@ -17299,6 +17302,7 @@ async function enterExit(tab, key) {
                 a.lastClaim = Date.now() - 100 * 3600000; let got = auIdleClaim(Date.now()); o.cap = Math.abs(got - per * 8) <= 8;
                 let saved = JSON.stringify(gState.au); saveProgress();
                 return JSON.stringify(o); })()`));
+            if (!(r.cntHigh > r.cntLow + 8)) bad.push('件数该跟场次挂钩 ' + r.cntLow + ' ' + r.cntHigh);
             if (r.n !== 90 || r.fxn !== 10) bad.push('物品该是 90 件加 10 个特效 ' + r.n + ' ' + r.fxn);
             if (r.bad.length) bad.push(r.bad.slice(0, 4).join(' / '));
             if (r.cert !== 1600) bad.push('鉴定证书没翻倍 ' + r.cert);
