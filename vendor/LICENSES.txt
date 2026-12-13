@@ -50,3 +50,11 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+== 联机用到的公共服务 ==
+这些不是打包进来的代码，是联机时浏览器去连的免费公共服务，按各自公开的用法使用，服务条款以对方为准，哪天不让用了要换。
+
+- PeerJS 公共信令服务器 0.peerjs.com：new Peer() 没指定服务器时默认连它，只用来交换连接信息。
+- STUN 服务器：stun.miwifi.com、stun.chat.bilibili.com、stun.l.google.com，只用来找自己的公网地址。
+- TURN 中继：Open Relay Project 的 openrelay.metered.ca，直连打不通时才转发，免费额度有限。
+配置在 js/01-core.js 的 PEER_ICE_CONFIG。
