@@ -2,6 +2,9 @@
 
 测试员只玩、查、报告，不改代码、不碰分支 industry、不改别人的文件。会话："猫盾游戏测试"（session_01ESXCnsAAkA51os8fzPqjwy）。报告写 docs/playtest-<日期>.md。
 
+## 作者 12-17 要的：猫盾工业通关计时，先做这个
+新存档从头玩猫盾工业，照 docs/pacing.md「每一段」那张表一段段走，每段记实际用了几分钟、卡在哪。打不完就记到哪一段。结果写进 docs/pacing.md 最后新开一节「测试会话实测 12-17」，推 main，再用 send_message 告诉 Code2，会话 id 是 session_01ESXCnps1Zq25mJmYU9DJDr。你不是真人，数只当参考。
+
 ## 开测条件（省用量）
 `git log origin/main -- 'js/19-industry*.js' 'js/0*.js' 'js/1[0-8]*.js'` 里出现比上次测过的提交更新的提交才开测；没有就什么都不做、不改文件、不推送。每次开测在报告开头写：测的是哪个版本（GAME_VERSION 和提交号）。
 
