@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>声音拼盘</title>
+<!doctype html><html lang="zh"><head><title>听声辨景</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -38,16 +38,16 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:
 #top{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-right:80px}
 #top b{color:var(--g)}
 #scene{flex:1;position:relative;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
 #name{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:18px;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none}
-#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px 12px}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 10px 12px}
 #grid button{padding:8px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:4px}
 #grid button.on{border-color:var(--g);background:#3a2f0c}
 #grid input{width:90%;accent-color:var(--g)}
 #off{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3}
 </style></head><body>
-<div id="top"><b>声音拼盘</b><span id="cnt" class="mut" style="font-size:13px"></span></div>
-<div id="scene"><canvas id="c"></canvas><div id="name"></div><button id="off" class="y">点这里打开声音</button></div>
+<div id="top"><b>听声辨景</b><span id="cnt" class="mut" style="font-size:13px"></span></div>
+<div id="scene"><canvas id="c"></canvas><div id="name"></div><button id="off" class="y">点这里开始听</button></div>
 <div id="grid"></div>
 <script>
 var LAY=[['rain','雨'],['wind','风'],['fire','篝火'],['wave','海浪'],['purr','猫打呼'],['bird','鸟叫'],['thunder','打雷'],['cricket','虫鸣'],['clock','钟'],['keys','打字'],['cafe','人声'],['piano','琴']];
@@ -83,15 +83,15 @@ function events(){if(on.fire&&Math.random()<.25)nburst(N.fire.bus||N.fire.g,.03,
  if(on.piano&&Math.random()<.12){var f=PENTA[ri(PENTA.length)];blip(N.piano.bus,f,1.6,'triangle',.18);if(Math.random()<.3)blip(N.piano.bus,f*1.5,1.4,'sine',.08)}}
 var tick=0,flash=0;
 function setLayer(k,v){on[k]=v;if(N[k]){N[k].g.gain.setTargetAtTime(v?(vol[k]||.6):0,A.currentTime,.4)}}
-var grid=$('grid');LAY.forEach(function(l){var b=document.createElement('button');b.innerHTML='<span>'+l[1]+'</span><input type="range" min="5" max="100" value="60">';var r=b.querySelector('input');
- r.onclick=function(e){e.stopPropagation()};r.oninput=function(){vol[l[0]]=r.value/100;if(on[l[0]])N[l[0]].g.gain.setTargetAtTime(vol[l[0]],A.currentTime,.1)};
- b.onclick=function(){init();$('off').style.display='none';var v=!on[l[0]];b.classList.toggle('on',v);setLayer(l[0],v);scene()};grid.appendChild(b)});
-$('off').onclick=function(){init();this.style.display='none';grid.children[0].click();grid.children[4].click()};
-function scene(){var act=LAY.map(function(l){return l[0]}).filter(function(k){return on[k]});var nm='';
- Object.keys(SC).forEach(function(k){var ks=k.split('+');if(ks.every(function(x){return on[x]})&&ks.length>=(nm?nm.k:0)){nm={k:ks.length,n:SC[k],key:k}}});
- $('name').textContent=nm?nm.n:act.length?'':'点下面的格子，拼出一个地方';
- if(nm&&!found[nm.key]){found[nm.key]=1;LS.set('amb',found);toast('新场景：'+nm.n)}cnt()}
-function cnt(){$('cnt').textContent='拼出 '+Object.keys(found).length+' / '+Object.keys(SC).length+' 个场景'}
+var grid=$('grid'),curK=null,score=0,rounds=0,best=LS.get('amb2',0),answered=true;
+function cnt(){$('cnt').textContent='得分 '+score+(best?' · 最高 '+best:'')}
+function round(){init();$('off').style.display='none';if(!A)return;answered=false;rounds++;var keys=Object.keys(SC),opts=[];curK=keys[ri(keys.length)];opts.push(curK);while(opts.length<4){var k=keys[ri(keys.length)];if(opts.indexOf(k)<0)opts.push(k)}opts.sort(function(){return Math.random()-.5});
+ LAY.forEach(function(l){setLayer(l[0],false)});curK.split('+').forEach(function(k){setLayer(k,true)});cv.style.opacity=0;$('name').textContent='第 '+rounds+' 轮：闭上眼睛听，这是哪儿';
+ grid.innerHTML='';opts.forEach(function(k){var b=document.createElement('button');b.innerHTML='<span>'+SC[k]+'</span>';b.onclick=function(){answer(k,b)};grid.appendChild(b)})}
+function answer(k,b){if(answered)return;answered=true;var ok=k===curK;cv.style.opacity=1;if(ok){score+=10+curK.split('+').length*5;S.tone(784,.15,'triangle',.08);b.classList.add('on')}else{S.tone(200,.25,'sawtooth',.06)}
+ if(score>best){best=score;LS.set('amb2',best)}$('name').textContent=(ok?'对了，':'不对，是 ')+SC[curK];cnt();var n=document.createElement('button');n.className='y';n.style.gridColumn='1 / -1';n.textContent='下一轮';n.onclick=round;grid.appendChild(n)}
+$('off').onclick=function(){round()};
+function scene(){}
 var cv=$('c'),cx=cv.getContext('2d'),Wd,Hd,drops=[],t0=0;
 function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 function draw(t){var s=t/1000,night=on.cricket||on.fire||on.thunder||on.rain;
@@ -112,5 +112,5 @@ function draw(t){var s=t/1000,night=on.cricket||on.fire||on.thunder||on.rain;
  if(on.rain||on.thunder){if(on.rain)for(var i=0;i<4;i++)drops.push([Math.random()*Wd,-10,6+Math.random()*4]);cx.strokeStyle='rgba(180,200,255,.5)';cx.lineWidth=1;cx.beginPath();drops.forEach(function(d){d[1]+=d[2];d[0]-=on.wind?2:.5;cx.moveTo(d[0],d[1]);cx.lineTo(d[0]+(on.wind?3:1),d[1]-10)});cx.stroke();drops=drops.filter(function(d){return d[1]<Hd})}
  if(on.thunder){cx.fillStyle='rgba(30,30,50,.5)';for(var i=0;i<4;i++){cx.beginPath();cx.ellipse(Wd*(.15+i*.25),Hd*.08,70,26,0,0,7);cx.fill()}}
  requestAnimationFrame(draw)}
-size();cnt();scene();addEventListener('resize',size);requestAnimationFrame(draw);
+size();cnt();$('name').textContent='先点开始，再听声音猜地方';addEventListener('resize',size);requestAnimationFrame(draw);
 </script></body></html>

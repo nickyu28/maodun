@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>时间去哪了</title>
+<!doctype html><html lang="zh"><head><title>过一周</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -34,50 +34,33 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}
-#app{max-width:520px;margin:0 auto;padding:10px 14px 40px}
+body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
 #top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-#ring{display:block;margin:6px auto;width:200px;height:200px}
-.sl{display:grid;grid-template-columns:80px 1fr 74px;gap:8px;align-items:center;font-size:14px;margin:4px 0}
-.sl input{width:100%;accent-color:var(--g)}.sl b{white-space:nowrap}.sl b{text-align:right;font-variant-numeric:tabular-nums}
-.sl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:12px 14px;margin-top:12px;font-size:14px}
-.card p{margin:5px 0}.card b{color:var(--g)}
-.btns{display:flex;gap:8px;margin-top:8px}.btns button{flex:1;font-size:14px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:14px;margin-top:10px}
+.m{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.m span{width:44px;color:var(--d)}.m .b{flex:1;height:12px;border-radius:6px;background:#0b0f22;border:1px solid var(--l);overflow:hidden}.m .b i{display:block;height:100%;width:50%}.m em{font-style:normal;width:34px;text-align:right}
+.a{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.a span{width:52px}.a input{flex:1;accent-color:var(--g)}.a b{width:46px;text-align:right}
+#go{width:100%;padding:12px;margin-top:10px}#log{font-size:13px;color:var(--d);margin-top:8px;min-height:60px;line-height:1.7}
 </style></head><body><div id="app">
-<div id="top"><b>时间去哪了</b><span class="mut" style="font-size:13px">你的一天</span></div>
-<svg id="ring" viewBox="0 0 200 200"></svg>
-<div id="sls"></div>
-<div class="sl"><span>你几岁</span><input type="range" id="age" min="5" max="79" value="11"><b id="agev"></b></div>
-<div class="btns"><button id="me">我的一天</button><button id="cat">猫的一天</button></div>
-<div class="card" id="res"></div>
+<div id="top"><b>过一周</b><span id="sc" class="mut" style="font-size:13px"></span></div>
+<div class="card" id="mt"></div>
+<div class="card"><div class="mut" style="font-size:13px;margin-bottom:4px">给今天的 24 小时分一分，剩下的算自由时间。</div><div id="al"></div><div class="a"><span>自由</span><div style="flex:1;color:var(--d)" id="fr"></div></div>
+<button id="go" class="y">过完这一天</button><div id="log"></div></div>
 </div>
 <script>
-var A=[['睡觉','#6fb6ff',9],['上学','#ffc857',7],['吃饭','#ff9f6b',1.5],['写作业','#b48cff',1.5],['看屏幕','#ff7a6b',2],['运动','#6fe0a0',1],['路上','#9aa6cf',1]];
-var CAT=[15,0,1,0,0,1.5,.5];
-var H=A.map(function(a){return a[2]}),orig=H.slice(),isCat=false;
-function $(x){return document.getElementById(x)}
-function rest(){return 24-H.reduce(function(a,b){return a+b},0)}
-function hm(h){return h<1?Math.round(h*60)+' 分':(+h.toFixed(2))+' 小时'}
-function yrs(y){return y>=11.5/12?y.toFixed(1).replace(/\.0$/,'')+' 年':Math.round(y*12)+' 个月'}
-function build(){$('sls').innerHTML=A.map(function(a,i){return '<div class="sl"><span><i style="background:'+a[1]+'"></i>'+a[0]+'</span><input type="range" min="0" max="16" step=".25" value="'+H[i]+'" data-i="'+i+'"><b id="v'+i+'"></b></div>'}).join('')+'<div class="sl"><span><i style="background:#34407a"></i>剩下的</span><span class="mut" style="font-size:13px">自己安排的时间</span><b id="vr"></b></div>';
- $('sls').querySelectorAll('input').forEach(function(el){el.oninput=function(){var i=+el.dataset.i,v=+el.value,other=24-rest()-H[i];v=Math.min(v,24-other);H[i]=v;el.value=v;isCat=false;upd()}})}
-function arc(a0,a1,c){if(a1-a0<=0)return '';if(a1-a0>=359.99)return '<circle cx="100" cy="100" r="78" fill="none" stroke="'+c+'" stroke-width="30"/>';var r=78,p=function(a){a=(a-90)*Math.PI/180;return [100+r*Math.cos(a),100+r*Math.sin(a)]},s=p(a0),e=p(a1);return '<path d="M'+s[0]+' '+s[1]+' A'+r+' '+r+' 0 '+(a1-a0>180?1:0)+' 1 '+e[0]+' '+e[1]+'" fill="none" stroke="'+c+'" stroke-width="30"/>'}
-function upd(){var a=0,s='';A.forEach(function(x,i){var b=a+H[i]/24*360;s+=arc(a,b,x[1]);a=b;$('v'+i).textContent=hm(H[i])});s+=arc(a,360,'#34407a');var r=rest();$('vr').textContent=hm(r);
- s+='<text x="100" y="96" text-anchor="middle" fill="#eef1fb" font-size="15">'+(isCat?'猫的一天':'一天')+'</text><text x="100" y="116" text-anchor="middle" fill="#9aa6cf" font-size="12">24 小时</text>';$('ring').innerHTML=s;
- var age=+$('age').value;$('agev').textContent=age+' 岁';var left=80-age,days=Math.round(left*365.25),y=function(i){return H[i]*left/24};
- var h='<p>从现在到 80 岁，还有 <b>'+days.toLocaleString('zh-CN')+'</b> 天。照这样过下去：</p>';
- A.forEach(function(x,i){if(H[i]>0)h+='<p>'+x[0]+'，一共要花 <b>'+yrs(y(i))+'</b></p>'});if(r>0)h+='<p>自己安排的时间，一共 <b>'+yrs(r*left/24)+'</b></p>';
- var sc=H[4]*365.25*left,run=H[5]*365.25*left*8,walk=H[6]*365.25*left*5;h+='<p class="mut" style="margin-top:10px">换个说法：</p>';
- if(sc>0)h+='<p>看屏幕的时间，够看 <b>'+Math.round(sc/2).toLocaleString('zh-CN')+'</b> 部电影。</p>';
- if(run>0)h+='<p>运动的时候要是一直慢跑，能跑 <b>'+Math.round(run).toLocaleString('zh-CN')+'</b> 公里，'+(run>=384400?'够跑到月亮了。':'能绕地球 '+(run/40075).toFixed(1)+' 圈。')+'</p>';
- if(walk>0)h+='<p>路上的时间要是一直走路，能走 <b>'+Math.round(walk).toLocaleString('zh-CN')+'</b> 公里。</p>';
- if(H[4]>=.5&&!isCat)h+='<p>每天少看半小时屏幕，到 80 岁能多出 <b>'+yrs(.5*left/24)+'</b> 自己的时间。</p>';
- var need=age<=12?[9,'九到十二个小时']:age<=18?[8,'八到十个小时']:[7,'七个小时以上'];if(H[0]<need[0]&&!isCat)h+='<p>你这个年纪，一般要睡'+need[1]+'。现在睡得有点少。</p>';
- if(isCat)h+='<p>猫一天要睡十五个小时左右。剩下的时间，大部分在看窗外。</p>';
- $('res').innerHTML=h}
-$('age').oninput=upd;
-$('me').onclick=function(){H=orig.slice();isCat=false;build();upd()};
-$('cat').onclick=function(){H=CAT.slice();isCat=true;build();upd()};
-build();upd();sndBtn();
+var MT=[['体力','#6fe0a0'],['心情','#ffc857'],['作业','#6fb6ff']];
+var AC=[['睡觉',8,[2.2,.5,0]],['上学',7,[-.8,-.3,1.2]],['写作业',2,[-.6,-.6,2.4]],['玩耍',2,[-.5,2.2,-1]],['运动',1,[1.2,.6,0]],['吃饭',1.5,[1,.5,0]]];
+var best=LS.get('day2',0),day=1,M=[60,60,60],H=AC.map(function(a){return a[1]}),over=false;
+function $(i){return document.getElementById(i)}
+function free(){return 24-H.reduce(function(a,b){return a+b},0)}
+function build(){$('al').innerHTML=AC.map(function(a,i){return '<div class="a"><span>'+a[0]+'</span><input type="range" min="0" max="12" step=".5" value="'+H[i]+'" data-i="'+i+'"><b id="h'+i+'">'+H[i]+' 时</b></div>'}).join('');
+ $('al').querySelectorAll('input').forEach(function(e){e.oninput=function(){var i=+e.dataset.i,v=+e.value,o=24-free()-H[i];v=Math.min(v,24-o);H[i]=v;e.value=v;$('h'+i).textContent=v+' 时';$('fr').textContent=free()+' 小时，也算休息'}});$('fr').textContent=free()+' 小时，也算休息'}
+function meters(){$('mt').innerHTML='第 '+day+' / 7 天'+MT.map(function(m,i){return '<div class="m"><span>'+m[0]+'</span><div class="b"><i style="width:'+Math.max(0,Math.min(100,M[i]))+'%;background:'+m[1]+'"></i></div><em>'+Math.round(M[i])+'</em></div>'}).join('');$('sc').textContent=best?'最好撑到第 '+best+' 天':''}
+$('go').onclick=function(){if(over){location.reload();return}var f=free();
+ var d=[-10,-12,-8];AC.forEach(function(a,i){for(var k=0;k<3;k++)d[k]+=a[2][k]*H[i]});d[0]+=f*.6;d[1]+=f*.5;
+ var wk=day>5;if(wk){d[2]+=8}
+ for(var k=0;k<3;k++)M[k]=Math.min(100,M[k]+d[k]);
+ $('log').innerHTML='第 '+day+' 天：体力 '+(d[0]>=0?'+':'')+Math.round(d[0])+'，心情 '+(d[1]>=0?'+':'')+Math.round(d[1])+'，作业 '+(d[2]>=0?'+':'')+Math.round(d[2])+'。'+(wk?'周末，作业不再增加。':'');S.tone(440,.1,'triangle',.07);
+ var bad=M.findIndex(function(v){return v<=0});if(bad>=0){over=true;if(day>best){best=day;LS.set('day2',best)}$('log').innerHTML+='<br>'+['累倒了。','太难过了，今天什么都不想做。','作业没写完，被老师叫去办公室。'][bad]+' 撑了 '+day+' 天。';$('go').textContent='重新来过';meters();return}
+ day++;if(day>7){over=true;best=7;LS.set('day2',7);$('log').innerHTML+='<br>一周过完了，三样都没垮。猫说：你很会安排。';$('go').textContent='再来一周';meters();return}meters()};
+build();meters();sndBtn();
 </script></body></html>

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>估一估</title>
+<!doctype html><html lang="zh"><head><title>猜数字</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -34,24 +34,15 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}
-#app{max-width:480px;margin:0 auto;padding:12px 14px 30px}
-h1{font-size:19px;color:var(--g);margin:2px 0 8px}
-#bar{display:flex;justify-content:space-between;font-size:13px;color:var(--d)}
-.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:18px 16px;margin-top:10px}
-#q{font-size:19px;line-height:1.5;min-height:58px}
-#val{font-size:34px;font-weight:700;text-align:center;color:var(--g);margin:16px 0 4px}
-#unit{text-align:center;color:var(--d);font-size:14px}
-input[type=range]{width:100%;margin:14px 0 6px;accent-color:var(--g);height:28px}
-#go{width:100%;padding:12px;font-size:16px;margin-top:6px}
-#res{display:none;margin-top:12px;font-size:15px}
-#res .s{font-size:26px;font-weight:700}
-#fine{display:flex;gap:6px;justify-content:center}#fine button{padding:4px 12px}
+body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:18px 16px;text-align:center;margin-top:12px}
+#q{font-size:19px;line-height:1.6;margin-bottom:10px}.in{display:flex;gap:8px;justify-content:center}.in input{width:150px;font-size:18px;text-align:center}
+#hist{margin-top:12px;font-size:14px;text-align:left;line-height:1.9}#hist .h{color:#ffc857}#hist .l{color:#6fb6ff}#left{color:var(--d);font-size:13px;margin-top:8px}
+#res{margin-top:10px;font-size:15px;min-height:40px}#nx{width:100%;padding:12px;margin-top:8px;display:none}
 </style></head><body><div id="app">
-<h1>估一估</h1><div id="bar"><span id="n"></span><span id="tot"></span></div>
-<div class="card"><div id="q"></div><div id="val"></div><div id="unit"></div>
-<input type="range" id="sl" min="0" max="1000" value="500"><div id="fine"><button data-d="-1">少一点</button><button data-d="1">多一点</button></div>
-<button class="y" id="go">就这个数</button><div id="res"></div></div>
+<div id="top"><b>猜数字</b><span id="sc" class="mut" style="font-size:13px"></span></div>
+<div class="card"><div id="q"></div><div class="in"><input type="number" id="v" inputmode="decimal" placeholder="填一个数"><button id="go" class="y">猜</button></div><div id="left"></div><div id="hist"></div><div id="res"></div><button id="nx" class="y">下一题</button></div>
 </div>
 <script>
 var Q=[
@@ -95,22 +86,16 @@ var Q=[
 ['胡夫金字塔刚建成时有多高',146,'米','后来顶上的石头掉了，现在大约 138 米。'],
 ['猎豹跑起来时速大约多少公里',100,'公里','但它只能冲刺几百米，跑久了会太热。'],
 ['地球上测到过最冷的气温是多少度',-89.2,'度','1983 年在南极的东方站。','lin',-120,0,20]];
-var order=[],qi=0,cur,lo,hi,tot=0,round=10,best=LS.get('guess',0);
+var best=LS.get('guess2',0),total=0,round=0,cur=null,tries=0,over=false,MAX=7;
 function $(i){return document.getElementById(i)}
-function val(){var t=+$('sl').value/1000;if(cur[4]==='lin')return lo+(hi-lo)*t;return Math.pow(10,Math.log10(lo)+(Math.log10(hi)-Math.log10(lo))*t)}
-function nice(v){var a=Math.abs(v);if(cur[4]==='lin'){return (a>=100?Math.round(v):Math.round(v*10)/10)+''}if(a<10)return (Math.round(v*10)/10)+'';if(a<1e4)return Math.round(v)+'';return fmt(v)}
-function upd(){$('val').textContent=nice(val())}
-function start(){order=Q.map(function(q,i){return i}).sort(function(){return Math.random()-.5}).slice(0,round);qi=0;tot=0;show()}
-function show(){cur=Q[order[qi]];var a=cur[1];if(cur[4]==='lin'){lo=cur[5];hi=cur[6]}else{var D=3+Math.random(),t=.08+Math.random()*.84;lo=a/Math.pow(10,D*t);hi=a*Math.pow(10,D*(1-t))}
- $('sl').value=500;$('q').textContent=cur[0]+'？';$('unit').textContent=cur[2];$('res').style.display='none';$('go').textContent='就这个数';$('go').dataset.s='0';$('n').textContent='第 '+(qi+1)+' / '+round+' 题';$('tot').textContent='总分 '+Math.round(tot)+(best?' · 最高 '+Math.round(best):'');upd()}
-function score(g){var a=cur[1];if(cur[4]==='lin'){return Math.max(0,100-Math.abs(g-a)/cur[7]*25)}var r=Math.abs(Math.log10(g/a));return Math.max(0,100-r*80)}
-$('sl').oninput=upd;
-document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){$('sl').value=cl(+$('sl').value+ +b.dataset.d*4,0,1000);upd()}});
-$('go').onclick=function(){if(this.dataset.s==='1'){qi++;if(qi>=round){end();return}show();return}var g=val(),s=score(g);tot+=s;
- var col=s>=90?'var(--ok)':s>=60?'var(--g)':'var(--r)',say=s>=95?'几乎一模一样':s>=80?'很接近':s>=60?'差不多':s>=30?'差得有点远':'差了十万八千里';
- $('res').innerHTML='<div class="s" style="color:'+col+'">'+Math.round(s)+' 分　<span style="font-size:15px">'+say+'</span></div><p>正确答案：<b>'+(cur[4]==='lin'||Math.abs(cur[1])<1e6?cur[1]:fmt(cur[1]))+' '+cur[2]+'</b></p><p class="mut">'+cur[3]+'</p>';
- $('res').style.display='block';this.textContent=qi+1>=round?'看总分':'下一题';this.dataset.s='1';$('tot').textContent='总分 '+Math.round(tot);S.tone(s>=80?880:s>=40?520:200,.15,'triangle',.08)};
-function end(){var nb=tot>best;if(nb){best=tot;LS.set('guess',best)}$('q').innerHTML='十道题答完了';$('val').textContent=Math.round(tot)+' 分';$('unit').textContent=(nb?'新纪录！':'最高 '+Math.round(best)+' 分')+' 满分 1000';$('res').style.display='none';$('go').textContent='再来十道';$('go').dataset.s='2';$('sl').style.visibility='hidden';$('fine').style.visibility='hidden';}
-var go0=$('go').onclick;$('go').onclick=function(){if(this.dataset.s==='2'){$('sl').style.visibility='';$('fine').style.visibility='';start();return}go0.call(this)};
-sndBtn();start();
+function fm(n){return (Math.abs(n)>=1e4?fmt(n):(+n.toPrecision(4)).toString())}
+function newQ(){round++;over=false;tries=0;var a=Q[ri(Q.length)];cur=a;$('q').innerHTML=a[0]+'？<br><span class="mut" style="font-size:14px">单位：'+a[2]+'。每次猜完，猫会告诉你大了还是小了。</span>';$('v').value='';$('v').disabled=false;$('hist').innerHTML='';$('res').textContent='';$('nx').style.display='none';$('go').disabled=false;left();sc()}
+function left(){$('left').textContent='还能猜 '+(MAX-tries)+' 次'}
+function sc(){$('sc').textContent='第 '+round+' 题 · 得分 '+total+(best?' · 最高 '+best:'')}
+function guess(){if(over)return;var g=parseFloat($('v').value);if(!isFinite(g)){toast('填一个数',900);return}tries++;var real=cur[1],r=Math.abs(g-real)/Math.max(Math.abs(real),1e-9);
+ if(r<=.05){over=true;var pts=Math.max(5,(MAX-tries+1)*8);total+=pts;if(total>best){best=total;LS.set('guess2',best)}$('hist').innerHTML+='<div class="h">'+fm(g)+'：猜中了</div>';$('res').innerHTML='答案大约是 <b style="color:var(--g)">'+fm(real)+' '+cur[2]+'</b>，用了 '+tries+' 次，+'+pts+' 分。<br><span class="mut" style="font-size:13px">'+(cur[3]||'')+'</span>';S.tone(784,.15,'triangle',.08);fin()}
+ else{$('hist').innerHTML+='<div class="'+(g<real?'l':'h')+'">'+fm(g)+'：'+(g<real?'小了':'大了')+'</div>';S.tone(g<real?400:300,.06,'triangle',.05);if(tries>=MAX){over=true;$('res').innerHTML='次数用完了。答案是 <b style="color:var(--g)">'+fm(real)+' '+cur[2]+'</b>。<br><span class="mut" style="font-size:13px">'+(cur[3]||'')+'</span>';fin()}else left()}
+ $('v').value='';sc()}
+function fin(){$('v').disabled=true;$('go').disabled=true;$('nx').style.display='block';$('left').textContent='';sc()}
+$('go').onclick=guess;$('v').onkeydown=function(e){if(e.key==='Enter')guess()};$('nx').onclick=newQ;sndBtn();newQ();
 </script></body></html>

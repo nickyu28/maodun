@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>连星星</title>
+<!doctype html><html lang="zh"><head><title>记星座</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -35,18 +35,14 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 
 <style>
 body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
-#top{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-right:80px}
-#top b{color:var(--g)}
-#wrap{flex:1;position:relative;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;background:#02030a}
-#msg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(14,18,40,.9);border:1px solid var(--l);border-radius:12px;padding:8px 12px;font-size:14px;display:none}
-#msg b{color:var(--g)}
-.row{display:flex;gap:6px;padding:6px 10px 10px;overflow-x:auto}
-.row button{flex:0 0 auto;font-size:13px;padding:6px 10px}
+#top{display:flex;gap:10px;align-items:baseline;padding:10px 12px;padding-right:80px}#top b{color:var(--g);font-size:17px}
+#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none;padding:0 12px}
+.row{display:flex;gap:8px;padding:8px 10px 14px}.row button{flex:1;padding:12px}
 </style></head><body>
-<div id="top"><b>连星星</b><span id="cnt" class="mut" style="font-size:13px"></span></div>
+<div id="top"><b>记星座</b><span id="sc" class="mut" style="font-size:13px"></span></div>
 <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
-<div class="row"><button id="hint">提示</button><button id="undo">擦掉一条</button><button id="name">给我画的起名</button><button id="all">找到的</button><button id="wipe">全部擦掉</button></div>
+<div class="row"><button id="done" class="y">连好了</button><button id="clr">擦掉重连</button></div>
 <script>
 var CON=[
 {n:'北斗七星',s:[[0,0],[0,.45],[.55,.55],[.6,.15],[1,.05],[1.35,-.05],[1.75,.2]],e:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]],f:'把斗口的两颗星连起来，往外延长大约五倍，就是北极星。'},
@@ -58,45 +54,22 @@ var CON=[
 {n:'夏季大三角',s:[[0,0],[1,-.1],[.55,1.05]],e:[[0,1],[1,2],[2,0]],f:'织女星、牛郎星和天津四。牛郎和织女隔着银河。'},
 {n:'小北斗',s:[[0,0],[.3,.1],[.55,.25],[.75,.45],[.98,.4],[1.03,.66],[.8,.72]],e:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]],f:'勺柄最后那颗是北极星。它几乎不动，别的星都绕着它转。'},
 {n:'南十字',s:[[.45,0],[.5,1],[0,.45],[.85,.55]],e:[[0,1],[2,3]],f:'在南半球才看得到，好几个国家的国旗上都有它。'}];
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),Wd,Hd,WW,WH,ox=0,oy=0,ST=[],ED=[],found=LS.get('stars',{}),hintT=0,hintC=-1,drag=null;
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,cur=null,pts=[],decoy=[],mine=[],pend=-1,phase='show',tm=0,total=0,best=LS.get('stars2',0),round=0,seen=LS.get('stars2s',{});
 function $(i){return document.getElementById(i)}
-function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-function seedR(s){return function(){s=(s*16807)%2147483647;return s/2147483647}}
-function build(){WW=Math.max(Wd*2.2,700);WH=Math.max(Hd*1.7,900);var R=seedR(42);ST=[];
- var cells=[];for(var j=0;j<3;j++)for(var i=0;i<3;i++)cells.push([i,j]);cells.sort(function(){return R()-.5});
- CON.forEach(function(c,k){var cw=WW/3,ch=WH/3,s=Math.min(cw,ch)*.55;var mx=0,my=0;c.s.forEach(function(p){mx=Math.max(mx,p[0]);my=Math.max(my,p[1])});var sc=s/Math.max(mx,my,1);
-  var x0=cells[k][0]*cw+(cw-mx*sc)/2+(R()-.5)*cw*.15,y0=cells[k][1]*ch+(ch-my*sc)/2+(R()-.5)*ch*.15+sc*.1;c.ids=[];
-  c.s.forEach(function(p){c.ids.push(ST.length);ST.push({x:x0+p[0]*sc,y:y0+p[1]*sc,r:1.7+R()*.9,c:k})})});
- for(var i=0;i<230;i++){var x=R()*WW,y=R()*WH,ok=true;for(var j=0;j<ST.length;j++)if(Math.hypot(ST[j].x-x,ST[j].y-y)<22){ok=false;break}if(ok)ST.push({x:x,y:y,r:R()<.15?1.9+R()*.6:.5+R()*1.1,c:-1,tw:R()*6})}
- ox=(WW-Wd)/2;oy=(WH-Hd)/2;ED=LS.get('stared',[]).filter(function(e){return ST[e[0]]&&ST[e[1]]})}
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);if(cur)layout()}
+function layout(){var xs=cur.s.map(function(p){return p[0]}),ys=cur.s.map(function(p){return p[1]}),x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys);var sc=Math.min((W-90)/Math.max(.1,x1-x0),(H-140)/Math.max(.1,y1-y0));pts=cur.s.map(function(p){return[W/2+(p[0]-(x0+x1)/2)*sc,H/2+(p[1]-(y0+y1)/2)*sc]})}
+function newR(){round++;cur=CON[ri(CON.length)];layout();var R=Math.random;decoy=[];for(var i=0;i<30;i++)decoy.push([R()*W,R()*H*.95+20,R()*1.4+.5]);mine=[];pend=-1;phase='show';tm=performance.now()+3500;$('msg').textContent=cur.n+'：记住它的样子';$('done').disabled=true;$('done').textContent='连好了';$('sc').textContent='第 '+round+' 个 · 得分 '+total+(best?' · 最高 '+best:'')}
 function key(a,b){return a<b?a+'-'+b:b+'-'+a}
-function has(a,b){return ED.some(function(e){return key(e[0],e[1])===key(a,b)})}
-function check(){CON.forEach(function(c,k){if(found[c.n])return;if(c.e.every(function(e){return has(c.ids[e[0]],c.ids[e[1]])})){found[c.n]=1;LS.set('stars',found);show('<b>'+c.n+'</b>　'+c.f);[523,659,784,1046].forEach(function(f,i){S.tone(f,.4,'sine',.07,i*.12)})}});cnt()}
-function cnt(){$('cnt').textContent='认出 '+Object.keys(found).length+' / '+CON.length}
-function show(h){var m=$('msg');m.innerHTML=h;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(function(){m.style.display='none'},6000)}
-function near(x,y){var b=-1,bd=26;ST.forEach(function(s,i){var d=Math.hypot(s.x-ox-x,s.y-oy-y);if(d<bd){bd=d;b=i}});return b}
-function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
-cv.onpointerdown=function(e){var p=pos(e);cv.setPointerCapture(e.pointerId);var s=near(p[0],p[1]);drag={s:s,x:p[0],y:p[1],sx:p[0],sy:p[1],ox:ox,oy:oy};if(s>=0)S.tone(880,.05,'sine',.05)};
-cv.onpointermove=function(e){if(!drag)return;var p=pos(e);drag.x=p[0];drag.y=p[1];if(drag.s<0){ox=cl(drag.ox-(p[0]-drag.sx),0,WW-Wd);oy=cl(drag.oy-(p[1]-drag.sy),0,WH-Hd)}};
-cv.onpointerup=function(e){if(!drag)return;var p=pos(e);if(drag.s>=0){var t=near(p[0],p[1]);if(t>=0&&t!==drag.s&&!has(drag.s,t)){ED.push([drag.s,t]);LS.set('stared',ED);S.tone(1175,.08,'sine',.05);check()}}drag=null};
-cv.onpointercancel=function(){drag=null};
-$('undo').onclick=function(){ED.pop();LS.set('stared',ED)};
-$('wipe').onclick=function(){ED=[];LS.set('stared',ED)};
-$('hint').onclick=function(){var left=CON.map(function(c,k){return k}).filter(function(k){return !found[CON[k].n]});if(!left.length){show('全部都认出来了。');return}hintC=left[ri(left.length)];hintT=3;var c=CON[hintC],s=ST[c.ids[0]];ox=cl(s.x-Wd/2,0,WW-Wd);oy=cl(s.y-Hd/2,0,WH-Hd);show('附近有一个：'+c.n+'，它有 '+c.s.length+' 颗星。')};
-$('all').onclick=function(){panel('<h3>认出的星座</h3>'+CON.map(function(c){return found[c.n]?'<p><b style="color:var(--g)">'+c.n+'</b>　'+c.f+'</p>':'<p class="mut">还没认出来</p>'}).join('')+'<p class="mut">拖空白的地方可以看别处的天空。</p>')};
-var A1=['拿着鱼的','睡着的','生气的','飞起来的','打喷嚏的','跳舞的','迷路的','吃撑的','倒立的','害羞的','半夜不睡的','掉进碗里的'],A2=['猫','鞋子','勺子','长颈鹿','外卖','茶壶','毛线团','恐龙','闹钟','面条','雨伞','吸尘器'];
-$('name').onclick=function(){var mine=ED.filter(function(e){return !CON.some(function(c){return found[c.n]&&c.ids.indexOf(e[0])>=0&&c.ids.indexOf(e[1])>=0})});if(mine.length<3){show('先自己连三条以上。');return}
- var h=0;mine.forEach(function(e){h=(h*31+e[0]*7+e[1])%9973});show('你画的是：<b>'+A1[h%A1.length]+A2[(h>>3)%A2.length]+'座</b>。很久以前的人，也是这么给星星起名的。')};
-function draw(t){cx.fillStyle='#02030a';cx.fillRect(0,0,Wd,Hd);
- var g=cx.createLinearGradient(-ox,WH*.2-oy,WW-ox,WH*.8-oy);g.addColorStop(0,'rgba(60,50,120,0)');g.addColorStop(.5,'rgba(90,80,160,.12)');g.addColorStop(1,'rgba(60,50,120,0)');cx.fillStyle=g;cx.fillRect(0,0,Wd,Hd);
- CON.forEach(function(c,k){if(!found[c.n])return;cx.strokeStyle='rgba(255,200,87,.75)';cx.lineWidth=1.6;c.e.forEach(function(e){var a=ST[c.ids[e[0]]],b=ST[c.ids[e[1]]];cx.beginPath();cx.moveTo(a.x-ox,a.y-oy);cx.lineTo(b.x-ox,b.y-oy);cx.stroke()});
-  var s=ST[c.ids[0]];cx.fillStyle='rgba(255,200,87,.9)';cx.font='13px system-ui';cx.fillText(c.n,s.x-ox+6,s.y-oy-10)});
- cx.strokeStyle='rgba(160,190,255,.55)';cx.lineWidth=1.2;ED.forEach(function(e){var a=ST[e[0]],b=ST[e[1]];cx.beginPath();cx.moveTo(a.x-ox,a.y-oy);cx.lineTo(b.x-ox,b.y-oy);cx.stroke()});
- ST.forEach(function(s,i){var x=s.x-ox,y=s.y-oy;if(x<-5||y<-5||x>Wd+5||y>Hd+5)return;var tw=s.tw!=null?.75+.25*Math.sin(t/700+s.tw):1;var r=s.r*tw;
-  if(hintT>0&&s.c===hintC){r+=1.5+Math.sin(t/120)*1;cx.fillStyle='rgba(255,220,140,.25)';cx.beginPath();cx.arc(x,y,r*4,0,7);cx.fill()}
-  cx.fillStyle='rgba(235,240,255,'+Math.min(1,.4+s.r*.3)+')';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()});
- if(drag&&drag.s>=0){var a=ST[drag.s];cx.strokeStyle='rgba(255,255,255,.6)';cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(a.x-ox,a.y-oy);cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([])}}
-size();build();cnt();sndBtn();show('从一颗星拖到另一颗星，连一条线。连对了，星座会自己亮起来。拖空白处可以看别的地方。');
-addEventListener('resize',function(){size()});
-var lt=0;function loop(t){var dt=(t-lt)/1000;lt=t;if(hintT>0)hintT-=dt;draw(t);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function draw(){var t=performance.now();cx.fillStyle='#070b1c';cx.fillRect(0,0,W,H);decoy.forEach(function(d){cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(d[0],d[1],d[2],d[2])});
+ if(phase==='show'&&t>tm){phase='play';$('msg').textContent='凭记忆连出 '+cur.n+'：点一颗星，再点另一颗';$('done').disabled=false}
+ var good={};cur.e.forEach(function(e){good[key(e[0],e[1])]=1});
+ cx.lineWidth=2;if(phase==='show'||phase==='end'){cx.strokeStyle='rgba(255,200,87,.7)';cur.e.forEach(function(e){cx.beginPath();cx.moveTo(pts[e[0]][0],pts[e[0]][1]);cx.lineTo(pts[e[1]][0],pts[e[1]][1]);cx.stroke()})}
+ if(phase==='play'||phase==='end')mine.forEach(function(k){var q=k.split('-');cx.strokeStyle=phase==='end'?(good[k]?'#6fe0a0':'#ff7a6b'):'rgba(150,200,255,.9)';cx.beginPath();cx.moveTo(pts[q[0]][0],pts[q[0]][1]);cx.lineTo(pts[q[1]][0],pts[q[1]][1]);cx.stroke()});
+ pts.forEach(function(p,i){cx.fillStyle=i===pend?'#ffc857':'#fff';cx.beginPath();cx.arc(p[0],p[1],i===pend?7:5,0,7);cx.fill()});requestAnimationFrame(draw)}
+cv.onpointerdown=function(e){if(phase!=='play')return;var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=-1,bd=30;pts.forEach(function(p,i){var d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=i}});if(b<0)return;
+ if(pend<0){pend=b;S.tone(600,.04,'triangle',.05)}else if(pend===b)pend=-1;else{var k=key(pend,b),i=mine.indexOf(k);if(i>=0)mine.splice(i,1);else mine.push(k);pend=-1;S.tone(700,.05,'triangle',.05)}};
+$('clr').onclick=function(){if(phase==='play'){mine=[];pend=-1}};
+$('done').onclick=function(){if(phase==='end'){newR();return}if(phase!=='play')return;var good={};cur.e.forEach(function(e){good[key(e[0],e[1])]=1});var hit=0,wrong=0;mine.forEach(function(k){if(good[k])hit++;else wrong++});var pts2=Math.max(0,Math.round(hit/cur.e.length*30-wrong*6));total+=pts2;if(total>best){best=total;LS.set('stars2',best)}
+ phase='end';seen[cur.n]=1;LS.set('stars2s',seen);$('msg').innerHTML='连对 '+hit+' / '+cur.e.length+' 条，连错 '+wrong+' 条，+'+pts2+' 分<br><span style="font-size:13px;color:#ccd">'+cur.f+'</span>';$('done').textContent='下一个星座';S.tone(pts2>=20?784:300,.15,'triangle',.07);$('sc').textContent='第 '+round+' 个 · 得分 '+total+(best?' · 最高 '+best:'')};
+size();addEventListener('resize',size);sndBtn();newR();draw();
 </script></body></html>

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>画兵打仗</title>
+<!doctype html><html lang="zh"><head><title>点兵布阵</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -50,11 +50,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #ov h2{margin:0 0 6px;color:var(--g)}
 #tip{position:absolute;left:0;right:0;top:46%;text-align:center;color:var(--d);font-size:13px;pointer-events:none}
 </style></head><body>
-<div id="top"><b>画兵打仗</b><span id="lv"></span></div>
+<div id="top"><b>点兵布阵</b><span id="lv"></span></div>
 <div id="ink"><i id="inkb"></i></div>
-<div id="wrap"><canvas id="c"></canvas><div id="tip">在虚线下面画，画到哪兵就站到哪</div><div id="ov"><div id="ovc"></div></div></div>
+<div id="wrap"><canvas id="c"></canvas><div id="tip">点下面的格子招兵，再点一下收回</div><div id="ov"><div id="ovc"></div></div></div>
 <div class="row"><button data-t="0" class="on">剑猫</button><button data-t="1">弓猫</button><button data-t="2">盾猫</button><button id="undo">撤一笔</button><button id="go" class="y">开打</button></div>
-<div class="row"><button id="prev">上一关</button><button id="next">下一关</button><button id="sand">自由对战</button><button id="red">画对面</button></div>
+<div class="row"><button id="prev">上一关</button><button id="next">下一关</button><button id="sand">自由对战</button><button id="red">摆对面</button></div>
 <script>
 var TY=[{n:'剑猫',hp:30,dps:11,rg:0,sp:46,r:6,cost:1},{n:'弓猫',hp:16,dps:7,rg:115,sp:34,r:6,cost:1.4},{n:'盾猫',hp:95,dps:4,rg:0,sp:28,r:8,cost:2},{n:'大橘',hp:560,dps:30,rg:0,sp:24,r:18,cost:0}];
 function line(n,t,y,x0,x1){var a=[];for(var i=0;i<n;i++)a.push([t,x0+(x1-x0)*(n<2?.5:i/(n-1)),y]);return a}
@@ -76,32 +76,31 @@ var cv=document.getElementById('c'),cx=cv.getContext('2d'),Wd,Hd,units=[],arrows
 function $(i){return document.getElementById(i)}
 function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 function mk(t,x,y,side){var T=TY[t];return{t:t,x:x,y:y,hp:T.hp,max:T.hp,side:side,cd:Math.random()*.5,tg:null,rt:0,dead:0}}
-function load(){state='draw';arrows=[];fx=[];strokes=[];units=[];$('ov').style.display='none';
- if(sandbox){inkMax=ink=Infinity;$('lv').textContent='自由对战：两边都自己画';$('tip').textContent=drawRed?'现在画的是对面的红猫':'在虚线下面画蓝猫'}
- else{var L=LV[lv];inkMax=ink=L.ink;L.u.forEach(function(u){units.push(mk(u[0],u[1]*Wd,u[2]*Hd,1))});$('lv').textContent='第 '+(lv+1)+' / '+LV.length+' 关 · '+L.t+(stars[lv]?' · 最好 '+stars[lv]+' 星':'');$('tip').textContent='在虚线下面画，画到哪兵就站到哪'}
+function load(){state='draw';arrows=[];fx=[];strokes=[];strokes2=[];units=[];$('ov').style.display='none';
+ if(sandbox){inkMax=ink=Infinity;$('lv').textContent='自由对战：两边都自己摆';$('tip').textContent=drawRed?'现在摆的是对面的红猫':'点下面的格子摆蓝猫'}
+ else{var L=LV[lv];inkMax=ink=L.ink;L.u.forEach(function(u){units.push(mk(u[0],u[1]*Wd,u[2]*Hd,1))});$('lv').textContent='第 '+(lv+1)+' / '+LV.length+' 关 · '+L.t+(stars[lv]?' · 最好 '+stars[lv]+' 星':'');$('tip').textContent='点下面的格子招兵，再点一下收回'}
  $('tip').style.display='block';updInk()}
 function updInk(){$('inkb').style.width=(isFinite(ink)?Math.max(0,ink/inkMax*100):100)+'%'}
-var down=false,lastP=null,curStroke=null;
+var strokes2=[];
+function slots(side){var a=[],ys=side?[.4,.3,.2]:[.6,.7,.8];ys.forEach(function(y){for(var i=0;i<8;i++)a.push([Wd*(i+.5)/8,Hd*y])});return a}
 function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
-function canPlace(y,side){return side===0?y>Hd*.5+6:y<Hd*.5-6}
-function place(x,y){var side=sandbox&&drawRed?1:0;if(!canPlace(y,side))return;var c=TY[cur].cost;if(ink<c){toast('墨水用完了');return}
- for(var i=0;i<units.length;i++){var u=units[i];if(Math.hypot(u.x-x,u.y-y)<TY[u.t].r+TY[cur].r+1)return}
- ink-=c;var u=mk(cur,x,y,side);units.push(u);curStroke.push(u);updInk();S.tone(500+cur*120,.03,'triangle',.05)}
-cv.onpointerdown=function(e){if(state!=='draw')return;down=true;cv.setPointerCapture(e.pointerId);curStroke=[];strokes.push(curStroke);var p=pos(e);lastP=p;place(p[0],p[1]);$('tip').style.display='none'};
-cv.onpointermove=function(e){if(!down)return;var p=pos(e);var d=Math.hypot(p[0]-lastP[0],p[1]-lastP[1]);var gap=TY[cur].r*2+3;while(d>=gap){var k=gap/d;lastP=[lastP[0]+(p[0]-lastP[0])*k,lastP[1]+(p[1]-lastP[1])*k];place(lastP[0],lastP[1]);d=Math.hypot(p[0]-lastP[0],p[1]-lastP[1])}};
-cv.onpointerup=cv.onpointercancel=function(){down=false};
+function tapSlot(x,y){var side=sandbox&&drawRed?1:0,L=slots(side),bd=1e9,b=null;L.forEach(function(q){var d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;b=q}});if(!b||bd>Wd/16+4)return;
+ var ex=null;units.forEach(function(u){if(u.side===side&&u.slot&&u.slot[0]===b[0]&&u.slot[1]===b[1])ex=u});
+ if(ex){units.splice(units.indexOf(ex),1);ink+=TY[ex.t].cost;strokes2.push({rm:ex});updInk();S.tone(260,.04,'triangle',.05);return}
+ var c=TY[cur].cost;if(ink<c){toast('兵不够了');return}ink-=c;var u=mk(cur,b[0],b[1],side);u.slot=b;units.push(u);strokes2.push({add:u});updInk();S.tone(500+cur*120,.04,'triangle',.05)}
+cv.onpointerdown=function(e){if(state!=='draw')return;var p=pos(e);tapSlot(p[0],p[1]);$('tip').style.display='none'};
 document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){cur=+b.dataset.t;document.querySelectorAll('[data-t]').forEach(function(z){z.classList.remove('on')});b.classList.add('on')}});
-$('undo').onclick=function(){if(state!=='draw')return;var s=strokes.pop();if(!s)return;s.forEach(function(u){var i=units.indexOf(u);if(i>=0){units.splice(i,1);ink+=TY[u.t].cost}});updInk()};
-$('go').onclick=function(){if(state!=='draw')return;if(!units.some(function(u){return u.side===0})){toast('先画几只猫');return}if(!units.some(function(u){return u.side===1})){toast('对面还没有猫');return}state='fight';$('tip').style.display='none';S.tone(330,.3,'sawtooth',.08)};
+$('undo').onclick=function(){if(state!=='draw')return;var a=strokes2.pop();if(!a)return;if(a.add){var i=units.indexOf(a.add);if(i>=0){units.splice(i,1);ink+=TY[a.add.t].cost}}else{units.push(a.rm);ink-=TY[a.rm.t].cost}updInk()};
+$('go').onclick=function(){if(state!=='draw')return;if(!units.some(function(u){return u.side===0})){toast('先摆几只猫');return}if(!units.some(function(u){return u.side===1})){toast('对面还没有猫');return}state='fight';$('tip').style.display='none';S.tone(330,.3,'sawtooth',.08)};
 $('prev').onclick=function(){sandbox=false;lv=Math.max(0,lv-1);load()};
 $('next').onclick=function(){sandbox=false;if(lv+1<LV.length&&(stars[lv]||0)>0){lv++;load()}else toast(lv+1>=LV.length?'这是最后一关了':'先打过这一关')};
 $('sand').onclick=function(){sandbox=!sandbox;drawRed=false;this.classList.toggle('on',sandbox);$('red').classList.remove('on');load()};
-$('red').onclick=function(){if(!sandbox){toast('先点自由对战');return}drawRed=!drawRed;this.classList.toggle('on',drawRed);$('tip').style.display='block';$('tip').textContent=drawRed?'在虚线上面画红猫':'在虚线下面画蓝猫'};
+$('red').onclick=function(){if(!sandbox){toast('先点自由对战');return}drawRed=!drawRed;this.classList.toggle('on',drawRed);$('tip').style.display='block';$('tip').textContent=drawRed?'点上面的格子摆红猫':'点下面的格子摆蓝猫'};
 function end(win){state='end';var html;
  if(sandbox){html='<h2>'+(win?'蓝猫赢了':'红猫赢了')+'</h2><p>换个阵型再试试。</p><button class="y" id="ag">再来</button>'}
  else if(win){var left=ink/inkMax,s=left>=.4?3:left>=.15?2:1;stars[lv]=Math.max(stars[lv]||0,s);LS.set('armyst',stars);if(lv+1<LV.length&&lv+1>LS.get('armylv',0))LS.set('armylv',lv+1);
-  html='<h2>赢了</h2><p>'+'星'.repeat(s)+'</p><p class="mut">墨水剩得越多，星越多。</p><button class="y" id="nx">'+(lv+1<LV.length?'下一关':'全部打完了')+'</button> <button id="ag">再打一次</button>';S.tone(523,.2,'triangle',.1);S.tone(784,.3,'triangle',.1,.15)}
- else{html='<h2>输了</h2><p>换个画法：从侧面包抄，或者先把弓猫保护起来。</p><button class="y" id="ag">再来</button>';S.tone(200,.4,'sawtooth',.08)}
+  html='<h2>赢了</h2><p>'+'星'.repeat(s)+'</p><p class="mut">兵剩得越多，星越多。</p><button class="y" id="nx">'+(lv+1<LV.length?'下一关':'全部打完了')+'</button> <button id="ag">再打一次</button>';S.tone(523,.2,'triangle',.1);S.tone(784,.3,'triangle',.1,.15)}
+ else{html='<h2>输了</h2><p>换个摆法：盾猫放前排，弓猫放后排。</p><button class="y" id="ag">再来</button>';S.tone(200,.4,'sawtooth',.08)}
  $('ovc').innerHTML=html;$('ov').style.display='flex';
  var a=$('ag');if(a)a.onclick=load;var n=$('nx');if(n)n.onclick=function(){if(lv+1<LV.length)lv++;load()}}
 function update(dt){var alive=[0,0];units.forEach(function(u){if(!u.dead)alive[u.side]++});
@@ -120,7 +119,7 @@ function cat(u){var T=TY[u.t],r=T.r,c=u.side?'#ff7a6b':'#6fb6ff';if(u.t===3)c='#
  cx.strokeStyle='#0b0f22';cx.lineWidth=1.5;cx.beginPath();if(u.t===0){cx.moveTo(u.x-3,u.y+3);cx.lineTo(u.x+3,u.y-3)}else if(u.t===1){cx.arc(u.x,u.y+1,3.5,-2.4,-.7)}else if(u.t===2){cx.rect(u.x-3.5,u.y-2.5,7,6)}else{cx.moveTo(u.x-6,u.y-2);cx.lineTo(u.x-2,u.y-2);cx.moveTo(u.x+2,u.y-2);cx.lineTo(u.x+6,u.y-2);cx.moveTo(u.x-4,u.y+6);cx.lineTo(u.x+4,u.y+6)}cx.stroke();
  if(u.hp<u.max){cx.fillStyle='#0008';cx.fillRect(u.x-r,u.y+r+2,r*2,3);cx.fillStyle=u.side?'#ff7a6b':'#6fe0a0';cx.fillRect(u.x-r,u.y+r+2,r*2*u.hp/u.max,3)}}
 function draw(){cx.fillStyle='#14301f';cx.fillRect(0,0,Wd,Hd);cx.fillStyle='#183a26';for(var i=0;i<30;i++){cx.fillRect((i*97)%Wd,(i*61)%Hd,3,3)}
- if(state==='draw'){cx.setLineDash([6,6]);cx.strokeStyle='#ffffff55';cx.beginPath();cx.moveTo(0,Hd/2);cx.lineTo(Wd,Hd/2);cx.stroke();cx.setLineDash([])}
+ if(state==='draw'){cx.setLineDash([4,4]);cx.strokeStyle='#ffffff55';cx.lineWidth=1;slots(sandbox&&drawRed?1:0).forEach(function(q){cx.beginPath();cx.arc(q[0],q[1],Wd/22,0,7);cx.stroke()});cx.setLineDash([])}
  fx.forEach(function(f){cx.strokeStyle=f.side?'rgba(255,122,107,'+f.l*2+')':'rgba(111,182,255,'+f.l*2+')';cx.beginPath();cx.arc(f.x,f.y,10+(.5-f.l)*30,0,7);cx.stroke()});
  units.forEach(function(u){if(!u.dead)cat(u)});
  cx.strokeStyle='#fff';cx.lineWidth=1.5;arrows.forEach(function(r){var dx=r.t.x-r.x,dy=r.t.y-r.y,d=Math.hypot(dx,dy)||1;cx.beginPath();cx.moveTo(r.x,r.y);cx.lineTo(r.x-dx/d*8,r.y-dy/d*8);cx.stroke()})}
