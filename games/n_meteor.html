@@ -59,10 +59,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--g)}
 <label><span>速度</span><input type="range" id="vel" min="11" max="72" value="20"><em id="velv"></em></label>
 <label><span>角度</span><input type="range" id="ang" min="15" max="90" value="45"><em id="angv"></em></label>
 </div>
-<div class="row"><button data-m="0">冰</button><button data-m="1" class="on">石头</button><button data-m="2">铁</button><span style="width:8px"></span><button data-p="0">车里雅宾斯克</button><button data-p="1">通古斯</button><button data-p="2">亚利桑那大坑</button><button data-p="3">恐龙灭绝那颗</button></div>
+<div class="row"><button data-m="0">冰</button><button data-m="1" class="on">石头</button><button data-m="2">铁</button><span style="width:8px"></span><button data-p="0">苏丹那块</button><button data-p="1">远东铁雨</button><button data-p="2">德国大盆地</button><button data-p="3">假如是贝努</button></div>
 <script>
 var MATS=[['冰',1000,150],['石头',3000,80],['铁',7800,12]],mat=1;
-var PRE=[{L:18,v:19,a:18,m:1,t:'2013 年俄罗斯车里雅宾斯克：在天上炸开，震碎了很多窗户，一千多人被碎玻璃划伤。'},{L:55,v:27,a:35,m:1,t:'1908 年西伯利亚通古斯：在空中爆炸，吹倒了大约八千万棵树。'},{L:50,v:12.8,a:45,m:2,t:'大约五万年前，一块铁陨石在美国亚利桑那砸出一个一公里多宽的坑，现在还能去参观。'},{L:10000,v:20,a:45,m:1,t:'六千六百万年前，一颗十公里左右的小行星砸在墨西哥，恐龙的时代结束了。'}];
+var PRE=[{L:4,v:12.8,a:20,m:1,t:'2008 年，一块四米宽的石头在苏丹上空炸开。人们提前几个小时就算出了它的位置。'},{L:12,v:14,a:40,m:2,t:'1947 年，一块铁陨石在俄罗斯远东裂成无数块，地上留下一百多个坑。'},{L:1500,v:20,a:45,m:1,t:'一千五百万年前，一块石头砸在德国南部，留下二十多公里宽的大盆地。那里现在是个小镇。'},{L:490,v:12,a:45,m:1,t:'贝努是一颗真实的小行星，大约五百米宽。它不会撞地球，这里只是假装。'}];
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),Wd,Hd,vx=0,vy=0,sc=8,tsc=8,tvx=0,tvy=0,hit=null,anim=0,land=null,LW=0,LH=0;
 function $(i){return document.getElementById(i)}
 function Lm(){return Math.pow(10,+$('sz').value/1000*4.3)}

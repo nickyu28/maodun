@@ -63,7 +63,7 @@ cv.onpointerup=cv.onpointercancel=function(){if(!drawing)return;drawing=false;fi
 function err(p){if(!res||!res.f)return 0;return res.f(p)}
 function finish(why){if(why){show(null,why);return}if(pts.length<10){show(null,'再画长一点');return}var R=[score0,score1,score2,score3][mode]();if(typeof R==='string'){show(null,R);return}res=R;draw();show(R.s)}
 function show(s,txt){var h='';if(s==null){h='<span>'+txt+'</span>'}else{var col=s>=95?'var(--ok)':s>=85?'var(--g)':s>=70?'#ffa64d':'var(--r)';
- var say=s>=99?'这不是人能画出来的':s>=96?'太圆了，可以去当圆规':s>=92?'非常厉害':s>=85?'很不错':s>=75?'还行吧':s>=60?'有点歪':'这是一个土豆';if(mode!==0)say=s>=95?'尺子都没你直':s>=85?'很不错':s>=70?'还行吧':'再练练';
+ var say=s>=99?'猫都看呆了':s>=96?'可以去给猫盘画圈了':s>=92?'手很稳':s>=85?'挺圆的':s>=75?'像个烧饼':s>=60?'像被猫踩过':'像一团毛线';if(mode!==0)say=s>=95?'猫尾巴都没这么直':s>=85?'挺准的':s>=70?'凑合':'再画一遍';
  var nb=s>best[mode];if(nb){best[mode]=s;LS.set('circ',best)}h='<b style="color:'+col+'">'+s.toFixed(1)+'%</b><span>'+say+(nb?'，新纪录':'')+'</span>';
  if(nb&&s>=90)[523,659,784].forEach(function(f,i){S.tone(f,.2,'triangle',.08,i*.1)});else S.tone(s>=80?660:220,.15,'triangle',.08)}
  $('score').innerHTML=h;$('best').textContent='最好 '+(best[mode]?best[mode].toFixed(1)+'%':'还没有')}
