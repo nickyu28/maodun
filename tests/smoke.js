@@ -14529,6 +14529,32 @@ async function enterExit(tab, key) {
             report('IND256 手持 3D 形状：右手拿着选中的东西，每样都画得出来', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND257')) {
+            // IND257 荒野联机 W9a W9b：没进局时收到 WL_GO 弹"一起进吗"；联机荒野存 wn_ 键不碰 w_；收到别人的位置画出小猫和名字，6 秒没消息撤掉，WL_BYE 马上撤；NET_PROTO 15
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`wnOn({ type: 'WL_GO', seed: 4242, host: '甲', sender: '甲' }); true;`);
+            if (!(await until(T, `(function(){ let m = document.getElementById('sys-modal'); return !!m && !m.classList.contains('hidden') && /一起进吗/.test(m.innerText); })()`, 4000))) bad.push('没弹一起进');
+            await T.eval(`WLN.on = true; WLN.seed = 4242; true;`);
+            let k = await T.eval(`wlKey()`); if (!/^wn_/.test(k)) bad.push('联机存档键不对 ' + k);
+            await T.eval(`WLN.on = false; WLN.seed = null; true;`);
+            k = await T.eval(`wlKey()`); if (!/^w_/.test(k)) bad.push('单人存档键不对 ' + k);
+            if ((await T.eval(`NET_PROTO`)) < 15) bad.push('NET_PROTO 没加');
+            await T.eval(`indSlotStart('wild'); WLN.on = true; WLN.seed = null; true;`);
+            if (!(await until(T, `ind && !ind.loading && ind.wildMode && !!ind.wl`, 20000))) bad.push('进不去荒野');
+            else { try {
+                await T.eval(`wnOn({ type: 'WL_POS', sender: '乙', x: ind.p.x + 3, z: ind.p.z + 3, ry: 1 }); wnTick(0.1); true;`);
+                let r = JSON.parse(await T.eval(`JSON.stringify({ body: !!WLN.peers['乙'].body, inScene: !!WLN.peers['乙'].body.parent, sp: !!WLN.sprites['乙'] })`));
+                if (!(r.body && r.inScene && r.sp)) bad.push('没画出别人 ' + JSON.stringify(r));
+                await T.eval(`wnOn({ type: 'WL_BYE', sender: '乙' }); true;`);
+                if (await T.eval(`!!WLN.peers['乙']`)) bad.push('BYE 没撤');
+                await T.eval(`wnOn({ type: 'WL_POS', sender: '丙', x: 1, z: 1, ry: 0 }); WLN.peers['丙'].last -= 7000; wnTick(0.1); true;`);
+                if (await T.eval(`!!WLN.peers['丙']`)) bad.push('6 秒没消息没撤');
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('IND257 荒野联机 W9a W9b：收到邀请弹卡片、存档键分开、画出别人、掉线撤掉', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND236')) {
             // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
             const bad = [];
