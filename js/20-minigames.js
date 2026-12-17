@@ -6,7 +6,9 @@
 // make 返回 {score,hud,update(dt),draw(c),down(x,y),move(x,y),up(x,y),press(k)}；结束调 h.end(win,msg)。
 // h.stick={x,y} 范围 -1 到 1；h.a/h.b 是按钮按住；h.pa/h.pb 是这一帧刚按下。
 var MG={games:[],cats:['打斗','动作','益智','反应','休闲','催眠'],W:360,H:560};
-MG.reg=function(g){MG.games.push(g)};
+// 作者 12-17 防侵权：跟 neal.fun 最像的五个先下架，代码留着，改好玩法再从这里拿掉
+var MG_OFF={n_pass:1,n_robot:1,n_dark:1,n_stim:1,n_spend:1};
+MG.reg=function(g){if(!MG_OFF[g.id])MG.games.push(g)};
 MG.rnd=function(a,b){return a+Math.random()*(b-a)};
 MG.ri=function(n){return Math.floor(Math.random()*n)};
 MG.cl=function(v,a,b){return Math.max(a,Math.min(b,v))};
@@ -142,7 +144,7 @@ function mgTutPlay() {
     d.style.cssText = 'position:absolute; inset:0; z-index:5; background:rgba(5,8,20,.82); display:flex; align-items:center; justify-content:center; padding:20px;';
     d.innerHTML = '<div style="background:#1a2244; color:#e8ecfb; border:1px solid #2f3b6b; border-radius:14px; padding:20px; max-width:340px; font:15px/1.7 system-ui,sans-serif;">' +
         '<div style="font-size:18px; color:#ffc857; margin-bottom:8px;">小游戏</div>' +
-        '五十个小游戏，上面的页签按玩法分好了类。<br>点一个就进去，怎么玩里面会写。<br>点左上的退出回列表。<br>声音在每个游戏的右上角开。<br>' +
+        '四十多个小游戏，上面的页签按玩法分好了类。<br>点一个就进去，怎么玩里面会写。<br>点左上的退出回列表。<br>声音在每个游戏的右上角开。<br>' +
         '<button id="mg-tut-ok" style="margin-top:14px; width:100%; padding:10px; border:none; border-radius:10px; background:#ffc857; color:#1b1b2b; font:bold 15px system-ui; cursor:pointer;">知道了</button></div>';
     mgRoot.appendChild(d);
     let ok = function () { if (d.parentNode) d.parentNode.removeChild(d); tutMark('minigames'); };

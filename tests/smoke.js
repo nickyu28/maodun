@@ -17488,7 +17488,7 @@ async function enterExit(tab, key) {
             if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 5`, 8000))) bad.push('点开始游戏进不去小游戏');
             else {
                 const info = JSON.parse(await N.eval(`JSON.stringify({ n: MG.games.length, cats: MG.cats.map(function (c) { return [c, MG.games.filter(function (g) { return g.cat === c; }).length]; }), lobby: !document.getElementById('ui-layer').classList.contains('hidden') })`));
-                if (info.n < 50) bad.push('小游戏不够 50 个 ' + info.n);
+                if (info.n < 45) bad.push('小游戏不够 45 个 ' + info.n);   // 作者 12-17 下架了 5 个，原来 50
                 info.cats.forEach(function (c) { if (c[0] !== '全部' && c[1] < 1) bad.push(c[0] + ' 类是空的'); });
                 if (await N.eval(`!document.getElementById('screen-lobby').classList.contains('hidden') || hub`)) bad.push('小游戏里大厅界面还开着');
                 // 照别人作品做的卡片写"灵感来自"，点它打开原作网页、不进游戏（侵权审查 12-13）
