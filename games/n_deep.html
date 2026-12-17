@@ -53,11 +53,11 @@ body{background:#4aa3df}
 <div id="sea"><div id="top"><b>往深海里滑</b>一直往下滑，看看海有多深</div></div>
 <script>
 var PX=1.25,OFF=Math.max(300,innerHeight*.5);
-var L=[[2,'一只猫','cat','猫最多下到这里。再往下，它说什么都不干了。'],[10,'每往下 10 米','line','水压就多一个大气压。耳朵开始有点胀。'],[40,'普通潜水的极限','diver','背着气瓶的普通潜水，一般不超过 40 米。'],[120,'蓝鲸','whale','常在一两百米深的地方大口吃磷虾。'],
-[200,'暗光层','line','阳光基本照不到了。从这里开始，叫暗光层。'],[330,'水肺潜水纪录','diver','2014 年，有人背着气瓶下到了 332 米。'],[420,'大王乌贼','squid','住在几百米深的地方，眼睛差不多有一个足球那么大。'],[530,'帝企鹅','penguin','帝企鹅能潜到五百多米深去抓鱼。'],[700,'吸血鬼乌贼','squid','名字很吓人，其实只吃海里飘着的碎屑。'],
-[1000,'午夜层','line','从这里往下，一点阳光都没有了。看到的光，都是动物自己发的。'],[1100,'抹香鲸','whale','常常下到一千多米抓乌贼，一口气能憋一个多小时。'],[1280,'棱皮龟','turtle','最大的海龟，能潜到一千多米深。'],[1550,'象海豹','seal','北象海豹能潜到一千五百多米。'],[1800,'鮟鱇鱼','angler','头上挂着一盏小灯，把小鱼骗到嘴边。'],
-[2200,'深海热泉','vent','海底冒热水的烟囱。旁边住着不靠阳光也能活的生物。'],[2992,'柯氏喙鲸','whale','潜得最深的哺乳动物，到过将近三千米，憋气超过两个小时。'],[3300,'小飞象章鱼','octo','耳朵像小飞象，扇着耳朵在深海里慢慢游。'],[3800,'泰坦尼克号','ship','1912 年沉没，船就躺在三千八百米深的海底。'],
-[4000,'深渊层','line','水温只有一两度，水压是海面的四百倍。'],[6000,'超深渊层','line','比这更深的地方，只在海沟里才有。'],[8336,'狮子鱼','fish','2022 年在日本附近的海沟里拍到的，是拍到过最深的鱼。'],[8849,'倒过来的珠穆朗玛峰','mount','把珠峰倒着放进海里，山尖在这里。'],[10935,'挑战者深渊','line','马里亚纳海沟最深的地方。1960 年，第一次有人坐着潜水器下到这里。']];
+var L=[[1,'一只猫','cat','猫最多探到这里，爪子一湿就缩回去。'],[6,'浮潜的人','diver','戴着面镜在水面上看小鱼，几乎不用下潜。'],[18,'礁石边','fish','很多彩色的小鱼住在这一层，阳光还很足。'],[45,'海龟','turtle','绿海龟吃饱了，一个猛子能扎到这里睡觉。'],[90,'沉船区','ship','不少老沉船躺在这个深度，潜水员能摸到。'],
+[150,'海豹','seal','海豹憋一口气，来回追鱼，眼睛也不眨。'],[220,'光暗下来了','line','阳光只剩一点点，像傍晚拉上窗帘。'],[310,'大鱿鱼的家','squid','深色的大鱿鱼白天躲在这一层，晚上才上去。'],[480,'帝企鹅','penguin','企鹅为了一顿鱼，能下到几百米，还能飞快地蹿回海面。'],[640,'发光的水母','octo','它不是在游，是在飘，身上一闪一闪。'],
+[900,'一片漆黑','line','太阳光完全到不了，眼睛没用了。'],[1200,'抹香鲸','whale','这头大家伙下来抓大王乌贼，一次能待一个钟头。'],[1500,'灯笼鱼','angler','头上挂一盏灯，小鱼一靠近就被吞了。'],[1900,'象海豹','seal','它们一潜就是二十分钟，眼睛特别大，用来看微弱的光。'],
+[2300,'海底热泉','vent','黑烟囱喷着热水，旁边的虾和虫子在开派对。'],[2900,'喙鲸','whale','潜得最深的哺乳动物，一憋气，人类早就晕了。'],[3400,'幽灵章鱼','octo','透明又软，像一团飘着的果冻。'],[3800,'沉没的大船','ship','最有名的那条大船，就躺在这一带，铁锈像长了胡子。'],
+[4500,'深渊','line','水温低到快结冰，水压大到铁罐头都能压扁。'],[5800,'海参的草原','fish','海底铺着一片海参和小虾，慢慢爬。'],[7000,'海沟','line','只有海沟里才到得了的地方，一般的海都没有这么深。'],[8000,'超深渊的鱼','fish','这一层还有鱼，全身半透明，没有鳞片。'],[8849,'倒过来的珠穆朗玛峰','mount','要是把世界最高的山倒进海里，山尖刚好到这里。'],[10935,'最深的地方','line','马里亚纳海沟的底。只有极少数的潜水器去过。']];
 var MAX=11000;
 function $(i){return document.getElementById(i)}
 function svg(k){var s='<svg width="96" height="60" viewBox="0 0 96 60">';var c='#c9def5';
@@ -79,7 +79,7 @@ function svg(k){var s='<svg width="96" height="60" viewBox="0 0 96 60">';var c='
 var sea=$('sea');sea.style.height=(OFF+MAX*PX+520)+'px';
 for(var d=100;d<=MAX;d+=d<1000?100:500){var m=document.createElement('div');m.className='mk';m.style.top=(OFF+d*PX)+'px';m.textContent=d+' 米';sea.appendChild(m)}
 L.forEach(function(e){var it=document.createElement('div');it.className='it';it.style.top=(OFF+e[0]*PX-30)+'px';it.innerHTML=svg(e[2])+'<div><b>'+e[1]+'</b><i>'+e[0]+' 米</i><br>'+e[3]+'</div>';sea.appendChild(it)});
-var bt=document.createElement('div');bt.id='bottom';bt.style.top=(OFF+MAX*PX+60)+'px';bt.innerHTML='到底了。你下潜了将近 11 公里。<br>这里的水压，差不多是一头大象站在一张邮票上。<br><button id="up" style="margin-top:14px">回到海面</button>';sea.appendChild(bt);
+var bt=document.createElement('div');bt.id='bottom';bt.style.top=(OFF+MAX*PX+60)+'px';bt.innerHTML='到底了。你下了将近十一公里。<br>这里的水压，比海面大一千多倍。<br><button id="up" style="margin-top:14px">回到海面</button>';sea.appendChild(bt);
 $('up').onclick=function(){scrollTo({top:0,behavior:'smooth'})};
 function col(d){var stops=[[0,[74,163,223]],[50,[30,110,180]],[200,[12,50,110]],[1000,[3,12,35]],[4000,[1,3,10]],[11000,[0,0,0]]];for(var i=1;i<stops.length;i++)if(d<=stops[i][0]){var a=stops[i-1],b=stops[i],t=(d-a[0])/(b[0]-a[0]);return 'rgb('+a[1].map(function(v,k){return Math.round(v+(b[1][k]-v)*t)}).join(',')+')'}return '#000'}
 function temp(d){if(d<50)return 20;if(d<1000)return Math.round(20-(d-50)/950*16);if(d<4000)return Math.round(4-(d-1000)/3000*2);return 2}
