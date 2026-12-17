@@ -35,57 +35,44 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 
 <style>
 body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
-#wrap{flex:1;position:relative;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#hud{position:absolute;left:10px;top:8px;background:rgba(0,0,0,.4);border-radius:12px;padding:6px 12px;font-size:13px;line-height:1.5;pointer-events:none}
-#hud b{font-size:22px;font-variant-numeric:tabular-nums}
-#info{padding:8px 14px;min-height:80px;font-size:14px;background:var(--p);border-top:1px solid var(--l)}
-#info b{color:var(--g);font-size:17px}
-.row{display:flex;gap:8px;padding:8px 12px 12px}
-.row button{flex:1;padding:12px 6px}
+#top{display:flex;gap:10px;align-items:baseline;padding:10px 12px 0;padding-right:80px}#top b{color:var(--g);font-size:17px}
+#alt{font-size:30px;font-weight:700;text-align:center;margin-top:4px}
+#info{min-height:46px;text-align:center;padding:0 14px;font-size:14px;color:var(--d)}#info b{color:var(--g)}
+#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%}
+#bars{padding:4px 14px;font-size:12px;color:var(--d)}.bar{height:8px;border-radius:4px;background:#0b0f22;border:1px solid var(--l);overflow:hidden;margin:2px 0 6px}.bar i{display:block;height:100%;width:0}
+#pw{display:flex;gap:10px;padding:6px 12px 14px}#pw button{flex:1;height:84px;font-size:20px;touch-action:manipulation}
+#pw button.n{border-color:var(--g);background:#3a2f0c}
 </style></head><body>
-<div id="wrap"><canvas id="c"></canvas><div id="hud"><b id="alt">0 米</b><br><span id="slow"></span></div></div>
-<div id="info"><b>太空电梯</b><br>一只猫坐进了电梯，想去月亮上看看。按住往上。</div>
-<div class="row"><button id="dn">往下</button><button id="up" class="y">按住往上</button><button id="log">看到了 0</button></div>
+<div id="top"><b>太空电梯</b><span id="log" class="mut" style="font-size:13px"></span></div>
+<div id="alt">0 米</div><div id="info">左右爪轮流按，猫沿着缆绳往上爬。</div>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="bars">力气<div class="bar"><i id="eb" style="background:#6fe0a0"></i></div></div>
+<div id="pw"><button id="pl">左爪</button><button id="pr">右爪</button></div>
 <script>
-var M=[[.002,'一楼','猫挤进电梯，按了最上面那个钮。'],[.012,'二层小楼','房顶上趴着一只晒太阳的猫，没理你。'],[.05,'老槐树','五十米高的老树不多见，树杈里有个喜鹊窝。'],[.15,'大烟囱','旧工厂的烟囱，一百五十米，早就不冒烟了。'],[.38,'山顶电视塔','三百多米，天晴的时候能看到好几个县。'],[.55,'高楼的顶层','五百多米，这里的风比地上大得多。'],
-[1.2,'低云','云底的水汽一撞到猫，毛就湿了。'],[2.4,'山顶雪线','再往上，地上的雪夏天也不化。'],[5.5,'高原的天','空气只有地面的一半，猫开始喘。'],[9,'热气球极限','普通热气球再往上，人就晕了。'],[12,'客机巡航','窗边的乘客拍了张照，说有只猫在飞。'],
-[18,'高空的风','这里的风一直往同一个方向吹，叫急流。'],[22,'烟花到不了的地方','烟花最高也就几百米，在这里谁也看不见。'],[36,'大气球的天花板','科研气球能飘到这里，再高就拉不住了。'],[55,'空气稀得像没有','窗外的天已经发黑，白天也看得到星星。'],
-[75,'最冷的一层','这一层比南极冬天还冷。'],[96,'流星烧尽','落下来的小石头，大多在这里变成一道光。'],[100,'太空的门槛','国际上约定从这里往上算太空。猫算是出了地球。'],[150,'最低的轨道','再低一点，卫星就会被空气拖下来。'],
-[330,'载人飞船','宇航员的窗外，海和云慢慢地转。'],[400,'空间站','每九十分钟绕地球一圈，一天十六个日出日落。'],[600,'地图卫星','给手机地图拍照的卫星，常常在这个高度。'],[1000,'太空垃圾场','旧火箭和碎零件满天飞，猫小心地躲开。'],
-[2000,'低轨的上沿','再往上，卫星要飞很久才绕地球一圈。'],[5500,'辐射最强的地方','带电的粒子在这里被地球的磁场兜住了。'],[12000,'导航星座','给地面报时间和位置的卫星，一圈十二小时。'],[35786,'停在天上','卫星在这里转得和地球一样快，看起来一动不动。'],
-[150000,'地球缩小了','抬头看，地球像一个蓝色的皮球。'],[376300,'月亮','到了。猫在月亮上踩了一个脚印。']];
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H;
-var LMIN=Math.log10(.002),LMAX=Math.log10(376300),L=LMIN,V=0,hold=0,seen=LS.get('elev',{}),cur=-1,stars=[];
-for(var i=0;i<160;i++)stars.push([Math.random(),Math.random(),Math.random()*1.4+.3]);
+var M=[[.05,'屋顶','爬过屋顶，鸟都比你低。'],[.5,'高楼的顶层','风比地上大。'],[3,'云','毛有点湿。'],[10,'客机的高度','窗边的人挥手。'],[30,'气球的天花板','再高气球就胀破了。'],[100,'太空的门槛','出了地球。'],[400,'空间站','一天十六个日出。'],[2000,'低轨的上沿','卫星少了。'],[12000,'导航星座','给地面报时间的卫星。'],[35786,'停在天上','卫星转得和地球一样快。'],[150000,'地球缩小了','像一个蓝色的皮球。'],[376300,'月亮','到了。猫踩了一个脚印。']];
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,seen=LS.get('elev2',{}),km=0,E=100,last=0,lastT=0,rate=0,cur=-1,tgt=0,fin=false,stars=[];
+for(var i=0;i<120;i++)stars.push([Math.random(),Math.random(),Math.random()*1.3+.3]);
 function $(i){return document.getElementById(i)}
 function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-function alt(km){if(km<1)return Math.round(km*1000)+' 米';if(km<10)return km.toFixed(1).replace(/\.0$/,'')+' 公里';return fmt(Math.round(km))+' 公里'}
-function dur(s){if(s<60)return Math.round(s)+' 秒';if(s<3600)return Math.round(s/60)+' 分钟';if(s<86400)return (s/3600).toFixed(1).replace(/\.0$/,'')+' 小时';if(s<86400*365)return Math.round(s/86400)+' 天';return (s/86400/365).toFixed(1).replace(/\.0$/,'')+' 年'}
-function mix(a,b,t){return a.map(function(v,k){return Math.round(v+(b[k]-v)*t)})}
-function sky(km){var st=[[0,[110,180,240]],[10,[50,110,200]],[30,[15,40,110]],[70,[5,10,40]],[120,[2,3,12]]];for(var i=1;i<st.length;i++)if(km<=st[i][0]){var a=st[i-1],b=st[i];return mix(a[1],b[1],(km-a[0])/(b[0]-a[0]))}return [2,3,12]}
-function draw(){V+=(.45*hold-V)*.06;L=cl(L+V/60,LMIN,LMAX);if((L<=LMIN&&V<0)||(L>=LMAX&&V>0))V=0;
- var km=Math.pow(10,L),c=sky(km),cy=H*.5;cx.fillStyle='rgb('+c+')';cx.fillRect(0,0,W,H);
- var sa=cl((km-15)/60,0,1);if(sa>0){cx.fillStyle='rgba(255,255,255,'+sa+')';stars.forEach(function(s){cx.fillRect(s[0]*W,s[1]*H,s[2],s[2])})}
- var s=H*.32/(Math.min(km,376300-km)+.05),rE=6371*s,ey=cy+(6371+km)*s;
- if(rE>2e5){cx.fillStyle='#3d7a46';cx.fillRect(0,cy+km*s,W,H)}else{var g=cx.createRadialGradient(W/2-rE*.3,ey-rE*.3,rE*.1,W/2,ey,rE);g.addColorStop(0,'#5fa8e8');g.addColorStop(.85,'#2d6fb5');g.addColorStop(1,'#1d4f8a');cx.fillStyle=g;cx.beginPath();cx.arc(W/2,ey,rE,0,7);cx.fill();
-  if(km>30){cx.strokeStyle='rgba(140,200,255,'+cl((km-30)/200,0,.6)+')';cx.lineWidth=Math.max(1,rE*.02);cx.beginPath();cx.arc(W/2,ey,rE*1.01,0,7);cx.stroke()}}
- var my=cy-(376300+1737-km)*s,mr=1737*s;if(mr>2e5){cx.fillStyle='#c8c8c0';cx.fillRect(0,0,W,cy-(376300-km)*s)}else if(my+mr>-50&&mr>.5){cx.fillStyle='#d8d8d0';cx.beginPath();cx.arc(W/2,my,Math.max(1,mr),0,7);cx.fill();cx.fillStyle='#b8b8b0';cx.beginPath();cx.arc(W/2-mr*.3,my-mr*.2,mr*.15,0,7);cx.arc(W/2+mr*.25,my+mr*.3,mr*.1,0,7);cx.fill()}
- cx.strokeStyle='rgba(220,220,230,.7)';cx.lineWidth=2;cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,Math.min(H,cy+km*s));cx.stroke();
- var ly=1e9;for(var i=0;i<M.length;i++){var d=(Math.log10(M[i][0])-L)*H*.28,y=cy-d;if(y<-20||y>H+20)continue;var lab=y>44&&ly-y>19;if(lab)ly=y;cx.strokeStyle=seen[i]?'rgba(255,200,87,.5)':'rgba(255,255,255,.25)';cx.lineWidth=1;cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(W/2+30,y);cx.lineTo(W-10,y);cx.stroke();cx.setLineDash([]);cx.fillStyle=seen[i]?'#ffc857':'#dfe6ff';cx.font='12px system-ui';cx.textAlign='right';if(lab)cx.fillText(M[i][1],W-12,y-5)}
- cx.fillStyle='#ccd';cx.fillRect(W/2-22,cy-26,44,52);cx.fillStyle='#223';cx.fillRect(W/2-16,cy-20,32,24);
- cx.fillStyle='#f39a3c';cx.beginPath();cx.arc(W/2,cy-6,8,0,7);cx.fill();cx.beginPath();cx.moveTo(W/2-7,cy-10);cx.lineTo(W/2-5,cy-17);cx.lineTo(W/2-1,cy-13);cx.moveTo(W/2+1,cy-13);cx.lineTo(W/2+5,cy-17);cx.lineTo(W/2+7,cy-10);cx.fill();
- cx.fillStyle='#223';cx.fillRect(W/2-4,cy-8,2,2);cx.fillRect(W/2+2,cy-8,2,2);
- var n=-1;for(var i=0;i<M.length;i++)if(Math.abs(Math.log10(M[i][0])-L)<.04)n=i;
- if(n>=0&&n!==cur){cur=n;$('info').innerHTML='<b>'+M[n][1]+'</b> <span class="mut">'+alt(M[n][0])+'</span><br>'+M[n][2];if(!seen[n]){seen[n]=1;LS.set('elev',seen);S.tone(500+n*30,.2,'triangle',.06)}upLog();if(n===M.length-1)end()}
- $('alt').textContent=alt(km);$('slow').textContent='坐普通电梯要 '+dur(km*1000/5);
+function alt(k){if(k<1)return Math.round(k*1000)+' 米';if(k<10)return k.toFixed(1)+' 公里';return fmt(Math.round(k))+' 公里'}
+function stage(){for(var i=0;i<M.length;i++)if(km<M[i][0])return i;return M.length-1}
+function paw(side){if(fin)return;var now=performance.now();if(side===last){E=Math.max(0,E-6);toast('同一只爪不行，换一只',700);S.tone(150,.1,'sawtooth',.05);return}
+ if(E<=0){toast('没力气了，歇一会儿',800);return}
+ last=side;var dt=now-lastT;lastT=now;var q=dt<260?1.6:dt<520?1:.6;E=Math.max(0,E-2.2);var st=stage(),step=Math.max(M[st][0]-(st?M[st-1][0]:0),.01)/26*q;km=Math.min(376300,km+step);S.tone(300+st*40+(side?60:0),.05,'triangle',.05);$('pl').classList.toggle('n',!side);$('pr').classList.toggle('n',!!side)}
+$('pl').onpointerdown=function(e){e.preventDefault();paw(0)};$('pr').onpointerdown=function(e){e.preventDefault();paw(1)};
+addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='a')paw(0);if(e.key==='ArrowRight'||e.key==='d')paw(1)});
+function sky(k){var t=cl(Math.log10(k+.01)/2.2+.9,0,1);return[Math.round(110-t*108),Math.round(180-t*176),Math.round(240-t*226)]}
+function draw(){E=Math.min(100,E+.1+(performance.now()-lastT>700?.35:0));$('eb').style.width=E+'%';
+ var c=sky(km);cx.fillStyle='rgb('+c+')';cx.fillRect(0,0,W,H);var sa=cl(Math.log10(km+.01)/2.2-.1,0,1);cx.fillStyle='rgba(255,255,255,'+sa+')';stars.forEach(function(s){cx.fillRect(s[0]*W,s[1]*H,s[2],s[2])});
+ var sc=cl(Math.log10(km+.01)+2.5,0,5.5)/5.5,ly=H*(.8-.62*sc);
+ cx.strokeStyle='rgba(235,235,245,.8)';cx.lineWidth=3;cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke();
+ var s=stage();cx.fillStyle='rgba(255,255,255,.7)';cx.font='13px system-ui';cx.textAlign='left';cx.fillText('下一站 '+M[s][1]+'，'+alt(M[s][0]),12,22);
+ for(var i=0;i<M.length;i++){var y=H*(.8-.62*cl(Math.log10(M[i][0]+.01)+2.5,0,5.5)/5.5)+0;if(y<0||y>H)continue;cx.fillStyle=seen[i]?'#ffc857':'rgba(255,255,255,.5)';cx.fillRect(W/2+8,y,26,2)}
+ var ph=(last?1:0)*3;cx.fillStyle='#f39a3c';cx.beginPath();cx.arc(W/2+ph,ly,12,0,7);cx.fill();cx.beginPath();cx.moveTo(W/2-8+ph,ly-8);cx.lineTo(W/2-6+ph,ly-18);cx.lineTo(W/2-1+ph,ly-11);cx.moveTo(W/2+1+ph,ly-11);cx.lineTo(W/2+6+ph,ly-18);cx.lineTo(W/2+8+ph,ly-8);cx.fill();cx.fillStyle='#223';cx.fillRect(W/2-5+ph,ly-3,2,3);cx.fillRect(W/2+3+ph,ly-3,2,3);
+ $('alt').textContent=alt(km);
+ for(var j=0;j<M.length;j++)if(km>=M[j][0]&&!seen[j]){seen[j]=1;LS.set('elev2',seen);$('info').innerHTML='<b>'+M[j][1]+'</b> '+alt(M[j][0])+'<br>'+M[j][2];[523,659,784].forEach(function(f,i){S.tone(f,.15,'triangle',.07,i*.08)});upLog();if(j===M.length-1&&!fin){fin=true;setTimeout(function(){panel('<h3>到月亮了</h3><p>爬了三十多万公里，猫的爪子都酸了。</p><p>看到了 '+Object.keys(seen).length+' / '+M.length+' 站。</p>')},500)}}
  requestAnimationFrame(draw)}
-function upLog(){$('log').textContent='看到了 '+Object.keys(seen).length+' / '+M.length}
-function end(){setTimeout(function(){panel('<h3>到月亮了</h3><p>猫在月亮上踩了一个脚印，然后说：没有罐头，回家。</p><p>要是按普通电梯一秒五米的速度，从地面坐到这里，要坐两年多。</p><p>看到了 '+Object.keys(seen).length+' / '+M.length+' 个地方。</p>')},600)}
-function press(d){hold=d}
-[['up',1],['dn',-1]].forEach(function(p){var b=$(p[0]);b.onpointerdown=function(e){e.preventDefault();press(p[1])};b.onpointerup=b.onpointerleave=b.onpointercancel=function(){press(0)}});
-addEventListener('keydown',function(e){if(e.key==='ArrowUp'||e.key===' ')press(1);if(e.key==='ArrowDown')press(-1)});addEventListener('keyup',function(){press(0)});
-var drag=null;cv.onpointerdown=function(e){drag={y:e.clientY,l:L};cv.setPointerCapture(e.pointerId)};cv.onpointermove=function(e){if(!drag)return;L=cl(drag.l+(e.clientY-drag.y)/(H*.28),LMIN,LMAX);V=0};cv.onpointerup=cv.onpointercancel=function(){drag=null};
-$('log').onclick=function(){panel('<h3>看到了 '+Object.keys(seen).length+' / '+M.length+'</h3>'+M.map(function(m,i){return '<p class="'+(seen[i]?'':'mut')+'">'+(seen[i]?m[1]+'，'+alt(m[0]):'还没到')+'</p>'}).join(''))};
-size();addEventListener('resize',size);sndBtn();upLog();requestAnimationFrame(draw);
+function upLog(){$('log').textContent='到过 '+Object.keys(seen).length+' / '+M.length+' 站'}
+$('log').onclick=function(){panel('<h3>到过 '+Object.keys(seen).length+' / '+M.length+'</h3>'+M.map(function(m,i){return '<p class="'+(seen[i]?'':'mut')+'">'+(seen[i]?m[1]+'，'+alt(m[0]):'还没到')+'</p>'}).join(''))};
+size();addEventListener('resize',size);sndBtn();upLog();draw();
 </script></body></html>

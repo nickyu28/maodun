@@ -34,47 +34,36 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}
-#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
 #top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-h4{margin:12px 0 6px;font-size:14px;color:var(--d);font-weight:400}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:5px 11px;font-size:14px}.chips button.on{background:var(--g);color:#2a1d00;border-color:var(--g)}
-#race{margin-top:14px;background:#0b0f22;border-radius:14px;padding:10px 10px 6px}
-.lane{position:relative;height:42px;border-bottom:1px dashed #ffffff18}
-.lane .nm{position:absolute;left:4px;top:2px;font-size:12px;color:var(--d)}
-.lane .tk{position:absolute;top:16px;width:22px;height:22px;border-radius:50%;margin-left:-11px;font-size:11px;line-height:22px;text-align:center;color:#111;font-weight:700}
-.lane .tm{position:absolute;right:4px;top:2px;font-size:12px;color:var(--g)}
-.fin{position:absolute;right:16px;top:0;bottom:0;border-right:2px solid #fff6}
-#clock{font-size:13px;color:var(--d);margin-top:6px;min-height:20px}
-#say{margin-top:10px;font-size:15px;min-height:24px}
-#go{width:100%;padding:12px;margin-top:12px}
+#ask{text-align:center;font-size:17px;margin:12px 0}#ask em{font-style:normal;color:var(--g)}
+.lane{background:var(--p);border:1px solid var(--l);border-radius:14px;margin:8px 0;padding:10px 12px;position:relative;overflow:hidden}
+.lane button{width:100%;padding:12px;font-size:17px}.lane .bar{height:6px;border-radius:3px;background:#0b0f22;margin-top:8px;overflow:hidden}.lane .bar i{display:block;height:100%;width:0;background:var(--g)}
+.lane .t{font-size:13px;color:var(--d);margin-top:4px;min-height:18px}.lane.ok button{border-color:var(--ok);background:#1f4a35}.lane.no button{border-color:var(--r);background:#4a1f26}
+#say{min-height:50px;text-align:center;font-size:14px;margin:10px 0}#nx{width:100%;padding:12px;display:none}#st{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
 </style></head><body><div id="app">
-<div id="top"><b>比比谁快</b><span id="fd" class="mut" style="font-size:13px"></span></div>
-<h4>跑多远</h4><div class="chips" id="ds"></div>
-<h4>谁来跑，最多选四个</h4><div class="chips" id="rs"></div>
-<div id="race"></div><div id="clock"></div>
-<button id="go" class="y">开跑</button>
-<div id="say"></div>
+<div id="top"><b>比比谁快</b><span id="sc" class="mut" style="font-size:13px"></span></div>
+<div id="ask"></div>
+<div class="lane" id="l0"><button id="b0"></button><div class="bar"><i></i></div><div class="t"></div></div>
+<div class="lane" id="l1"><button id="b1"></button><div class="bar"><i></i></div><div class="t"></div></div>
+<div id="say"></div><button id="nx" class="y">下一场</button><div id="st"></div>
 </div>
 <script>
 var D=[['100 米跑道',100],['绕操场一圈',400],['北京到上海',1.2e6],['绕地球一圈',4.0075e7],['到月亮',3.844e8],['到太阳',1.496e11]];
 var R=[['蜗牛',.001,'#c9a27a'],['乌龟',.075,'#6a9a5a'],['人走路',1.4,'#eef1fb'],['博尔特',10.44,'#ffc857'],['家猫',13,'#f39a3c'],['猎豹',29,'#e8c060'],['游隼俯冲',89,'#9aa6cf'],['高铁',97,'#ffffff'],['客机',250,'#6fb6ff'],['声音',343,'#b48cff'],['步枪子弹',900,'#c0c0c0'],['空间站',7660,'#6fe0a0'],['地球公转',29800,'#4aa3df'],['帕克探测器',192000,'#ff7a6b'],['光',299792458,'#fff7c2']];
 var NOTE={'博尔特,家猫':'家猫冲刺比博尔特还快。可惜它跑不了几秒就躺下了。','光,绕地球一圈':'光一秒钟能绕地球七圈半。','蜗牛,绕地球一圈':'蜗牛绕地球一圈，要爬一千二百多年。','声音,到月亮':'可是太空里没有空气，声音根本传不过去。','声音,到太阳':'可是太空里没有空气，声音根本传不过去。','高铁,到月亮':'坐高铁去月亮，不停站也要一个半月。','客机,到太阳':'坐飞机去太阳，要飞将近二十年。','光,到太阳':'你现在看到的阳光，是八分多钟以前出发的。','光,到月亮':'月光到地球只要一秒多。','人走路,北京到上海':'一直不停地走，也要走十天左右。','空间站,绕地球一圈':'空间站大约一个半小时绕地球一圈。','乌龟,100 米跑道':'乌龟走一百米，大概要二十分钟。','帕克探测器,到月亮':'人造的东西里，它跑得最快，去月亮只要半个多小时。'};
-var di=3,sel=[0,7,14],run=null,found=LS.get('speed',{});
+var total=0,streak=0,best=LS.get('speed2',0),pair=null,dist=null,locked=false;
 function $(x){return document.getElementById(x)}
-function tm(s){if(s<1)return (s*1000<10?(s*1000).toFixed(2):Math.round(s*1000))+' 毫秒';if(s<60)return (s<10?s.toFixed(2):Math.round(s))+' 秒';if(s<3600)return Math.round(s/60)+' 分钟';if(s<86400)return (s/3600).toFixed(1).replace(/\.0$/,'')+' 小时';if(s<86400*365)return Math.round(s/86400)+' 天';return fmt(Math.round(s/86400/365))+' 年'}
-function ln(m){if(m<1e-6)return (m*1e9).toFixed(1).replace(/\.0$/,'')+' 纳米';if(m<1e-3)return (m*1e6).toFixed(1).replace(/\.0$/,'')+' 微米';if(m<.01)return (m*1e3).toFixed(1).replace(/\.0$/,'')+' 毫米';if(m<1)return (m*100).toFixed(1).replace(/\.0$/,'')+' 厘米';if(m<1000)return (m<10?m.toFixed(1):Math.round(m))+' 米';return fmt(Math.round(m/1000))+' 公里'}
-function chips(){$('ds').innerHTML=D.map(function(d,i){return '<button data-i="'+i+'" class="'+(i===di?'on':'')+'">'+d[0]+'</button>'}).join('');$('rs').innerHTML=R.map(function(r,i){return '<button data-i="'+i+'" class="'+(sel.indexOf(i)>=0?'on':'')+'">'+r[0]+'</button>'}).join('');
- $('fd').textContent='发现 '+Object.keys(found).length+' / '+Object.keys(NOTE).length;lanes(0)}
-$('ds').onclick=function(e){var i=e.target.dataset.i;if(i==null||run)return;di=+i;chips()};
-$('rs').onclick=function(e){var i=e.target.dataset.i;if(i==null||run)return;i=+i;var k=sel.indexOf(i);if(k>=0){if(sel.length>1)sel.splice(k,1)}else{if(sel.length>=4)sel.shift();sel.push(i)}sel.sort(function(a,b){return a-b});chips()};
-function lanes(t,all){var d=D[di][1];$('race').innerHTML=sel.map(function(i){var r=R[i],p=Math.min(1,r[1]*t/d),done=p>=1;return '<div class="lane"><span class="nm">'+r[0]+'</span>'+(done||all?'<span class="tm">'+(done?'':'要 ')+tm(d/r[1])+'</span>':'')+'<div class="fin"></div><div class="tk" style="left:calc(14px + (100% - 32px) * '+p+');background:'+r[2]+'">'+r[0][0]+'</div></div>'}).join('')}
-$('go').onclick=function(){if(run)return;var d=D[di][1],vs=sel.map(function(i){return R[i][1]}),vmax=Math.max.apply(0,vs),vmin=Math.min.apply(0,vs),k=d/vmax/2.5,t0=performance.now();$('say').textContent='';$('go').disabled=true;S.tone(440,.1,'square',.05);S.tone(880,.2,'square',.05,.15);
- var fin={};run=function(){var el=(performance.now()-t0)/1000,t=el*k;lanes(t);sel.forEach(function(i){if(!fin[i]&&R[i][1]*t>=d){fin[i]=1;S.tone(500+Object.keys(fin).length*120,.12,'triangle',.06)}});$('clock').textContent=(k>=1?'快进了 '+fmt(Math.round(k)):'慢放了 '+fmt(Math.round(1/k)))+' 倍，真实时间过了 '+tm(t);
-  if(el<4.2)requestAnimationFrame(run);else{run=null;$('go').disabled=false;lanes(t,true);end(d,vmax,vmin)}};requestAnimationFrame(run)};
-function end(d,vmax,vmin){var f=R.find(function(r){return r[1]===vmax}),s=R.find(function(r){return r[1]===vmin}),h=f[0]+'先到，用了 '+tm(d/vmax)+'。';
- if(vmax!==vmin){var sd=vmin*d/vmax;h+=sd>=d?'':'这时候'+s[0]+'才跑了 '+ln(sd)+'，它要 '+tm(d/vmin)+' 才到。'}
- sel.forEach(function(i){var key=R[i][0]+','+D[di][0];if(NOTE[key]){h+='<br><b style="color:var(--g)">'+NOTE[key]+'</b>';if(!found[key]){found[key]=1;LS.set('speed',found);toast('新发现')}}});
- $('say').innerHTML=h;$('fd').textContent='发现 '+Object.keys(found).length+' / '+Object.keys(NOTE).length}
-sndBtn();chips();
+function tm(s){if(s<1)return (s*1000<10?(s*1000).toFixed(1):Math.round(s*1000))+' 毫秒';if(s<60)return (s<10?s.toFixed(1):Math.round(s))+' 秒';if(s<3600)return Math.round(s/60)+' 分钟';if(s<86400)return (s/3600).toFixed(1)+' 小时';if(s<86400*365)return Math.round(s/86400)+' 天';return fmt(Math.round(s/86400/365))+' 年'}
+function newR(){locked=false;var a,b,g=0;do{a=R[ri(R.length)];b=R[ri(R.length)]}while((a===b||Math.max(a[1],b[1])/Math.min(a[1],b[1])<1.25)&&g++<100);pair=[a,b];dist=D[ri(D.length)];
+ $('ask').innerHTML='<em>'+dist[0]+'</em>，谁先到？';[0,1].forEach(function(i){var l=$('l'+i);l.className='lane';$('b'+i).textContent=pair[i][0];l.querySelector('i').style.width='0';l.querySelector('.t').textContent=''});$('say').textContent='';$('nx').style.display='none';st()}
+function st(){$('sc').textContent='连胜 '+streak+' · 得分 '+total+(best?' · 最高 '+best:'')}
+function bet(i){if(locked)return;locked=true;var t=pair.map(function(r){return dist[1]/r[1]}),win=t[0]<t[1]?0:1,tmax=Math.max(t[0],t[1]),dur=2600;
+ var t0=performance.now();(function f(n){var k=Math.min(1,(n-t0)/dur);[0,1].forEach(function(j){var p=Math.min(1,k*tmax/t[j]);$('l'+j).querySelector('i').style.width=(p*100)+'%'});if(k<1)requestAnimationFrame(f);else fin()})(t0);
+ function fin(){[0,1].forEach(function(j){$('l'+j).querySelector('.t').textContent='用时 '+tm(t[j])});$('l'+win).classList.add('ok');if(i!==win)$('l'+i).classList.add('no');
+  var ratio=Math.max(t[0],t[1])/Math.min(t[0],t[1]);
+  if(i===win){streak++;var pts=10+Math.min(40,streak*5);total+=pts;if(total>best){best=total;LS.set('speed2',best)}$('say').textContent='押对了，快了 '+fmt(Math.round(ratio*10)/10)+' 倍。+'+pts+' 分';S.tone(700,.12,'triangle',.07)}
+  else{$('say').textContent='押错了。'+pair[win][0]+'更快，是 '+fmt(Math.round(ratio*10)/10)+' 倍。连胜清零。';streak=0;S.tone(200,.25,'sawtooth',.07)}
+  var extra=NOTE[pair[0][0]+','+dist[0]]||NOTE[pair[1][0]+','+dist[0]];if(extra)$('say').textContent+=' '+extra;st();$('nx').style.display='block'}}
+$('b0').onclick=function(){bet(0)};$('b1').onclick=function(){bet(1)};$('nx').onclick=newR;sndBtn();newR();
 </script></body></html>

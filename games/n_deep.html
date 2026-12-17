@@ -34,57 +34,36 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-html,body{height:auto;min-height:100%;overflow-x:hidden}
-body{background:#4aa3df}
-#sea{position:relative;width:100%}
-#meter{position:fixed;left:10px;top:10px;z-index:20;background:rgba(0,0,0,.45);border-radius:12px;padding:6px 12px;font-size:13px;line-height:1.5;pointer-events:none}
-#meter b{font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
-.it{position:absolute;left:0;right:0;display:flex;align-items:center;gap:12px;padding:0 16px 0 130px}
-.it svg{flex:0 0 auto}
-.it div{font-size:14px;line-height:1.5;color:#e8f2ff;text-shadow:0 1px 3px #000}
-.it b{display:block;font-size:16px;color:#ffe08a}
-.it i{font-style:normal;color:#9fc3e6;font-size:12px}
-.mk{position:absolute;left:0;width:60px;border-top:1px solid #ffffff33;font-size:11px;color:#ffffff88;padding-left:4px}
-#top{position:absolute;left:0;right:0;top:40px;text-align:center;color:#fff;font-size:15px;text-shadow:0 1px 3px #0006}
-#top b{display:block;font-size:24px}
-#bottom{position:absolute;left:0;right:0;text-align:center;color:#e8f2ff;font-size:15px}
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:10px;align-items:baseline;padding:8px 12px;padding-right:80px;position:relative;z-index:2}#top b{color:var(--g);font-size:17px}
+#hud{position:absolute;left:10px;top:44px;font-size:13px;z-index:2;line-height:1.7;text-shadow:0 1px 3px #000}
+#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none;padding:0 14px}
 </style></head><body>
-<div id="meter"><b id="dp">0 米</b><br><span id="pr"></span><br><span id="tp"></span></div>
-<div id="sea"><div id="top"><b>往深海里滑</b>一直往下滑，看看海有多深</div></div>
+<div id="top"><b>往深海里滑</b><span id="al" class="mut" style="font-size:13px"></span></div>
+<div id="wrap"><canvas id="c"></canvas><div id="hud"></div><div id="msg">拖着潜水艇左右走，点鱼拍照。电池用完就得上浮。</div></div>
 <script>
-var PX=1.25,OFF=Math.max(300,innerHeight*.5);
-var L=[[1,'一只猫','cat','猫最多探到这里，爪子一湿就缩回去。'],[6,'浮潜的人','diver','戴着面镜在水面上看小鱼，几乎不用下潜。'],[18,'礁石边','fish','很多彩色的小鱼住在这一层，阳光还很足。'],[45,'海龟','turtle','绿海龟吃饱了，一个猛子能扎到这里睡觉。'],[90,'沉船区','ship','不少老沉船躺在这个深度，潜水员能摸到。'],
-[150,'海豹','seal','海豹憋一口气，来回追鱼，眼睛也不眨。'],[220,'光暗下来了','line','阳光只剩一点点，像傍晚拉上窗帘。'],[310,'大鱿鱼的家','squid','深色的大鱿鱼白天躲在这一层，晚上才上去。'],[480,'帝企鹅','penguin','企鹅为了一顿鱼，能下到几百米，还能飞快地蹿回海面。'],[640,'发光的水母','octo','它不是在游，是在飘，身上一闪一闪。'],
-[900,'一片漆黑','line','太阳光完全到不了，眼睛没用了。'],[1200,'抹香鲸','whale','这头大家伙下来抓大王乌贼，一次能待一个钟头。'],[1500,'灯笼鱼','angler','头上挂一盏灯，小鱼一靠近就被吞了。'],[1900,'象海豹','seal','它们一潜就是二十分钟，眼睛特别大，用来看微弱的光。'],
-[2300,'海底热泉','vent','黑烟囱喷着热水，旁边的虾和虫子在开派对。'],[2900,'喙鲸','whale','潜得最深的哺乳动物，一憋气，人类早就晕了。'],[3400,'幽灵章鱼','octo','透明又软，像一团飘着的果冻。'],[3800,'沉没的大船','ship','最有名的那条大船，就躺在这一带，铁锈像长了胡子。'],
-[4500,'深渊','line','水温低到快结冰，水压大到铁罐头都能压扁。'],[5800,'海参的草原','fish','海底铺着一片海参和小虾，慢慢爬。'],[7000,'海沟','line','只有海沟里才到得了的地方，一般的海都没有这么深。'],[8000,'超深渊的鱼','fish','这一层还有鱼，全身半透明，没有鳞片。'],[8849,'倒过来的珠穆朗玛峰','mount','要是把世界最高的山倒进海里，山尖刚好到这里。'],[10935,'最深的地方','line','马里亚纳海沟的底。只有极少数的潜水器去过。']];
-var MAX=11000;
+var SP=[['水母',30,'#f6a6c1','透明的伞，一伸一缩往前飘。'],['海龟',80,'#5d8b6a','在礁石边吃海草。'],['鲨鱼',200,'#8a9aaa','在水里转圈圈，什么都想闻一闻。'],['发光水母',650,'#7fe8ff','身上一闪一闪，在黑暗里像一盏灯。'],['大王乌贼',900,'#d9675a','眼睛有足球那么大。'],['抹香鲸',1200,'#5a7fae','一口气憋一个钟头，来抓乌贼。'],['灯笼鱼',1700,'#ffd24d','头上挂着灯，骗小鱼过来。'],['透明的虾',2800,'#ffb3a0','整个身子几乎看不见。'],['幽灵章鱼',3500,'#e8d8f0','没有墨汁，也没有颜色。'],['海参',5200,'#c2a27a','海底的牧场里，它们慢慢爬。'],['半透明的鱼',7600,'#e8d8e0','没有鳞片，皮薄得像纸。'],['沉船',3800,'#777','很多年前沉下来的，长满锈。']];
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,dep=0,px=.5,tx=.5,bat=100,fish=[],got=LS.get('deep2',{}),phase='down',flash=0,t0=0,vy=0;
 function $(i){return document.getElementById(i)}
-function svg(k){var s='<svg width="96" height="60" viewBox="0 0 96 60">';var c='#c9def5';
- if(k==='cat')s+='<ellipse cx="44" cy="40" rx="20" ry="11" fill="#f39a3c"/><circle cx="64" cy="28" r="11" fill="#f39a3c"/><path d="M57 20l2-10 6 7M66 17l6-8 1 10" fill="#f39a3c"/><path d="M10 50 q20 -8 40 0 t40 0" stroke="#fff" fill="none"/>';
- else if(k==='whale')s+='<path d="M4 34 q10 -22 52 -14 q20 4 26 8 l10 -8 -2 12 6 10 -12 -6 q-30 18 -70 8z" fill="#5a7fae"/><circle cx="20" cy="30" r="2" fill="#012"/>';
- else if(k==='squid')s+='<path d="M10 30 l30 -12 q30 0 30 12 q0 12 -30 12z" fill="#d9675a"/><path d="M70 26 q14 -6 24 -2 M70 30 q16 0 24 4 M70 34 q14 6 22 10" stroke="#d9675a" stroke-width="3" fill="none"/><circle cx="50" cy="28" r="5" fill="#fff"/><circle cx="50" cy="28" r="2.5" fill="#012"/>';
- else if(k==='penguin')s+='<ellipse cx="48" cy="32" rx="12" ry="22" fill="#222"/><ellipse cx="50" cy="35" rx="7" ry="16" fill="#eee"/><circle cx="48" cy="14" r="2" fill="#ffd34d"/>';
- else if(k==='turtle')s+='<ellipse cx="46" cy="32" rx="24" ry="13" fill="#3b6b4a"/><circle cx="74" cy="30" r="7" fill="#5d8b6a"/><path d="M30 20l-10-8M60 20l8-10M30 44l-10 8M60 44l8 10" stroke="#5d8b6a" stroke-width="5"/>';
- else if(k==='seal')s+='<path d="M8 36 q20 -24 60 -12 q12 4 18 0 l-4 10 q-30 16 -74 2z" fill="#7a6a5a"/><circle cx="74" cy="24" r="2" fill="#012"/>';
- else if(k==='angler')s+='<ellipse cx="44" cy="36" rx="24" ry="16" fill="#2b2b33"/><path d="M60 22 q6 -16 18 -12" stroke="#555" fill="none" stroke-width="2"/><circle cx="78" cy="10" r="4" fill="#bff"/><path d="M60 40 l8 -4 -6 -2 8 -4" stroke="#fff" fill="none"/>';
- else if(k==='vent')s+='<path d="M30 60 l6 -34 h12 l6 34z" fill="#3a2a22"/><path d="M42 26 q-8 -10 2 -20 q10 -8 0 -6" stroke="#555" stroke-width="8" fill="none" opacity=".7"/><ellipse cx="66" cy="54" rx="6" ry="3" fill="#fff6"/><ellipse cx="20" cy="56" rx="5" ry="2" fill="#f888"/>';
- else if(k==='octo')s+='<ellipse cx="48" cy="26" rx="18" ry="16" fill="#ff9fb3"/><ellipse cx="28" cy="20" rx="8" ry="5" fill="#ffb8c8"/><ellipse cx="68" cy="20" rx="8" ry="5" fill="#ffb8c8"/><path d="M34 38 q-4 14 -10 18M42 40 q-2 12 -4 18M54 40 q2 12 4 18M62 38 q4 14 10 18" stroke="#ff9fb3" stroke-width="4" fill="none"/>';
- else if(k==='ship')s+='<path d="M2 40 l84 -10 l6 12 l-80 12z" fill="#3a3a3a"/><rect x="30" y="18" width="8" height="16" fill="#3a3a3a" transform="rotate(-8 34 26)"/><rect x="48" y="16" width="8" height="16" fill="#3a3a3a" transform="rotate(-8 52 24)"/>';
- else if(k==='fish')s+='<path d="M20 30 q24 -18 48 0 q-24 16 -48 0z" fill="#e8d8e0" opacity=".85"/><path d="M68 30 l14 -10 v20z" fill="#e8d8e0" opacity=".85"/><circle cx="30" cy="28" r="2" fill="#012"/>';
- else if(k==='diver')s+='<circle cx="30" cy="22" r="7" fill="#ffd34d"/><rect x="36" y="18" width="34" height="10" rx="5" fill="#222"/><rect x="40" y="12" width="20" height="6" rx="3" fill="#c33"/><path d="M70 22 l14 -6 v12z" fill="#ffd34d"/>';
- else if(k==='mount')s+='<path d="M8 4 h80 l-40 54z" fill="#8a8f99"/><path d="M38 44 l10 14 l10 -14z" fill="#eee"/>';
- else s+='<path d="M0 30 h96" stroke="#ffffff66" stroke-dasharray="4 4"/>';
- return s+'</svg>'}
-var sea=$('sea');sea.style.height=(OFF+MAX*PX+520)+'px';
-for(var d=100;d<=MAX;d+=d<1000?100:500){var m=document.createElement('div');m.className='mk';m.style.top=(OFF+d*PX)+'px';m.textContent=d+' 米';sea.appendChild(m)}
-L.forEach(function(e){var it=document.createElement('div');it.className='it';it.style.top=(OFF+e[0]*PX-30)+'px';it.innerHTML=svg(e[2])+'<div><b>'+e[1]+'</b><i>'+e[0]+' 米</i><br>'+e[3]+'</div>';sea.appendChild(it)});
-var bt=document.createElement('div');bt.id='bottom';bt.style.top=(OFF+MAX*PX+60)+'px';bt.innerHTML='到底了。你下了将近十一公里。<br>这里的水压，比海面大一千多倍。<br><button id="up" style="margin-top:14px">回到海面</button>';sea.appendChild(bt);
-$('up').onclick=function(){scrollTo({top:0,behavior:'smooth'})};
-function col(d){var stops=[[0,[74,163,223]],[50,[30,110,180]],[200,[12,50,110]],[1000,[3,12,35]],[4000,[1,3,10]],[11000,[0,0,0]]];for(var i=1;i<stops.length;i++)if(d<=stops[i][0]){var a=stops[i-1],b=stops[i],t=(d-a[0])/(b[0]-a[0]);return 'rgb('+a[1].map(function(v,k){return Math.round(v+(b[1][k]-v)*t)}).join(',')+')'}return '#000'}
-function temp(d){if(d<50)return 20;if(d<1000)return Math.round(20-(d-50)/950*16);if(d<4000)return Math.round(4-(d-1000)/3000*2);return 2}
-var lastD=-1,ticks=0;
-function upd(){var d=Math.max(0,(scrollY+innerHeight*.4-OFF)/PX);d=Math.min(MAX,d);document.body.style.background=col(d);$('dp').textContent=Math.round(d)+' 米';$('pr').textContent='水压 '+Math.round(1+d/10)+' 个大气压';$('tp').textContent='水温大约 '+temp(d)+' 度';
- var step=Math.floor(d/100);if(step!==lastD){if(lastD>=0)S.tone(220-Math.min(150,step*1.5),.2,'sine',.04);lastD=step}if(d>=10900)LS.set('deep',1)}
-addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);sndBtn();upd();
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function col(d){var t=cl(d/6000,0,1);return'rgb('+Math.round(70-t*70)+','+Math.round(150-t*148)+','+Math.round(215-t*205)+')'}
+function spawn(){var cand=SP.filter(function(s){return Math.abs(s[1]-dep)<650});if(!cand.length)cand=SP;var s=cand[ri(cand.length)];var from=Math.random()<.5;fish.push({s:s,x:from?-.1:1.1,y:H*rnd(.45,.95)+0,vx:(from?1:-1)*rnd(.05,.12),r:rnd(14,26),dep:dep+rnd(30,200)})}
+function shot(x,y){if(phase!=='down'||bat<=0)return;bat=Math.max(0,bat-6);flash=1;S.noise(.1,.1);var ok=false;fish.forEach(function(f){var fx=f.x*W,d=Math.hypot(fx-x,f.y-y);if(d<f.r*2.2&&Math.abs(f.dep-dep)<400&&!f.done){f.done=1;ok=true;var n=f.s[0];if(!got[n]){got[n]=f.s[3];LS.set('deep2',got);toast('拍到了新的：'+n,1800);[660,880].forEach(function(fr,i){S.tone(fr,.15,'triangle',.08,i*.1)})}else toast('拍过了：'+n,900)}});if(!ok)toast('没拍到',500);hud()}
+cv.onpointerdown=function(e){var r=cv.getBoundingClientRect();var x=e.clientX-r.left,y=e.clientY-r.top;tx=cl(x/W,.08,.92);shot(x,y)};
+cv.onpointermove=function(e){if(e.buttons){var r=cv.getBoundingClientRect();tx=cl((e.clientX-r.left)/W,.08,.92)}};
+function hud(){$('hud').innerHTML='电池 '+Math.round(bat)+'%<br>拍到 '+Object.keys(got).length+' / '+SP.length;$('al').textContent=Math.round(dep)+' 米'}
+function tick(t){var dt=Math.min(.05,(t-t0)/1000||.016);t0=t;px+=(tx-px)*.12;
+ if(phase==='down'){vy=Math.min(vy+dt*40,60);dep+=vy*dt*1.2;bat-=dt*1.6;if(bat<=0){phase='up';$('msg').textContent='电池没了，潜水艇自己浮上去了。'}if(Math.random()<dt*1.1&&fish.length<7)spawn()}
+ else{dep=Math.max(0,dep-dt*340);if(dep<=0){phase='end'}}
+ fish.forEach(function(f){f.x+=f.vx*dt});fish=fish.filter(function(f){return f.x>-.2&&f.x<1.2&&Math.abs(f.dep-dep)<900});
+ cx.fillStyle=col(dep);cx.fillRect(0,0,W,H);var g=cx.createRadialGradient(px*W,H*.3,10,px*W,H*.3,Math.max(90,H*(.55-dep/20000)));g.addColorStop(0,'rgba(255,255,220,.35)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ for(var i=0;i<28;i++){var yy=((i*97+dep*5)%H);cx.fillStyle='rgba(255,255,255,.12)';cx.fillRect((i*53%W),H-yy,2,2)}
+ fish.forEach(function(f){var rel=cl(1-Math.abs(f.dep-dep)/500,.15,1);cx.globalAlpha=rel;cx.fillStyle=f.s[2];cx.beginPath();cx.ellipse(f.x*W,f.y,f.r*1.6,f.r*.8,0,0,7);cx.fill();cx.beginPath();cx.moveTo(f.x*W-f.r*1.5*Math.sign(f.vx),f.y);cx.lineTo(f.x*W-f.r*2.4*Math.sign(f.vx),f.y-f.r*.7);cx.lineTo(f.x*W-f.r*2.4*Math.sign(f.vx),f.y+f.r*.7);cx.fill();cx.globalAlpha=1;if(f.done){cx.strokeStyle='#fff';cx.strokeRect(f.x*W-f.r*2,f.y-f.r,f.r*4,f.r*2)}});
+ cx.fillStyle='#ffc857';cx.beginPath();cx.ellipse(px*W,H*.3,26,13,0,0,7);cx.fill();cx.fillStyle='#223';cx.beginPath();cx.arc(px*W+8,H*.3-2,5,0,7);cx.fill();cx.fillStyle='#ffc857';cx.fillRect(px*W-4,H*.3-20,8,8);
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash+')';cx.fillRect(0,0,W,H);flash-=dt*3}
+ if(phase==='end'){phase='over';hud();panel('<h3>回到海面了</h3><p>这趟下到了 '+Math.round(maxd)+' 米，拍到 '+Object.keys(got).length+' / '+SP.length+' 种。</p><p class="mut">图鉴记着，下次再来。</p><p><button class="y" onclick="location.reload()">再下一趟</button></p>');return}
+ maxd=Math.max(maxd,dep);hud();requestAnimationFrame(tick)}
+var maxd=0;$('al').onclick=function(){panel('<h3>图鉴 '+Object.keys(got).length+' / '+SP.length+'</h3>'+SP.map(function(s){return '<p class="'+(got[s[0]]?'':'mut')+'">'+(got[s[0]]?s[0]+'，'+s[1]+' 米附近。'+s[3]:'还没拍到')+'</p>'}).join(''))};
+size();addEventListener('resize',size);sndBtn();hud();requestAnimationFrame(tick);
 </script></body></html>

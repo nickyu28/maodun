@@ -34,53 +34,29 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
-#top{display:flex;gap:8px;align-items:baseline;padding:8px 10px;padding-right:80px}#top b{color:var(--g)}
-#wrap{flex:1;position:relative;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#info{padding:8px 14px;min-height:76px;font-size:14px;background:var(--p);border-top:1px solid var(--l)}
-#info b{color:var(--g);font-size:17px}#info .sz{color:var(--d);margin-left:6px}
-.row{display:flex;gap:8px;align-items:center;padding:8px 12px 12px}
-.row input{flex:1;accent-color:var(--g)}
-</style></head><body>
-<div id="top"><b>从猫到宇宙</b><span class="mut" style="font-size:13px">拖滑块，或者在图上滑动</span></div>
-<div id="wrap"><canvas id="c"></canvas></div>
-<div id="info"></div>
-<div class="row"><button id="m">近一点</button><input type="range" id="z" min="0" max="10000" value="0"><button id="p">远一点</button><button id="auto">自动</button></div>
+body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+#ask{text-align:center;font-size:17px;margin:12px 0}#ask em{font-style:normal;color:var(--g)}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#grid button{padding:16px 8px;font-size:17px;text-align:center}
+#grid button.ok{border-color:var(--ok);background:#1f4a35}#grid button.no{border-color:var(--r);background:#4a1f26}
+#grid small{display:block;color:var(--d);font-size:12px;margin-top:4px}
+#say{min-height:48px;text-align:center;font-size:14px;color:var(--d);margin:12px 0}
+#nx{width:100%;padding:12px;display:none}#st{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
+</style></head><body><div id="app">
+<div id="top"><b>从猫到宇宙</b><span id="sc" class="mut" style="font-size:13px"></span></div>
+<div id="ask"></div><div id="grid"></div><div id="say"></div><button id="nx" class="y">下一轮</button><div id="st"></div>
+</div>
 <script>
 var OBJ=[["一只猫", 0.3, "坐着大约 30 厘米高。我们从这里出发，往大里看。", "cat", "#f39a3c"], ["一个人", 1.7, "差不多是五六只猫叠起来那么高。", "p", "#9ec5ff"], ["长颈鹿", 5.5, "世界上最高的动物。", "r", "#e0b050", 0.3], ["蓝鲸", 30, "地球上出现过的最大的动物，大约 30 米长。", "e", "#5a8bd6", 0.22], ["自由女神像", 93, "从底座算起，大约 93 米高。", "r", "#7fbfa0", 0.25], ["埃菲尔铁塔", 330, "在巴黎。夏天热胀冷缩，会长高十几厘米。", "t", "#b08a5a", 0.45], ["哈利法塔", 828, "在迪拜，世界上最高的楼。", "t", "#aab0c0", 0.18], ["珠穆朗玛峰", 8849, "世界最高的山，每年还在长高一点点。", "t", "#dddddd", 2.2], ["月球", 3474000.0, "它正在离我们越来越远，每年大约远 3.8 厘米。", "c", "#bbbbbb"], ["地球", 12742000.0, "我们的家。", "c", "#3a7bd5"], ["木星", 139820000.0, "能装下一千多个地球。", "c", "#d9a066"], ["太阳", 1392700000.0, "能装下一百三十万个地球。", "c", "#ffcc33"], ["天狼星", 2380000000.0, "夜空里最亮的恒星，比太阳大一些。", "c", "#cfe3ff"], ["参宿七", 110000000000.0, "猎户座的一只脚，一颗蓝白色的超巨星。", "c", "#9ec5ff"], ["地球绕太阳的轨道", 299000000000.0, "地球一年走这么一大圈。", "o", "#6fb6ff"], ["参宿四", 1100000000000.0, "一颗年老的红超巨星。放在太阳的位置，能把火星的轨道都吞进去。", "c", "#ff7043"], ["海王星的轨道", 9000000000000.0, "太阳系的八大行星都在这个圈里。", "o", "#6fb6ff"], ["一光年", 9460000000000000.0, "光走一年的距离。", "l", "#ffc857"], ["到比邻星的距离", 4.01e+16, "离太阳最近的恒星，光要走四年多。", "l", "#ffc857"], ["猎户座大星云", 2.3e+17, "新的恒星正在这里出生，大约 24 光年宽。", "g", "#ff88cc", 0.7], ["银河系", 9.46e+20, "我们的星系，有一两千亿颗恒星，大约十万光年宽。", "g", "#ffe9a8", 0.25], ["仙女座星系", 2.1e+21, "离我们 250 万光年。几十亿年后，会和银河系撞在一起。", "g", "#ffd6f0", 0.3], ["本星系群", 9.5e+22, "银河系和几十个邻居星系住在一起。", "o", "#c9a7ff"], ["拉尼亚凯亚超星系团", 4.9e+24, "十万个星系连成一大片，银河系在它的边上。", "o", "#a7c9ff"], ["可观测的宇宙", 8.8e+26, "我们能看到的全部。再往外的光，还没来得及走到这里。", "o", "#ffffff"]];
-OBJ.sort(function(a,b){return a[1]-b[1]});
-var X=[],acc=0;OBJ.forEach(function(o,i){acc+=o[1]*(i?.35:0);X.push(acc+o[1]/2);acc+=o[1]});
-var ZMIN=Math.log10(OBJ[0][1]/.6),ZMAX=Math.log10(OBJ[OBJ.length-1][1]/.6),Z=Math.log10(0.3/.6),TZ=Z,auto=0;
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),Wd,Hd,seen=LS.get('scsp',{});
+function ln(m){if(m>=9.46e15)return fmt(Math.round(m/9.46e15*10)/10)+' 光年';if(m>=1000)return fmt(Math.round(m/1000))+' 公里';if(m>=1)return (m<10?m.toFixed(1):Math.round(m))+' 米';return Math.round(m*100)+' 厘米'}
+var best=LS.get('space2',0),round=0,total=0,lives=3,list=[],next=0,sel=[],busy=false;
 function $(i){return document.getElementById(i)}
-function size(){var r=cv.getBoundingClientRect();Wd=r.width;Hd=r.height;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-function len(m){var u=[[1e16*0.946,'光年',1],[1000,'公里',1],[1,'米',1],[.01,'厘米',1],[.001,'毫米',1],[1e-6,'微米',1],[1e-9,'纳米',1],[1e-12,'皮米',1],[1e-15,'飞米',1]];if(m>=9.46e15){return fmt(m/9.46e15)+' 光年'}if(m>=1000){return fmt(m/1000)+' 公里'}
- for(var i=2;i<u.length;i++)if(m>=u[i][0]*.999){var v=m/u[i][0];return (v>=100?Math.round(v):v>=10?v.toFixed(1).replace(/\.0$/,''):v.toFixed(2).replace(/\.?0+$/,''))+' '+u[i][1]}return m.toExponential(1).replace('e-',' 乘 10 的负 ')+' 次方 米'}
-function focus(){var s=Math.pow(10,Z)*.6,lo=0;for(var i=0;i<OBJ.length;i++)if(OBJ[i][1]<=s*1.0001)lo=i;var hi=Math.min(OBJ.length-1,lo+1);var a=Math.log10(OBJ[lo][1]),b=Math.log10(OBJ[hi][1]);var t=hi===lo?0:cl((Math.log10(s)-a)/(b-a),0,1);var r=OBJ[hi][1]/Math.pow(10,Z);var u=hi===lo?0:cl((Math.log10(2)-Math.log10(r))/(Math.log10(2)-Math.log10(.55)),0,1);u=u*u*(3-2*u);return{i:u>.5?hi:lo,x:X[lo]+(X[hi]-X[lo])*u}}
-function draw(){Z+=(TZ-Z)*.15;if(auto){TZ=Math.min(ZMAX,TZ+auto);if(TZ>=ZMAX||TZ<=ZMIN)auto=0}
- var sc=Hd/Math.pow(10,Z),f=focus(),gy=Hd*.86;
- var bg=cx.createLinearGradient(0,0,0,Hd);bg.addColorStop(0,'#02030a');bg.addColorStop(1,'#0b1030');cx.fillStyle=bg;cx.fillRect(0,0,Wd,Hd);
- cx.strokeStyle='#ffffff22';cx.beginPath();cx.moveTo(0,gy+.5);cx.lineTo(Wd,gy+.5);cx.stroke();
- for(var i=OBJ.length-1;i>=0;i--){var o=OBJ[i],d=o[1]*sc;if(d<.6||d>Hd*60)continue;var x=Wd/2+(X[i]-f.x)*sc;if(x+d/2<-10||x-d/2>Wd+10)continue;shape(o,x,gy,d,i===f.i)}
- for(var i=0;i<OBJ.length;i++){var o=OBJ[i],d=o[1]*sc;if(d<14||d>Hd*1.4)continue;var x=Wd/2+(X[i]-f.x)*sc;if(x<-40||x>Wd+40)continue;cx.fillStyle=i===f.i?'#ffc857':'#cfd6f5';cx.font=(i===f.i?'bold 14px':'12px')+' system-ui';cx.textAlign='center';cx.fillText(o[0],x,Math.max(16,gy-d-8))}
- var o=OBJ[f.i];if(o[1]*sc<3){if(info!==-2){info=-2;$('info').innerHTML='<span class="mut">这一段空空的，什么都没有。接着往'+($('m').textContent==='更小'?'更小':'更大')+'里走。</span>'}}else if(info!==f.i){info=f.i;$('info').innerHTML='<b>'+o[0]+'</b><span class="sz">'+len(o[1])+'</span><br>'+o[2];if(!seen[o[0]]){seen[o[0]]=1;LS.set('scsp',seen)}S.tone(300+f.i*25,.15,'sine',.05)}
- $('z').value=Math.round((Z-ZMIN)/(ZMAX-ZMIN)*10000);requestAnimationFrame(draw)}
-var info=-1;
-function shape(o,x,gy,d,hot){var t=o[3]||'c',col=o[4]||'#6fb6ff';cx.fillStyle=col;cx.strokeStyle=hot?'#ffc857':'#ffffff33';cx.lineWidth=hot?2:1;
- if(t==='c'){cx.beginPath();cx.arc(x,gy-d/2,d/2,0,7);cx.fill();cx.stroke();if(o[5]==='ring'){cx.strokeStyle='#ffffff55';cx.beginPath();cx.ellipse(x,gy-d/2,d*.8,d*.18,0,0,7);cx.stroke()}}
- else if(t==='r'){var w=d*(o[5]||.25);cx.fillRect(x-w/2,gy-d,w,d);cx.strokeRect(x-w/2,gy-d,w,d)}
- else if(t==='t'){var w=d*(o[5]||.5);cx.beginPath();cx.moveTo(x-w/2,gy);cx.lineTo(x,gy-d);cx.lineTo(x+w/2,gy);cx.closePath();cx.fill();cx.stroke()}
- else if(t==='cat'){var s=d;cx.beginPath();cx.ellipse(x,gy-s*.3,s*.35,s*.3,0,0,7);cx.fill();cx.beginPath();cx.arc(x+s*.05,gy-s*.72,s*.22,0,7);cx.fill();cx.beginPath();cx.moveTo(x-s*.14,gy-s*.86);cx.lineTo(x-s*.1,gy-s);cx.lineTo(x+s*.02,gy-s*.9);cx.moveTo(x+s*.08,gy-s*.9);cx.lineTo(x+s*.2,gy-s);cx.lineTo(x+s*.24,gy-s*.84);cx.fill()}
- else if(t==='p'){var s=d;cx.beginPath();cx.arc(x,gy-s*.9,s*.1,0,7);cx.fill();cx.fillRect(x-s*.12,gy-s*.78,s*.24,s*.42);cx.fillRect(x-s*.1,gy-s*.36,s*.08,s*.36);cx.fillRect(x+s*.02,gy-s*.36,s*.08,s*.36)}
- else if(t==='g'){var g=cx.createRadialGradient(x,gy-d/2,0,x,gy-d/2,d/2);g.addColorStop(0,'#fff8e0');g.addColorStop(.3,col);g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.ellipse(x,gy-d/2,d/2,d/2*(o[5]||.35),.3,0,7);cx.fill()}
- else if(t==='e'){var h=d*(o[5]||.4);cx.beginPath();cx.ellipse(x,gy-h/2,d/2,h/2,0,0,7);cx.fill();cx.stroke()}
- else if(t==='o'){cx.strokeStyle=col;cx.lineWidth=hot?2:1.2;cx.beginPath();cx.arc(x,gy-d/2,d/2,0,7);cx.stroke()}
- else if(t==='l'){cx.strokeStyle=col;cx.lineWidth=Math.max(2,d*.04);cx.beginPath();cx.moveTo(x-d/2,gy-d*.3);cx.lineTo(x+d/2,gy-d*.3);cx.stroke();cx.fillStyle=col;cx.beginPath();cx.arc(x-d/2,gy-d*.3,Math.max(2,d*.03),0,7);cx.arc(x+d/2,gy-d*.3,Math.max(2,d*.03),0,7);cx.fill()}}
-$('z').oninput=function(){auto=0;TZ=ZMIN+(ZMAX-ZMIN)*this.value/10000};
-$('m').onclick=function(){auto=0;TZ=Math.max(ZMIN,TZ-1)};$('p').onclick=function(){auto=0;TZ=Math.min(ZMAX,TZ+1)};
-$('auto').onclick=function(){auto=auto?0:.012;if(auto&&((auto>0&&TZ>=ZMAX-.01)||(auto<0&&TZ<=ZMIN+.01)))TZ=Z=auto>0?ZMIN:ZMAX};
-var drag=null;cv.onpointerdown=function(e){drag={x:e.clientX,y:e.clientY,z:TZ};cv.setPointerCapture(e.pointerId);auto=0};cv.onpointermove=function(e){if(!drag)return;var dd=(drag.x-e.clientX)+(e.clientY-drag.y);TZ=cl(drag.z+dd/60,ZMIN,ZMAX)};cv.onpointerup=cv.onpointercancel=function(){drag=null};
-cv.onwheel=function(e){e.preventDefault();auto=0;TZ=cl(TZ+(e.deltaY>0?.15:-.15)*1,ZMIN,ZMAX)};
-size();addEventListener('resize',size);sndBtn();requestAnimationFrame(draw);
+function pickSet(){var pool=OBJ.slice(),out=[],g=0;while(out.length<5&&g++<200){var o=pool[ri(pool.length)];if(out.every(function(x){return Math.abs(Math.log10(x[1]/o[1]))>.5}))out.push(o)}return out}
+function start(){round++;list=pickSet();sel=list.slice().sort(function(){return Math.random()-.5});next=0;lives=3;draw();$('say').textContent='';$('nx').style.display='none'}
+function order(){return list.slice().sort(function(a,b){return a[1]-b[1]})}
+function draw(){$('ask').innerHTML='第 '+round+' 轮：先点<em>最小的</em>，一个一个往大点。';var o=order();$('grid').innerHTML=sel.map(function(s,i){var done=o.indexOf(s)<next;return '<button data-i="'+i+'" class="'+(done?'ok':'')+'" '+(done?'disabled':'')+'>'+s[0]+(done?'<small>'+ln(s[1])+'</small>':'')+'</button>'}).join('');
+ $('grid').querySelectorAll('button').forEach(function(b){b.onclick=function(){tap(+b.dataset.i,b)}});$('sc').textContent='得分 '+total+(best?' · 最高 '+best:'')+' · 命 '+lives;$('st').textContent=''}
+function tap(i,b){if(busy)return;var o=order(),s=sel[i];if(s===o[next]){next++;total+=10;S.tone(520+next*90,.1,'triangle',.07);if(next===o.length){total+=lives*5;$('say').textContent=ln(o[0][1])+' 到 '+ln(o[o.length-1][1])+'，差了 '+fmt(Math.round(o[o.length-1][1]/o[0][1]))+' 倍。';if(total>best){best=total;LS.set('space2',best)}$('nx').style.display='block';draw();return}$('say').textContent=s[2];draw()}
+ else{lives--;S.tone(160,.2,'sawtooth',.07);b.classList.add('no');$('say').textContent=s[0]+'比它大。再想想。';$('sc').textContent='得分 '+total+' · 命 '+lives;if(lives<=0){busy=true;$('say').textContent='三次都点错了。正确的顺序：'+o.map(function(x){return x[0]}).join('，')+'。';total=Math.max(0,total-20);setTimeout(function(){busy=false;start()},3500)}}}
+$('nx').onclick=start;sndBtn();start();
 </script></body></html>

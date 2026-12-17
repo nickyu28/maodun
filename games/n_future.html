@@ -34,19 +34,18 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
-#wrap{flex:1;position:relative;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%}
-#hud{position:absolute;left:0;right:0;top:10px;text-align:center;pointer-events:none}
-#hud b{font-size:26px;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px #000}
-#info{padding:8px 14px;min-height:86px;font-size:14px;background:var(--p);border-top:1px solid var(--l)}
-#info b{color:var(--g);font-size:16px}
-.row{display:flex;gap:8px;padding:8px 12px 12px}
-.row button{flex:1;padding:12px 6px}
-</style></head><body>
-<div id="wrap"><canvas id="c"></canvas><div id="hud"><b id="yr">现在</b></div></div>
-<div id="info"><b>宇宙的未来</b><br>按住快进，看看以后会发生什么。数字都是科学家现在的估计。</div>
-<div class="row"><button id="back">回到现在</button><button id="go" class="y">按住快进</button><button id="log">看到了 0</button></div>
+body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
+#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
+#ask{text-align:center;font-size:16px;margin:12px 0;color:var(--d)}
+.ev{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:16px;margin:10px 0;text-align:center;cursor:pointer;font-size:15px}.ev b{display:block;font-size:19px;color:var(--g);margin-bottom:4px}
+.ev.ok{border-color:var(--ok);background:#1f4a35}.ev.no{border-color:var(--r);background:#4a1f26}.ev small{display:block;color:var(--d);margin-top:6px;font-size:12px}
+#vs{text-align:center;color:var(--d)}#say{min-height:44px;text-align:center;font-size:14px;margin:10px 0}#nx{width:100%;padding:12px;display:none}
+#st{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
+</style></head><body><div id="app">
+<div id="top"><b>宇宙的未来</b><span id="sc" class="mut" style="font-size:13px"></span></div>
+<div id="ask">哪一件先发生？点它。连对越多，分越高。</div>
+<div class="ev" id="a"></div><div id="vs">和</div><div class="ev" id="b"></div><div id="say"></div><button id="nx" class="y">下一对</button><div id="st"></div>
+</div>
 <script>
 var E=[[4.08,'织女星当北极星','大约一万二千年后，地轴慢慢转过去，织女星会变成北极星。'],[4.7,'参宿四爆炸','猎户座的参宿四随时可能变成超新星，也许就在这十万年里。到时候白天都看得见它。'],[5,'北斗变形','十万年后，北斗七星的勺子会变形，认不太出来了。'],[6.11,'路过的恒星','大约一百三十万年后，一颗叫格利泽 710 的恒星会从太阳系边上擦过去。'],
 [7.6,'火卫一碎了','火星的卫星火卫一会越转越近，最后被扯碎，可能变成一圈环。'],[7.7,'地中海没了','非洲一直在往北挤，几千万年后会撞上欧洲，地中海会被挤没。'],[8.4,'大陆又拼成一块','大约两亿五千万年后，大陆会重新挤成一整块。'],[8.78,'最后一次日全食','月亮每年离地球远一点点。大约六亿年后，它就挡不住整个太阳了。'],
@@ -54,41 +53,15 @@ var E=[[4.08,'织女星当北极星','大约一万二千年后，地轴慢慢转
 [9.92,'白矮星','太阳最后缩成一颗白矮星，只有地球那么大，慢慢变凉。'],[11.2,'别的星系看不见了','宇宙越胀越快，远处的星系都会退到看不见的地方。天上只剩自己这一团星星。'],[12.5,'红矮星','比邻星这样的小红矮星最省燃料，能亮好几万亿年。'],[14,'最后一颗星熄灭','大约一百万亿年后，最后的恒星也熄灭了。宇宙进入黑暗时代。'],
 [15,'行星被甩飞','偶尔有星星擦肩而过，把行星从轨道上甩出去。'],[20,'星系散了','星系里剩下的东西，要么被甩出去，要么掉进中间的大黑洞。'],[34,'石头也会消失吗','如果质子会衰变，大约这时候连石头都会慢慢消失。科学家还不确定。'],[67,'小黑洞蒸发','太阳那么重的黑洞，会慢慢漏光能量，最后蒸发掉。'],[100,'最后的黑洞','最大的黑洞也蒸发完了。'],
 [101,'之后','宇宙又冷又暗又空，很久很久都不会再发生什么。猫说：那我再睡一会儿。']];
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,L=0,V=0,hold=0,seen=LS.get('future',{}),next=0,stars=[],gal=[],bh=[];
-for(var i=0;i<220;i++)stars.push([Math.random(),Math.random(),Math.random()*1.3+.3,Math.random()]);
-for(var i=0;i<14;i++)gal.push([Math.random(),Math.random()*.7,rnd(6,16),Math.random()*3,Math.random()]);
-[67,80,90,97,100].forEach(function(t,i){bh.push([rnd(.15,.85),rnd(.15,.7),6+i*2.5,t])});
+var streak=0,best=LS.get('future2',0),pair=null,locked=false;
 function $(i){return document.getElementById(i)}
-function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-function yr(l){if(l<.05)return '现在';if(l>=16)return '10 的 '+Math.floor(l)+' 次方 年后';return fmt(Math.pow(10,l))+' 年后'}
-function sm(a,b,x){var t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)}
-function circ(x,y,r,c){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,Math.max(.5,r),0,7);cx.fill()}
-function draw(){var near=0;for(var i=next;i<E.length;i++)if(E[i][0]-L<.3&&E[i][0]>=L){near=1;break}
- V+=((hold>0?(near?.3:L<15?.9:4):0)-V)*.08;L=cl(L+V/60,0,101.2);if(L<=0&&V<0)V=0;
- cx.fillStyle='#03040a';cx.fillRect(0,0,W,H);
- var sa=1-sm(13,14.5,L);stars.forEach(function(s){if(s[3]>sa)return;cx.fillStyle='rgba(255,255,255,'+(.4+.6*s[3])+')';cx.fillRect(s[0]*W,s[1]*H,s[2],s[2])});
- var ga=1-sm(10.6,11.3,L);gal.forEach(function(g){if(g[4]>ga)return;cx.save();cx.translate(g[0]*W,g[1]*H);cx.rotate(g[3]);var gr=cx.createRadialGradient(0,0,0,0,0,g[2]);gr.addColorStop(0,'rgba(255,240,220,.7)');gr.addColorStop(1,'rgba(150,170,255,0)');cx.fillStyle=gr;cx.scale(1,.4);cx.beginPath();cx.arc(0,0,g[2],0,7);cx.fill();cx.restore()});
- var ax=sm(8.8,9.65,L),am=sm(9.65,9.8,L);if(ax>0&&L<11.5){var ar=20+ax*120,ag=cx.createRadialGradient(W*.78,H*.2,0,W*.78,H*.2,ar);ag.addColorStop(0,'rgba(255,245,230,'+(.6+am*.3)+')');ag.addColorStop(1,'rgba(160,170,255,0)');cx.save();cx.translate(W*.78,H*.2);cx.rotate(.6);cx.scale(1,.45+am*.4);cx.translate(-W*.78,-H*.2);cx.fillStyle=ag;cx.beginPath();cx.arc(W*.78,H*.2,ar,0,7);cx.fill();cx.restore()}
- var sx=W*.22,sy=H*.38,rg=sm(9.62,9.88,L),wd=sm(9.88,9.93,L);
- if(wd<1){var sr=18+rg*Math.max(W,H)*.42,c1=rg<.5?'#fff1b0':'#ffb070',c2=rg<.5?'#ffb400':'#e0402a';var sg=cx.createRadialGradient(sx,sy,0,sx,sy,sr*1.3);sg.addColorStop(0,c1);sg.addColorStop(.7,c2);sg.addColorStop(1,'rgba(200,40,20,0)');cx.globalAlpha=1-wd;cx.fillStyle=sg;cx.beginPath();cx.arc(sx,sy,sr*1.3,0,7);cx.fill();cx.globalAlpha=1}
- if(wd>0){var dim=1-sm(10,15,L);if(dim>0){circ(sx,sy,6*wd,'rgba(220,235,255,'+dim+')');var hg=cx.createRadialGradient(sx,sy,0,sx,sy,22);hg.addColorStop(0,'rgba(200,220,255,'+(.4*dim)+')');hg.addColorStop(1,'rgba(200,220,255,0)');cx.fillStyle=hg;cx.beginPath();cx.arc(sx,sy,22,0,7);cx.fill()}}
- var rd=sm(11.5,12.5,L)*(1-sm(13.5,14,L));if(rd>0)[[.6,.7],[.85,.45],[.4,.82]].forEach(function(p){circ(p[0]*W,p[1]*H,3,'rgba(255,90,60,'+rd+')')});
- var ex=W*.62,ey=H*.6,er=36,gone=sm(9.86,9.9,L);
- if(gone<1){var dry=sm(8.85,9.1,L),burn=sm(9.75,9.86,L);cx.globalAlpha=1-gone;
-  circ(ex,ey,er,'rgb('+[Math.round(40+dry*130+burn*60),Math.round(110+dry*20-burn*80),Math.round(200-dry*130-burn*50)]+')');
-  var mg=sm(7.5,8.4,L);[[-.4,-.3,.35],[.35,-.1,.3],[-.1,.45,.28],[.45,.45,.18]].forEach(function(b){var bx=b[0]*(1-mg*.85),by=b[1]*(1-mg*.85);circ(ex+bx*er,ey+by*er,b[2]*er*(1+mg*.4),dry>.5?'rgba(150,90,50,'+(1-burn)+')':'rgba(70,150,80,'+(1-burn)+')')});
-  var mo=1+sm(5,9.8,L)*.6,ma=performance.now()/2000;circ(ex+Math.cos(ma)*er*1.9*mo,ey+Math.sin(ma)*er*.6*mo,er*.27/mo,'#cfcfc8');
-  cat(ex,ey-er-7,1);cx.globalAlpha=1}
- if(L>9.8){var a=sm(9.8,9.86,L),bx=W*.5,by=H*.74+Math.sin(performance.now()/700)*4;cx.globalAlpha=a;cx.fillStyle='#8892b8';cx.beginPath();cx.ellipse(bx,by,30,14,0,0,7);cx.fill();circ(bx,by-6,12,'rgba(170,210,255,.5)');cat(bx,by-6,.8);cx.globalAlpha=1}
- bh.forEach(function(b){var t=sm(19,21,L)*(1-sm(b[3]-3,b[3],L));if(t<=0)return;var x=b[0]*W,y=b[1]*H,r=b[2]*t;var rg2=cx.createRadialGradient(x,y,r*.8,x,y,r*2.2);rg2.addColorStop(0,'rgba(255,150,60,.55)');rg2.addColorStop(1,'rgba(255,150,60,0)');cx.fillStyle=rg2;cx.beginPath();cx.arc(x,y,r*2.2,0,7);cx.fill();circ(x,y,r,'#000')});
- for(;next<E.length&&L>=E[next][0];next++)hit(next);
- $('yr').textContent=yr(L);requestAnimationFrame(draw)}
-function cat(x,y,s){cx.fillStyle='#f39a3c';cx.beginPath();cx.ellipse(x,y+2*s,7*s,5*s,0,0,7);cx.fill();circ(x+5*s,y-4*s,5*s,'#f39a3c');cx.beginPath();cx.moveTo(x+1*s,y-7*s);cx.lineTo(x+2*s,y-12*s);cx.lineTo(x+5*s,y-9*s);cx.moveTo(x+6*s,y-9*s);cx.lineTo(x+9*s,y-12*s);cx.lineTo(x+10*s,y-6*s);cx.fill()}
-function hit(i){V=0;$('info').innerHTML='<b>'+E[i][1]+'</b> <span class="mut">'+yr(E[i][0])+'</span><br>'+E[i][2];if(!seen[i]){seen[i]=1;LS.set('future',seen)}S.tone(260+i*20,.5,'sine',.05);upLog();if(i===E.length-1)setTimeout(function(){panel('<h3>到头了</h3><p>从现在到这里，过去了大概 10 的 101 次方年。</p><p>宇宙到现在才一百三十八亿年，连这个时间的零头的零头都不到。</p><p>看到了 '+Object.keys(seen).length+' / '+E.length+' 件事。</p>')},800)}
-function upLog(){$('log').textContent='看到了 '+Object.keys(seen).length+' / '+E.length}
-var g=$('go');g.onpointerdown=function(e){e.preventDefault();hold=1};g.onpointerup=g.onpointerleave=g.onpointercancel=function(){hold=0};
-addEventListener('keydown',function(e){if(e.key===' '||e.key==='ArrowRight')hold=1});addEventListener('keyup',function(){hold=0});
-$('back').onclick=function(){L=0;V=0;next=0;$('info').innerHTML='<b>回到现在</b><br>按住快进，再看一遍。'};
-$('log').onclick=function(){panel('<h3>看到了 '+Object.keys(seen).length+' / '+E.length+'</h3>'+E.map(function(e,i){return '<p class="'+(seen[i]?'':'mut')+'">'+(seen[i]?yr(e[0])+'：'+e[1]:'还没到')+'</p>'}).join(''))};
-size();addEventListener('resize',size);sndBtn();upLog();requestAnimationFrame(draw);
+function yrs(l){if(l<.5)return '现在';if(l>=16)return '10 的 '+Math.floor(l)+' 次方年后';return fmt(Math.pow(10,l))+' 年后'}
+function newPair(){locked=false;var a,b,g=0;do{a=E[ri(E.length)];b=E[ri(E.length)]}while((a===b||Math.abs(a[0]-b[0])<.35)&&g++<200);pair=[a,b];
+ ['a','b'].forEach(function(k,i){var e=$(k);e.className='ev';e.innerHTML='<b>'+pair[i][1]+'</b>'+pair[i][2]});$('say').textContent='';$('nx').style.display='none';$('sc').textContent='连对 '+streak+(best?' · 最高 '+best:'')}
+function pick(i){if(locked)return;locked=true;var first=pair[0][0]<pair[1][0]?0:1;
+ ['a','b'].forEach(function(k,j){var e=$(k);e.className='ev '+(j===first?'ok':(j===i?'no':''));e.innerHTML+='<small>'+yrs(pair[j][0])+'</small>'});
+ if(i===first){streak++;if(streak>best){best=streak;LS.set('future2',best)}$('say').textContent='对了。'+pair[first][1]+'要早得多。';S.tone(660,.12,'triangle',.07);[]}
+ else{$('say').textContent='不对。'+pair[first][1]+'先发生。你连对了 '+streak+' 次。';streak=0;S.tone(200,.25,'sawtooth',.07)}
+ $('sc').textContent='连对 '+streak+(best?' · 最高 '+best:'');$('nx').style.display='block'}
+$('a').onclick=function(){pick(0)};$('b').onclick=function(){pick(1)};$('nx').onclick=newPair;sndBtn();newPair();
 </script></body></html>
