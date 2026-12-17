@@ -14555,6 +14555,52 @@ async function enterExit(tab, key) {
             report('IND257 荒野联机 W9a W9b：收到邀请弹卡片、存档键分开、画出别人、掉线撤掉', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND258')) {
+            // IND258 荒野联机 W9c：我挖掉的树/捡的东西/打死的动物/盖的房子每秒发 WL_MOD 一次，只发新的；收到别人的 WL_MOD 当场改（树没了、地上的没了、动物没了、多一间房），树两边都挖取剩得少的；新人进来发 WL_HELLO，房主回整份
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indSlotStart('wild'); WLN.on = true; WLN.seed = null; true;`);
+            if (!(await until(T, `ind && !ind.loading && ind.wildMode && !!ind.wl`, 20000))) bad.push('进不去荒野');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__S = []; wnSend = function (m) { window.__S.push(m); }; WLN.hello = true; WLN.host = false; true;`);
+                let r = await J(`(function(){ let W = ind.wl, o = {}, ks = Object.keys(W.cn).filter(function (k) { return W.cn[k].length > 1; }); o.k = ks[0]; let L = W.cn[o.k]; o.a = L[0].id; o.b = L[1].id; o.an = L[0].n; return o; })()`);
+                if (!r.k) { bad.push('没有可测的树'); }
+                else {
+                    // 本地挖一棵：一秒后应发出，再过一秒不重发
+                    await T.eval(`(function(){ let L = ind.wl.cn['${r.k}']; L[0].dead = true; L[0].n = 0; ind.nodes = ind.nodes.filter(function (x) { return x !== L[0]; }); wnModTick(1.1); })(); true;`);
+                    let s1 = await J(`window.__S.map(function (m) { return JSON.stringify(m); })`);
+                    if (!s1.some(function (x) { return x.indexOf('WL_MOD') > 0 && x.indexOf('"n":[["' + r.k + '",' + r.a + ',0]') > 0; })) bad.push('本地挖掉没发出 ' + s1.join(';').slice(0, 200));
+                    await T.eval(`window.__S.length = 0; wnModTick(1.1); true;`);
+                    if ((await T.eval(`window.__S.length`)) !== 0) bad.push('没新改动还在发');
+                    // 别人挖了另一棵：当场没了；别人只砍到剩 1，我这边剩得更少取更少
+                    await T.eval(`wnOn({ type: 'WL_MOD', sender: '乙', n: [['${r.k}', ${r.b}, 0]], g: [], a: [], h: [] }); true;`);
+                    let r2 = await J(`(function(){ let L = ind.wl.cn['${r.k}'], b = L.filter(function (x) { return x.id === ${r.b}; })[0]; return { dead: !b || b.dead, inNodes: ind.nodes.some(function (x) { return x.id === ${r.b} && x.wk === '${r.k}'; }), mod: ind.wl.nmods['${r.k}'][${r.b}] }; })()`);
+                    if (!(r2.dead && !r2.inNodes && r2.mod === 0)) bad.push('别人挖的树没消失 ' + JSON.stringify(r2));
+                    await T.eval(`wnOn({ type: 'WL_MOD', sender: '乙', n: [['${r.k}', 99999, 5]] }); wnOn({ type: 'WL_MOD', sender: '乙', n: [['${r.k}', 99999, 7]] }); true;`);
+                    if ((await T.eval(`ind.wl.nmods['${r.k}'][99999]`)) !== 5) bad.push('两边都挖没取少的');
+                    // 地上的东西和动物
+                    await T.eval(`(function(){ let W = ind.wl; W.cg['9,9'] = [{ id: 77, k: 'stone', x: 0, z: 0 }]; ind.tripGround.push(W.cg['9,9'][0]); W.ca['9,9'] = [{ id: 88, x: 0, z: 0 }]; ind.wild.push(W.ca['9,9'][0]); })(); wnOn({ type: 'WL_MOD', sender: '乙', n: [], g: [['9,9', 77]], a: [['9,9', 88]], h: [] }); true;`);
+                    let r3 = await J(`({ g: ind.tripGround.some(function (x) { return x.id === 77; }), a: ind.wild.some(function (x) { return x.id === 88; }), gm: ind.wl.gmods['9,9'], am: ind.wl.amods['9,9'] })`);
+                    if (r3.g || r3.a || !r3.gm || !r3.am) bad.push('地上的或动物没处理 ' + JSON.stringify(r3));
+                    // 房子
+                    let hn = await T.eval(`ind.base.houses.length`);
+                    await T.eval(`wnOn({ type: 'WL_MOD', sender: '乙', n: [], g: [], a: [], h: [{ ty: Object.keys(IND_HOUSE)[0], x: 40.5, z: 41.5, side: 1 }] }); wnOn({ type: 'WL_MOD', sender: '乙', n: [], g: [], a: [], h: [{ ty: Object.keys(IND_HOUSE)[0], x: 40.5, z: 41.5, side: 1 }] }); true;`);
+                    if ((await T.eval(`ind.base.houses.length`)) !== hn + 1) bad.push('房子没多一间或重复了');
+                    // 乱数据不炸
+                    await T.eval(`wnOn({ type: 'WL_MOD', sender: '乙', n: 5, g: [['bad', 1]], a: [[1]], h: [null, { ty: 'zzz' }] }); true;`);
+                    // HELLO：房主回整份，非房主不回
+                    await T.eval(`window.__S.length = 0; WLN.host = true; wnOn({ type: 'WL_HELLO', sender: '丙' }); true;`);
+                    let sn = await J(`window.__S.length ? window.__S[0] : null`);
+                    if (!sn || sn.type !== 'WL_MOD' || !(sn.n.length && sn.h.length)) bad.push('房主没回整份 ' + JSON.stringify(sn).slice(0, 150));
+                    await T.eval(`window.__S.length = 0; WLN.host = false; wnOn({ type: 'WL_HELLO', sender: '丙' }); true;`);
+                    if ((await T.eval(`window.__S.length`)) !== 0) bad.push('不是房主也回了');
+                }
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('IND258 荒野联机 W9c：改动每秒发一次、收到当场生效、取少的、新人拿整份', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND236')) {
             // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
             const bad = [];
