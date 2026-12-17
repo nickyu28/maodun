@@ -87,17 +87,20 @@ async function pan(n, walkN, fight, turn) {
     let M = maze[0], T = TILE;
     function bfs(sx, sz) {
       let prev = {}, dist = {}, q = [[sx, sz]], order = []; dist[sx + ',' + sz] = 0;
-      while (q.length) { let c = q.shift(); order.push(c); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { let x = c[0] + d[0], z = c[1] + d[1], k = x + ',' + z; if (k in dist || !M[z] || !M[z][x] || M[z][x].type !== 0 || M[z][x].isGoldShop || M[z][x].isPotionRoom || M[z][x].table) return; dist[k] = dist[c[0] + ',' + c[1]] + 1; prev[k] = c; q.push([x, z]); }); }
+      while (q.length) { let c = q.shift(); order.push(c); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { let x = c[0] + d[0], z = c[1] + d[1], k = x + ',' + z; if (k in dist || !M[z] || !M[z][x] || (M[z][x].type !== 0 && M[z][x].type !== 2) || M[z][x].isGoldShop || M[z][x].isPotionRoom) return; dist[k] = dist[c[0] + ',' + c[1]] + 1; prev[k] = c; q.push([x, z]); }); }
       return { prev: prev, dist: dist, order: order };
     }
-    // 只走空地格子（type 0），金币店、药水屋也绕开
+    // 走空地和桌子（通道常被桌子堵住，猫会跳上去走过去），金币店、药水屋绕开
     // 从出生格找最远的那一格（一下子挪太远会被游戏拉回去，所以不瞬移，从出生点走）
     let b1 = bfs(Math.round(camera.position.x / T), Math.round(camera.position.z / T)), last = b1.order[b1.order.length - 1];
     let path = [], c = last; while (c) { path.unshift(c); c = b1.prev[c[0] + ',' + c[1]]; }
     // 按着 W 走会在拐角蹭墙卡住，所以直接沿着格子中心平移（每帧 0.7，大概是走路的速度），镜头朝向慢慢跟上
-    let i = 1, V = 0.7;
+    let i = 1, V = 0.7, Y0 = camera.position.y;
     return function (turnOnly) {
       if (i >= path.length) return;
+      let cz = Math.round(camera.position.z / T), cx = Math.round(camera.position.x / T), here = M[cz] && M[cz][cx];
+      let ty = Y0 + ((here && here.type === 2) || (M[path[i][1]][path[i][0]].type === 2 && Math.hypot(path[i][0] * T - camera.position.x, path[i][1] * T - camera.position.z) < T * 0.7) ? 9 : 0);
+      camera.position.y += (ty - camera.position.y) * 0.3;   // 上下桌子像跳了一下
       let dx = path[i][0] * T - camera.position.x, dz = path[i][1] * T - camera.position.z, L = Math.sqrt(dx * dx + dz * dz);
       let j = Math.min(i + 1, path.length - 1), ax = path[j][0] * T - camera.position.x, az = path[j][1] * T - camera.position.z;
       let look = L < T * 0.6 && j > i ? Math.atan2(-ax, -az) : Math.atan2(-dx, -dz);   // 快到拐角就提前往下一段转
