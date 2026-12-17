@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>陨石砸下来</title>
+<!doctype html><html lang="zh"><head><title>套猫圈</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -32,98 +32,42 @@ function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(
 function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
 addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
 </script>
-
 <style>
 body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
-#top{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-right:80px}
+#top{display:flex;gap:10px;align-items:center;padding:8px 10px;padding-right:80px;flex-wrap:wrap}
 #top b{color:var(--g)}
 #wrap{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#hint{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
-#res{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(14,18,40,.93);border:1px solid var(--l);border-radius:12px;padding:8px 12px;font-size:13px;display:none;max-height:55%;overflow:auto}
-#res p{margin:3px 0}#res b{color:var(--g)}
-#res i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.ctl{padding:4px 12px;font-size:13px}
-.ctl label{display:flex;align-items:center;gap:8px;margin:3px 0}
-.ctl label span{width:44px;color:var(--d);flex:0 0 auto}
-.ctl label em{width:84px;text-align:right;font-style:normal;flex:0 0 auto}
-input[type=range]{flex:1;min-width:0;accent-color:var(--g)}
-.row{display:flex;gap:6px;padding:4px 12px 10px;overflow-x:auto}
-.row button{flex:0 0 auto;font-size:13px;padding:5px 10px}
-.row button.on{border-color:var(--g);background:#3a2f0c}
 </style></head><body>
-<div id="top"><b>陨石砸下来</b><span class="mut" style="font-size:13px">点地图，选一个地方砸</span></div>
-<div id="wrap"><canvas id="c"></canvas><div id="hint">中间那片是猫城</div><div id="res"></div></div>
-<div class="ctl">
-<label><span>大小</span><input type="range" id="sz" min="0" max="1000" value="380"><em id="szv"></em></label>
-<label><span>速度</span><input type="range" id="vel" min="11" max="72" value="20"><em id="velv"></em></label>
-<label><span>角度</span><input type="range" id="ang" min="15" max="90" value="45"><em id="angv"></em></label>
-</div>
-<div class="row"><button data-m="0">冰</button><button data-m="1" class="on">石头</button><button data-m="2">铁</button><span style="width:8px"></span><button data-p="0">苏丹那块</button><button data-p="1">远东铁雨</button><button data-p="2">德国大盆地</button><button data-p="3">假如是贝努</button></div>
+<div id="top"><b>陨石砸下来</b><span id="hud" class="mut" style="font-size:13px"></span></div>
+<div id="wrap"><canvas id="c"></canvas></div>
 <script>
-var MATS=[['冰',1000,150],['石头',3000,80],['铁',7800,12]],mat=1;
-var PRE=[{L:4,v:12.8,a:20,m:1,t:'2008 年，一块四米宽的石头在苏丹上空炸开。人们提前几个小时就算出了它的位置。'},{L:12,v:14,a:40,m:2,t:'1947 年，一块铁陨石在俄罗斯远东裂成无数块，地上留下一百多个坑。'},{L:1500,v:20,a:45,m:1,t:'一千五百万年前，一块石头砸在德国南部，留下二十多公里宽的大盆地。那里现在是个小镇。'},{L:490,v:12,a:45,m:1,t:'贝努是一颗真实的小行星，大约五百米宽。它不会撞地球，这里只是假装。'}];
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),Wd,Hd,vx=0,vy=0,sc=8,tsc=8,tvx=0,tvy=0,hit=null,anim=0,land=null,LW=0,LH=0;
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,best=LS.get('meteor2',0),last=0,dt=0;
+var rocks,shots,booms,houses,score,t,started=false,over=false,ammo,spawnT,reload;
 function $(i){return document.getElementById(i)}
-function Lm(){return Math.pow(10,+$('sz').value/1000*4.3)}
-function fm(m){return m>=1000?(m/1000>=100?Math.round(m/1000):(m/1000).toFixed(1))+' 公里':Math.round(m)+' 米'}
-function upd(){$('szv').textContent=fm(Lm());$('velv').textContent=$('vel').value+' 公里/秒';$('angv').textContent=$('ang').value+' 度'}
-['sz','vel','ang'].forEach(function(k){$(k).oninput=upd});
-document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){mat=+b.dataset.m;document.querySelectorAll('[data-m]').forEach(function(z){z.classList.remove('on')});b.classList.add('on')}});
-document.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){var p=PRE[+b.dataset.p];$('sz').value=Math.log10(p.L)/4.3*1000;$('vel').value=Math.round(p.v);$('ang').value=p.a;mat=p.m;document.querySelectorAll('[data-m]').forEach(function(z){z.classList.toggle('on',+z.dataset.m===mat)});upd();fire(0,0,p.t)}});
-function hsh(x,y){var h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)}
-function vn(x,y){var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);var a=hsh(xi,yi),b=hsh(xi+1,yi),c=hsh(xi,yi+1),d=hsh(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
-function raw(x,y){var f=0,a=1,s=1/900;for(var o=0;o<7;o++){f+=vn(x*s+o*17,y*s-o*9)*a;a*=.5;s*=2.1}return f/1.98}
-var F0=raw(0,0);function terr(x,y){var r=Math.hypot(x,y);return raw(x,y)+(.66-F0)*Math.exp(-r*r/(300*300))}
-function size(){var r=cv.getBoundingClientRect();Wd=r.width||360;Hd=r.height||560;cv.width=Wd*devicePixelRatio;cv.height=Hd*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);land=null}
-function toW(px,py){return[(px-Wd/2)/sc+vx,(py-Hd/2)/sc+vy]}
-function toS(x,y){return[(x-vx)*sc+Wd/2,(y-vy)*sc+Hd/2]}
-var lkey='';function bake(){var k=[Math.round(vx*100),Math.round(vy*100),sc.toPrecision(4),Wd].join();if(k===lkey&&land)return;lkey=k;
- var s=4;LW=Math.ceil(Wd/s);LH=Math.ceil(Hd/s);var id=cx.createImageData(LW,LH),d=id.data;
- for(var j=0;j<LH;j++)for(var i=0;i<LW;i++){var w=toW(i*s+s/2,j*s+s/2),h=terr(w[0],w[1]),p=(j*LW+i)*4,r,g,b;
-  if(h<.5){var t=h/.5;r=18+t*20;g=40+t*50;b=80+t*70}else if(h<.52){r=200;g=190;b=140}else if(h<.75){var t2=(h-.52)/.23;r=60+t2*40;g=120-t2*20;b=60}else{r=130;g=120;b=110}
-  var rr=Math.hypot(w[0],w[1]);if(rr<12&&h>=.5){var city=(Math.floor(w[0]*2)+Math.floor(w[1]*2))%2===0;r=city?170:150;g=city?165:150;b=city?175:160;if(Math.abs(w[0]%2)<.12||Math.abs(w[1]%2)<.12){r=g=b=90}}
-  d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255}
- land=document.createElement('canvas');land.width=LW;land.height=LH;land.getContext('2d').putImageData(id,0,0)}
-function calc(L,v,ang,m){var rho=MATS[m][1];var mass=rho*Math.PI/6*L*L*L;var E=.5*mass*v*v*1e6;var kt=E/4.184e12;
- var air=L<MATS[m][2]*(20/v)*(ang<30?1.3:1);var R={E:E,kt:kt,air:air,L:L};
- var w3=Math.pow(kt,1/3);R.r5=.69*w3;R.r1=1.87*w3;R.th=.77*Math.pow(kt,.41);
- if(air){var f=Math.min(1,L/MATS[m][2]);R.alt=Math.max(5,40-30*f);R.r5*=f*.8;if(R.alt>20)R.r5=0;R.r1*=(ang<30?2.2:1.4);R.th*=.25*f;R.cr=0;if(R.r5<.05)R.r5=0}
- else{var g=9.81,vt=v*1000,s=Math.sin(ang*Math.PI/180);var dtc=1.161*Math.pow(rho/2500,1/3)*Math.pow(L,.78)*Math.pow(vt,.44)*Math.pow(g,-.22)*Math.pow(s,1/3);
-  var dfr=dtc*1.25>3200?1.17*Math.pow(dtc,1.13)/Math.pow(3200,.13):dtc*1.25;R.cr=dfr/1000;R.fb=.002*Math.pow(E,1/3)/1000;R.mag=.67*Math.log10(E)-5.87;R.th=Math.min(R.th,Math.sqrt(2*6371*R.fb)+R.fb)}
- ['r1','r5','th'].forEach(function(k){R[k]=Math.min(R[k],20000)});return R}
-function rr(k){return k>=20000?'全世界':fmtkm(k)+' 以内'}
-function fmtkm(k){return k>=1?(k>=100?Math.round(k):k.toFixed(1))+' 公里':Math.round(k*1000)+' 米'}
-function tnt(kt){if(kt<1)return Math.round(kt*1000)+' 吨';if(kt<1000)return (kt<10?kt.toFixed(1):Math.round(kt))+' 千吨';var mt=kt/1000;if(mt<1e4)return (mt<10?mt.toFixed(1):Math.round(mt))+' 百万吨';return fmt(mt*1e6)+' 吨'}
-var COLS={cr:'#2a1a10',fb:'#ffb347',th:'#ff6b3d',r5:'#ff3b6b',r1:'#6fb6ff'};
-function fire(x,y,note){var L=Lm(),v=+$('vel').value,a=+$('ang').value;var R=calc(L,v,a,mat);hit={x:x,y:y,R:R,t:0,note:note||''};anim=0;$('res').style.display='none';$('hint').style.display='none';
- var big=Math.max(R.r1,R.cr||0,R.fb||0,R.th,.3);tsc=Math.min(Wd,Hd)*.42/big;tvx=x;tvy=y;S.noise(1.2,.12)}
-function show(){var R=hit.R,h=[];var hiro=R.kt/15;
- h.push('<p>撞击能量大约 <b>'+tnt(R.kt)+'</b> 炸药，'+(hiro>=1?'相当于 <b>'+fmt(hiro)+'</b> 颗广岛原子弹。':'比一颗原子弹小。')+'</p>');
- if(R.air)h.push('<p>它太小了，在 <b>'+Math.round(R.alt)+' 公里</b>高的天上就炸开了，没砸出坑。</p>');
- else{h.push('<p><i style="background:'+COLS.cr+';border:1px solid #fff"></i>砸出一个 <b>'+fmtkm(R.cr)+'</b> 宽的坑。</p>');h.push('<p><i style="background:'+COLS.fb+'"></i>火球半径 '+fmtkm(R.fb)+'。</p>');
-  if(R.mag>4)h.push('<p>震动相当于 <b>'+R.mag.toFixed(1)+' 级</b>地震'+(R.mag>9.5?'，比人类记录过最大的地震还大':'')+'。</p>')}
- if(R.th>.05)h.push('<p><i style="background:'+COLS.th+'"></i>'+rr(R.th)+'，热得能把人烫伤。</p>');
- if(R.r5>0)h.push('<p><i style="background:'+COLS.r5+'"></i>'+rr(R.r5)+'，大部分房子会被吹倒。</p>');
- h.push('<p><i style="background:'+COLS.r1+'"></i>'+rr(R.r1)+'，窗户都会被震碎。</p>');
- var cityR=12,dd=Math.hypot(hit.x,hit.y);if(dd<R.r1+cityR)h.push('<p>'+(dd<R.r5?'猫城被砸中了。猫们都提前躲进了地下室。':'猫城的窗户碎了一地，猫们都被吓醒了。')+'</p>');else h.push('<p class="mut">猫城离得远，猫们只看到天边一道光。</p>');
- if(hit.note)h.push('<p class="mut">'+hit.note+'</p>');h.push('<p class="mut">都是大概算的。点地图再砸一次。</p>');
- $('res').innerHTML=h.join('');$('res').style.display='block'}
-cv.onclick=function(e){var r=cv.getBoundingClientRect();var w=toW(e.clientX-r.left,e.clientY-r.top);fire(w[0],w[1])};
-$('res').onclick=function(){this.style.display='none'};
-var lt=performance.now();
-function loop(t){var dt=Math.min(.05,(t-lt)/1000);lt=t;
- if(hit){hit.t+=dt;if(hit.t>.9){var k=Math.min(1,dt*2.5);sc=Math.exp(Math.log(sc)+(Math.log(tsc)-Math.log(sc))*k);vx+=(tvx-vx)*k;vy+=(tvy-vy)*k}}
- bake();cx.imageSmoothingEnabled=true;cx.drawImage(land,0,0,LW*4,LH*4);
- var c0=toS(0,0);cx.fillStyle='#fff';cx.font='12px system-ui';cx.textAlign='center';if(sc*12>18)cx.fillText('猫城',c0[0],c0[1]-sc*12-4);else{cx.beginPath();cx.arc(c0[0],c0[1],3,0,7);cx.fill();cx.fillText('猫城',c0[0],c0[1]-6)}
- if(hit){var p=toS(hit.x,hit.y),R=hit.R,tt=hit.t;
-  if(tt<.9){var k=tt/.9;var sx=p[0]+(1-k)*Wd*.8,sy=p[1]-(1-k)*Hd*.9;cx.strokeStyle='rgba(255,220,150,.8)';cx.lineWidth=3;cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(sx+40,sy-45);cx.stroke();cx.fillStyle='#fff';cx.beginPath();cx.arc(sx,sy,4,0,7);cx.fill()}
-  else{var g=Math.min(1,(tt-.9)/1.6);
-   [['r1',.18],['r5',.25],['th',.25],['fb',.35],['cr',.85]].forEach(function(q){var rad=R[q[0]];if(!rad)return;var px=rad*sc*g;cx.fillStyle=COLS[q[0]];cx.globalAlpha=q[1];cx.beginPath();cx.arc(p[0],p[1],px,0,7);cx.fill();cx.globalAlpha=.9;cx.strokeStyle=COLS[q[0]];cx.lineWidth=1.5;cx.stroke();cx.globalAlpha=1});
-   if(tt<1.3){cx.fillStyle='rgba(255,255,255,'+(1-(tt-.9)/.4)+')';cx.fillRect(0,0,Wd,Hd)}
-   if(tt>2.6&&!hit.shown){hit.shown=1;show()}}}
- var bar=100/sc,u=1;var nice=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];for(var i=0;i<nice.length;i++)if(nice[i]<=bar)u=nice[i];
- cx.fillStyle='#fff';cx.fillRect(10,44,u*sc,3);cx.textAlign='left';cx.fillText(fmtkm(u),10,38);
- requestAnimationFrame(loop)}
-size();upd();sndBtn();addEventListener('resize',size);requestAnimationFrame(loop);
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function reset(){rocks=[];shots=[];booms=[];score=0;t=0;ammo=6;spawnT=1;reload=0;over=false;started=true;houses=[];for(var i=0;i<6;i++)houses.push({x:W*(.1+i*.16),alive:true});hud()}
+function hud(){var n=houses?houses.filter(function(h){return h.alive}).length:6;$('hud').textContent='猫屋 '+n+'　拦下 '+(score||0)+'　弹药 '+(ammo||0)+'　最好 '+best}
+function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+cv.onpointerdown=function(e){if(!started){reset();return}if(over)return;var p=pos(e);if(ammo<=0||p[1]>H-40)return;ammo--;var bx=W/2,by=H-30,d=Math.hypot(p[0]-bx,p[1]-by),sp=520;shots.push({x:bx,y:by,tx:p[0],ty:p[1],vx:(p[0]-bx)/d*sp,vy:(p[1]-by)/d*sp,d:d,run:0});S.tone(300,.08,'square',.04);hud()};
+function end(){over=true;var nb=score>best;if(nb){best=score;LS.set('meteor2',best)}hud();panel('<h3>猫城没了</h3><p>拦下 '+score+' 颗。'+(nb?'新纪录。':'')+'</p>',function(){started=false;over=false})}
+function boom(x,y,r){booms.push({x:x,y:y,r:0,max:r,life:0});S.noise(.15,.08)}
+function loop(ts){dt=Math.min(.05,(ts-last)/1000);last=ts;if(started&&!over)step();draw();requestAnimationFrame(loop)}
+function step(){t+=dt;reload+=dt;if(reload>1.1&&ammo<6){ammo++;reload=0;hud()}
+ spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.45,1.5-t*.018);var tg=houses[ri(houses.length)],big=Math.random()<.2;rocks.push({x:rnd(0,W),y:-20,tx:tg.x,ty:H-40,sp:rnd(55,85)+t*1.1,r:big?18:11,hp:big?2:1})}
+ rocks.forEach(function(k){var dx=k.tx-k.x,dy=k.ty-k.y,d=Math.hypot(dx,dy);k.x+=dx/d*k.sp*dt;k.y+=dy/d*k.sp*dt;k.d=d});
+ shots.forEach(function(s){s.x+=s.vx*dt;s.y+=s.vy*dt;s.run+=520*dt;if(s.run>=s.d){s.dead=true;boom(s.tx,s.ty,64)}});shots=shots.filter(function(s){return !s.dead});
+ booms.forEach(function(b){b.life+=dt;b.r=b.max*Math.sin(Math.min(1,b.life/.7)*Math.PI)});booms=booms.filter(function(b){return b.life<.7});
+ rocks.forEach(function(k){booms.forEach(function(b){if(Math.hypot(k.x-b.x,k.y-b.y)<b.r+k.r&&!k.hit){k.hit=true;k.hp--;if(k.hp<=0){k.dead=true;score++;S.tone(520,.08,'triangle',.05)}setTimeout(function(){k.hit=false},250)}});
+  if(!k.dead&&k.d<8){k.dead=true;var h=houses.filter(function(x){return x.alive}).sort(function(a,b){return Math.abs(a.x-k.x)-Math.abs(b.x-k.x)})[0];if(h)h.alive=false;boom(k.x,k.y,50);hud();if(!houses.some(function(x){return x.alive}))end()}});
+ rocks=rocks.filter(function(k){return !k.dead})}
+function draw(){cx.fillStyle='#0d1126';cx.fillRect(0,0,W,H);
+ if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('陨石要砸猫屋了，点天空发射拦截弹',W/2,H/2-10);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('弹在点的位置炸开，炸圈里的陨石会碎。点一下开始',W/2,H/2+18);return}
+ cx.fillStyle='#1c2347';cx.fillRect(0,H-34,W,34);
+ houses.forEach(function(h){if(h.alive){cx.fillStyle='#f0a64a';cx.fillRect(h.x-14,H-52,28,18);cx.beginPath();cx.moveTo(h.x-18,H-52);cx.lineTo(h.x,H-68);cx.lineTo(h.x+18,H-52);cx.fill()}else{cx.fillStyle='#3a2f2f';cx.fillRect(h.x-14,H-40,28,6)}});
+ cx.fillStyle='#6fb6ff';cx.beginPath();cx.arc(W/2,H-30,10,0,7);cx.fill();
+ rocks.forEach(function(k){cx.fillStyle=k.hp>1?'#b0705a':'#d08a6c';cx.beginPath();cx.arc(k.x,k.y,k.r,0,7);cx.fill();cx.strokeStyle='rgba(255,140,80,.5)';cx.lineWidth=3;cx.beginPath();cx.moveTo(k.x,k.y);cx.lineTo(k.x-(k.tx-k.x)/k.d*26,k.y-(k.ty-k.y)/k.d*26);cx.stroke()});
+ shots.forEach(function(s){cx.fillStyle='#ffc857';cx.beginPath();cx.arc(s.x,s.y,4,0,7);cx.fill();cx.strokeStyle='rgba(255,200,87,.4)';cx.beginPath();cx.moveTo(W/2,H-30);cx.lineTo(s.x,s.y);cx.stroke();cx.strokeStyle='rgba(255,200,87,.5)';cx.beginPath();cx.arc(s.tx,s.ty,5,0,7);cx.stroke()});
+ booms.forEach(function(b){cx.fillStyle='rgba(255,200,87,.35)';cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill()})}
+size();sndBtn();hud();addEventListener('resize',size);requestAnimationFrame(loop);
 </script></body></html>

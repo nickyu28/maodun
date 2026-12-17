@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>来评评理</title>
+<!doctype html><html lang="zh"><head><title>套猫圈</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -32,65 +32,51 @@ function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(
 function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
 addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
 </script>
-
 <style>
-body{overflow-y:auto}
-#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-#q{font-size:22px;line-height:1.45;text-align:center;margin:26px 6px 18px;min-height:64px}
-.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ch button{padding:22px 8px;font-size:17px;border-radius:16px;position:relative;overflow:hidden}
-.ch button .f{position:absolute;left:0;bottom:0;top:0;background:#ffc85733;width:0;transition:width .7s}
-.ch button span{position:relative}
-.ch button em{display:block;font-style:normal;font-size:22px;font-weight:800;color:var(--g);position:relative}
-.ch button.me{border-color:var(--g)}
-#quote{margin-top:14px;font-size:14px;display:none}
-#quote p{background:var(--p);border-radius:12px;padding:8px 12px;margin:6px 0}
-#nx{width:100%;padding:12px;margin-top:12px;display:none}
-#stat{font-size:13px;color:var(--d);text-align:center;margin-top:8px}
-</style></head><body><div id="app">
-<div id="top"><b>来评评理</b><span id="n" class="mut" style="font-size:13px"></span></div>
-<div id="q"></div>
-<div class="ch"><button id="a"></button><button id="b"></button></div>
-<div id="quote"></div><button id="nx" class="y">下一个</button><div id="stat"></div>
-</div>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#top{display:flex;gap:10px;align-items:center;padding:8px 10px;padding-right:80px;flex-wrap:wrap}
+#top b{color:var(--g)}
+#main{flex:1;overflow:auto;padding:8px 12px 14px;display:flex;flex-direction:column;gap:10px;max-width:520px;width:100%;margin:0 auto}
+.q{font-size:14px;color:var(--d);margin:0}
+.c{display:block;width:100%;text-align:left;padding:12px 14px;font-size:15px;line-height:1.5}
+.c.ok{border-color:var(--ok);background:#173a2a}.c.no{border-color:var(--r);background:#3a1a1f}
+#bar{height:6px;background:var(--p2);border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;background:var(--g);width:100%}
+</style></head><body>
+<div id="top"><b>来评评理</b><span id="hud" class="mut" style="font-size:13px"></span></div>
+<div id="main"></div>
 <script>
-var D=[['猫是液体吗','是','不是',72,'橘猫阿胖：给我一个碗，我就是碗的形状。','黑猫小夜：液体会自己跳上冰箱吗？'],
-['豆腐脑是甜的还是咸的','甜','咸',41,'三花小美：加糖水，清清爽爽。','老猫阿福：浇卤子才叫豆腐脑。'],
-['粽子吃甜的还是咸的','甜','咸',46,'奶茶猫：红枣豆沙最好吃。','狸花阿虎：里面得有肉。'],
-['刷牙先挤牙膏再沾水，还是先沾水再挤牙膏','先挤牙膏','先沾水',52,'白猫雪球：牙膏要干干的才好挤。','灰猫阿灰：牙刷湿了，牙膏才挂得住。'],
-['吃西瓜吐籽还是直接吞','吐籽','直接吞',70,'橘猫阿胖：吐籽比赛我没输过。','黑猫小夜：吐籽太累了，吞了算了。'],
-['被子要叠还是不叠','叠','不叠',38,'老猫阿福：叠好了一天都舒服。','三花小美：晚上还要睡，叠它干嘛。'],
-['睡觉的时候门开着还是关着','开着','关着',86,'全体猫：门必须开着。猫要随时进出。','人类代表：关着，不然猫半夜会进来踩我。'],
-['番茄是水果还是蔬菜','水果','蔬菜',34,'科学猫：从植物学说，它是果实。','厨师猫：它进的是炒锅，不是果盘。'],
-['洗澡早上洗还是晚上洗','早上','晚上',29,'狸花阿虎：早上洗，一整天都精神。','白猫雪球：晚上洗干净再上床。'],
-['先吃好吃的还是留到最后吃','先吃','留到最后',44,'橘猫阿胖：先吃，免得被别人抢走。','奶茶猫：最后一口要是最好吃的。'],
-['作业先写完再玩，还是先玩再写','先写','先玩',61,'老猫阿福：写完了玩得才安心。','黑猫小夜：玩完了才有力气写。'],
-['猫和狗，谁更好','猫','狗',97,'全体猫：这还用问？','一只路过的狗：汪。'],
-['早点起床还是晚点睡觉','早起','晚睡',33,'公鸡：早起的鸟儿有虫吃。','夜猫子：早起的虫子被鸟吃。'],
-['卷纸挂在外面还是贴着墙','挂外面','贴着墙',63,'白猫雪球：挂外面好拿。','灰猫阿灰：贴着墙，猫就扒拉不下来了。'],
-['吃橘子要不要撕掉白丝','撕掉','不撕',48,'三花小美：白丝苦苦的，要撕干净。','科学猫：白丝有营养，不用撕。'],
-['猫打翻了杯子，是猫的错还是杯子的错','猫的错','杯子的错',8,'人类代表：是猫推的。','全体猫：杯子不该放在桌边。'],
-['冬天的被窝和夏天的空调，哪个更好','被窝','空调',57,'橘猫阿胖：被窝里出不来，太幸福了。','狸花阿虎：吹着空调盖被子才是最好的。'],
-['下雪天堆雪人还是打雪仗','堆雪人','打雪仗',43,'白猫雪球：雪人可以陪我一整个冬天。','黑猫小夜：雪球扔出去，快乐也扔出去。'],
-['薯条蘸番茄酱还是什么都不蘸','蘸','不蘸',74,'奶茶猫：不蘸酱的薯条没有灵魂。','老猫阿福：原味才吃得出土豆香。'],
-['生日蛋糕先吃奶油还是先吃蛋糕','先吃奶油','先吃蛋糕',55,'橘猫阿胖：奶油最好吃，当然先吃。','三花小美：一口下去，奶油和蛋糕一起。'],
-['坐车选靠窗还是靠过道','靠窗','靠过道',79,'黑猫小夜：窗外的风景最好看。','灰猫阿灰：靠过道，上厕所不用叫人。'],
-['吃面条要咬断还是一口吸进去','咬断','吸进去',36,'老猫阿福：咬断，斯斯文文。','狸花阿虎：吸溜一下，最香。'],
-['电梯门关的时候，要不要按关门键','按','不按',58,'狸花阿虎：按了心里踏实。','科学猫：很多关门键其实没用。'],
-['一个人去吃火锅行不行','行','不行',68,'黑猫小夜：一个人一锅，想吃什么点什么。','三花小美：火锅就是要热热闹闹的。'],
-['看书的时候猫坐在书上，要不要把它抱走','抱走','让它坐',11,'人类代表：我要看书。','全体猫：书哪有猫好看。']];
-var i=0,order=[],agree=0,cnt=0;
-function $(x){return document.getElementById(x)}
-function shuffle(){order=D.map(function(d,k){return k}).sort(function(){return Math.random()-.5});i=0;agree=0;cnt=0}
-function show(){var d=D[order[i]];$('n').textContent=(i+1)+' / '+D.length;$('q').textContent=d[0]+'？';['a','b'].forEach(function(k,j){var b=$(k);b.className='';b.disabled=false;b.innerHTML='<div class="f"></div><span>'+d[1+j]+'</span>'});$('quote').style.display='none';$('nx').style.display='none'}
-function pick(j){var d=D[order[i]];var p=[d[3],100-d[3]];['a','b'].forEach(function(k,m){var b=$(k);b.disabled=true;b.innerHTML='<div class="f"></div><span>'+d[1+m]+'</span><em>'+p[m]+'%</em>';if(m===j)b.classList.add('me');setTimeout(function(){b.querySelector('.f').style.width=p[m]+'%'},30)});
- cnt++;if(p[j]>=50)agree++;S.tone(p[j]>=50?660:330,.12,'triangle',.07);
- $('quote').innerHTML='<p>'+d[4]+'</p><p>'+d[5]+'</p><p class="mut" style="background:none;padding:0 4px;font-size:12px">'+(p[j]>=50?'你站在多数这边。':'你是少数派。')+' 数字是猫镇居民的投票。</p>';$('quote').style.display='block';$('nx').style.display='block';$('nx').textContent=i+1>=D.length?'看结果':'下一个';
- $('stat').textContent='你和多数猫站在一起 '+agree+' / '+cnt+' 次'}
-$('a').onclick=function(){pick(0)};$('b').onclick=function(){pick(1)};
-function nx(){i++;if(i<D.length){show();return}var pc=Math.round(agree/cnt*100);$('q').innerHTML='评完了<br><span style="font-size:16px;color:var(--d)">你有 '+pc+'% 的时候和多数猫一样。'+(pc>=80?'你是猫镇最懂猫的人。':pc>=55?'你和猫镇挺合得来。':pc>=35?'你有很多自己的想法。':'你是猫镇最特别的居民。')+'</span>';
- document.querySelector('.ch').style.display='none';$('quote').style.display='none';$('nx').textContent='再评一遍';$('nx').onclick=function(){document.querySelector('.ch').style.display='';$('stat').textContent='';shuffle();show();$('nx').onclick=nx}}
-$('nx').onclick=nx;
-sndBtn();shuffle();show();
+var Q=[
+['猫每天大概睡多久','猫一天睡 12 到 16 小时','猫一天只睡 4 小时',1],
+['猫的胡须','胡须能感觉空气的细微流动','胡须只是装饰，剪了没影响',1],
+['猫呼噜呼噜','猫只有开心时才呼噜','猫难受或紧张时也会呼噜',2],
+['猫看东西','猫在昏暗处比人看得清','猫的夜视比人差很多',1],
+['猫的舌头','猫舌头上有倒刺，用来梳毛','猫舌头是光滑的',1],
+['猫落地','猫从高处落下常能翻身脚先着地','猫落地从来都是肚子着地',1],
+['猫的尾巴','猫尾巴竖起来常表示友好','猫尾巴竖起来一定是要打架',1],
+['猫的饮食','猫是肉食动物，需要肉里的营养','猫吃素就能活得很好',1],
+['猫的眼睛','猫瞳孔在强光下会缩成一条缝','猫瞳孔永远是圆的',1],
+['猫的爪子','猫的爪子平时可以收起来','猫的爪子一直露在外面',1],
+['猫洗脸','猫舔爪子洗脸，是在梳理自己','猫洗脸是在预报下雨，百发百中',1],
+['猫的耳朵','猫耳朵能各自转向听声音','猫耳朵不能动',1],
+['猫的年龄','猫一年的成长，比人一年快很多','猫和人长得一样快',1],
+['猫的鼻子','每只猫的鼻纹都不一样','所有猫的鼻纹一模一样',1],
+['猫踩奶','猫踩奶是小时候吃奶留下的习惯','猫踩奶是在做体操',1],
+['猫的跳高','猫能跳到自己身高好几倍的地方','猫最多只能跳一个身长',1],
+['猫的味觉','猫尝不出甜味','猫最爱吃甜的，糖是首选',1],
+['猫的脸','猫不会像人一样笑','猫笑起来和人一样，牙全露出来',1],
+['猫洗澡','多数猫不爱泡水','所有猫都爱泡澡',1],
+['猫喝水','猫喝水是用舌尖一卷一卷带上来','猫喝水像人一样吸进去',1]];
+var best=LS.get('judge2',0),idx,order,score,combo,tl,tk,cur,ans,started=false;
+function $(i){return document.getElementById(i)}
+function hud(){$('hud').textContent='得分 '+(score||0)+'　连对 '+(combo||0)+'　最好 '+best}
+function home(){$('main').innerHTML='<p class="q">猫法官开庭。每题两句话，只有一句是对的，8 秒内点出来。连对加分更多。</p><button class="y c" id="st">开庭</button>';$('st').onclick=start;hud()}
+function start(){order=Q.map(function(q,i){return i}).sort(function(){return Math.random()-.5}).slice(0,10);idx=0;score=0;combo=0;started=true;ask()}
+function ask(){if(idx>=order.length){finish();return}var q=Q[order[idx]],a=Math.random()<.5;cur={t:[q[1],q[2]],right:q[3]-1};if(a){cur.t=[q[2],q[1]];cur.right=2-q[3]}
+ $('main').innerHTML='<p class="q">第 '+(idx+1)+' / 10 题　'+q[0]+'</p><div id="bar"><i id="bi"></i></div><button class="c" data-i="0">'+cur.t[0]+'</button><button class="c" data-i="1">'+cur.t[1]+'</button>';
+ tl=8;ans=false;clearInterval(tk);tk=setInterval(function(){tl-=.1;$('bi').style.width=Math.max(0,tl/8*100)+'%';if(tl<=0){clearInterval(tk);pick(-1)}},100);
+ document.querySelectorAll('.c').forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}});hud()}
+function pick(i){if(ans)return;ans=true;clearInterval(tk);var ok=i===cur.right;document.querySelectorAll('.c').forEach(function(b,k){if(k===cur.right)b.classList.add('ok');else if(k===i)b.classList.add('no')});
+ if(ok){combo++;score+=10+Math.min(combo-1,5)*3+Math.round(tl);S.tone(700,.1,'triangle',.07)}else{combo=0;S.tone(180,.2,'sawtooth',.06)}hud();idx++;setTimeout(ask,900)}
+function finish(){started=false;var nb=score>best;if(nb){best=score;LS.set('judge2',best)}hud();$('main').innerHTML='<p class="q">退庭。这次得 '+score+' 分。'+(nb?'新纪录。':'')+'</p><button class="y c" id="st">再开一庭</button>';$('st').onclick=start}
+home();sndBtn();
 </script></body></html>

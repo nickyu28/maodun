@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>猫镇电车</title>
+<!doctype html><html lang="zh"><head><title>套猫圈</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -32,70 +32,37 @@ function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(
 function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
 addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
 </script>
-
 <style>
-body{overflow-y:auto}
-#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-#rule{font-size:13px;color:var(--d);margin:4px 0 8px}
-#q{font-size:18px;line-height:1.55;min-height:84px;margin:8px 0}
-svg{width:100%;height:auto;display:block;background:#0b0f22;border-radius:14px}
-.ch{display:flex;gap:10px;margin-top:12px}.ch button{flex:1;padding:14px;font-size:16px}
-#res{margin-top:12px;display:none}
-.bar{height:30px;border-radius:8px;overflow:hidden;display:flex;font-size:13px;line-height:30px;color:#111;font-weight:600}
-.bar div{white-space:nowrap;overflow:hidden;padding:0 8px;transition:width .6s}
-#say{margin:8px 0;font-size:15px}
-#nx{width:100%;padding:12px;margin-top:6px}
-</style></head><body><div id="app">
-<div id="top"><b>猫镇电车</b><span id="n" class="mut" style="font-size:13px"></span></div>
-<div id="rule">电车上装满了冷水，开到哪里就泼到哪里。你站在拉杆旁边。</div>
-<svg id="sv" viewBox="0 0 320 156"></svg>
-<div id="q"></div>
-<div class="ch" id="ch"><button id="no">不拉</button><button id="yes" class="y">拉</button></div>
-<div id="res"><div class="bar"><div id="b1" style="background:#ffc857"></div><div id="b2" style="background:#6fb6ff"></div></div><div id="say"></div><button id="nx">下一题</button></div>
-</div>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:10px;align-items:center;padding:8px 10px;padding-right:80px;flex-wrap:wrap}
+#top b{color:var(--g)}
+#wrap{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body>
+<div id="top"><b>猫镇电车</b><span id="hud" class="mut" style="font-size:13px"></span></div>
+<div id="wrap"><canvas id="c"></canvas></div>
 <script>
-var Q=[['直走：泼湿猫镇邮局里一堆还没送出去的信。拐弯：泼湿你自己写了一半的信。','邮局的信','你的信',42],
-['直走：泼湿一支正在排练的猫乐队。拐弯：泼湿一排晾着的鱼干。','乐队','鱼干',57],
-['直走：泼灭广场上的篝火。拐弯：泼到一只正在装睡的猫身上，它会装不下去。','篝火','装睡的猫',63],
-['直走：泼湿刚印好的头条报纸。拐弯：泼湿一本没人看的旧书。','头条报纸','旧书',29],
-['直走：泼湿一只刚梳好毛的猫。拐弯：泼湿一只本来就在洗澡的猫。','梳好毛的猫','洗澡的猫',74],
-['直走：泼到你最讨厌的邻居。拐弯：泼到你最好的朋友，朋友会笑，邻居会生气。','讨厌的邻居','最好的朋友',18],
-['直走：一场还没开始的选美，会被泼停。拐弯：一场快结束的捉迷藏，会被泼停。','选美','捉迷藏',45],
-['直走：泼湿 10 个小猫搭的小沙堡。拐弯：泼湿 1 个大猫搭了三天的大沙堡。','10 个小沙堡','1 个大沙堡',38],
-['直走：泼湿一块写着「别拉我」的牌子。拐弯：泼湿一块写着「快拉我」的牌子。','别拉我','快拉我',72],
-['直走：泼湿鱼店的招牌，今天会少卖一点鱼。拐弯：泼湿游乐场的招牌，今天会少玩一点。','鱼店招牌','游乐场招牌',48],
-['直走：电车准点到站，车上有一只猫会错过早饭。拐弯：电车晚一分钟，所有猫都吃得上早饭。','准点','晚一分钟',68],
-['直走：泼湿一只帮你保密的猫。拐弯：泼湿一只帮你保密的狗。','保密的猫','保密的狗',50],
-['直走：泼湿一座你还没搭完的积木塔。拐弯：泼湿一座别人搭完的积木塔。','自己的塔','别人的塔',15],
-['直走：把全镇的雨伞都泼湿，反正今天没下雨。拐弯：只泼湿一把，但是是你的新伞。','全镇的伞','你的新伞',54],
-['直走：泼湿一只喜欢水的猫，它会很开心。拐弯：泼湿一只怕水的猫，它会很生气。','喜欢水的猫','怕水的猫',21],
-['直走：泼湿一堵写满涂鸦的墙，涂鸦会花掉。拐弯：泼湿一堵白墙，白墙会变脏。','涂鸦墙','白墙',40],
-['直走：泼湿猫镇的钟，它会慢十分钟。拐弯：泼湿猫镇的风车，它会转得更快。','钟','风车',46],
-['直走：一只猫的帽子被泼走，它要找三天。拐弯：一只猫的围巾被泼走，它只找一天。','帽子','围巾',52],
-['直走：泼湿一只猫刚买的新鞋。拐弯：泼湿一只猫穿了十年的旧鞋。','新鞋','旧鞋',59],
-['直走：泼湿图书馆的入口，大家要绕路。拐弯：泼湿食堂的入口，大家要排队。','图书馆','食堂',44],
-['直走：什么都泼不到，电车直接开出镇子。拐弯：泼到你自己，但电车会停下来。','开出镇子','泼到自己',33],
-['直走：泼湿一只正在练习演讲的猫。拐弯：泼湿一只正在练习吹口哨的猫。','演讲的猫','吹口哨的猫',51],
-['直走：泼湿一只猫的日记本，它会重写。拐弯：泼湿一只猫的作业，它会很高兴。','日记','作业',24],
-['直走：电车泼到谁，要看风往哪边吹。你不拉，风决定。你拉，你决定。','让风决定','自己决定',61]];
-var i=0,picks=[],agree=0;
-function $(x){return document.getElementById(x)}
-function svg(q,anim,pull){var a=q[1],b=q[2];var s='<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#34407a"/><stop offset="1" stop-color="#4a5aa0"/></linearGradient></defs>';
- s+='<path d="M10 75 H150 L300 30" stroke="url(#g)" stroke-width="6" fill="none"/><path d="M150 75 L300 120" stroke="url(#g)" stroke-width="6" fill="none"/>';
- s+='<rect x="140" y="'+(pull?'86':'92')+'" width="6" height="30" fill="#c33" transform="rotate('+(pull?25:-25)+' 143 116)"/><circle cx="143" cy="116" r="5" fill="#888"/>';
- s+=lab(288,18,a,!pull&&anim)+lab(288,134,b,pull&&anim);
- var tx=anim?(pull?'260,112':'260,38'):'40,75';s+='<g id="tr" style="transition:transform 1.2s ease-in;transform:translate('+(anim?(pull?'200px,28px':'200px,-28px'):'0px,0px')+')"><rect x="20" y="62" width="44" height="24" rx="5" fill="#ffc857"/><rect x="26" y="66" width="10" height="8" fill="#0b0f22"/><rect x="40" y="66" width="10" height="8" fill="#0b0f22"/><path d="M64 70 q10 -6 14 4" stroke="#6fb6ff" stroke-width="3" fill="none"/></g>';
- return s}
-function lab(x,y,t,hit){return '<text x="'+x+'" y="'+y+'" fill="'+(hit?'#6fb6ff':'#eef1fb')+'" font-size="13" text-anchor="middle">'+t+'</text>'+(hit?'<text x="'+x+'" y="'+(y+16)+'" fill="#6fb6ff" font-size="11" text-anchor="middle">被泼了一身水</text>':'')}
-function show(){var q=Q[i];$('n').textContent=(i+1)+' / '+Q.length;$('q').textContent=q[0];$('sv').innerHTML=svg(q,false,false);$('ch').style.display='flex';$('res').style.display='none'}
-function choose(pull){var q=Q[i];picks.push(pull);$('sv').innerHTML=svg(q,false,pull);requestAnimationFrame(function(){requestAnimationFrame(function(){$('tr').style.transform='translate(200px,'+(pull?28:-28)+'px)';setTimeout(function(){if(Q[i]===q)$('sv').innerHTML=svg(q,true,pull)},1250)})});S.noise(.4,.08);
- var p=q[3],mine=pull?p:100-p;if(mine>=50)agree++;
- $('ch').style.display='none';$('res').style.display='block';$('b1').style.width='0';$('b2').style.width='0';setTimeout(function(){$('b1').style.width=p+'%';$('b1').textContent=p>10?'拉 '+p+'%':'';$('b2').style.width=(100-p)+'%';$('b2').textContent=100-p>10?'不拉 '+(100-p)+'%':''},50);
- $('say').innerHTML=(i===Q.length-1?'镇上的猫一半拉了，一半没拉，反正电车也没动。':(mine>=50?'你和 '+mine+'% 的猫想的一样。':'只有 '+mine+'% 的猫和你选的一样。'))+'<br><span class="mut" style="font-size:12px">这是猫镇居民的投票，猫们说了算。</span>';$('nx').textContent=i+1>=Q.length?'看看你是哪种猫':'下一题'}
-function end(){var n=picks.filter(Boolean).length,pc=Math.round(agree/Q.length*100);var t=n>=18?'拉杆猫：你一直在拉，拉杆都快被你拉断了。':n<=6?'看戏猫：你基本不动手，让电车自己决定。':pc>=75?'随大流猫：你和镇上大多数猫想的一样。':pc<=40?'独行猫：你的想法和大家很不一样。':'纠结猫：你每次都想了很久。';
- $('q').innerHTML='<b style="color:var(--g)">'+t.split('：')[0]+'</b><br>'+t.split('：')[1]+'<br><span class="mut">你拉了 '+n+' 次，有 '+pc+'% 的题和大多数猫一样。</span>';$('sv').innerHTML=svg(['','','',0],false,false);$('res').style.display='none';$('ch').style.display='none';
- var b=document.createElement('button');b.className='y';b.textContent='再来一遍';b.style.cssText='width:100%;padding:12px;margin-top:10px';b.onclick=function(){i=0;picks=[];agree=0;b.remove();show()};$('app').appendChild(b)}
-$('yes').onclick=function(){choose(true)};$('no').onclick=function(){choose(false)};$('nx').onclick=function(){i++;if(i>=Q.length)end();else show()};
-sndBtn();show();
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,best=LS.get('tram2',0),last=0,dt=0;
+var lane,lx,items,dist,fish,hp,spT,started=false,over=false,flash=0;
+function $(i){return document.getElementById(i)}
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function laneX(i){return W*(.25+i*.25)}
+function reset(){lane=1;lx=laneX(1);items=[];dist=0;fish=0;hp=3;spT=.6;over=false;started=true;hud()}
+function hud(){$('hud').textContent='鱼干 '+(fish||0)+'　命 '+(hp==null?3:hp)+'　最好 '+best}
+function go(d){if(!started){reset();return}if(over)return;lane=cl(lane+d,0,2);S.tone(500,.04,'square',.03)}
+cv.onpointerdown=function(e){var r=cv.getBoundingClientRect();var x=e.clientX-r.left;if(!started){reset();return}go(x<W/2?-1:1)};
+addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='a')go(-1);if(e.key==='ArrowRight'||e.key==='d')go(1)});
+function end(){over=true;var sc=fish*10+Math.floor(dist/50);var nb=sc>best;if(nb){best=sc;LS.set('tram2',best)}hud();panel('<h3>电车停了</h3><p>得分 '+sc+'，鱼干 '+fish+'。'+(nb?'新纪录。':'')+'</p>',function(){started=false;over=false})}
+function loop(ts){dt=Math.min(.05,(ts-last)/1000);last=ts;
+ if(started&&!over){var sp=220+dist*.02;dist+=sp*dt;lx+=(laneX(lane)-lx)*Math.min(1,dt*14);spT-=dt;
+  if(spT<=0){spT=rnd(.35,.7)*(260/sp)*1.6;var n=1+(Math.random()<.35?1:0),free=[0,1,2].sort(function(){return Math.random()-.5});for(var i=0;i<n;i++)items.push({l:free[i],y:-30,t:Math.random()<.55?'rock':'fish'});if(n===2&&items[items.length-1].t==='rock'&&items[items.length-2].t==='rock')items[items.length-1].t='fish'}
+  items.forEach(function(it){it.y+=sp*dt;if(!it.done&&it.y>H*.74&&it.y<H*.74+40&&Math.abs(laneX(it.l)-lx)<W*.1){it.done=true;if(it.t==='fish'){fish++;S.tone(760,.08,'triangle',.06)}else{hp--;flash=.3;S.tone(150,.2,'sawtooth',.07);if(hp<=0)end()}hud()}});
+  items=items.filter(function(it){return it.y<H+40&&!it.done})}
+ draw();requestAnimationFrame(loop)}
+function draw(){cx.fillStyle=flash>0?'#35161b':'#0d1126';flash=Math.max(0,flash-dt);cx.fillRect(0,0,W,H);
+ if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('开电车换道，吃鱼干，躲石头',W/2,H/2-10);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('点左半屏往左，点右半屏往右，也能用方向键。点一下开始',W/2,H/2+18);return}
+ for(var i=0;i<3;i++){cx.strokeStyle='#34407a';cx.lineWidth=3;[-14,14].forEach(function(o){cx.beginPath();cx.moveTo(laneX(i)+o,0);cx.lineTo(laneX(i)+o,H);cx.stroke()});cx.strokeStyle='#262f5c';cx.lineWidth=2;for(var y=(dist%40)-40;y<H;y+=40){cx.beginPath();cx.moveTo(laneX(i)-16,y);cx.lineTo(laneX(i)+16,y);cx.stroke()}}
+ items.forEach(function(it){var x=laneX(it.l);if(it.t==='rock'){cx.fillStyle='#8a8f9e';cx.beginPath();cx.arc(x,it.y,16,0,7);cx.fill();cx.fillStyle='#6a6f7e';cx.beginPath();cx.arc(x-5,it.y-4,5,0,7);cx.fill()}else{cx.fillStyle='#6fb6ff';cx.beginPath();cx.ellipse(x,it.y,15,8,0,0,7);cx.fill();cx.beginPath();cx.moveTo(x+12,it.y);cx.lineTo(x+22,it.y-7);cx.lineTo(x+22,it.y+7);cx.fill()}});
+ var y=H*.74;cx.fillStyle='#f0a64a';cx.fillRect(lx-18,y,36,56);cx.fillStyle='#262f5c';cx.fillRect(lx-12,y+8,24,16);cx.fillStyle='#ffc857';cx.beginPath();cx.arc(lx,y-4,10,0,7);cx.fill()}
+size();sndBtn();hud();addEventListener('resize',size);requestAnimationFrame(loop);
 </script></body></html>

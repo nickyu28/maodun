@@ -59,18 +59,18 @@ MG.setSnd=function(v){MG.snd=!!v;try{localStorage.setItem('TH_mgSnd',v?'1':'0')}
 MG.ac=null;
 MG.sfx=function(f,d,v,t){if(!MG.snd)return;try{MG.ac=MG.ac||new(window.AudioContext||window.webkitAudioContext)();var a=MG.ac,o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=t||'square';o.frequency.value=f;g.gain.setValueAtTime(v||.04,n);g.gain.exponentialRampToValueAtTime(.0008,n+(d||.08));o.connect(g);g.connect(a.destination);o.start(n);o.stop(n+(d||.08)+.02)}catch(e){}};
 // ---------- 小游戏，每个是一页，页面文件在 games/ 下 ----------
-MG.reg({id:'n_craft',name:'猫猫炼金',cat:'沙盒',desc:'两样东西合在一起，看能变出什么。',how:'拖一个到另一个上面。',ctl:'',btns:['',''],frame:'games/n_craft.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_craft',name:'猫猫炼金',cat:'沙盒',desc:'按订单调出同样的颜色，五单交货。',how:'点瓶子加一滴，点交货。',ctl:'',btns:['',''],frame:'games/n_craft.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_sand',name:'落沙实验室',cat:'沙盒',desc:'沙子、水、火、植物，倒在一起会发生什么。',how:'选材料，在画面上画。',ctl:'',btns:['',''],frame:'games/n_sand.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_life',name:'生命游戏',cat:'沙盒',desc:'几条简单的规则，长出会动的图案。',how:'点格子放细胞，按开始。',ctl:'',btns:['',''],frame:'games/n_life.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_gravity',name:'引力沙盒',cat:'沙盒',desc:'扔几颗星星，看它们怎么绕着转。',how:'拖着扔出星星。',ctl:'',btns:['',''],frame:'games/n_gravity.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_meteor',name:'陨石砸下来',cat:'沙盒',desc:'选大小和速度，砸在猫城上看看。',how:'调好陨石，点地图。',ctl:'',btns:['',''],frame:'games/n_meteor.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_phone',name:'发明新手机',cat:'沙盒',desc:'设计一台手机，看猫们怎么评价。',how:'选形状、颜色和功能。',ctl:'',btns:['',''],frame:'games/n_phone.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_meteor',name:'陨石砸下来',cat:'沙盒',desc:'陨石砸向猫屋，发射拦截弹挡住。',how:'点天空发射，炸圈里的陨石会碎。',ctl:'',btns:['',''],frame:'games/n_meteor.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_phone',name:'手机流水线',cat:'沙盒',desc:'订单要什么零件，就从传送带上点什么。',how:'点对零件，错一个扣两秒。',ctl:'',btns:['',''],frame:'games/n_phone.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_boids',name:'一群小鱼',cat:'沙盒',desc:'调鱼群的习性，伸猫爪吓它们。',how:'拖滑块，点水里。',ctl:'',btns:['',''],frame:'games/n_boids.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_wave',name:'水波池',cat:'沙盒',desc:'滴水、放波源、画墙，看水波怎么跑。',how:'选工具，点水面。',ctl:'',btns:['',''],frame:'games/n_wave.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_pendulum',name:'摆来摆去',cat:'沙盒',desc:'混沌双摆、摆波、沙摆画画。',how:'选一种摆，看它摆。',ctl:'',btns:['',''],frame:'games/n_pendulum.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_pass',name:'密码关',cat:'挑战',desc:'起个密码，规则一条比一条离谱。',how:'在框里改密码。',ctl:'',btns:['',''],frame:'games/n_pass.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_robot',name:'人机验证',cat:'挑战',desc:'一关关证明你不是机器人。',how:'照着每关的要求做。',ctl:'',btns:['',''],frame:'games/n_robot.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_circle',name:'画个正圆',cat:'挑战',desc:'一笔画圆，看能画多圆。',how:'按住画一圈。',ctl:'',btns:['',''],frame:'games/n_circle.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_circle',name:'套猫圈',cat:'挑战',desc:'猫在乱跑，画个圈把它套住。',how:'画一圈，圈要合上，别太大。',ctl:'',btns:['',''],frame:'games/n_circle.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_flag',name:'凭记忆画国旗',cat:'挑战',desc:'不看原图，把国旗涂出来。',how:'选颜色，涂格子。',ctl:'',btns:['',''],frame:'games/n_flag.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_guess',name:'估一估',cat:'挑战',desc:'地球多重、猫有几根胡子，猜个数。',how:'拖滑块，点确定。',ctl:'',btns:['',''],frame:'games/n_guess.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_button',name:'别按',cat:'挑战',desc:'一个按钮，各种不让你按。',how:'看清楚每一关说什么。',ctl:'',btns:['',''],frame:'games/n_button.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
@@ -85,10 +85,10 @@ MG.reg({id:'n_stim',name:'越来越吵',cat:'放置',desc:'点一下，买升级
 MG.reg({id:'n_spend',name:'花光猫老板的钱',cat:'放置',desc:'两千亿鱼干，看你能不能花光。',how:'点买，点卖。',ctl:'',btns:['',''],frame:'games/n_spend.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_fold',name:'对折一张纸',cat:'放置',desc:'一直对折，纸会变多厚。',how:'点对折。',ctl:'',btns:['',''],frame:'games/n_fold.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_xiu',name:'修仙放置',cat:'放置',desc:'打坐修炼，路上有奇遇，修高了能转世。',how:'点打坐，攒灵气突破。',ctl:'',btns:['',''],frame:'games/o_xiu.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_trolley',name:'猫镇电车',cat:'选择',desc:'拉不拉拉杆，看猫们怎么选。',how:'点拉或者不拉。',ctl:'',btns:['',''],frame:'games/n_trolley.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_settle',name:'来评评理',cat:'选择',desc:'甜豆腐脑还是咸的，选一边。',how:'点你站的那边。',ctl:'',btns:['',''],frame:'games/n_settle.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_review',name:'给地球打分',cat:'选择',desc:'给纸箱、吸尘器、星期一打星。',how:'点星星。',ctl:'',btns:['',''],frame:'games/n_review.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_checklist',name:'人生清单',cat:'选择',desc:'这些事你做过几件。',how:'做过的就点一下。',ctl:'',btns:['',''],frame:'games/n_checklist.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_trolley',name:'猫镇电车',cat:'选择',desc:'开电车换道，吃鱼干，躲石头。',how:'点左右半屏，或者按方向键。',ctl:'',btns:['',''],frame:'games/n_trolley.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_settle',name:'来评评理',cat:'选择',desc:'两句话只有一句对，限时选出对的。',how:'点你觉得对的那句。',ctl:'',btns:['',''],frame:'games/n_settle.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_review',name:'给地球打分',cat:'选择',desc:'读猫的评价，猜它给了几颗星。',how:'读完点星数。',ctl:'',btns:['',''],frame:'games/n_review.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_checklist',name:'人生清单',cat:'选择',desc:'过十个岁月，每次选一个做法，别让数值掉到零。',how:'点你选的做法。',ctl:'',btns:['',''],frame:'games/n_checklist.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_space',name:'从猫到宇宙',cat:'探索',desc:'从一只猫一路放大到整个宇宙。',how:'拖滑块或者在图上滑。',ctl:'',btns:['',''],frame:'games/n_space.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_tiny',name:'从猫到原子',cat:'探索',desc:'从一只猫一路缩小到原子里面。',how:'拖滑块或者在图上滑。',ctl:'',btns:['',''],frame:'games/n_tiny.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_deep',name:'往深海里滑',cat:'探索',desc:'一直往下滑，看深海里住着什么。',how:'往下滑。',ctl:'',btns:['',''],frame:'games/n_deep.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});

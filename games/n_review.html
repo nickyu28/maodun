@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>给地球打分</title>
+<!doctype html><html lang="zh"><head><title>套猫圈</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -32,63 +32,48 @@ function rnd(a,b){return a+Math.random()*(b-a)}function ri(n){return Math.floor(
 function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)return n.toExponential(2).replace('e+',' 乘 10 的 ')+' 次方';if(a>=1e12)return (n/1e12).toFixed(a>=1e14?0:1)+' 万亿';if(a>=1e8)return (n/1e8).toFixed(a>=1e10?0:1)+' 亿';if(a>=1e4)return (n/1e4).toFixed(a>=1e6?0:1)+' 万';return a>=100||Number.isInteger(n)?Math.round(n).toString():n.toFixed(1)}
 addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
 </script>
-
 <style>
-body{overflow-y:auto}
-#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:20px 16px;margin-top:12px;text-align:center}
-#name{font-size:30px;font-weight:800;margin:4px 0}
-#hint{font-size:13px;color:var(--d)}
-#stars{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}
-#stars svg{width:44px;height:44px;cursor:pointer}
-#cat{display:none;margin-top:12px;text-align:left}
-.avg{text-align:center;font-size:15px;margin-bottom:6px}.avg b{color:var(--g);font-size:20px}
-.rv{background:#0b0f22;border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px}
-.rv small{display:block;color:var(--d);margin-top:3px}
-#nx{width:100%;padding:12px;margin-top:10px;display:none}
-</style></head><body><div id="app">
-<div id="top"><b>给地球打分</b><span id="n" class="mut" style="font-size:13px"></span></div>
-<div class="card"><div id="hint">你觉得这个东西怎么样</div><div id="name"></div><div id="stars"></div><div id="cat"></div></div>
-<button id="nx" class="y">下一个</button>
-</div>
+body{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#top{display:flex;gap:10px;align-items:center;padding:8px 10px;padding-right:80px;flex-wrap:wrap}
+#top b{color:var(--g)}
+#main{flex:1;overflow:auto;padding:8px 12px 14px;display:flex;flex-direction:column;gap:10px;max-width:520px;width:100%;margin:0 auto}
+.q{font-size:14px;color:var(--d);margin:0}
+.rv{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:14px;font-size:16px;line-height:1.6}
+.rv small{display:block;color:var(--d);font-size:13px;margin-top:6px}
+.st{display:flex;gap:6px;justify-content:center}
+.st button{font-size:20px;min-width:52px;padding:10px 0}
+.st button.on{background:var(--g);color:#2a1d00;border-color:var(--g)}
+</style></head><body>
+<div id="top"><b>给地球打分</b><span id="hud" class="mut" style="font-size:13px"></span></div>
+<div id="main"></div>
 <script>
-var R=[['太阳',4.6,['晒着很舒服，可惜会动，一下午要挪五次窝。','橘猫阿胖'],['太亮了，看一眼就后悔。','黑猫小夜']],
-['纸箱',5,['地球上最好的东西，没有之一。','全体猫'],['再小的箱子我也挤得进去。','橘猫阿胖']],
-['吸尘器',1.1,['会吼的怪物。','灰猫阿灰'],['它一响，我就上了衣柜顶。','狸花阿虎']],
-['鱼',4.9,['好吃。','橘猫阿胖'],['有刺，扣零点一星。','老猫阿福']],
-['雨',2.1,['下雨天就是睡觉天。','三花小美'],['毛湿了。一星都不想给。','白猫雪球']],
-['星期一',3.9,['人出门了，家里归我了。','黑猫小夜'],['猫不知道星期一是什么，但人看起来很难过。','科学猫']],
-['镜子',3,['里面那只猫一直学我。','三花小美'],['打不过它，也赢不了它。','狸花阿虎']],
-['键盘',4.2,['又暖又软，人还一直盯着它，所以我要坐上去。','橘猫阿胖'],['坐上去会发出声音，很好玩。','灰猫阿灰']],
-['窗户',4.8,['猫电视，二十四小时都有鸟。','黑猫小夜'],['打不开的时候很气人。','狸花阿虎']],
-['洗澡',1,['不。','全体猫'],['不。','全体猫']],
-['人类',3.8,['会开罐头，会铲屎，还算有用。','橘猫阿胖'],['总在我睡觉的时候来抱我。','黑猫小夜']],
-['狗',2.7,['太吵了，不过它的饭盆很大。','橘猫阿胖'],['其实我家那只狗还行，别告诉它。','灰猫阿灰']],
-['猫薄荷',4.7,['闻一下，世界都变好了。','狸花阿虎'],['我对它没反应，不懂你们在疯什么。','老猫阿福']],
-['激光笔的红点',3.9,['追了三年，一次都没抓到。','奶茶猫'],['我怀疑它根本不存在。','科学猫']],
-['闹钟',1.4,['人被它叫醒，就会来烦我。','黑猫小夜'],['我五点就会叫醒你，要它干嘛。','橘猫阿胖']],
-['打雷',1.2,['床底下见。','白猫雪球'],['不怕，我只是刚好想去床底下。','狸花阿虎']],
-['塑料袋',4.4,['听起来就很好玩。','三花小美'],['钻进去出不来了，扣一星。','灰猫阿灰']],
-['体重秤',1.8,['数字一定是坏了。','橘猫阿胖'],['人每次看完都叹气，我也不知道为什么。','奶茶猫']],
-['暖气片',4.9,['冬天的天堂。','白猫雪球'],['唯一的缺点是只有一个。','三花小美']],
-['宠物医院',1,['门口闻到那个味道，我就知道了。','全体猫'],['医生人很好，但我还是要哈他。','老猫阿福']],
-['冰箱',4,['里面有好吃的，上面能睡觉。','橘猫阿胖'],['人开冰箱的时候，我一定要在。','黑猫小夜']],
-['床',4.8,['人的床比我的窝舒服十倍。','三花小美'],['正中间是我的。','橘猫阿胖']],
-['太空',3.5,['听说有一只猫上过太空，可惜它没写评价。','科学猫'],['没有空气，没有罐头，不去。','老猫阿福']],
-['地球',4.3,['总的来说，是个能睡觉的好地方。','全体猫'],['给四星，留一星让它继续努力。','老猫阿福']]];
-var i=0,mine=[];
-function $(x){return document.getElementById(x)}
-function star(fill){return '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="'+(fill?'#ffc857':'none')+'" stroke="#ffc857" stroke-width="1.5"/></svg>'}
-function stars(n,clickable){var h='';for(var k=1;k<=5;k++)h+='<span data-k="'+k+'">'+star(k<=n)+'</span>';$('stars').innerHTML=h;if(clickable)$('stars').querySelectorAll('span').forEach(function(s){s.onclick=function(){rate(+s.dataset.k)};s.onmouseenter=function(){fillTo(+s.dataset.k)}});$('stars').onmouseleave=clickable?function(){fillTo(0)}:null}
-function fillTo(n){$('stars').querySelectorAll('path').forEach(function(p,k){p.setAttribute('fill',k<n?'#ffc857':'none')})}
-function show(){var r=R[i];$('n').textContent=(i+1)+' / '+R.length;$('name').textContent=r[0];$('hint').textContent=i===R.length-1?'最后一个':'你觉得这个东西怎么样';stars(0,true);$('cat').style.display='none';$('nx').style.display='none'}
-function rate(k){var r=R[i];if(mine.length>i)return;mine.push(k);stars(k,false);S.tone(400+k*100,.12,'triangle',.07);
- $('cat').innerHTML='<div class="avg">猫镇居民平均给了 <b>'+r[1].toFixed(1)+'</b> 星'+(Math.abs(k-r[1])<=.6?'，和你差不多':k>r[1]?'，你比猫们喜欢它':'，猫们比你喜欢它')+'</div>'+[r[2],r[3]].map(function(v){return '<div class="rv">'+v[0]+'<small>'+v[1]+'</small></div>'}).join('');
- $('cat').style.display='block';$('nx').style.display='block';$('nx').textContent=i+1>=R.length?'看看你的评分':'下一个'}
-function nx(){i++;if(i<R.length){show();return}var avg=mine.reduce(function(a,b){return a+b},0)/mine.length,diff=0;mine.forEach(function(m,k){diff+=Math.abs(m-R[k][1])});diff/=mine.length;
- $('name').textContent='评完了';$('hint').textContent='';stars(Math.round(avg),false);$('cat').innerHTML='<div class="avg">你平均打了 <b>'+avg.toFixed(1)+'</b> 星</div><div class="rv">'+(diff<.8?'你的口味和猫一模一样。你可能就是一只猫。':diff<1.4?'你和猫们挺合得来，就是对洗澡的看法不太一样。':'你的口味和猫很不一样。猫们决定多观察你一阵。')+'</div>';$('cat').style.display='block';
- $('nx').textContent='再评一遍';$('nx').onclick=function(){i=0;mine=[];$('nx').onclick=nx;show()}}
-$('nx').onclick=nx;
-sndBtn();show();
+var R=[
+['纸箱','一进门就看到它，我坐进去就不想出来了。里面刚好。','猫',5],
+['吸尘器','整天嗡嗡响，还追着我跑，我只能躲到柜子顶上。','猫',1],
+['星期一','窗外下雨，主人也不出门，陪我睡了一整天，才发现原来是周一。','猫',4],
+['激光笔','红点一直跑，我追了一晚上，一次也没抓到。又想要，又气。','猫',3],
+['洗澡','水一直往我身上浇，毛都贴住了。我在一场灾难里。','猫',1],
+['阳光','窗边那一块暖暖的，位置最好的时候，我睡了三个小时。','猫',5],
+['猫薄荷','闻一下，世界都变软了。就是第二天有点想不起来发生了什么。','猫',4],
+['猫砂盆','功能没问题，但每次主人都盯着我看，有点没隐私。','猫',3],
+['雨天','窗外滴滴答答，我在窗台看了一整天，好看，但出不去，所以扣一点。','猫',3],
+['新猫抓板','买回来第一天我就抓了，纸屑掉一地，主人很满意，我也满意。','猫',5],
+['兽医','被抱进一个盒子，还打了一针，不过还有小鱼干。总体不好说。','猫',2],
+['电风扇','那些转的东西好像鸟，我一直盯着，转得很正，就是风有点大。','猫',4],
+['闹钟','天没亮就叫，我只好去踩主人的脸，让他起床。这是闹钟的错。','猫',2],
+['新玩具','塑料球里有一颗铃铛，滚一下就响，我玩到玩具比我先累。','猫',5],
+['搬家','纸箱很多，是好事。可是所有的味道都变了，我躲了三天。','猫',2],
+['空猫碗','我盯着它整整五分钟，里面什么都没有。还是它没错，是人类的错。','猫',1]];
+var best=LS.get('rev2',0),ord,idx,score,sel,started=false;
+function $(i){return document.getElementById(i)}
+function hud(){$('hud').textContent='总分 '+(score||0)+'　最好 '+best}
+function home(){$('main').innerHTML='<p class="q">猫猫给世界上的东西写了评价。读完评价，猜它给了几颗星，越接近越高分。10 条。</p><button class="y" id="st" style="padding:12px">开始</button>';$('st').onclick=start;hud()}
+function start(){ord=R.map(function(r,i){return i}).sort(function(){return Math.random()-.5}).slice(0,10);idx=0;score=0;started=true;ask()}
+function ask(){if(idx>=ord.length){finish();return}var r=R[ord[idx]];sel=null;$('main').innerHTML='<p class="q">第 '+(idx+1)+' / 10 条　评价对象：'+r[0]+'</p><div class="rv">'+r[1]+'</div><p class="q" style="text-align:center">它打了几颗星？</p><div class="st">'+[1,2,3,4,5].map(function(n){return '<button data-n="'+n+'">'+n+' 星</button>'}).join('')+'</div>';
+ document.querySelectorAll('.st button').forEach(function(b){b.onclick=function(){guess(+b.dataset.n)}});hud()}
+function guess(n){var r=R[ord[idx]],d=Math.abs(n-r[3]),gain=[20,12,5,0,0][d];score+=gain;S.tone(gain>=12?720:200,.12,'triangle',.07);
+ $('main').innerHTML='<p class="q">第 '+(idx+1)+' / 10 条　评价对象：'+r[0]+'</p><div class="rv">'+r[1]+'<small>你猜 '+n+' 星，它给了 '+r[3]+' 星。'+(d===0?'猜中，加 20 分。':d===1?'差一星，加 12 分。':d===2?'差两星，加 5 分。':'差太多了，没分。')+'</small></div><button class="y" id="nx" style="padding:12px">'+(idx+1>=ord.length?'看结果':'下一条')+'</button>';
+ $('nx').onclick=function(){idx++;ask()};hud()}
+function finish(){started=false;var nb=score>best;if(nb){best=score;LS.set('rev2',best)}hud();$('main').innerHTML='<p class="q">评完了，总分 '+score+' / 200。'+(nb?'新纪录。':'')+'</p><button class="y" id="st" style="padding:12px">再来</button>';$('st').onclick=start}
+home();sndBtn();
 </script></body></html>
