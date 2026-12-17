@@ -62,16 +62,17 @@ mine:['脚下埋地雷，怪踩上去炸','多炸几个','埋得更快','再多�
 shield:['罩子能挡几发子弹，用完要等回复','多挡一发','回得更快','再多挡一发','挡伤更多','回得更快','多挡一发','几乎不受伤'],
 meteor:['陨石砸向敌人堆','多几颗','爆炸更大','再多几颗','更快更痛','陨石雨','陨石雨加倍','天崩']};
 const PN={spd:['疾风','跑得更快'],hp:['厚毛','最大生命加 40 并回满'],mag:['吸星','吸经验的范围更大'],dmg:['利爪','所有伤害加 30%'],cdr:['灵巧','所有武器快 18%'],reg:['舔毛','每秒回血更多'],crit:['暴击','暴击率加 15%，暴击伤害三倍'],area:['巨大化','所有范围加 20%']};
-const PAIR={claw:'crit',fish:'spd',orbit:'hp',bolt:'area',nova:'reg',beam:'cdr',meteor:'dmg',spin:'mag',frost:'area',mine:'dmg',shield:'hp'};
+// 进化：武器练满以后再撑 EVT 秒，升级时就能选，不用配别的东西
+const EVT=45;
 const EVN={claw:'猫王爪',fish:'鲨鱼群',orbit:'骨头风暴',bolt:'连锁闪电',nova:'回春波',beam:'光之轮',meteor:'天火',spin:'吸怪回旋',frost:'绝对冰原',mine:'核弹地雷',shield:'不倒猫盾'};
 const EVD={claw:'一爪扫到的全挨打，伤害更高',fish:'鱼能一直穿过去，飞得更远',orbit:'骨环一胀一缩，打到怪还回血',bolt:'每道雷再跳到旁边三个怪',nova:'冲击波更大，每次还回一点血',beam:'光束翻倍',meteor:'陨石翻倍，炸得更大',spin:'回旋鱼把路上的怪都吸过来',frost:'圈里的怪几乎冻住，冰伤翻倍',mine:'地雷炸得更大，圈里的怪全炸',shield:'多挡三发，回得更快，挨打更少'};
 let EVO={};try{EVO=JSON.parse(localStorage.getItem('mowEvo')||'{}')||{}}catch(e){}
 function nEvo(){return Object.keys(EVN).filter(k=>EVO[k]).length}
-function evoHTML(){const ks=Object.keys(EVN),n=ks.filter(k=>!EVO[k]).length;return '<div style="font-size:13px;color:var(--dim);margin:6px 0">'+ks.filter(k=>EVO[k]).map(k=>'<div><b style="color:var(--fg)">'+EVN[k]+'</b>：'+WN[k]+'满级加'+PN[PAIR[k]][0]+'</div>').join('')+(n?'<div>还有 '+n+' 种没进化过</div>':'<div>全进化过了</div>')+'</div>'}
+function evoHTML(){const ks=Object.keys(EVN),n=ks.filter(k=>!EVO[k]).length;return '<div style="font-size:13px;color:var(--dim);margin:6px 0">'+ks.filter(k=>EVO[k]).map(k=>'<div><b style="color:var(--fg)">'+EVN[k]+'</b>：'+WN[k]+'练满再撑 '+EVT+' 秒</div>').join('')+(n?'<div>还有 '+n+' 种没进化过</div>':'<div>全进化过了</div>')+'</div>'}
 let S,keys={},joy=null,paused=false,state='menu',raf=0;
 function newGame(){S={t:0,x:0,y:0,face:1,hp:300,mhp:300,inv:0,kills:0,lv:1,xp:0,need:6,spd:1.1,mag:1.5,dmg:1,cdr:0,reg:1,
 area:1,crit:.15,bang:0,mt:[],cmb:0,cmbT:0,w:{shield:2,claw:3,fish:2,orbit:2,bolt:0,nova:0,beam:0,meteor:0,spin:0,frost:0,mine:0},p:{spd:0,hp:0,mag:0,dmg:0,cdr:0,reg:0,crit:0,area:0},cl:{claw:0,fish:.5,bolt:1,nova:1,meteor:1,spin:1,mine:1},ang:0,
-en:[],gem:[],pr:[],fx:[],spawn:0,pend:0,stage:1,spawned:0,bq:[],fin:0,eb:[],bm:[],mines:[],bn:0,ev:{}};applyChar();setupStage()}
+en:[],gem:[],pr:[],fx:[],spawn:0,pend:0,stage:1,spawned:0,bq:[],fin:0,eb:[],bm:[],mines:[],bn:0,ev:{},mx:{}};applyChar();setupStage()}
 let CHAR='cat';try{const c=localStorage.getItem('mowChar');if(['cat','mage','ranger'].includes(c))CHAR=c}catch(e){}
 const CH={cat:['猫盾','均衡：爪击、飞鱼、鱼骨环、护盾。'],mage:['法师猫','落雷和冲击波，出手更快，血少。'],ranger:['游侠猫','飞鱼和回旋鱼，跑得快，暴击高，血少。']};
 function applyChar(){const z={shield:0,claw:0,fish:0,orbit:0,bolt:0,nova:0,beam:0,meteor:0,spin:0,frost:0,mine:0};
@@ -183,7 +184,7 @@ function end(win){state='over';paused=false;ov.classList.add('on');const m=Math.
 cd.innerHTML='<h1>'+(win?(MODE==='rush'?'撑满五分钟':'五关全通'):'倒在第 '+S.stage+(MODE==='endless'||MODE==='rush'?' 阶段':' 关'))+'</h1><p>用时 '+m+':'+s+'，击杀 '+S.kills+'，等级 '+S.lv+'</p>'+(Object.keys(S.ev).length?'<p>这局进化了：'+Object.keys(S.ev).map(k=>EVN[k]).join('、')+'</p>':'')+'<p>进化图鉴 '+nEvo()+' / 11</p>'+evoHTML()+'<button class="btn" id="go">再来一局</button>';
 $('go').onclick=start;$('go').focus();return true}
 const TAG={claw:'单体高伤',fish:'单体高伤',bolt:'单体高伤',orbit:'范围刮痧',nova:'范围刮痧',beam:'范围刮痧',meteor:'范围刮痧',shield:'防御',spin:'范围刮痧',frost:'范围刮痧',mine:'单体高伤'};
-function pool(){const o=[];for(const k in WN){const l=S.w[k];if(l<MAXL)o.push({k:'w',id:k,t:WN[k],d:TAG[k]+'，'+WD[k][l]+(l===MAXL-1?'。满级配'+PN[PAIR[k]][0]+'能进化':''),l:l?'Lv'+l+' 到 Lv'+(l+1):'新武器'});else if(l>=MAXL&&!S.ev[k]&&S.p[PAIR[k]]>=1)o.push({k:'e',id:k,t:'进化 '+EVN[k],d:EVD[k],l:WN[k]+'加'+PN[PAIR[k]][0]})}
+function pool(){const o=[];for(const k in WN){const l=S.w[k];if(l<MAXL)o.push({k:'w',id:k,t:WN[k],d:TAG[k]+'，'+WD[k][l]+(l===MAXL-1?'。练满以后再撑 '+EVT+' 秒能进化':''),l:l?'Lv'+l+' 到 Lv'+(l+1):'新武器'});else if(l>=MAXL&&!S.ev[k]&&S.mx[k]!=null&&S.t-S.mx[k]>=EVT)o.push({k:'e',id:k,t:'进化 '+EVN[k],d:EVD[k],l:WN[k]+'练满 '+EVT+' 秒'})}
 for(const k in PN){const l=S.p[k];if(l<6)o.push({k:'p',id:k,t:PN[k][0],d:PN[k][1],l:'Lv'+l+' 到 Lv'+(l+1)})}return o}
 let AUTO=true,PRIO=['shield','claw','fish','bolt','dmg','crit','cdr','nova','orbit','beam','meteor','spin','frost','mine','hp','area','spd','reg','mag'];
 try{const a=localStorage.getItem('mowAuto');if(a!==null)AUTO=a==='1';const p=JSON.parse(localStorage.getItem('mowPrio')||'null');if(Array.isArray(p)&&p.length===PRIO.length&&PRIO.every(x=>p.includes(x)))PRIO=p}catch(e){}
@@ -201,9 +202,9 @@ state='pick';
 cd.innerHTML='<h2>升到 '+S.lv+' 级，选一个</h2><div class="opts">'+c.map((o,i)=>'<button class="opt" data-i="'+i+'"><b>'+o.t+'</b><small>'+o.d+'</small><em>'+o.l+'</em></button>').join('')+'</div>';
 ov.classList.add('on');cd._c=c;cd.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));cd.querySelector('.opt').focus()}
 function pick(i){const o=cd._c&&cd._c[i];if(!o)return;
-if(o.k==='e'){S.ev[o.id]=1;say('进化：'+EVN[o.id]);S.fx.push({k:'v',x:S.x,y:S.y,R:260,t:.6,T:.6});if(!EVO[o.id]){EVO[o.id]=1;try{localStorage.setItem('mowEvo',JSON.stringify(EVO))}catch(e){}}}else if(o.k==='w'){S.w[o.id]++}else{S.p[o.id]++;if(o.id==='spd')S.spd+=.1;if(o.id==='hp'){S.mhp+=40;S.hp=S.mhp}if(o.id==='mag')S.mag+=.5;if(o.id==='dmg')S.dmg+=.3;if(o.id==='cdr')S.cdr+=.18;if(o.id==='reg')S.reg+=.8;if(o.id==='crit')S.crit+=.15;if(o.id==='area')S.area+=.2}
+if(o.k==='e'){S.ev[o.id]=1;say('进化：'+EVN[o.id]);S.fx.push({k:'v',x:S.x,y:S.y,R:260,t:.6,T:.6});if(!EVO[o.id]){EVO[o.id]=1;try{localStorage.setItem('mowEvo',JSON.stringify(EVO))}catch(e){}}}else if(o.k==='w'){S.w[o.id]++;if(S.w[o.id]>=MAXL)S.mx[o.id]=S.t}else{S.p[o.id]++;if(o.id==='spd')S.spd+=.1;if(o.id==='hp'){S.mhp+=40;S.hp=S.mhp}if(o.id==='mag')S.mag+=.5;if(o.id==='dmg')S.dmg+=.3;if(o.id==='cdr')S.cdr+=.18;if(o.id==='reg')S.reg+=.8;if(o.id==='crit')S.crit+=.15;if(o.id==='area')S.area+=.2}
 S.pend--;cd._c=null;if(!AUTO){ov.classList.remove('on')}state='play'}
-function menu(){state='menu';ov.classList.add('on');cd.innerHTML='<h1>猫盾割草</h1><p>猫自己会打，满屏割草，越升越离谱。</p><p>WASD 或方向键移动，手机拖屏幕。升级默认自动选卡，也可以关掉自己点。右下角按钮或空格一键吸走全屏经验。</p><p>一共 5 关，每关怪物数量是上一关的关卡号倍：1000、2000、6000、24000、120000。每关有好几个大家伙。</p><p>武器升满级，再拿一级对应的被动，就能进化。进化图鉴 '+nEvo()+' / 11。</p><div id="md" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px"></div><p id="mdesc"></p><div id="chs" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px"></div><p id="chdesc"></p><div id="pw">'+prioHTML()+'</div><button class="btn" id="go">开始</button>';bindPrio();drawModes();$('go').onclick=start;$('go').focus()}
+function menu(){state='menu';ov.classList.add('on');cd.innerHTML='<h1>猫盾割草</h1><p>猫自己会打，满屏割草，越升越离谱。</p><p>WASD 或方向键移动，手机拖屏幕。升级默认自动选卡，也可以关掉自己点。右下角按钮或空格一键吸走全屏经验。</p><p>一共 5 关，每关怪物数量是上一关的关卡号倍：1000、2000、6000、24000、120000。每关有好几个大家伙。</p><p>武器练满以后再撑 '+EVT+' 秒，升级时就能选进化。进化图鉴 '+nEvo()+' / 11。</p><div id="md" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px"></div><p id="mdesc"></p><div id="chs" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px"></div><p id="chdesc"></p><div id="pw">'+prioHTML()+'</div><button class="btn" id="go">开始</button>';bindPrio();drawModes();$('go').onclick=start;$('go').focus()}
 function drawModes(){const h=$('md');if(!h)return;h.innerHTML=Object.keys(MODES).map(k=>'<button class="mini2" data-m="'+k+'" style="'+(k===MODE?'border-color:var(--acc);color:var(--acc)':'')+'">'+MODES[k][0]+'</button>').join('');$('mdesc').textContent=MODES[MODE][1];h.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MODE=b.dataset.m;try{localStorage.setItem('mowMode',MODE)}catch(e){}drawModes()});const c=$('chs');c.innerHTML=Object.keys(CH).map(k=>'<button class="mini2" data-c="'+k+'" style="'+(k===CHAR?'border-color:var(--acc);color:var(--acc)':'')+'">'+CH[k][0]+'</button>').join('');$('chdesc').textContent=CH[CHAR][1];c.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CHAR=b.dataset.c;try{localStorage.setItem('mowChar',CHAR)}catch(e){}drawModes()})}
 function start(){newGame();state='play';paused=false;ov.classList.remove('on');last=performance.now()}
 const kmap={a:'l',arrowleft:'l',d:'r',arrowright:'r',w:'u',arrowup:'u',s:'d',arrowdown:'d'};
