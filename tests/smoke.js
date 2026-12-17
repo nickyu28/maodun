@@ -14512,6 +14512,23 @@ async function enterExit(tab, key) {
             report('IND255 缩时第 3 批：化工配方烧得快一半，别的不变', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND256')) {
+            // IND256 手持 3D 形状：选中的东西拿在右手上，换一样换形状，选空了就没有；每样东西都能画出来
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                let r = JSON.parse(await T.eval(`JSON.stringify((function(){ let o = {}; ind.bag = { ingot_cu: 3, coal: 2 }; indSelect('ingot_cu'); hdSync(); o.a = !!HD.mesh && HD.mesh.parent === ind.me.userData.arms[1]; let ga = HD.mesh.geometry; indSelect('coal'); hdSync(); o.b = HD.key; o.diff = HD.mesh.geometry !== ga; ind.bag = {}; hdSync(); o.none = !HD.mesh; let miss = []; Object.keys(IND_ITEMS).forEach(function (k) { try { let g = hdGeo(indItemShape(k)); if (!g || !g.attributes.position.count) miss.push(k); } catch (e) { miss.push(k + ':' + e.message); } }); o.miss = miss.slice(0, 5); return o; })())`));
+                if (!r.a) bad.push('没挂在右手上');
+                if (r.b !== 'coal' || !r.diff) bad.push('换东西没换形状 ' + JSON.stringify(r));
+                if (!r.none) bad.push('选空了还在');
+                if (r.miss.length) bad.push('画不出来 ' + r.miss.join(','));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('IND256 手持 3D 形状：右手拿着选中的东西，每样都画得出来', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND236')) {
             // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
             const bad = [];
