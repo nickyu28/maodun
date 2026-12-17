@@ -19,7 +19,7 @@
         //  还没有：猫狗带到大厅当装饰（要改主游戏的宠物，以后和 Code 一起做）。
         // ══════════════════════════════════════════════════════════
         // 缩短通关时间（作者 11-29）：等的时间缩短。冒烟网址带 notut=1 时默认关，旧检查的秒数照旧；检查缩短时手动打开
-        const IND_PACE = { on: !/[?&]notut\b/.test(location.search), cook: 2, el: 0.5, cap: 4, ore: 1.6 };
+        const IND_PACE = { on: !/[?&]notut\b/.test(location.search), cook: 2, el: 0.5, cap: 4, ore: 1.6, chem: 1.5 };
         function indOreMul() { return IND_PACE.on ? IND_PACE.ore : 1; }   // 第 2 批：矿露头多 60%，跑图的趟数少
         const IND_ENABLED = true;   // 任务 163：按钮对所有人显示，?hcdebug=1 只开调试函数
         const IND_DBG_KEY = 'TH_hcdebug';
@@ -3323,7 +3323,7 @@
         }
         // 炉温比配方要的最低温度高，做得更快：1 + 高出来的度数 / 200，最多 ×3。烧焦的算法不变（作者 11-19）
         let IND_HEAT_FAST = !/[?&]notut\b/.test(location.search);   // 冒烟网址带 notut=1 时默认关，旧检查的秒数照旧；检查炉温加速时手动打开
-        function indHeatMul(T, r) { let m = IND_PACE.on ? IND_PACE.cook : 1; if (!IND_HEAT_FAST) return m; return Math.min(IND_PACE.on ? IND_PACE.cap : 3, m * Math.min(3, 1 + Math.max(0, T - (r.minT || 0)) / 200)); }
+        function indHeatMul(T, r) { let cm = IND_PACE.on && r.cls === 'chem' ? IND_PACE.chem : 1, m = (IND_PACE.on ? IND_PACE.cook : 1) * cm; if (!IND_HEAT_FAST) return m; return Math.min((IND_PACE.on ? IND_PACE.cap : 3) * cm, m * Math.min(3, 1 + Math.max(0, T - (r.minT || 0)) / 200)); }   // 第 3 批：化工段（氯、钠、钛、石油这些手点最多的）再快一半
         function indCookTick(c, dt) {
             indSpoutTick(c, dt * (typeof fnCoolMul === 'function' ? fnCoolMul(indSpoutPos(c).x, indSpoutPos(c).z) : 1)); ckTick(c, dt); rlCookWaterTick(c);   // 接了水管：空桶自动装生水（任务 58）
             let S = c.C, K = indCookK(c.ty, c.C), F = fmFireEff(c, dt);   // 鼓风要有人拉风箱（任务 44），扇子扇到 1400

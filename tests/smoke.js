@@ -14497,6 +14497,21 @@ async function enterExit(tab, key) {
             report('IND237 荒野丢出去和散落的东西画得出来、精神 0 不能跑', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND255')) {
+            // IND255 缩时第 3 批：玩家版化工配方烧得更快（cls chem 再 ×1.5），别的配方和冒烟默认不变
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indEnter(); true;`);
+            if (!(await until(T, `ind && !ind.loading && !!document.getElementById('ind-hud')`, 15000))) bad.push('进不去');
+            else { try {
+                let r = JSON.parse(await T.eval(`JSON.stringify((function(){ let o = {}; IND_PACE.on = false; o.off = indHeatMul(1000, { minT: 0, cls: 'chem' }); IND_PACE.on = true; o.chem = indHeatMul(1000, { minT: 0, cls: 'chem' }); o.plain = indHeatMul(1000, { minT: 0 }); IND_PACE.on = false; return o; })())`));
+                if (r.off !== 1) bad.push('关着应是 1：' + r.off);
+                if (!(Math.abs(r.chem / r.plain - 1.5) < 1e-6)) bad.push('化工应是别的的 1.5 倍：' + JSON.stringify(r));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('IND255 缩时第 3 批：化工配方烧得快一半，别的不变', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND236')) {
             // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
             const bad = [];
