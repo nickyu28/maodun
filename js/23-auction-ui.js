@@ -361,7 +361,7 @@ function auRoleDo(G, b) {
     }
     let tgt = rank.filter(function (x) { return x !== b && x.bid > 0; })[0];
     if (role === 'detective' && tgt) {
-        top = tgt; auKGive(top.K, top.Ks, K); K.bidSig.push(top.bid);
+        top = tgt; auKGive(top.K, top.Ks, K); if (!G.shout) K.bidSig.push(top.bid);
         let fs = top.K.facts.slice(top.fN); text = top.name + ' 这轮选了「' + (top.cards.length ? top.cards[top.cards.length - 1] : '没选') + '」，出价 ' + auFmt(top.bid) + (fs.length ? '，亮了：' + fs.join('；') : '');
         top.Ks = auKClone(top.K); top.fN = top.K.facts.length;
     }
