@@ -17504,6 +17504,8 @@ async function enterExit(tab, key) {
             await N.eval(`gState.au = null; auState().assets = 50000; auEnter(); auEnterSite(3); true;`);
             const wf = await N.eval(`AUG.bidders.length === 4 && AUG.bidders.every(function (b) { return b.face !== undefined && 'acc' in b; })`);
             if (wf !== true) bad.push('每只猫该有 face 和 acc');
+            const nv = await N.eval(`(function () { let bad = 0, n = 0; AU_ITEMS.forEach(function (i) { if (AU_NICE.indexOf(i.vmin) < 0 || AU_NICE.indexOf(i.vmax) < 0) bad++; }); ['flea', 'normal', 'antique', 'lux', 'night'].forEach(function (k) { for (let i = 0; i < 6; i++) { let b = auGenBox(k, 900 + i); b.items.forEach(function (e) { n++; if (AU_NICE.indexOf(e.v) < 0) bad++; }); let r = auSettleBox(b, Math.random); r.rows.forEach(function (x) { n++; if (AU_NICE.indexOf(x.v) < 0) bad++; }); } }); return bad === 0 && n > 100 && auNiceVal(3847) === 3800; })()`);
+            if (nv !== true) bad.push('价值不是整数或重复数字');
             report('AU3 拍卖行第三批：类别、套装加成、红色、卡片档位、图鉴搜索筛选', bad.length === 0, bad.join(' / '));
             await N.close();
         }

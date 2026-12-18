@@ -129,6 +129,20 @@ const AU_FX = [
     { id: 'fx_stain', name: '水渍', desc: '箱里最贵那件降一档', shape: '##', d: [['e', .5, .55, .38, .3, 'C'], ['e', .4, .5, .15, .12, 'W'], ['c', .8, .25, .05, 'C']] },
     { id: 'fx_thread', name: '红绳', desc: '带系列的东西都涨两成', shape: '###', d: [['a', 'R', 3, .25, .5, .18, 0, 6.3], ['a', 'R', 3, .5, .5, .18, 3.14, 9.4], ['a', 'R', 3, .75, .5, .18, 0, 6.3]] }
 ];
+// 每件东西的价值只能是两种数：两位有效数字的整数，比如 500、1200、25 万；或者重复数字，比如 666、8888。随机出来的价值吸到最近的这种数上
+const AU_NICE = (function () {
+    let set = {}, out = [];
+    for (let k = 1; k <= 7; k++) for (let m = 10; m <= 99; m++) set[m * Math.pow(10, k)] = 1;
+    for (let d = 1; d <= 9; d++) for (let n = 3; n <= 8; n++) set[Number(String(d).repeat(n))] = 1;
+    Object.keys(set).forEach(function (k) { out.push(Number(k)); });
+    return out.sort(function (a, b) { return a - b; });
+})();
+function auNiceVal(v) {
+    if (v <= AU_NICE[0]) return AU_NICE[0];
+    let lo = 0, hi = AU_NICE.length - 1;
+    while (hi - lo > 1) { let mid = (lo + hi) >> 1; if (AU_NICE[mid] <= v) lo = mid; else hi = mid; }
+    return v - AU_NICE[lo] <= AU_NICE[hi] - v ? AU_NICE[lo] : AU_NICE[hi];
+}
 function auQBase(q, cells) { let r = AU_QRANGE[q], t = (cells - 1) / 23; return Math.round(r[0] + (r[1] - r[0]) * (0.1 + 0.8 * t)); }
 function auShapeOf(sp) { return typeof sp === 'string' ? sp.split('/') : typeof sp === 'number' ? AU_ODD[sp] : auRect(sp[0], sp[1]); }
 const AU_CATS = ['器皿', '首饰', '机械', '古玩', '玩乐', '杂物'];
@@ -136,7 +150,7 @@ const AU_CAT_OF = {'破铁罐': '器皿', '碎瓷片': '器皿', '空瓶子': '�
 const AU_ITEMS = (function () {
     let a = AU_DEF.map(function (d, i) {
         let shape = auShapeOf(d[2]), cells = auCells(shape), base = auQBase(d[1], cells);
-        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: Math.max(AU_MIN_VALUE, Math.round(base * 0.8)), vmax: Math.max(AU_MIN_VALUE + 1, Math.round(base * 1.2)), series: d[3], draw: d[4], cat: AU_CAT_OF[d[0]] };
+        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: auNiceVal(Math.max(AU_MIN_VALUE, base * 0.8)), vmax: auNiceVal(Math.max(AU_MIN_VALUE + 1, base * 1.2)), series: d[3], draw: d[4], cat: AU_CAT_OF[d[0]] };
     });
     AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: f.d, fx: true, desc: f.desc, cat: '特效' }); });
     return a;
@@ -179,7 +193,7 @@ function auGenBox(siteKey, seed) {
             for (let k = 0; k < 10 && !ok; k++) {
                 let q = pickQ(cap), pool = AU_ITEMS.filter(function (i) { return !i.fx && i.q === q; });
                 if (rnd() < 0.1) pool = AU_FX.map(function (f) { return AU_BY_ID[f.id]; });
-                it = pool[Math.floor(rnd() * pool.length)]; v = Math.round(it.vmin + (it.vmax - it.vmin) * rnd());
+                it = pool[Math.floor(rnd() * pool.length)]; v = auNiceVal(it.vmin + (it.vmax - it.vmin) * rnd());
                 // 还够放：后面还要放的件数各留一份最低价
                 if (total + v + (n - items.length - 1) * 100 <= site.maxVal) ok = true; else cap = Math.max(0, cap - 1);
             }
@@ -218,9 +232,9 @@ function auSettleBox(box, rnd) {
     let shift = function (r, d) {
         let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return false;
         let a = AU_QRANGE[r.q], b = AU_QRANGE[q2], t = (r.v - a[0]) / Math.max(1, a[1] - a[0]);
-        r.v = Math.max(AU_MIN_VALUE, Math.round(b[0] + (b[1] - b[0]) * Math.max(0, Math.min(1, t)))); r.q = q2; r.notes.push(d > 0 ? '升一档' : '降一档'); return true;
+        r.v = auNiceVal(Math.max(AU_MIN_VALUE, b[0] + (b[1] - b[0]) * Math.max(0, Math.min(1, t)))); r.q = q2; r.notes.push(d > 0 ? '升一档' : '降一档'); return true;
     };
-    let mul = function (r, k, note) { r.v = Math.round(r.v * k); r.notes.push(note); };
+    let mul = function (r, k, note) { r.v = auNiceVal(r.v * k); r.notes.push(note); };
     let pick = function (arr) { return arr[Math.floor(rnd() * arr.length)]; };
     let low = function (arr) { return arr.reduce(function (a, b) { return b.v < a.v ? b : a; }); };
     let top = function (arr) { return arr.reduce(function (a, b) { return b.v > a.v ? b : a; }); };
