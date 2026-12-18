@@ -666,7 +666,7 @@ function auVWh() {
     let per = auIdlePerHour();
     let sers = AU_SERIES.map(function (s, k) {
         let all = AU_ITEMS.filter(function (d) { return d.series === k; }), have = new Set(a.wh.map(function (p) { return p.id; }).filter(function (id) { return AU_BY_ID[id].series === k; }));
-        return '<li><b>' + s + '</b> ' + have.size + '/' + all.length + (have.size >= 2 ? '，加 ' + Math.round((AU_SER_BONUS[have.size] || 0) * 100) + '%' : '') + '<div class="row" style="gap:6px;margin-top:4px">' + all.map(function (d) { return '<span title="' + d.name + '" style="opacity:' + (have.has(d.id) ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
+        return '<li><b>' + s + '</b> ' + have.size + '/' + all.length + (have.size >= 2 ? '，加 ' + Math.round(auSerBonus(k, have.size) * 100) + '%' : '') + '<div class="row" style="gap:6px;margin-top:4px">' + all.map(function (d) { return '<span title="' + d.name + '" style="opacity:' + (have.has(d.id) ? 1 : 0.25) + '">' + auArt(d, 40, 30, 14) + '</span>'; }).join('') + '</div></li>';
     }).join('');
     let st = a.store.map(function (id, i) { let d = AU_BY_ID[id]; return '<div>' + auArt(d, 40, 30, 14) + '<b>' + d.name + '</b><span class="mute">' + d.cells + ' 格</span><button data-a="place" data-v="' + i + '">摆进去</button><button data-a="rot" data-v="' + i + '">换个方向再摆</button></div>'; }).join('');
     let csets = auCatSets().map(function (x) {
