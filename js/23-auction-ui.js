@@ -104,7 +104,7 @@ function auCatSvg(c, me, face, acc) {
 }
 // ── 箱子：占格表和知道的信息 ──
 function auOcc(box) { let o = []; for (let r = 0; r < AU_ROWS; r++) o.push(new Array(AU_COLS).fill(-1)); box.items.forEach(function (e, i) { auItemCells(AU_BY_ID[e.id]).forEach(function (x) { o[e.r + x[0]][e.c + x[1]] = i; }); }); return o; }
-function auNewK() { return { outline: new Set(), qual: new Set(), val: new Set(), full: new Set(), empty: new Set(), rowHit: {}, colHit: {}, facts: [], name: new Set(), ser: {}, fxn: {}, n: null, cmin: null, cmax: null, cellsAll: null, qCells: {}, qTot: {}, qCnt: {}, rowCnt: {}, colCnt: {}, catCnt: {}, serTot: {}, bidSig: [] }; }
+function auNewK() { return { outline: new Set(), qual: new Set(), val: new Set(), full: new Set(), empty: new Set(), rowHit: {}, colHit: {}, facts: [], name: new Set(), ser: {}, fxn: {}, n1: null, catTot: {}, rowGR: {}, colGR: {}, n: null, cmin: null, cmax: null, cellsAll: null, qCells: {}, qTot: {}, qCnt: {}, rowCnt: {}, colCnt: {}, catCnt: {}, serTot: {}, bidSig: [] }; }
 const AUI_CARDS = [
     { t: 1, k: 'one', n: function () { return '亮一件的轮廓'; } }, { t: 0, k: 'count', n: function () { return '一共几件'; } },
     { t: 0, k: 'row', p: function () { return auRi(0, AU_ROWS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 行有没有东西'; } }, { t: 0, k: 'col', p: function () { return auRi(0, AU_COLS - 1); }, n: function (p) { return '第 ' + (p + 1) + ' 列有没有东西'; } },
@@ -237,8 +237,9 @@ function auSiteStat(key) {
     if (AU_STAT[key]) return AU_STAT[key];
     let N = 110, S = { B: [], nM: 0, tM: 0 };
     for (let k = 0; k < N; k++) {
-        let b = auGenBox(key, 7000 + k * 131), f = { T: b.total, n: b.items.length, cl: [0, 0, 0, 0, 0, 0, 0], tt: [0, 0, 0, 0, 0, 0, 0], cq: [0, 0, 0, 0, 0, 0, 0], cc: {}, sz: [] };
-        b.items.forEach(function (e) { let d = AU_BY_ID[e.id]; f.sz.push([d.cells, d.fx ? -1 : e.q]); if (!d.fx) { f.cl[e.q] += d.cells; f.tt[e.q] += e.v; f.cq[e.q]++; } f.cc[d.cat] = (f.cc[d.cat] || 0) + 1; });
+        let b = auGenBox(key, 7000 + k * 131), f = { ct: {}, rg: {}, cg: {}, n1: 0, T: b.total, n: b.items.length, cl: [0, 0, 0, 0, 0, 0, 0], tt: [0, 0, 0, 0, 0, 0, 0], cq: [0, 0, 0, 0, 0, 0, 0], cc: {}, sz: [] };
+        b.items.forEach(function (e) { let d = AU_BY_ID[e.id]; f.sz.push([d.cells, d.fx ? -1 : e.q]); if (!d.fx) { f.cl[e.q] += d.cells; f.tt[e.q] += e.v; f.cq[e.q]++; } f.cc[d.cat] = (f.cc[d.cat] || 0) + 1; f.ct[d.cat] = (f.ct[d.cat] || 0) + e.v; if (d.cells === 1) f.n1++; if (!d.fx && e.q >= 5) auItemCells(d).forEach(function (x) { f.rg[e.r + x[0]] = 1; f.cg[e.c + x[1]] = 1; }); });
+        f.pr = Object.keys(f.rg).length / AU_ROWS; f.pc = Object.keys(f.cg).length / AU_COLS;
         f.sz.sort(function (x, y) { return y[0] - x[0]; }); S.B.push(f); S.nM += f.n; S.tM += f.T;
     }
     S.nM /= N; S.tM /= N; S.rho = [0, 0, 0, 0, 0, 0, 0]; S.by = [0, 0, 0, 0, 0, 0, 0];
@@ -258,6 +259,7 @@ function auKer(x, y, tau) { let d = (x - y) / (tau * Math.max(x, y, 1)); return 
 function auEst(K, G) {
     let S = auSiteStat(G.v.key), it = G.box.items, floor = 0, lit = [0, 0, 0, 0, 0, 0, 0], sw = 0, st = 0, nHat = null;
     let ks = new Set(); [K.qual, K.full, K.val, K.name].forEach(function (x) { x.forEach(function (i) { ks.add(i); }); });
+    Object.keys(K.catTot).forEach(function (c) { floor = Math.max(floor, K.catTot[c]); });
     ks.forEach(function (i) { let e = it[i], d = AU_BY_ID[e.id]; floor += (K.full.has(i) || K.val.has(i)) ? e.v : 0.85 * (d.fx ? 100 : auQBase(e.q, d.cells)); if (!d.fx) lit[e.q]++; });
     K.outline.forEach(function (i) { if (ks.has(i)) return; let d = AU_BY_ID[it[i].id]; if (!d.fx) floor += 0.7 * auShapeVal(d, G.v.key, K.ser[i]); });
     if (K.n !== null) nHat = K.n;
@@ -277,6 +279,10 @@ function auEst(K, G) {
         }
         if (qk.length) w *= auKer(kc, kj, 0.1);
         cks.forEach(function (c) { w *= auKer(K.catCnt[c], f.cc[c] || 0, 0.3); });
+        Object.keys(K.catTot).forEach(function (c) { w *= auKer(K.catTot[c], f.ct[c] || 0, 0.15); });
+        Object.keys(K.rowGR).forEach(function (r) { let p = Math.max(0.03, Math.min(0.97, f.pr)); w *= K.rowGR[r] ? p : 1 - p; });
+        Object.keys(K.colGR).forEach(function (c) { let p = Math.max(0.03, Math.min(0.97, f.pc)); w *= K.colGR[c] ? p : 1 - p; });
+        if (K.n1 !== null) w *= auKer(K.n1, f.n1, 0.3);
         for (let j = 0; j < big.length; j++) { let z = f.sz[j]; if (!z) { w *= 0.05; continue; } w *= auKer(big[j][0], z[0], 0.15) * (big[j][1] === z[1] ? 1 : 0.3); }
         for (let j = 0; j < small.length; j++) { let z = f.sz[f.sz.length - 1 - j]; if (!z) { w *= 0.05; continue; } w *= auKer(small[j][0], z[0], 0.15) * (small[j][1] === z[1] ? 1 : 0.3); }
         sw += w; st += w * f.T;
@@ -286,15 +292,15 @@ function auEst(K, G) {
 }
 const AUR_POST = { scanner: 1, sniper: 1, detective: 1 };
 // 每个本事的数目，平衡靠调这里
-var AUR_N = { rows: 1, cols: 1, ser: 1, tally: 2, fxman: 2, big: 2, small: 3, book: 2, snipe: 2, cat: 1, scan: [5, 4, 3, 2] };
+var AUR_N = { snipeMode: 0, smallMode: 0, rows: 1, cols: 1, ser: 1, tally: 2, fxman: 2, big: 2, small: 3, book: 2, snipe: 2, cat: 1, scan: [5, 4, 3, 2] };
 function auKClone(K) {
     let c = auNewK(); ['outline', 'qual', 'val', 'full', 'empty', 'name'].forEach(function (k) { K[k].forEach(function (x) { c[k].add(x); }); });
-    ['rowHit', 'colHit', 'ser', 'fxn', 'qCells', 'qTot', 'qCnt', 'rowCnt', 'colCnt', 'catCnt', 'serTot'].forEach(function (k) { Object.keys(K[k]).forEach(function (x) { c[k][x] = K[k][x]; }); });
-    c.n = K.n; c.cellsAll = K.cellsAll; c.cmin = K.cmin; c.cmax = K.cmax; c.bigL = (K.bigL || []).slice(); c.smallL = (K.smallL || []).slice(); return c;
+    ['rowHit', 'colHit', 'ser', 'fxn', 'qCells', 'qTot', 'qCnt', 'rowCnt', 'colCnt', 'catCnt', 'serTot', 'catTot', 'rowGR', 'colGR'].forEach(function (k) { Object.keys(K[k]).forEach(function (x) { c[k][x] = K[k][x]; }); });
+    c.n = K.n; c.n1 = K.n1; c.cellsAll = K.cellsAll; c.cmin = K.cmin; c.cmax = K.cmax; c.bigL = (K.bigL || []).slice(); c.smallL = (K.smallL || []).slice(); return c;
 }
 function auKGive(from, snap, to) {
     ['outline', 'qual', 'val', 'full', 'empty', 'name'].forEach(function (k) { from[k].forEach(function (x) { if (!snap[k].has(x)) to[k].add(x); }); });
-    ['rowHit', 'colHit', 'ser', 'fxn', 'qCells', 'qTot', 'qCnt', 'rowCnt', 'colCnt', 'catCnt', 'serTot'].forEach(function (k) { Object.keys(from[k]).forEach(function (x) { if (!(x in snap[k])) to[k][x] = from[k][x]; }); });
+    ['rowHit', 'colHit', 'ser', 'fxn', 'qCells', 'qTot', 'qCnt', 'rowCnt', 'colCnt', 'catCnt', 'serTot', 'catTot', 'rowGR', 'colGR'].forEach(function (k) { Object.keys(from[k]).forEach(function (x) { if (!(x in snap[k])) to[k][x] = from[k][x]; }); });
     if (from.cmin !== null && from.cmin !== snap.cmin) to.cmin = Math.max(to.cmin || 1, from.cmin); if (from.cmax !== null && from.cmax !== snap.cmax) to.cmax = Math.min(to.cmax === null ? 25 : to.cmax, from.cmax);
     if (from.bigL && from.bigL.length > (snap.bigL || []).length) to.bigL = from.bigL.slice();
     if (from.smallL && from.smallL.length > (snap.smallL || []).length) to.smallL = from.smallL.slice();
@@ -308,10 +314,10 @@ function auRoleDo(G, b) {
     let rank = auRankList(), top = rank[0].bid > 0 ? rank[0] : null, qn = function (i) { return AU_QN[it[i].q] + '色'; };
     let text = null;
     if (role === 'counter') {
-        let rs = []; for (let r = 0; r < AU_ROWS; r++) if (K.rowCnt[r] === undefined) rs.push(r); let cs = []; for (let c = 0; c < AU_COLS; c++) if (K.colCnt[c] === undefined) cs.push(c);
-        rs = auShuf(rs).slice(0, AUR_N.rows); cs = auShuf(cs).slice(0, AUR_N.cols); let tx = [];
-        rs.forEach(function (r) { let g = new Set(); occ[r].forEach(function (v) { if (v >= 0) g.add(v); }); K.rowCnt[r] = g.size; if (g.size) K.rowHit[r] = 1; else for (let k = 0; k < AU_COLS; k++) K.empty.add(r * AU_COLS + k); tx.push('第 ' + (r + 1) + ' 行碰到 ' + g.size + ' 件'); });
-        cs.forEach(function (c) { let h = new Set(); occ.forEach(function (rw) { if (rw[c] >= 0) h.add(rw[c]); }); K.colCnt[c] = h.size; if (h.size) K.colHit[c] = 1; else for (let k = 0; k < AU_ROWS; k++) K.empty.add(k * AU_COLS + c); tx.push('第 ' + (c + 1) + ' 列碰到 ' + h.size + ' 件'); });
+        let rs = []; for (let r = 0; r < AU_ROWS; r++) if (K.rowGR[r] === undefined) rs.push(r); let cs = []; for (let c = 0; c < AU_COLS; c++) if (K.colGR[c] === undefined) cs.push(c);
+        rs = auShuf(rs).slice(0, AUR_N.rows); cs = auShuf(cs).slice(0, AUR_N.cols); let tx = [], gr = function (v) { return v >= 0 && it[v].q >= 5 && !def(v).fx; };
+        rs.forEach(function (r) { let h = occ[r].some(gr); K.rowGR[r] = h ? 1 : 0; tx.push('第 ' + (r + 1) + ' 行' + (h ? '有' : '没有') + '金红'); });
+        cs.forEach(function (c) { let h = occ.some(function (rw) { return gr(rw[c]); }); K.colGR[c] = h ? 1 : 0; tx.push('第 ' + (c + 1) + ' 列' + (h ? '有' : '没有') + '金红'); });
         if (tx.length) text = tx.join('，');
     }
     if (role === 'tally') {
@@ -319,8 +325,8 @@ function auRoleDo(G, b) {
         if (qs.length) { qs.sort(function (x, y) { return x - y; }); text = qs.map(function (q) { let g = it.filter(function (e) { return e.q === q && !AU_BY_ID[e.id].fx; }); K.qCells[q] = g.reduce(function (x, e) { return x + AU_BY_ID[e.id].cells; }, 0); return AU_QN[q] + '色 ' + K.qCells[q] + ' 格'; }).join('，'); }
     }
     if (role === 'serman') {
-        let cs = auShuf(AU_CATS.filter(function (c) { return K.catCnt[c] === undefined; })).slice(0, AUR_N.cat);
-        if (cs.length) text = cs.map(function (c) { K.catCnt[c] = it.filter(function (e) { return AU_BY_ID[e.id].cat === c; }).length; return c + '类有 ' + K.catCnt[c] + ' 件'; }).join('，');
+        let cs = auShuf(AU_CATS.filter(function (c) { return K.catTot[c] === undefined; })).slice(0, AUR_N.cat);
+        if (cs.length) text = cs.map(function (c) { let g = it.filter(function (e) { return AU_BY_ID[e.id].cat === c; }); K.catTot[c] = g.reduce(function (x, e) { return x + e.v; }, 0); return g.length ? c + '类有 ' + g.length + ' 件，加起来值 ' + auFmt(auNice(K.catTot[c])) : '没有' + c + '类'; }).join('；');
     }
     if (role === 'fxman') {
         let g = auShuf(ids.filter(function (i) { return !K.qual.has(i); })).slice(0, AUR_N.fxman);
@@ -329,6 +335,7 @@ function auRoleDo(G, b) {
     if (role === 'measurer' || role === 'stat') {
         let g = ids.filter(function (i) { return !K.outline.has(i); }).sort(function (x, y) { return role === 'stat' ? def(x).cells - def(y).cells || x - y : def(y).cells - def(x).cells || x - y; }).slice(0, role === 'stat' ? AUR_N.small : AUR_N.big), nn = role === 'stat' ? AUR_N.small : AUR_N.big;
         if (g.length) { g.forEach(ql); text = g.map(function (i) { return '占 ' + def(i).cells + ' 格，' + qn(i); }).join('；'); }
+        if (role === 'stat' && AUR_N.smallMode === 1) { K.n1 = it.filter(function (e) { return AU_BY_ID[e.id].cells === 1; }).length; text = (text || '') + '。占 1 格的东西有 ' + K.n1 + ' 件'; }
         (role === 'stat' ? (K.smallL = K.smallL || []) : (K.bigL = K.bigL || [])).push.apply(role === 'stat' ? K.smallL : K.bigL, g.map(function (i) { return [def(i).cells, it[i].q]; }));
         let thr = g.length < nn ? (role === 'stat' ? 25 : 0) : def(g[g.length - 1]).cells;
         if (role === 'stat') K.cmin = Math.max(K.cmin || 1, thr); else K.cmax = Math.min(K.cmax === undefined || K.cmax === null ? 25 : K.cmax, thr);
@@ -344,14 +351,17 @@ function auRoleDo(G, b) {
     if (role === 'scanner') {
         let k = Math.max(0, rank.indexOf(b)), n = AUR_N.scan[Math.min(3, k)], r0 = auRi(0, AU_ROWS - n), c0 = auRi(0, AU_COLS - n), got = new Set();
         for (let r = r0; r < r0 + n; r++) for (let c = c0; c < c0 + n; c++) { let v = occ[r][c]; if (v >= 0) got.add(v); else K.empty.add(r * AU_COLS + c); }
-        got.forEach(function (x) { K.outline.add(x); }); text = '排第 ' + (k + 1) + '，扫了第 ' + (r0 + 1) + ' 行第 ' + (c0 + 1) + ' 列起的 ' + n + '×' + n + '，碰到 ' + got.size + ' 件';
+        got.forEach(ql); text = '排第 ' + (k + 1) + '，扫了第 ' + (r0 + 1) + ' 行第 ' + (c0 + 1) + ' 列起的 ' + n + '×' + n + '，碰到 ' + got.size + ' 件：' + Array.from(got).map(function (i) { return qn(i); }).join('、');
     }
     if (role === 'sniper' && top === b) {
-        let g = auShuf(ids.filter(function (i) { return it[i].q >= 4 && !def(i).fx && !K.qual.has(i); })).slice(0, AUR_N.snipe);
+        let pool = ids.filter(function (i) { return it[i].q >= 4 && !def(i).fx && !K.qual.has(i); });
+        let g = AUR_N.snipeMode === 1 ? pool.sort(function (x, y) { return it[y].v - it[x].v; }).slice(0, AUR_N.snipe) : auShuf(pool).slice(0, AUR_N.snipe);
         if (g.length) { g.forEach(ql); text = '亮出 ' + g.length + ' 件：' + g.map(function (i) { return '占 ' + def(i).cells + ' 格，' + qn(i); }).join('；'); } else text = '没有再亮得出的紫色以上';
+        if (AUR_N.snipeMode === 2) { let ex = []; [4, 5, 6].forEach(function (q) { K.qCnt[q] = it.filter(function (e) { return e.q === q && !AU_BY_ID[e.id].fx; }).length; ex.push(AU_QN[q] + '色 ' + K.qCnt[q] + ' 件'); }); text = (text || '') + '。' + ex.join('，'); }
     }
-    if (role === 'detective' && top && top !== b) {
-        auKGive(top.K, top.Ks, K); K.bidSig.push(top.bid);
+    let tgt = rank.filter(function (x) { return x !== b && x.bid > 0; })[0];
+    if (role === 'detective' && tgt) {
+        top = tgt; auKGive(top.K, top.Ks, K); K.bidSig.push(top.bid);
         let fs = top.K.facts.slice(top.fN); text = top.name + ' 这轮选了「' + (top.cards.length ? top.cards[top.cards.length - 1] : '没选') + '」，出价 ' + auFmt(top.bid) + (fs.length ? '，亮了：' + fs.join('；') : '');
         top.Ks = auKClone(top.K); top.fN = top.K.facts.length;
     }
