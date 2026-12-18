@@ -17431,7 +17431,7 @@ async function enterExit(tab, key) {
             if (r.wh !== 2) bad.push('金红该自动进仓库 ' + r.wh);
             if (!r.cap) bad.push('挂机该最多算 8 小时');
             // 角色任务
-            const ro = JSON.parse(await N.eval(`(function () { gState.au = null; let a = auState(); let o = { a: auRoleUnlocked('measurer'), b: auRoleUnlocked('appraiser') }; a.games = 5; o.c = auRoleUnlocked('measurer'); return JSON.stringify(o); })()`));
+            const ro = JSON.parse(await N.eval(`(function () { gState.au = null; let a = auState(); let o = { a: auRoleUnlocked('measurer'), b: auRoleUnlocked('counter') }; a.games = 5; o.c = auRoleUnlocked('measurer'); return JSON.stringify(o); })()`));
             if (ro.a || !ro.b || !ro.c) bad.push('角色解锁不对 ' + JSON.stringify(ro));
             // 破产金：只在资产不够再进刚才场次时出现，金额固定只跟场次有关，每天 3 次，跳蚤市场不触发
             const bk = JSON.parse(await N.eval(`(function () {
@@ -17545,16 +17545,32 @@ async function enterExit(tab, key) {
                 if (cd.n < 45 || Math.min.apply(null, cd.tn) < 12) bad.push('信息卡种类太少 ' + cd.n + ' ' + cd.tn.join(','));
                 if (cd.bad.length) bad.push(cd.bad.slice(0, 3).join(' / '));
                 await N.eval(`AUG = null; true;`);
-                // 角色：一共 15 个，每个开拍给的信息不超过 1 到 2 张卡，只给信息不改别的
+                // 角色：一共 11 个，每个只有一个本事，用同一套函数，我和 AI 都能用，只给信息不改别的
                 const rl = JSON.parse(await N.eval(`(function () {
-                    let o = { n: AU_ROLES.length, bad: [] }, a = auState();
-                    AU_ROLES.forEach(function (r) {
-                        let box = auGenBox('antique', 5 + AU_ROLES.indexOf(r)); AUG = { box: box, K: auNewK(), occ: auOcc(box), bidders: [{ name: '你' }, { name: 'a', pers: '稳健' }, { name: 'b', pers: '稳健' }, { name: 'c', pers: '稳健' }] };
-                        a.role = r.key; auStartFacts(AUG);
-                        if (r.key !== 'detective' && (!AUG.K.facts.length || /undefined|NaN/.test(AUG.K.facts.join('')))) o.bad.push(r.key + ' ' + AUG.K.facts.join('|'));
+                    let o = { n: AU_ROLES.length, bad: [], post: [] }, a = auState();
+                    AU_ROLES.forEach(function (r, k) {
+                        let G, me, t = null;
+                        for (let tr = 0; tr < 8 && !t; tr++) {
+                            G = auNewGame(8, r.key); AUG = G; me = G.bidders[0];
+                            if (r.key === 'sniper') me.bid = 5000; else if (r.key === 'detective') { me.bid = 1; G.bidders[1].bid = 9000; G.bidders[1].cards.push('测试卡'); } else me.bid = 100;
+                            t = auRoleDo(G, me);
+                        }
+                        if (!t || /undefined|NaN/.test(t)) o.bad.push(r.key + ' ' + t);
+                        let n = G.box.items.length, K = me.K;
+                        if (K.outline.size > n || K.qual.size > n) o.bad.push(r.key + ' 亮的比东西多');
                     });
-                    a.role = 'appraiser'; return JSON.stringify(o); })()`));
-                if (rl.n !== 15) bad.push('角色该是 15 个 ' + rl.n);
+                    // 估价：什么都不知道时是个正数，知道得多不能比已知东西的价钱还低
+                    let G = auNewGame(8, 'tally'); AUG = G; let me = G.bidders[0], e0 = auEst(me.K, G);
+                    G.box.items.forEach(function (e, i) { me.K.full.add(i); me.K.qual.add(i); me.K.val.add(i); me.K.outline.add(i); });
+                    let tot = G.box.items.reduce(function (x, e) { return x + e.v; }, 0), e1 = auEst(me.K, G);
+                    if (!(e0 > 0) || e1 < tot * 0.99) o.bad.push('估价不对 ' + e0 + ' ' + e1 + ' ' + tot);
+                    // 一整局走一遍：每轮开始角色起作用，不报错
+                    let G2 = auNewGame(5, 'counter'); AUG = G2; auStartRound(); let g = 0, n0 = 0, g0 = a.games, b0 = a.boxes, as0 = a.assets;
+                    while (!G2.opened && G2.phase !== 'open' && g++ < 12) { if (G2.phase === 'info') auPickCard(0); n0 += G2.K.facts.length; let m = G2.bidders[0]; m.z = 0; m.sig = 0.1; auResolve(auNeed(m) + 10); }
+                    if (G2.phase !== 'open') o.bad.push('一局没走完 ' + G2.phase + ' ' + G2.round);
+                    if (G2.K.facts.filter(function (x) { return /^数爪猫/.test(x); }).length < 2) o.bad.push('每轮没都起作用 ' + G2.K.facts.length);
+                    if (typeof auClearTm === 'function') auClearTm(); a.games = g0; a.boxes = b0; a.assets = as0; a.role = 'counter'; return JSON.stringify(o); })()`));
+                if (rl.n !== 11) bad.push('角色该是 11 个 ' + rl.n);
                 if (rl.bad.length) bad.push('角色开拍没给出信息 ' + rl.bad.slice(0, 3).join(' / '));
                 await N.eval(`AUG = null; true;`);
                 // 喊价场：跳蚤市场
