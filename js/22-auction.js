@@ -459,11 +459,11 @@ const AU_ROLES = [
     { key: 'serman', name: '类别猫', info: '每轮，知道一个类别加起来值多少', task: '凑齐 1 个系列', ok: function (a) { return Object.keys(a.serDone || {}).length >= 1; }, prog: function (a) { return [Object.keys(a.serDone || {}).length, 1]; } },
     { key: 'fxman', name: '特效猫', info: '每轮，指三件东西，知道它们的品质，还有带不带特效、带的是哪个', task: '拍下 20 箱', ok: function (a) { return a.boxes >= 20; }, prog: function (a) { return [a.boxes, 20]; } },
     { key: 'measurer', name: '大块头猫', info: '每轮，亮出没亮过的最大三件的轮廓和品质', task: '打满 5 局', ok: function (a) { return a.games >= 5; }, prog: function (a) { return [a.games, 5]; } },
-    { key: 'stat', name: '小不点猫', info: '每轮，亮出没亮过的最小三件的轮廓和品质', task: '打满 40 局', ok: function (a) { return a.games >= 40; }, prog: function (a) { return [a.games, 40]; } },
+    { key: 'stat', name: '小不点猫', info: '每轮，亮出没亮过的最小六件的轮廓和品质，还知道占 1 格的有几件', task: '打满 40 局', ok: function (a) { return a.games >= 40; }, prog: function (a) { return [a.games, 40]; } },
     { key: 'bookworm', name: '图鉴猫', info: '每轮，亮出两件东西的名字，图鉴里能查价钱', task: '图鉴见过 50 件', ok: function (a) { return Object.keys(a.seen).length >= 50; }, prog: function (a) { return [Object.keys(a.seen).length, 50]; } },
     { key: 'collector', name: '爱藏猫', info: '每轮，亮出一件系列东西的轮廓，说出是哪个系列', task: '仓库进 5 件金红', ok: function (a) { return a.goldRed >= 5; }, prog: function (a) { return [a.goldRed, 5]; } },
     { key: 'scanner', name: '猫眼', info: '每轮亮价以后，按这轮出价排名扫一块，第一 5×5，第二 4×4，第三 3×3，第四 2×2，轮廓和品质都亮', task: '一共赚到 5 万', ok: function (a) { return a.totalGain >= 50000; }, prog: function (a) { return [a.totalGain, 50000]; } },
-    { key: 'sniper', name: '神射猫', info: '你这轮出价最高时，亮出两件紫色或更高的东西，轮廓和品质都亮', task: '仓库进 3 件金红', ok: function (a) { return a.goldRed >= 3; }, prog: function (a) { return [a.goldRed, 3]; } },
+    { key: 'sniper', name: '神射猫', info: '你这轮出价最高时，亮出两件紫色或更高的东西，轮廓和品质都亮，还知道箱里紫、金、红各有几件', task: '仓库进 3 件金红', ok: function (a) { return a.goldRed >= 3; }, prog: function (a) { return [a.goldRed, 3]; } },
     { key: 'detective', name: '夜行猫', info: '每轮，看到出价最高的另一个对手这轮做了什么、亮了什么，还知道他出了多少', task: '拍下 10 箱', ok: function (a) { return a.boxes >= 10; }, prog: function (a) { return [a.boxes, 10]; } },
 ];
 function auRoleUnlocked(key) { let a = auState(), r = AU_ROLES.filter(function (x) { return x.key === key; })[0]; return !!r && r.ok(a); }

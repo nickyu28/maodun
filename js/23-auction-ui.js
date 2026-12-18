@@ -292,7 +292,7 @@ function auEst(K, G) {
 }
 const AUR_POST = { scanner: 1, sniper: 1, detective: 1 };
 // 每个本事的数目，平衡靠调这里
-var AUR_N = { snipeMode: 0, smallMode: 0, rows: 1, cols: 1, ser: 1, tally: 2, fxman: 2, big: 2, small: 3, book: 2, snipe: 2, cat: 1, scan: [5, 4, 3, 2] };
+var AUR_N = { snipeMode: 2, smallMode: 1, rows: 2, cols: 2, ser: 1, tally: 1, fxman: 2, big: 2, small: 6, book: 2, snipe: 2, cat: 2, scan: [6, 5, 4, 3] };
 function auKClone(K) {
     let c = auNewK(); ['outline', 'qual', 'val', 'full', 'empty', 'name'].forEach(function (k) { K[k].forEach(function (x) { c[k].add(x); }); });
     ['rowHit', 'colHit', 'ser', 'fxn', 'qCells', 'qTot', 'qCnt', 'rowCnt', 'colCnt', 'catCnt', 'serTot', 'catTot', 'rowGR', 'colGR'].forEach(function (k) { Object.keys(K[k]).forEach(function (x) { c[k][x] = K[k][x]; }); });
