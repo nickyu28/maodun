@@ -28,7 +28,7 @@ const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--pan
     '.au .raise{animation:auraise .5s ease-out}' +
     '.au .boxw{position:relative;border-radius:14px;overflow:hidden}.au .box{display:grid;grid-template-columns:16px repeat(30,minmax(0,1fr));gap:1px;background:var(--crate);padding:5px 5px 5px 2px}' +
     '.au .box .c{aspect-ratio:1;background:var(--cell);border-radius:1px}.au .box .lb{font-size:9px;color:#8d867c;text-align:center;line-height:12px;white-space:nowrap}.au .box .lb.hit{color:var(--acc);font-weight:800}' +
-    '.au .c.emp{background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)}.au .c.out{background:#4a453e;cursor:pointer}.au .c.k{cursor:pointer}.au .c.qd,.au i.qd{background:linear-gradient(135deg,#4a90d9,#9fd8ff 35%,#ffffff 50%,#9fd8ff 65%,#4a90d9);background-size:220% 220%;animation:aubgd 2.4s linear infinite}.au .c.qs,.au i.qs{background:linear-gradient(120deg,#69f0ae,#18ffff,#b388ff,#ff80ab,#18ffff,#69f0ae);background-size:300% 300%;animation:aubgs 2.4s linear infinite;filter:brightness(1.25) saturate(1.3)}@keyframes aubgd{0%{background-position:0 0}100%{background-position:220% 220%}}@keyframes aubgs{0%{background-position:0 50%}100%{background-position:300% 50%}}.au svg.qd{filter:drop-shadow(0 0 3px #9fd8ff)}.au svg.qs{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 7px #18ffff) brightness(1.2)}.au .aus{transform-box:fill-box;transform-origin:center;animation:ausp 1.3s ease-in-out infinite}.au .aug{animation:aug 0.9s steps(2) infinite}@keyframes ausp{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.2)}}@keyframes aug{0%{opacity:.1}50%{opacity:1}100%{opacity:.2}}.au .box.spot .c{filter:brightness(.3)}.au .box.spot .ico{filter:brightness(.35)}.au .box.spot .ico.spi{filter:none;z-index:4}.au .box.spot .c.spl{filter:drop-shadow(0 0 10px #9fd8ff) brightness(1.4);z-index:3}.au .wh .c.qd{background-size:90px 90px;animation-name:aubgdw}.au .wh .c.qs{background-size:70px 70px;animation-name:aubgsw}@keyframes aubgdw{0%{background-position:0 0}100%{background-position:90px 90px}}@keyframes aubgsw{0%{background-position:0 0}100%{background-position:70px 0}}.au .c.upg{animation:auupg 1.2s ease-out 1}@keyframes auupg{0%{filter:brightness(3) saturate(2);transform:scale(1.5);z-index:3}60%{filter:brightness(1.8);transform:scale(1.15)}100%{filter:none;transform:none}}' +
+    '.au .c.emp{background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)}.au .c.out{background:#4a453e;cursor:pointer}.au .c.k{cursor:pointer}.au .c.qd,.au i.qd{background:linear-gradient(135deg,#4a90d9,#9fd8ff 35%,#ffffff 50%,#9fd8ff 65%,#4a90d9);background-size:220% 220%;animation:aubgd 2.4s linear infinite}.au .c.qs,.au i.qs{background:linear-gradient(120deg,#69f0ae,#18ffff,#b388ff,#ff80ab,#18ffff,#69f0ae);background-size:300% 300%;animation:aubgs 2.4s linear infinite;filter:brightness(1.25) saturate(1.3)}@keyframes aubgd{0%{background-position:0 0}100%{background-position:220% 220%}}@keyframes aubgs{0%{background-position:0 50%}100%{background-position:300% 50%}}.au svg.qd{filter:drop-shadow(0 0 3px #9fd8ff)}.au svg.qs{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 7px #18ffff) brightness(1.2)}.au .aus{transform-box:fill-box;transform-origin:center;animation:ausp 1.3s ease-in-out infinite}.au .aug{animation:aug 0.9s steps(2) infinite}@keyframes ausp{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.2)}}@keyframes aug{0%{opacity:.1}50%{opacity:1}100%{opacity:.2}}.au .box.spot .c{filter:brightness(.3)}.au .box.spot .ico{filter:brightness(.35)}.au .box.spot .ico.spi{filter:none;z-index:4}.au .box.spot .c.spl{filter:drop-shadow(0 0 10px #9fd8ff) brightness(1.4);z-index:3}.au .wh .c.qd{background-size:90px 90px;animation-name:aubgdw}.au .wh .c.qs{background-size:70px 70px;animation-name:aubgsw}@keyframes aubgdw{0%{background-position:0 0}100%{background-position:90px 90px}}@keyframes aubgsw{0%{background-position:0 0}100%{background-position:70px 0}}.au .box.done{gap:0}.au .box.done .lb{visibility:hidden}.au .box.done .c{border-radius:0}.au .box.done .c.qd,.au .box.done .c.qs{animation:none;background:#101a28;filter:none}.au .ico svg{overflow:visible}.au .c.upg{animation:auupg 1.2s ease-out 1}@keyframes auupg{0%{filter:brightness(3) saturate(2);transform:scale(1.5);z-index:3}60%{filter:brightness(1.8);transform:scale(1.15)}100%{filter:none;transform:none}}' +
     '.au .ico{position:relative;pointer-events:none;z-index:2}.au .ico svg{position:absolute;left:0;top:0;width:100%;height:100%}' +
     '.au .lid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#6b4a2b 0 22px,#5a3d23 22px 24px);border-bottom:6px solid #3d2a18;z-index:4;animation:aulid .7s ease-in both;pointer-events:none}' +
     '.au .stamp{position:absolute;left:50%;top:50%;font-size:clamp(32px,9vw,64px);font-weight:900;color:var(--acc);border:6px solid var(--acc);border-radius:14px;padding:0 24px;background:rgba(255,255,255,.92);pointer-events:none;letter-spacing:.1em;white-space:nowrap;z-index:5;animation:austamp 2.4s cubic-bezier(.2,1.3,.4,1) .5s both}.au .stamp.cr{color:#9b5cf6;border-color:#9b5cf6}' +
@@ -79,7 +79,7 @@ function auLuxFx(it, w, h, cells, sup, rm, cid) {
     }
     return o;
 }
-function auSvgOf(it, fill, q) {
+function auSvgOf(it, fill, q, whole) {
     q = q === undefined ? it.q : q; let lux = q >= 7 && !it.fx, sup = q >= 8 && !it.fx, rm = auRM();
     let w = it.shape[0].length * 18, h = it.shape.length * 18, m = Math.min(w, h), f = function (v) { return (+v).toFixed(1); }, X = function (v) { return f(v * w); }, Y = function (v) { return f(v * h); }, C = function (n) { return AU_AC[n] || n; }, cid = 'aucl' + (auClipN++), g = '';
     it.draw.forEach(function (p) {
@@ -96,7 +96,38 @@ function auSvgOf(it, fill, q) {
         }
     });
     let cells = auItemCells(it), col = AU_QCOL[q];
-    return '<svg class="' + (sup ? 'qs' : lux ? 'qd' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '">' + cells.map(function (x) { return '<rect x="' + x[1] * 18 + '" y="' + x[0] * 18 + '" width="18" height="18"/>'; }).join('') + '</clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity="' + (lux ? '.16' : '.38') + '"/>' + g + (lux ? auLuxFx(it, w, h, cells, sup, rm, cid) : '') + '</g>' + cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + (sup ? '#b9f6ca' : lux ? '#e8f6ff' : col) + '" stroke-width="' + (sup ? 2 : lux ? 2 : 1.5) + '"' + (lux ? ' stroke-dasharray="' + (sup ? '10 4' : '7 9') + '"' : '') + '>' + (lux && !rm ? '<animate attributeName="stroke-dashoffset" from="0" to="-' + (sup ? 28 : 32) + '" dur="' + (sup ? '0.9s' : '1.6s') + '" repeatCount="indefinite"/>' + (sup ? '<animate attributeName="stroke" values="#69f0ae;#18ffff;#b388ff;#ff80ab;#18ffff;#69f0ae" dur="2.4s" repeatCount="indefinite"/>' : '<animate attributeName="stroke" values="#ffffff;#9fd8ff;#e8f6ff;#9fd8ff;#ffffff" dur="2s" repeatCount="indefinite"/>') : '') + '</rect>'; }).join('') + '</svg>';
+    return '<svg class="' + (sup ? 'qs' : lux ? 'qd' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '">' + cells.map(function (x) { return '<rect x="' + x[1] * 18 + '" y="' + x[0] * 18 + '" width="18" height="18"/>'; }).join('') + '</clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity="' + (lux ? '.16' : '.38') + '"/>' + (whole && lux ? auLuxBg(cid, w, h, sup, rm) : '') + '' + g + (lux ? auLuxFx(it, w, h, cells, sup, rm, cid) : '') + '</g>' + (whole ? auBorderWhole(cells, sup, lux, rm, col) : cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + (sup ? '#b9f6ca' : lux ? '#e8f6ff' : col) + '" stroke-width="' + (sup ? 2 : lux ? 2 : 1.5) + '"' + (lux ? ' stroke-dasharray="' + (sup ? '10 4' : '7 9') + '"' : '') + '>' + (lux && !rm ? '<animate attributeName="stroke-dashoffset" from="0" to="-' + (sup ? 28 : 32) + '" dur="' + (sup ? '0.9s' : '1.6s') + '" repeatCount="indefinite"/>' + (sup ? '<animate attributeName="stroke" values="#69f0ae;#18ffff;#b388ff;#ff80ab;#18ffff;#69f0ae" dur="2.4s" repeatCount="indefinite"/>' : '<animate attributeName="stroke" values="#ffffff;#9fd8ff;#e8f6ff;#9fd8ff;#ffffff" dur="2s" repeatCount="indefinite"/>') : '') + '</rect>'; }).join('')) + '</svg>';
+}
+// 一整件东西的外轮廓：把每格的外边连成一圈（或几圈），整件东西只描这一圈
+function auOutline(cells) {
+    let set = {}, edges = {}, add = function (x1, y1, x2, y2) { (edges[x1 + ',' + y1] = edges[x1 + ',' + y1] || []).push([x2, y2]); };
+    cells.forEach(function (x) { set[x[0] + ',' + x[1]] = 1; });
+    cells.forEach(function (x) {
+        let r = x[0], c = x[1];
+        if (!set[(r - 1) + ',' + c]) add(c, r, c + 1, r); if (!set[r + ',' + (c + 1)]) add(c + 1, r, c + 1, r + 1);
+        if (!set[(r + 1) + ',' + c]) add(c + 1, r + 1, c, r + 1); if (!set[r + ',' + (c - 1)]) add(c, r + 1, c, r);
+    });
+    let d = '', keys = Object.keys(edges);
+    keys.forEach(function (k) {
+        while (edges[k] && edges[k].length) {
+            let p0 = k.split(',').map(Number), pts = [p0], cur = p0, guard = 0;
+            while (guard++ < 400) {
+                let list = edges[cur[0] + ',' + cur[1]]; if (!list || !list.length) break;
+                let nx = list.pop(); if (nx[0] === p0[0] && nx[1] === p0[1]) break; pts.push(nx); cur = nx;
+            }
+            let out = pts.filter(function (pt, i) { let a = pts[(i + pts.length - 1) % pts.length], b = pts[(i + 1) % pts.length]; return !((a[0] === pt[0] && pt[0] === b[0]) || (a[1] === pt[1] && pt[1] === b[1])); });
+            d += 'M' + out.map(function (pt) { return pt[0] * 18 + ' ' + pt[1] * 18; }).join('L') + 'Z';
+        }
+    });
+    return d;
+}
+function auBorderWhole(cells, sup, lux, rm, col) {
+    let d = auOutline(cells);
+    return '<path d="' + d + '" fill="none" stroke-linejoin="round" stroke="' + (sup ? '#b9f6ca' : lux ? '#e8f6ff' : col) + '" stroke-width="' + (sup ? 2.6 : lux ? 2.4 : 2) + '"' + (lux ? ' stroke-dasharray="' + (sup ? '14 6' : '10 12') + '"' : '') + '>' + (lux && !rm ? '<animate attributeName="stroke-dashoffset" from="0" to="-' + (sup ? 40 : 44) + '" dur="' + (sup ? '1s' : '1.8s') + '" repeatCount="indefinite"/>' + (sup ? '<animate attributeName="stroke" values="#69f0ae;#18ffff;#b388ff;#ff80ab;#18ffff;#69f0ae" dur="2.4s" repeatCount="indefinite"/>' : '<animate attributeName="stroke" values="#ffffff;#9fd8ff;#e8f6ff;#9fd8ff;#ffffff" dur="2s" repeatCount="indefinite"/>') : '') + '</path>';
+}
+// 整件东西的底：钻石冰蓝白，极光钻流动的彩色，在画的下面
+function auLuxBg(cid, w, h, sup, rm) {
+    return '<defs><linearGradient id="' + cid + 'b" x1="0" y1="0" x2="1" y2="1" spreadMethod="repeat">' + (sup ? '<stop offset="0" stop-color="#69f0ae"/><stop offset=".3" stop-color="#18ffff"/><stop offset=".6" stop-color="#b388ff"/><stop offset=".85" stop-color="#ff80ab"/><stop offset="1" stop-color="#69f0ae"/>' : '<stop offset="0" stop-color="#4a90d9"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#4a90d9"/>') + (rm ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="1 0" dur="' + (sup ? '2.5s' : '4s') + '" repeatCount="indefinite"/>') + '</linearGradient></defs><rect width="' + w + '" height="' + h + '" fill="url(#' + cid + 'b)" fill-opacity=".85"/>';
 }
 function auArt(it, mw, mh, cap, q) { let k = Math.min(cap || 99, mw / it.shape[0].length, mh / it.shape.length), svg = auSvgOf(it, false, q); return svg.replace('<svg ', '<svg width="' + (it.shape[0].length * k).toFixed(1) + '" height="' + (it.shape.length * k).toFixed(1) + '" '); }
 const AU_FACE_URL = {};
@@ -579,7 +610,7 @@ function auLuxShow(G, i) {
     let first = !a.sdSeen, fin = false;
     let o = document.createElement('div'); o.className = 'aulx'; o.innerHTML = '<div class="band b1"></div><div class="band b2"></div><div class="band b3"></div>' + (first ? '' : '<div class="sk">点一下跳过</div>');
     let sz = Math.min(innerWidth, innerHeight * 0.8) * 0.44, ar = Math.max(it.shape.length, it.shape[0].length), cw = sz * it.shape[0].length / ar, ch = sz * it.shape.length / ar;
-    let art = document.createElement('div'); art.className = 'art'; art.style.cssText = 'width:' + cw + 'px;height:' + ch + 'px;margin:' + (-ch / 2) + 'px 0 0 ' + (-cw / 2) + 'px;'; art.innerHTML = auSvgOf(it, false, e.q); o.appendChild(art);
+    let art = document.createElement('div'); art.className = 'art'; art.style.cssText = 'width:' + cw + 'px;height:' + ch + 'px;margin:' + (-ch / 2) + 'px 0 0 ' + (-cw / 2) + 'px;'; art.innerHTML = auSvgOf(it, false, e.q, true); o.appendChild(art);
     let ring = document.createElement('div'); ring.className = 'ring'; o.appendChild(ring);
     let ttl = document.createElement('div'); ttl.className = 'ttl'; ttl.innerHTML = '<b>' + AU_QN[e.q] + '</b><span>' + auEName(e) + '　' + auFmt(e.v) + '</span>'; o.appendChild(ttl);
     document.body.appendChild(o); auLuxEl = o; auLuxSound(8);
@@ -673,7 +704,7 @@ function auCellStyle(id, r, c, occ, col) {
     return 'box-shadow:' + (sh || 'none');
 }
 function auVBox() {
-    let G = AUG, occ = G.occ, items = G.box.items, K = G.K, open = G.phase === 'open', rev = G.revSet || new Set();
+    let G = AUG, occ = G.occ, items = G.box.items, K = G.K, open = G.phase === 'open', rev = G.revSet || new Set(), done = open && G.stage === 'done';
     let h = '<div class="lb" style="grid-area:1/1"></div>', ic = '', n = 0;
     for (let c = 0; c < AU_COLS; c++) h += '<div class="lb ' + (K.colHit[c] ? 'hit' : '') + '" style="grid-area:1/' + (c + 2) + '">' + (c === 0 || (c + 1) % 5 === 0 ? c + 1 : '') + '</div>';
     for (let r = 0; r < AU_ROWS; r++) {
@@ -689,9 +720,9 @@ function auVBox() {
     items.forEach(function (e, i) {
         if (!(rev.has(i) || i === G.spot || (!open && K.full.has(i)))) return;
         let it = AU_BY_ID[e.id], r0 = e.r, c0 = e.c, r1 = e.r + it.shape.length - 1, c1 = e.c + it.shape[0].length - 1;
-        ic += '<div class="ico pop' + (i === G.spot ? ' spi' : '') + '" data-i="' + i + '" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true, e.q) + '</div>';
+        ic += '<div class="ico pop' + (i === G.spot ? ' spi' : '') + '" data-i="' + i + '" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true, e.q, done) + '</div>';
     });
-    return '<div class="boxw"><div class="box' + (G.spot !== undefined && G.spot !== null ? ' spot' : '') + '">' + h + ic + '</div></div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i class="' + (i >= 8 ? 'qs' : i >= 7 ? 'qd' : '') + '" style="' + (i >= 7 ? '' : 'background:' + AU_QCOL[i]) + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点了查图鉴</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
+    return '<div class="boxw"><div class="box' + (G.spot !== undefined && G.spot !== null ? ' spot' : '') + (done ? ' done' : '') + '">' + h + ic + '</div></div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i class="' + (i >= 8 ? 'qs' : i >= 7 ? 'qd' : '') + '" style="' + (i >= 7 ? '' : 'background:' + AU_QCOL[i]) + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点了查图鉴</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
 }
 // 开箱一开始就盖章：箱盖掀开，盖上成交、碾压或流拍。重画时按已过去的时间接着播，不重来
 function auOv() {
