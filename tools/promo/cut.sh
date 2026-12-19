@@ -11,13 +11,15 @@ FONT=/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc
 python3 - <<'PY' > parts.txt
 import json
 J=json.load(open('segs.json')); S={s['name']:s for s in J['segs']}
-cap={'intro':'猫盾の游戏 · 打开网页就能玩','hunt':'猫盾寻宝 · 迷宫里开箱子，撤出去才算赢','night':'猫盾追逃 · 1 个追捕者对 4 个逃生者','blaze':'猫盾竞技 · 2v2 选牌对打，还有 16 人乱斗','industry':'猫盾工业 · 从石头一路造到火箭'}
-for k in ['intro','hunt','night','blaze','industry']:
-    if k in S and S[k]['frames']: print('%s|%s'%(k,cap[k]))
+cap={'intro':'猫盾の游戏 · 打开网页就能玩','hunt':'猫盾寻宝 · 迷宫里开箱子，撤出去才算赢','night':'猫盾追逃 · 1 个追捕者对 4 个逃生者','blaze':'猫盾竞技 · 2v2 选牌对打，还有 16 人乱斗','industry':'猫盾工业 · 从石头一路造到火箭','auction':'拍卖行 · 盲拍一整箱，开箱才知道赚没赚'}
+# 每段用哪几帧：从第几帧起、最多几帧。合起来 37 秒，加片尾 3 秒正好 40 秒
+cut={'intro':(1,120),'hunt':(1,195),'night':(1,195),'blaze':(1,195),'industry':(1,195),'auction':(21,210)}
+for k in ['intro','hunt','night','blaze','industry','auction']:
+    if k in S and S[k]['frames']: print('%s|%s|%d|%d'%(k,cap[k],cut[k][0],min(cut[k][1],S[k]['frames']-cut[k][0]+1)))
 PY
 i=0; : > list.txt
-while IFS='|' read -r k c; do
-  ffmpeg -nostdin -loglevel error -y -framerate 30 -i "raw/$k/%05d.jpg" -f lavfi -i anullsrc=r=44100:cl=stereo \
+while IFS='|' read -r k c st n; do
+  ffmpeg -nostdin -loglevel error -y -framerate 30 -start_number "$st" -i "raw/$k/%05d.jpg" -f lavfi -i anullsrc=r=44100:cl=stereo -frames:v "$n" \
     -vf "drawbox=x=0:y=ih-$BAR:w=iw:h=$BAR:color=black@0.55:t=fill,drawtext=fontfile=$FONT:text='$c':fontcolor=white:fontsize=$FS:x=(w-text_w)/2:y=h-$TY" \
     -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -shortest seg$i.mp4
   echo "file 'seg$i.mp4'" >> list.txt; i=$((i+1))

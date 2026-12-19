@@ -1,4 +1,4 @@
-// 录宣传视频的原始素材：第一屏 → 大厅 → 猫盾寻宝 → 猫盾追逃 → 猫盾竞技 → 猫盾工业。
+// 录宣传视频的原始素材：第一屏 → 大厅 → 猫盾寻宝 → 猫盾追逃 → 猫盾竞技 → 拍卖行 → 猫盾工业。
 // 输出 raw/<段名>/00001.jpg… 一帧一张图和 segs.json（每段多少帧），再由 cut.sh 剪成成片。
 //
 // 12-13 改成一帧一帧截图（作者嫌第一条糊）：
@@ -145,6 +145,40 @@ async function pan(n, walkN, fight, turn) {
   stop(); perFrame = '';
   await p.evaluate(`try { blazeExit(); } catch (e) {} ${HIDE}`);
   await frames(45);
+  }
+
+  // 拍卖行：进豪华拍卖会 → 挑一张信息卡 → 出价拍下 → 开箱。
+  // 开箱一件件亮出来靠 setTimeout、喊价靠 Date.now，都是真时间；截图慢，录出来会快进。
+  // 所以这一段把 setTimeout / setInterval / Date.now 也换成虚拟时间，录完换回去。
+  if (want('auction')) {
+  await p.evaluate(`(function(){ if (window.__vtm) return; let q = [], id = 1e6, o = { st: window.setTimeout, ct: window.clearTimeout, si: window.setInterval, ci: window.clearInterval, dn: Date.now, step: __vt.step };
+    window.__vtm = { q: q, o: o };
+    window.setTimeout = function (f, ms) { let a = [].slice.call(arguments, 2); q.push({ id: ++id, at: performance.now() + (+ms || 0), f: f, a: a }); return id; };
+    window.clearTimeout = window.clearInterval = function (i) { for (let k = q.length - 1; k >= 0; k--) if (q[k].id === i) q.splice(k, 1); };
+    window.setInterval = function (f, ms) { let a = [].slice.call(arguments, 2), r = Math.max(+ms || 0, 1); q.push({ id: ++id, at: performance.now() + r, f: f, a: a, rep: r }); return id; };
+    let d0 = o.dn.call(Date) - performance.now(); Date.now = function () { return d0 + performance.now(); };
+    __vt.step = function (ms) { o.step(ms); let now = performance.now(); for (let g = 0; g < 500; g++) { q.sort(function (x, y) { return x.at - y.at; }); let e = q[0]; if (!e || e.at > now) break; if (e.rep) e.at += e.rep; else q.shift(); try { typeof e.f === 'function' ? e.f.apply(null, e.a) : (0, eval)(e.f); } catch (err) {} } };
+  })()`);
+  // 页面比 720 高：每一步滚到要看的地方（挑卡时卡片在箱子下面；出价、开箱时箱子贴底，头上那排猫和出价也露着）
+  const AUS = sel => `(function(){ let r = document.getElementById('au-root'); if (!r) return; let e = r.querySelector('${sel}'); if (e) e.scrollIntoView({ block: 'end' }); })()`;
+  await p.evaluate(`${HIDE} auA().assets = 5000000; auEnter(); (function(){ let d = document.querySelector('#au-root details'); if (d) d.open = false; })();`);
+  await p.evaluate(AUS('.nothing'));
+  await frames(20);
+  start('auction');
+  await frames(15);                                              // 选角色
+  await p.evaluate(AUS('[data-a="enter"]:last-of-type')); await frames(20);   // 场次列表
+  await p.evaluate(`auEnterSite(7)`); await p.evaluate(AUS('[data-a="card"]')); await frames(40);   // 豪华拍卖会，三张信息卡
+  perFrame = AUS('#au-boxhost');
+  await p.evaluate(`auPickCard(0)`); await frames(35);           // 亮出一些格子
+  await p.evaluate(`auResolve(3000000)`); await frames(20);      // 出个大价
+  await p.evaluate(`if (AUG && AUG.phase !== 'open') auOpenBox()`);
+  perFrame = AUS('#au-boxhost') + '; __vt.step(' + (DT * 7) + ');';   // 开箱 28 件左右要 30 秒，按八倍速放
+  await frames(120);
+  console.log('auction reveal', await p.evaluate(`(function(){ let G = AUG; if (!G || !G.res) return 'no res'; let r = G.res.reveal, e = r.length ? r[r.length - 1].at + r[r.length - 1].dur : 0; return JSON.stringify({ items: r.length, revealEnd: e, steps: G.res.steps.length, stage: G.stage, shown: G.revSet.size }); })()`));
+  perFrame = '';
+  stop();
+  await p.evaluate(`(function(){ try { auExit(); } catch (e) {} let v = window.__vtm; if (v) { window.setTimeout = v.o.st; window.clearTimeout = v.o.ct; window.setInterval = v.o.si; window.clearInterval = v.o.ci; Date.now = v.o.dn; __vt.step = v.o.step; window.__vtm = null; } ${HIDE} })()`);
+  await frames(30);
   }
 
   // 猫盾工业
