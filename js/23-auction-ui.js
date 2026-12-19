@@ -292,7 +292,7 @@ function auEst(K, G) {
 }
 const AUR_POST = { scanner: 1, sniper: 1, detective: 1 };
 // 每个本事的数目，平衡靠调这里
-var AUR_N = { snipeMode: 2, smallMode: 1, rows: 2, cols: 2, ser: 1, tally: 1, fxman: 2, big: 2, small: 6, book: 2, snipe: 2, cat: 2, scan: [6, 5, 4, 3] };
+var AUR_N = { snipeMode: 2, smallMode: 1, rows: 2, cols: 2, ser: 1, tally: 1, fxman: 2, big: 1, small: 6, book: 2, snipe: 2, cat: 2, scan: [10, 8, 6, 5], scanVal: 1, det: 2 };
 function auKClone(K) {
     let c = auNewK(); ['outline', 'qual', 'val', 'full', 'empty', 'name'].forEach(function (k) { K[k].forEach(function (x) { c[k].add(x); }); });
     ['rowHit', 'colHit', 'ser', 'fxn', 'qCells', 'qTot', 'qCnt', 'rowCnt', 'colCnt', 'catCnt', 'serTot', 'catTot', 'rowGR', 'colGR'].forEach(function (k) { Object.keys(K[k]).forEach(function (x) { c[k][x] = K[k][x]; }); });
@@ -351,7 +351,7 @@ function auRoleDo(G, b) {
     if (role === 'scanner') {
         let k = Math.max(0, rank.indexOf(b)), n = AUR_N.scan[Math.min(3, k)], r0 = auRi(0, AU_ROWS - n), c0 = auRi(0, AU_COLS - n), got = new Set();
         for (let r = r0; r < r0 + n; r++) for (let c = c0; c < c0 + n; c++) { let v = occ[r][c]; if (v >= 0) got.add(v); else K.empty.add(r * AU_COLS + c); }
-        got.forEach(ql); text = '排第 ' + (k + 1) + '，扫了第 ' + (r0 + 1) + ' 行第 ' + (c0 + 1) + ' 列起的 ' + n + '×' + n + '，碰到 ' + got.size + ' 件：' + Array.from(got).map(function (i) { return qn(i); }).join('、');
+        got.forEach(function (i) { ql(i); if (AUR_N.scanVal) K.val.add(i); }); text = '排第 ' + (k + 1) + '，扫了第 ' + (r0 + 1) + ' 行第 ' + (c0 + 1) + ' 列起的 ' + n + '×' + n + '，碰到 ' + got.size + ' 件：' + Array.from(got).map(function (i) { return qn(i); }).join('、');
     }
     if (role === 'sniper' && top === b) {
         let pool = ids.filter(function (i) { return it[i].q >= 4 && !def(i).fx && !K.qual.has(i); });
@@ -359,11 +359,13 @@ function auRoleDo(G, b) {
         if (g.length) { g.forEach(ql); text = '亮出 ' + g.length + ' 件：' + g.map(function (i) { return '占 ' + def(i).cells + ' 格，' + qn(i); }).join('；'); } else text = '没有再亮得出的紫色以上';
         if (AUR_N.snipeMode === 2) { let ex = []; [4, 5, 6].forEach(function (q) { K.qCnt[q] = it.filter(function (e) { return e.q === q && !AU_BY_ID[e.id].fx; }).length; ex.push(AU_QN[q] + '色 ' + K.qCnt[q] + ' 件'); }); text = (text || '') + '。' + ex.join('，'); }
     }
-    let tgt = rank.filter(function (x) { return x !== b && x.bid > 0; })[0];
-    if (role === 'detective' && tgt) {
-        top = tgt; auKGive(top.K, top.Ks, K); if (!G.shout) K.bidSig.push(top.bid);
-        let fs = top.K.facts.slice(top.fN); text = top.name + ' 这轮选了「' + (top.cards.length ? top.cards[top.cards.length - 1] : '没选') + '」，出价 ' + auFmt(top.bid) + (fs.length ? '，亮了：' + fs.join('；') : '');
-        top.Ks = auKClone(top.K); top.fN = top.K.facts.length;
+    let tgts = rank.filter(function (x) { return x !== b && x.bid > 0; }).slice(0, AUR_N.det);
+    if (role === 'detective' && tgts.length) {
+        text = tgts.map(function (top) {
+            auKGive(top.K, top.Ks, K); if (!G.shout) K.bidSig.push(top.bid);
+            let fs = top.K.facts.slice(top.fN), t = top.name + ' 这轮选了「' + (top.cards.length ? top.cards[top.cards.length - 1] : '没选') + '」，出价 ' + auFmt(top.bid) + (fs.length ? '，亮了：' + fs.join('；') : '');
+            top.Ks = auKClone(top.K); top.fN = top.K.facts.length; return t;
+        }).join('。');
     }
     if (text) K.facts.push(nm + text);
     return text;

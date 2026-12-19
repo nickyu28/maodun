@@ -17386,7 +17386,7 @@ async function enterExit(tab, key) {
                         let b = auGenBox(st.key, seed * 7919), sum = 0;
                         b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 100) o.bad.push(st.key + ' 有低于 100 的'); });
                         if (sum > st.maxVal || sum > AU_BOX_CAP) o.bad.push(st.key + ' 总值超了 ' + sum);
-                        if (b.items.length < 11 || b.items.length > 39) o.bad.push(st.key + ' 件数不在 11 到 39 ' + b.items.length); if (b.items.length < st.cnt[0] - 0 && false) o.bad.push('x');
+                        if (b.items.length < st.cnt[0] || b.items.length > 39) o.bad.push(st.key + ' 件数不在场次范围 ' + b.items.length); if (b.items.length < st.cnt[0] - 0 && false) o.bad.push('x');
                     }
                     if (st.entry * 50 > st.maxVal + 1 || (st.need !== st.entry * 10 && st.entry > 0 && st.key !== 'blind' && st.key !== 'fast')) { /* 规则表里个别场次的数字就是这样定的，不查 */ }
                 });
