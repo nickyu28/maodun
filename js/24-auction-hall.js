@@ -3,7 +3,7 @@
 // 能用 WASD 或方向键在厅里走，按 E 回座位。旧的点卡片界面不动，大厅放在它上面。
 // 第 2 步：竖耳朵、用爪子量、翻图鉴；第 3 步：举牌、气泡、落槌；第 4 步：细画。
 var AUH = null;
-const AUH_CSS = '.au #au-hallhost{position:relative;height:min(44vh,380px);margin:0 0 10px;border-radius:12px;overflow:hidden;background:#1a1018;box-shadow:0 6px 18px rgba(0,0,0,.25)}.au #au-hallbar{margin:0 0 6px;display:flex;align-items:center;gap:8px}.au #au-hallbar button{padding:5px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-weight:700}.au .hpad{position:absolute;right:8px;bottom:8px;display:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px;z-index:3}.au .hpad button{border:0;border-radius:10px;background:rgba(255,255,255,.55);font-weight:800;touch-action:none}.au .hpad [data-d=u]{grid-column:2;grid-row:1}.au .hpad [data-d=l]{grid-column:1;grid-row:2}.au .hpad [data-d=d]{grid-column:2;grid-row:2}.au .hpad [data-d=r]{grid-column:3;grid-row:2}.au .hpad .sit{grid-column:3;grid-row:1;background:rgba(255,226,138,.85)}@media (pointer:coarse){.au .hpad{display:grid}}';
+const AUH_CSS = '.au #au-hallhost{position:relative;height:min(44vh,380px);margin:0 0 10px;border-radius:12px;overflow:hidden;background:#1a1018;box-shadow:0 6px 18px rgba(0,0,0,.25)}.au #au-hallbar{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.au #au-hallbar button:disabled{opacity:.4}.au #au-hallbar button.used{text-decoration:line-through}.au #au-hallbar button{padding:5px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-weight:700}.au .hpad{position:absolute;right:8px;bottom:8px;display:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px;z-index:3}.au .hpad button{border:0;border-radius:10px;background:rgba(255,255,255,.55);font-weight:800;touch-action:none}.au .hpad [data-d=u]{grid-column:2;grid-row:1}.au .hpad [data-d=l]{grid-column:1;grid-row:2}.au .hpad [data-d=d]{grid-column:2;grid-row:2}.au .hpad [data-d=r]{grid-column:3;grid-row:2}.au .hpad .sit{grid-column:3;grid-row:1;background:rgba(255,226,138,.85)}@media (pointer:coarse){.au .hpad{display:grid}}';
 const AUH_OFF = 'au_hall_off';
 function auHallOff() { try { return localStorage.getItem(AUH_OFF) === '1'; } catch (e) { return false; } }
 function auHallSetOff(v) { try { localStorage.setItem(AUH_OFF, v ? '1' : '0'); } catch (e) { } }
@@ -20,6 +20,21 @@ function auhLabel(text, color) {
     });
     let s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
     s.scale.set(13, 3.25, 1); s.renderOrder = 10; return s;
+}
+function auhPlaque(text, me) {
+    let t = auhTex(256, 80, function (c, w, h) {
+        c.fillStyle = me ? '#1f5fae' : '#3e2723'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e6b84a'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
+        c.fillStyle = '#fff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 3);
+    });
+    return new THREE.Mesh(new THREE.PlaneGeometry(9, 2.8), new THREE.MeshBasicMaterial({ map: t }));
+}
+function auhBubble(text) {
+    let t = auhTex(512, 128, function (c, w, h) {
+        c.fillStyle = '#fffdf5'; c.strokeStyle = '#3e2723'; c.lineWidth = 6; c.beginPath(); c.moveTo(24, 6); c.arcTo(w - 6, 6, w - 6, h - 28, 22); c.arcTo(w - 6, h - 26, 24, h - 26, 22); c.arcTo(6, h - 26, 6, 6, 22); c.arcTo(6, 6, w - 6, 6, 22); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(w / 2 - 14, h - 26); c.lineTo(w / 2, h - 4); c.lineTo(w / 2 + 14, h - 26); c.fill();
+        c.fillStyle = '#2a1a14'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, 48);
+    });
+    let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.scale.set(30, 7.5, 1); sp.renderOrder = 12; return sp;
 }
 function auhPaddle(num) {
     let g = new THREE.Group();
@@ -81,8 +96,20 @@ function auHallBuild(G, host) {
     let carpet = new THREE.Mesh(new THREE.PlaneGeometry(26, 240), new THREE.MeshLambertMaterial({ map: rt }));
     carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.15, -10); scene.add(carpet);
     // 台子、幕布、场次牌
-    let stage = new THREE.Mesh(new THREE.BoxGeometry(100, 5, 34), new THREE.MeshLambertMaterial({ color: 0x5d3a24 })); stage.position.set(0, 2.5, -96); scene.add(stage);
-    let edge = new THREE.Mesh(new THREE.BoxGeometry(100.6, 1, 34.6), new THREE.MeshLambertMaterial({ color: 0xe6b84a })); edge.position.set(0, 5.2, -96); scene.add(edge);
+    let wt = auhTex(256, 128, function (c, w, h) {
+        c.fillStyle = '#6b4226'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#5e3920' : '#76492b'; c.fillRect(0, i * 21, w, 20); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, i * 21 + 20, w, 1); }
+    });
+    wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(5, 1);
+    let woodM = new THREE.MeshLambertMaterial({ map: wt }), goldM = new THREE.MeshLambertMaterial({ color: 0xd9a93a, emissive: 0x3a2a05 });
+    let stage = new THREE.Mesh(new THREE.BoxGeometry(100, 5, 34), woodM); stage.position.set(0, 2.5, -96); scene.add(stage);
+    [[101, 0.9, 0.9, 0, -79], [101, 0.9, 0.9, 0, -113], [0.9, 0.9, 34, -50, -96], [0.9, 0.9, 34, 50, -96]].forEach(function (q) { let tr = new THREE.Mesh(new THREE.BoxGeometry(q[0], q[1], q[2]), goldM); tr.position.set(q[3], 5.2, q[4]); scene.add(tr); });
+    let skirt = new THREE.Mesh(new THREE.BoxGeometry(101, 0.8, 0.8), goldM); skirt.position.set(0, 1.2, -79); scene.add(skirt);
+    // 台前三级台阶，中间对着红地毯
+    for (let i = 0; i < 3; i++) { let st = new THREE.Mesh(new THREE.BoxGeometry(30 - i * 3, 1.7, 4.4), woodM); st.position.set(0, 0.85 + i * 1.7 - (i ? 0 : 0), -81 + (2 - i) * 4.4 + 4.4 - 4.4); scene.add(st); }
+    // 台前一排小灯
+    let bulbs = [];
+    for (let i = 0; i < 17; i++) { let bl = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff1b0 })); bl.position.set(-48 + i * 6, 4.4, -78.6); scene.add(bl); bulbs.push(bl); }
     let ct = auhTex(256, 64, function (c, w, h) { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#8e1426' : '#a81a30'; c.fillRect(i * 16, 0, 16, h); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(i * 16 + 12, 0, 4, h); } });
     ct.wrapS = THREE.RepeatWrapping; ct.repeat.set(3, 1);
     let curtain = new THREE.Mesh(new THREE.PlaneGeometry(170, 80), new THREE.MeshLambertMaterial({ map: ct })); curtain.position.set(0, 40, -114); scene.add(curtain);
@@ -134,10 +161,10 @@ function auHallBuild(G, host) {
         let seat = new THREE.Vector3(seatX[k === 0 ? 1 : (k === 1 ? 0 : k)], 4, seatZ - 1);
         m.position.copy(seat); m.rotation.y = Math.PI; auhSit(m, 1); scene.add(m);
         let pd = auhPaddle(k + 1); pd.position.set(0, 0, 0); m.userData.paddle = pd; m.add(pd); pd.position.set(5.2, 3, 3.2); pd.rotation.x = -0.15; pd.scale.setScalar(0.9);
-        let lab = auhLabel(bd.me ? '你' : bd.name, bd.me ? '#8fe3ff' : '#ffffff'); lab.position.set(0, 19.5, 0); m.add(lab);
+        let pl = auhPlaque(bd.me ? '你' : bd.name, bd.me); pl.position.set(seat.x, 9.5, seatZ + 5.5); scene.add(pl);
         cats.push({ m: m, bd: bd, seat: seat, sit: 1, ph: Math.random() * 6, walk: 0 });
     });
-    return { renderer: renderer, scene: scene, cam: cam, lamps: lamps, cats: cats, crowd: crowd, auct: auct, gavel: gavel, spot: spot, crate: crate, W: W, H: H, host: host };
+    return { renderer: renderer, scene: scene, cam: cam, lamps: lamps, bulbs: bulbs, cats: cats, crowd: crowd, auct: auct, gavel: gavel, spot: spot, crate: crate, W: W, H: H, host: host };
 }
 // 坐下的姿势：腿往前平伸，身子落低一点
 function auhSit(m, f) {
@@ -148,12 +175,12 @@ function auhSit(m, f) {
 function auhStart(G, host) {
     auhStop();
     let S = auHallBuild(G, host); let me = S.cats[0];
-    AUH = { S: S, G: G, keys: {}, t0: performance.now(), last: performance.now(), raf: 0, me: me, pos: me.seat.clone(), face: Math.PI, auto: false, camP: new THREE.Vector3(), camL: new THREE.Vector3(), mv: { x: 0, z: 0 } };
+    AUH = { act: null, bub: null, S: S, G: G, keys: {}, t0: performance.now(), last: performance.now(), raf: 0, me: me, pos: me.seat.clone(), face: Math.PI, auto: false, camP: new THREE.Vector3(), camL: new THREE.Vector3(), mv: { x: 0, z: 0 } };
     AUH.camP.set(me.seat.x, 30, me.seat.z + 46); AUH.camL.set(0, 14, -60);
     AUH.onKey = function (e, d) {
         let tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
         let k = e.key.toLowerCase(); let map = { w: 'u', arrowup: 'u', s: 'd', arrowdown: 'd', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
-        if (map[k]) { AUH.keys[map[k]] = d; if (d) AUH.auto = false; }
+        if (map[k]) { AUH.keys[map[k]] = d; if (d && !AUH.act) { AUH.auto = false; AUH.after = null; } }
         if (k === 'e' && d) auHallSeat();
     };
     AUH.kd = function (e) { AUH.onKey(e, true); }; AUH.ku = function (e) { AUH.onKey(e, false); };
@@ -167,8 +194,8 @@ function auhStart(G, host) {
     });
     AUH.raf = requestAnimationFrame(auhLoop);
 }
-function auHallSeat() { if (!AUH) return; AUH.auto = true; AUH.keys = {}; }
-function auHallDir(d, v) { if (AUH) { AUH.keys[d] = v; if (v) AUH.auto = false; } }
+function auHallSeat() { if (!AUH || AUH.act) return; AUH.goal = null; AUH.after = null; AUH.auto = true; AUH.keys = {}; }
+function auHallDir(d, v) { if (AUH && !AUH.act) { AUH.keys[d] = v; if (v) { AUH.auto = false; AUH.after = null; } } }
 function auhStop() {
     if (!AUH) return;
     cancelAnimationFrame(AUH.raf); removeEventListener('keydown', AUH.kd); removeEventListener('keyup', AUH.ku); removeEventListener('resize', AUH.rs);
@@ -181,16 +208,18 @@ function auhLoop(now) {
     if (!document.body.contains(S.host)) { auhStop(); return; }
     let me = A.me, m = me.m, K = A.keys, mx = (K.r ? 1 : 0) - (K.l ? 1 : 0), mz = (K.d ? 1 : 0) - (K.u ? 1 : 0), moving = false;
     // 走：键盘，或者按 E 自动走回座位
-    if (A.auto) {
-        let dx = me.seat.x - A.pos.x, dz = me.seat.z - A.pos.z, d = Math.hypot(dx, dz);
-        if (d < 1.2) { A.auto = false; A.pos.copy(me.seat); }
+    let goal = A.goal || me.seat;
+    if (A.act) { mx = 0; mz = 0; A.keys = {}; }
+    else if (A.auto) {
+        let dx = goal.x - A.pos.x, dz = goal.z - A.pos.z, d = Math.hypot(dx, dz);
+        if (d < 1.2) { A.auto = false; A.pos.x = goal.x; A.pos.z = goal.z; if (A.after) { let f = A.after; A.after = null; f(); } }
         else { mx = dx / d; mz = dz / d; }
     }
     let target = Math.hypot(mx, mz) > 0.01;
-    let seated = A.pos.distanceTo(me.seat) < 0.5 && !target;
+    let seated = Math.hypot(A.pos.x - me.seat.x, A.pos.z - me.seat.z) < 0.5 && !target && !A.act;
     if (target) {
         let l = Math.hypot(mx, mz); mx /= l; mz /= l; let sp = 46 * dt;
-        A.pos.x += mx * sp; A.pos.z += mz * sp; A.pos.x = Math.max(-100, Math.min(100, A.pos.x)); A.pos.z = Math.max(-62, Math.min(110, A.pos.z));
+        A.pos.x += mx * sp; A.pos.z += mz * sp; A.pos.x = Math.max(-100, Math.min(100, A.pos.x)); A.pos.z = Math.max(-70, Math.min(110, A.pos.z));
         A.pos.y = 0; moving = true;
         let ty = Math.atan2(mx, mz), df = ty - A.face; while (df > Math.PI) df -= 6.283; while (df < -Math.PI) df += 6.283; A.face += df * Math.min(1, dt * 12);
     }
@@ -213,6 +242,7 @@ function auhLoop(now) {
     S.gavel.rotation.z = -0.5 + Math.max(0, Math.sin(t * 1.3)) * -0.7; S.auct.rotation.y = Math.sin(t * 0.5) * 0.2;
     S.lamps.forEach(function (l, i) { l.rotation.z = Math.sin(t * 0.8 + i) * 0.03; });
     S.spot.material.opacity = 0.09 + Math.sin(t * 2) * 0.015; S.crate.rotation.y = Math.sin(t * 0.6) * 0.12;
+    auhActTick(A, S, m, t, dt);
     // 镜头：在猫身后、略高，慢慢跟
     let cp = new THREE.Vector3(A.pos.x * 0.8, 28 + (moving ? 2 : 0), A.pos.z + 44), cl = new THREE.Vector3(A.pos.x * 0.55, 12, A.pos.z - 70);
     A.camP.lerp(cp, Math.min(1, dt * 3.5)); A.camL.lerp(cl, Math.min(1, dt * 3.5)); S.cam.position.copy(A.camP); S.cam.lookAt(A.camL);
@@ -225,9 +255,61 @@ function auHallSync() {
     let show = !!AUG && auTab === 'auc' && !auHallOff() && typeof THREE !== 'undefined';
     host.style.display = show ? '' : 'none';
     let bar = auRoot.querySelector('#au-hallbar'); if (bar) bar.style.display = (AUG && auTab === 'auc' && typeof THREE !== 'undefined') ? '' : 'none';
+    if (bar) { ['ear', 'meas', 'book'].forEach(function (k) { let b = bar.querySelector('[data-v="' + k + '"]'); if (b) { b.disabled = !show || !AUG || AUG.phase === 'open' || auHallUsed(k) || (AUH && !!AUH.act); b.classList.toggle('used', auHallUsed(k)); } }); }
     if (bar) bar.querySelector('[data-a="hall"]').textContent = auHallOff() ? '开 3D 大厅' : '关 3D 大厅';
     if (!show) { auhStop(); return; }
     if (AUH && AUH.G !== AUG) auhStop();
     if (!AUH) { try { auhStart(AUG, host); } catch (e) { auhStop(); host.style.display = 'none'; } }
 }
 function auHallToggle() { auHallSetOff(!auHallOff()); auHallSync(); }
+
+// ---- 第 2 步：三个看箱子的动作。走到台前，做动作，结果写进"你知道的"，每局每样一次 ----
+const AUH_SPOT = { x: 12, z: -66 };
+function auHallUsed(k) { return !!(AUG && AUG.hall && AUG.hall[k]); }
+function auHallAct(k) {
+    if (!AUH || !AUG || AUG.phase === 'open' || AUH.act || auHallUsed(k)) return;
+    if (k === 'book') { auhRun(k); return; }
+    AUH.goal = AUH_SPOT; AUH.auto = true; AUH.keys = {}; AUH.after = function () { auhRun(k); };
+}
+function auhRun(k) {
+    let A = AUH, S = A.S; if (!A) return;
+    A.act = { k: k, t0: performance.now(), dur: k === 'ear' ? 2600 : k === 'meas' ? 2400 : 1800, fx: [] };
+    if (k === 'ear') { for (let i = 0; i < 3; i++) { let r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 28), new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0 })); r.position.set(24, 11, -96); S.scene.add(r); A.act.fx.push(r); } }
+    if (k === 'meas') { let rl = new THREE.Mesh(new THREE.BoxGeometry(1, 1.1, 0.5), new THREE.MeshLambertMaterial({ color: 0xffd54f })); rl.position.set(24, 12.6, -89.6); S.scene.add(rl); A.act.fx.push(rl); let tk = []; for (let i = 0; i <= 8; i++) { let b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.7, 0.55), new THREE.MeshBasicMaterial({ color: 0x3e2723 })); b.visible = false; b.position.set(16 + i * 2, 12.4, -89.6); S.scene.add(b); tk.push(b); } A.act.tk = tk; }
+    if (k === 'book') { let bk = new THREE.Group(); let cov = new THREE.Mesh(new THREE.BoxGeometry(6, 8, 1.2), new THREE.MeshLambertMaterial({ color: 0x1e5fae })); bk.add(cov); let pg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 7.2), new THREE.MeshBasicMaterial({ color: 0xfff8e1, side: THREE.DoubleSide })); pg.position.set(0, 0, 0.7); bk.add(pg); bk.userData.pg = pg; A.me.m.add(bk); bk.position.set(0, 8, 5); A.act.bk = bk; }
+}
+function auhActTick(A, S, m, t, dt) {
+    let ac = A.act, ears = m.userData.ears || [], arms = m.userData.arms || [];
+    if (A.bub) { let l = (performance.now() - A.bub.t0) / 1000; A.bub.sp.position.y = 24 + Math.min(1, l * 3) * 2; A.bub.sp.material.opacity = l > 4 ? Math.max(0, 1 - (l - 4) * 2) : 1; if (l > 5) { m.remove(A.bub.sp); A.bub = null; } }
+    if (!ac) return;
+    let p = (performance.now() - ac.t0) / ac.dur, k = ac.k;
+    A.face += (Math.PI - A.face) * Math.min(1, dt * 9);   // 转向箱子
+    m.rotation.y = A.face; m.position.y = 0;
+    if (k === 'ear') {
+        ears.forEach(function (e, i) { e.rotation.z = (i ? -1 : 1) * 0.28 * Math.min(1, p * 5); e.scale.y = 1 + 0.35 * Math.min(1, p * 5); e.position.y = 12.5 + 0.8 * Math.min(1, p * 5); });
+        ac.fx.forEach(function (r, i) { let q = ((p * 2.4 - i * 0.28) % 1 + 1) % 1; let on = p * 2.4 > i * 0.28; r.visible = on; r.scale.setScalar(2 + q * 22); r.material.opacity = on ? 0.55 * (1 - q) : 0; r.rotation.y = 0; });
+    } else if (k === 'meas') {
+        let g = Math.min(1, p * 2.2); let rl = ac.fx[0]; rl.scale.x = Math.max(0.01, 16 * g); rl.position.x = 16 + 8 * g;
+        ac.tk.forEach(function (b, i) { b.visible = g > i / 8; });
+        arms.forEach(function (a) { a.rotation.x = -1.5 * Math.min(1, p * 4) + Math.sin(t * 14) * 0.05; });
+    } else if (k === 'book') {
+        let bk = ac.bk; bk.position.y = 8 + Math.sin(Math.min(1, p * 2) * 1.57) * 4; bk.rotation.x = -0.25;
+        bk.userData.pg.rotation.y = (p * 4 % 1) * 3.14; arms.forEach(function (a) { a.rotation.x = -1.2 * Math.min(1, p * 4); });
+    }
+    if (p >= 1) {
+        A.act = null; ears.forEach(function (e) { e.rotation.z = 0; e.scale.y = 1; e.position.y = 12.5; }); arms.forEach(function (a) { a.rotation.x = 0; });
+        ac.fx.forEach(function (o) { S.scene.remove(o); if (o.geometry) o.geometry.dispose(); }); (ac.tk || []).forEach(function (o) { S.scene.remove(o); }); if (ac.bk) m.remove(ac.bk);
+        auhActDone(k);
+    }
+}
+function auhActDone(k) {
+    let G = AUG, A = AUH; if (!G || !A) return; G.hall = G.hall || {}; G.hall[k] = true;
+    let b = G.box, items = b.items.length;
+    let txt;
+    if (k === 'ear') { let lo = Math.max(1, items - 3), hi = items + 3; txt = '听着有 ' + lo + ' 到 ' + hi + ' 件东西'; G.K.facts.push('竖耳朵：箱子里有 ' + lo + ' 到 ' + hi + ' 件东西'); }
+    else if (k === 'meas') { let occ = 0; G.occ.forEach(function (row) { row.forEach(function (v) { if (v >= 0) occ++; }); }); let tot = G.occ.length * G.occ[0].length, pc = Math.round(occ / tot * 20) * 5; txt = '量出来占了 ' + pc + '% 的格子'; G.K.facts.push('用爪子量：东西占了大约 ' + pc + '% 的格子'); }
+    else { txt = '翻开图鉴看看'; setTimeout(function () { if (typeof auCatalogOpen === 'function') auCatalogOpen(); }, 250); }
+    let sp = auhBubble(txt); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
+    if (typeof sfxPlay === 'function') sfxPlay([660, 880], 0.12, 0.06, 'sine');
+    if (typeof auRender === 'function') auRender();
+}

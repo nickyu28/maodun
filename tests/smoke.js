@@ -17613,7 +17613,15 @@ async function enterExit(tab, key) {
                 await N.eval(`window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w' })); true;`);
                 if (!(await N.eval(`AUH.pos.z < ${x0} - 8`))) bad.push('按 W 你的猫没往前走');
                 await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); true;`);
-                if (!(await until(N, `AUH.pos.distanceTo(AUH.me.seat) < 0.6 && AUH.me.sit > 0.9`, 6000))) bad.push('按 E 没走回座位坐下');
+                if (!(await until(N, `Math.hypot(AUH.pos.x - AUH.me.seat.x, AUH.pos.z - AUH.me.seat.z) < 0.6 && AUH.me.sit > 0.9`, 6000))) bad.push('按 E 没走回座位坐下');
+                // 第 2 步：走到台前竖耳朵听、用爪子量，结果写进"你知道的"，每样一次
+                const f0 = await N.eval(`AUG.K.facts.length`);
+                await N.eval(`auHallAct('ear'); true;`);
+                if (!(await until(N, `AUG.hall && AUG.hall.ear && AUG.K.facts.length === ${f0} + 1`, 12000))) bad.push('竖耳朵没走到台前出结果');
+                await N.eval(`auHallAct('meas'); true;`);
+                if (!(await until(N, `AUG.hall && AUG.hall.meas && AUG.K.facts.length === ${f0} + 2`, 8000))) bad.push('用爪子量没出结果');
+                await N.eval(`auHallAct('ear'); true;`);
+                if (await N.eval(`AUH.act`)) bad.push('竖耳朵一局只能听一次');
                 await N.eval(`auHallToggle(); true;`);
                 if (!(await N.eval(`!AUH && !document.querySelector('#au-hallhost canvas')`))) bad.push('关大厅没拆干净');
                 await N.eval(`auHallToggle(); true;`);

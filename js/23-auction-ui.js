@@ -638,7 +638,7 @@ function auEnter() {
     let st = document.createElement('style'); st.id = 'au-style'; st.textContent = AUI_CSS + (typeof AUH_CSS === 'string' ? AUH_CSS : ''); document.head.appendChild(st);
     auOpenTick = setInterval(function () { if (auRoot && !AUG && auTab === 'ven') auRender(); }, 30000);
     auRoot = document.createElement('div'); auRoot.className = 'au'; auRoot.id = 'au-root'; document.body.appendChild(auRoot);
-    auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><div id="au-hallbar" style="display:none"><button class="ghost" data-a="hall"></button><span class="mute"> 方向键或 WASD 在厅里走，按 E 回座位</span></div><div id="au-hallhost" style="display:none"><div class="hpad"><button data-d="l">左</button><button data-d="u">前</button><button data-d="d">后</button><button data-d="r">右</button><button data-d="e" class="sit">坐</button></div></div><main id="au-view"></main></div>';
+    auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><div id="au-hallbar" style="display:none"><button class="ghost" data-a="hall"></button><button data-a="hact" data-v="ear">竖耳朵听</button><button data-a="hact" data-v="meas">用爪子量</button><button data-a="hact" data-v="book">翻图鉴</button><span class="mute"> WASD 走，E 回座位</span></div><div id="au-hallhost" style="display:none"><div class="hpad"><button data-d="l">左</button><button data-d="u">前</button><button data-d="d">后</button><button data-d="r">右</button><button data-d="e" class="sit">坐</button></div></div><main id="au-view"></main></div>';
     auRoot.addEventListener('click', auClick);
     addEventListener('keydown', auEsc, true);
     let g = auIdleClaim(); if (g > 0) auNote = '挂机攒了 ' + auFmt(g); saveProgress();
@@ -812,6 +812,7 @@ function auClick(e) {
     if (a === 'tab') { if (v === 'dex') { auCatalogOpen(); return; } auTab = v; }
     else if (a === 'leave') { if (AUG && AUG.phase !== 'open') auGiveUp(); else auExit(); return; }
     else if (a === 'hall') { auHallToggle(); return; }
+    else if (a === 'hact') { auHallAct(v); return; }
     else if (a === 'char') S.role = v;
     else if (a === 'enter') { auEnterSite(+v); return; }
     else if (a === 'card') { auPickCard(+v); return; }
