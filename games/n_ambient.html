@@ -39,7 +39,7 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:
 #top b{color:var(--g)}
 #scene{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
-#name{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:18px;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none}
+#name{z-index:2;position:absolute;left:0;right:0;top:12px;text-align:center;font-size:18px;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none}
 #grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 10px 12px}
 #grid button{padding:8px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:4px}
 #grid button.on{border-color:var(--g);background:#3a2f0c}
@@ -47,7 +47,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
 #off{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3}
 </style></head><body>
 <div id="top"><b>听声辨景</b><span id="cnt" class="mut" style="font-size:13px"></span></div>
-<div id="scene"><canvas id="c"></canvas><div id="name"></div><button id="off" class="y">点这里开始听</button></div>
+<div id="scene"><canvas id="c"></canvas><canvas id="ear" style="transition:opacity .4s;z-index:1"></canvas><div id="name"></div><button id="off" class="y">点这里开始听</button></div>
 <div id="grid"></div>
 <script>
 var LAY=[['rain','雨'],['wind','风'],['fire','篝火'],['wave','海浪'],['purr','猫打呼'],['bird','鸟叫'],['thunder','打雷'],['cricket','虫鸣'],['clock','钟'],['keys','打字'],['cafe','人声'],['piano','琴']];
@@ -59,7 +59,7 @@ function src(buf){var s=A.createBufferSource();s.buffer=buf;s.loop=true;s.start(
 function chain(nodes){for(var i=0;i<nodes.length-1;i++)nodes[i].connect(nodes[i+1]);return nodes[nodes.length-1]}
 function filt(type,f,q){var x=A.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;return x}
 function gain(v){var g=A.createGain();g.gain.value=v;return g}
-function init(){if(A)return;S.on=true;S.init();A=S.c;if(!A)return;if(A.resume)A.resume();master=gain(.8);master.connect(A.destination);
+function init(){if(A)return;S.on=true;S.init();A=S.c;if(!A)return;if(A.resume)A.resume();master=gain(.8);master.connect(A.destination);AN=A.createAnalyser();AN.fftSize=64;master.connect(AN);
  var W=noiseBuf(A,'white'),P=noiseBuf(A,'pink'),Br=noiseBuf(A,'brown');
  function layer(k,out){var g=gain(0);out.connect(g);g.connect(master);N[k]={g:g};return N[k]}
  layer('rain',chain([src(P),filt('highpass',800),filt('lowpass',7000)]));
@@ -81,7 +81,7 @@ function events(){if(on.fire&&Math.random()<.25)nburst(N.fire.bus||N.fire.g,.03,
  if(on.keys&&Math.random()<.5)nburst(N.keys.bus,.02,5000,.35+Math.random()*.3);
  if(on.cafe&&Math.random()<.03)blip(N.cafe.bus,800+Math.random()*600,.05,'triangle',.05);
  if(on.piano&&Math.random()<.12){var f=PENTA[ri(PENTA.length)];blip(N.piano.bus,f,1.6,'triangle',.18);if(Math.random()<.3)blip(N.piano.bus,f*1.5,1.4,'sine',.08)}}
-var tick=0,flash=0;
+var tick=0,flash=0,AN=null,AD=null;
 function setLayer(k,v){on[k]=v;if(N[k]){N[k].g.gain.setTargetAtTime(v?(vol[k]||.6):0,A.currentTime,.4)}}
 var grid=$('grid'),curK=null,score=0,rounds=0,best=LS.get('amb2',0),answered=true;
 function cnt(){$('cnt').textContent='得分 '+score+(best?' · 最高 '+best:'')}
@@ -112,5 +112,26 @@ function draw(t){var s=t/1000,night=on.cricket||on.fire||on.thunder||on.rain;
  if(on.rain||on.thunder){if(on.rain)for(var i=0;i<4;i++)drops.push([Math.random()*Wd,-10,6+Math.random()*4]);cx.strokeStyle='rgba(180,200,255,.5)';cx.lineWidth=1;cx.beginPath();drops.forEach(function(d){d[1]+=d[2];d[0]-=on.wind?2:.5;cx.moveTo(d[0],d[1]);cx.lineTo(d[0]+(on.wind?3:1),d[1]-10)});cx.stroke();drops=drops.filter(function(d){return d[1]<Hd})}
  if(on.thunder){cx.fillStyle='rgba(30,30,50,.5)';for(var i=0;i<4;i++){cx.beginPath();cx.ellipse(Wd*(.15+i*.25),Hd*.08,70,26,0,0,7);cx.fill()}}
  requestAnimationFrame(draw)}
+
+var ec=$('ear'),ex=ec.getContext('2d'),EW=0,EH=0,lvl=0;
+function esize(){var r=ec.getBoundingClientRect();EW=r.width;EH=r.height;ec.width=EW*devicePixelRatio;ec.height=EH*devicePixelRatio;ex.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function earDraw(t){requestAnimationFrame(earDraw);var s=t/1000;ec.style.opacity=(cv.style.opacity==='0'||!A)?1:0;if(ec.style.opacity==='0')return;
+ var bars=24,v=0;if(AN){if(!AD)AD=new Uint8Array(AN.frequencyBinCount);AN.getByteFrequencyData(AD)}
+ var g=ex.createLinearGradient(0,0,0,EH);g.addColorStop(0,'#1a1f4a');g.addColorStop(1,'#2d2358');ex.fillStyle=g;ex.fillRect(0,0,EW,EH);
+ ex.fillStyle='rgba(255,255,255,.5)';for(var i=0;i<20;i++)ex.fillRect((i*97)%EW,(i*53)%(EH*.5),2,2);
+ var cxp=EW/2,cyp=EH*.56,sw=Math.sin(s*1.6)*.06,sum=0;
+ for(var i=0;i<bars;i++){var d=AD?AD[i%AD.length]/255:0;sum+=d;var a=i/bars*Math.PI*2,r0=92,r1=r0+8+d*46+(A?0:3*Math.sin(s*2+i));ex.strokeStyle='hsla('+(200+i*6)+',80%,70%,.8)';ex.lineWidth=5;ex.lineCap='round';ex.beginPath();ex.moveTo(cxp+Math.cos(a)*r0,cyp+Math.sin(a)*r0);ex.lineTo(cxp+Math.cos(a)*r1,cyp+Math.sin(a)*r1);ex.stroke()}
+ lvl+=(sum/bars-lvl)*.2;
+ ex.save();ex.translate(cxp,cyp);ex.rotate(sw);var k=1+lvl*.08;ex.scale(k,k);
+ ex.fillStyle='#e9a24f';ex.beginPath();ex.ellipse(0,38,38,32,0,0,7);ex.fill();ex.beginPath();ex.arc(0,-8,34,0,7);ex.fill();
+ ex.beginPath();ex.moveTo(-30,-26);ex.lineTo(-26,-60);ex.lineTo(-8,-38);ex.fill();ex.beginPath();ex.moveTo(30,-26);ex.lineTo(26,-60);ex.lineTo(8,-38);ex.fill();
+ ex.strokeStyle='#e9a24f';ex.lineWidth=9;ex.beginPath();ex.moveTo(30,56);ex.quadraticCurveTo(70,50+Math.sin(s*3)*10,60,10);ex.stroke();
+ ex.strokeStyle='#2b1d00';ex.lineWidth=3;ex.beginPath();ex.arc(-13,-8,6,.2,Math.PI-.2);ex.stroke();ex.beginPath();ex.arc(13,-8,6,.2,Math.PI-.2);ex.stroke();
+ ex.fillStyle='#d9647e';ex.beginPath();ex.arc(0,4,3,0,7);ex.fill();ex.strokeStyle='#2b1d00';ex.lineWidth=2;ex.beginPath();ex.arc(-4,8,4,0,Math.PI);ex.arc(4,8,4,0,Math.PI);ex.stroke();
+ ex.strokeStyle='#3a3f6a';ex.lineWidth=7;ex.beginPath();ex.arc(0,-10,40,Math.PI*1.05,Math.PI*1.95);ex.stroke();
+ ex.fillStyle='#ff7a6b';ex.beginPath();ex.ellipse(-40,-6,9,14,0,0,7);ex.ellipse(40,-6,9,14,0,0,7);ex.fill();
+ ex.restore();
+ ex.fillStyle='rgba(255,255,255,.75)';ex.font='20px system-ui';for(var i=0;i<3;i++){var ph=(s*.6+i/3)%1;ex.globalAlpha=1-ph;ex.fillText(i%2?'~':'*',cxp+60+i*14+Math.sin(s*2+i)*8,cyp-50-ph*60)}ex.globalAlpha=1}
+esize();addEventListener('resize',esize);requestAnimationFrame(earDraw);
 size();cnt();$('name').textContent='先点开始，再听声音猜地方';addEventListener('resize',size);requestAnimationFrame(draw);
 </script></body></html>
