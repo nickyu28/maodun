@@ -17384,6 +17384,15 @@ async function enterExit(tab, key) {
                   AU_WINTER = 1; for (let sd = 1; sd <= 200; sd++) auGenBox('lux', sd).items.forEach(function (e) { let d = AU_BY_ID[e.id]; if (d.winter) wy++; if (d.gift) { gq[e.q] = (gq[e.q] || 0) + 1; if (e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1]) o.bad.push('礼物的价值不在变出来那档的范围 ' + e.q + ' ' + e.v); } });
                   AU_WINTER = null;
                   if (ow) o.bad.push('不是冬天箱子里不该有冬天限定 ' + ow); if (!wy) o.bad.push('冬天箱子里该有冬天限定'); if (!gq[5] || !gq[6] || Object.keys(gq).length !== 2) o.bad.push('礼物该随机成金或红 ' + JSON.stringify(gq)); }
+                { AU_UPP = [1, 0.5]; let ub = auGenBox('lux', 5), ups = 0, sum = 0;
+                  ub.items.forEach(function (e) { let d = AU_BY_ID[e.id]; sum += e.v; if (d.fx) { if (e.up) o.bad.push('特效道具不该升品'); return; } if (!e.up || e.q > 8 || e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1] || auEName(e).charAt(0) !== '升') o.bad.push('升品的东西不对 ' + JSON.stringify(e)); else ups++; if (e.q === 8 && d.q < 6) o.bad.push('升两次最高到极光钻，灰到红不该到 8'); });
+                  if (sum !== ub.total || !ups) o.bad.push('升品后总值要重算 ' + sum + ' ' + ub.total);
+                  AU_UPP = [0, 0]; let nb = auGenBox('lux', 5); if (nb.items.some(function (e) { return e.up; })) o.bad.push('概率 0 不该升品');
+                  AU_UPP = null;
+                  let a0 = auState(), save = JSON.stringify(a0); a0.got = {}; a0.diamond = 0; a0.sdiamond = 0; auStash('it' + AU_ITEMS.filter(function (d) { return d.q === 6 && !d.fx; })[0].id.slice(2), 7); auStash(AU_ITEMS.filter(function (d) { return d.q === 6 && !d.fx; })[0].id, 8);
+                  if (a0.diamond !== 1 || a0.sdiamond !== 1 || auAchStat('au_diamond') !== 1 || auAchStat('au_sdiamond') !== 1) o.bad.push('钻石进仓库没记上');
+                  if (auWhQ(AU_ITEMS.filter(function (d) { return d.q === 6 && !d.fx; })[0].id) !== 8) o.bad.push('仓库里升品的东西品质没记');
+                  Object.keys(a0).forEach(function (k) { delete a0[k]; }); Object.assign(a0, JSON.parse(save)); }
                 if (AU_SERIES.length !== 18 || AU_SERIES.filter(function (s, k) { return real.filter(function (i) { return i.series === k; }).length === 4; }).length !== 6) o.bad.push('系列该是 6 个 4 件加 11 个 3 件');
                 { let cap = [1000, 2000, 5000, 10000, 50000, 100000, 1e7], ex = [0, 0, 0, 0, 0, 0, 0]; real.forEach(function (i) { if (i.vmax >= cap[i.q]) { ex[i.q]++; if (!i.exc) o.bad.push('超了上限又不是例外 ' + i.name); } }); ex.forEach(function (n, q) { if (n > 2) o.bad.push(AU_QN[q] + '色超上限的例外多于 2 件 ' + n); });
                   for (let q = 0; q < 6; q++) { let hi = Math.max.apply(null, real.filter(function (i) { return i.q === q && !i.exc; }).map(function (i) { return i.vmax; })), lo = Math.min.apply(null, real.filter(function (i) { return i.q === q + 1; }).map(function (i) { return i.vmin; })); if (hi >= lo) o.bad.push(AU_QN[q] + '色比高一档贵 ' + hi + ' ' + lo); } }

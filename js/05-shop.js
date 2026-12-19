@@ -453,7 +453,14 @@
             { id: 'es15', name: '密室大师', desc: '合作密室所有关都过', stat: 'escLevels', goal: 22, coin: 60, title: 'escape' },
             { id: 'es30', name: '星星收集', desc: '合作密室拿到 30 颗星', stat: 'escStars', goal: 30, coin: 40 },
             { id: 'dl7', name: '天天来', desc: '今日密室通关 7 天', stat: 'escDaily', goal: 7, coin: 30 },
-            { id: 'rich', name: '攒钱', desc: '手上攒到 500 猫盾币', stat: 'coins', goal: 500, coin: 20, title: 'rich' }
+            { id: 'rich', name: '攒钱', desc: '手上攒到 500 猫盾币', stat: 'coins', goal: 500, coin: 20, title: 'rich' },
+            { id: 'auG', name: '金光一闪', desc: '拍卖行拍下第一件金色', stat: 'au_gold', goal: 1, coin: 20 },
+            { id: 'auR', name: '红运当头', desc: '拍卖行拍下第一件红色', stat: 'au_red', goal: 1, coin: 40 },
+            { id: 'auD', name: '钻石到手', desc: '拍卖行拍下第一件钻石', stat: 'au_diamond', goal: 1, coin: 200 },
+            { id: 'auS', name: '极光降临', desc: '拍卖行拍下第一件极光钻', stat: 'au_sdiamond', goal: 1, coin: 500 },
+            { id: 'auC', name: '类别收藏家', desc: '拍卖行拍下一个类别的全部东西', stat: 'au_cat', goal: 1, coin: 100 },
+            { id: 'auCG', name: '金色收齐', desc: '拍卖行拍下一个类别的全部金色', stat: 'au_catg', goal: 1, coin: 60 },
+            { id: 'auCR', name: '红色收齐', desc: '拍卖行拍下一个类别的全部红色', stat: 'au_catr', goal: 1, coin: 100 }
         ];
         // buy: 价格；ach: 哪个成就送的
         const TITLES = {
@@ -505,6 +512,7 @@
         }
         function achStat(key) {
             let A = achState();
+            if (key.indexOf('au_') === 0) return typeof auAchStat === 'function' ? auAchStat(key) : 0;
             if (key === 'modes') return Object.keys(A.modes).length;
             if (key === 'tower') return gState.towerBest || 0;
             if (key === 'coins') return coinsOf();

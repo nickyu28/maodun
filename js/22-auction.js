@@ -2,10 +2,11 @@
 // 物品表和图鉴、箱子生成、仓库和挂机、角色和任务解锁、破产金、存档。
 // 界面和动画是第二步，大厅按钮先不放。规则以 docs/queue-code1.md 第 2 条为准。
 const AU_COLS = 30, AU_ROWS = 15, AU_WH_ROWS = 8;   // 一箱固定 15 行 30 列；仓库是 8 行
-const AU_QN = ['灰', '白', '绿', '蓝', '紫', '金', '红'];
-const AU_QCOL = ['#9e9e9e', '#eceff1', '#66bb6a', '#42a5f5', '#ab47bc', '#ffb300', '#e53935'];
+const AU_QN = ['灰', '白', '绿', '蓝', '紫', '金', '红', '钻石', '极光钻'];
+function auQL(q) { return q >= 7 ? AU_QN[q] : AU_QN[q] + '色'; }
+const AU_QCOL = ['#9e9e9e', '#eceff1', '#66bb6a', '#42a5f5', '#ab47bc', '#ffb300', '#e53935', '#00e5ff', '#ff6ec7'];
 // 每个品质的价值上限：灰低于 1000，白低于 2000，绿低于 5000，蓝低于 1 万，紫低于 5 万，金低于 10 万，红低于 1000 万。低品质比高品质便宜，每个品质最多 2 件例外
-const AU_QRANGE = [[100, 990], [1000, 1990], [2000, 4990], [5000, 9990], [10000, 49000], [50000, 99000], [100000, 9900000]];
+const AU_QRANGE = [[100, 990], [1000, 1990], [2000, 4990], [5000, 9990], [10000, 49000], [50000, 99000], [100000, 9900000], [10000000, 99000000], [100000000, 990000000]];
 const AU_MIN_VALUE = 100, AU_BOX_CAP = 20000000;
 // 轮廓：用字符串行画，# 是占格。长方形 1×1 到 4×6，再加 L、T、U 这类怪形状
 const AU_ODD = [
@@ -274,6 +275,8 @@ const AU_ITEMS = (function () {
     return a;
 })();
 const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.id] = i; }); return m; })();
+// 箱子里一件东西的名字：升过品的前面加个升字
+function auEName(e) { return (e.up ? '升' : '') + AU_BY_ID[e.id].name; }
 // 场次。bid: shout 喊价 / round 每轮出价；blind 不亮价
 const AU_SITES = [
     { key: 'flea', cnt: [6, 9], lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 8000, maxQ: 3, start: 100, steps: [50, 100, 200], info: [0, 0], crush: 0 },
@@ -329,14 +332,27 @@ function auGenBox(siteKey, seed) {
         if (!best || score < best.score) best = { score: score, box: { site: siteKey, seed: seed, items: items, total: total } };
         if (score < target * 0.1) break;
     }
-    return best.box;
+    auRollUp(best.box, rnd); return best.box;
+}
+// 升品：每件东西有一点机会升一档，中了再掷一次升第二档，最多升 2 次，最高到极光钻。升了品质、价值一起升。
+// 概率只在这里，玩家看不到。测试可以设 AU_UPP = [第一次, 第二次]
+var AU_UP1 = 0.0005, AU_UP2 = 0.02;
+function auUpVal(d, q, rnd) { let r = AU_QRANGE[q], b = auQBase(q, d.cells) * (0.85 + 0.3 * rnd()); return auNiceVal(Math.max(r[0], Math.min(r[1], b))); }
+function auRollUp(box, rnd) {
+    let p1 = typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[0] : AU_UP1, p2 = typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[1] : AU_UP2, t = 0;
+    box.items.forEach(function (e) {
+        let d = AU_BY_ID[e.id];
+        if (!d.fx && rnd() < p1) { let up = rnd() < p2 ? 2 : 1, q2 = Math.min(8, e.q + up); up = q2 - e.q; if (up > 0) { e.up = up; e.q = q2; e.v = auUpVal(d, q2, rnd); } }
+        t += e.v;
+    });
+    box.total = t;
 }
 // 亮开的节奏：品质越高，这一件亮得越慢（毫秒）。界面按这个排期一件件扫过去，从上到下
-const AU_REVEAL_MS = [150, 250, 400, 650, 1000, 1600, 2400];
+const AU_REVEAL_MS = [150, 250, 400, 650, 1000, 1600, 2400, 3200, 4500];
 function auRevealPlan(items) {
-    let t = 0, list = items.map(function (e, i) { return { i: i, r: e.r, c: e.c, q: AU_BY_ID[e.id].fx ? 0 : e.q }; });
+    let t = 0, list = items.map(function (e, i) { return { i: i, r: e.r, c: e.c, q: AU_BY_ID[e.id].fx ? 0 : e.q, up: !!e.up }; });
     list.sort(function (a, b) { return a.r - b.r || a.c - b.c; });
-    return list.map(function (x) { let o = { i: x.i, at: t, dur: AU_REVEAL_MS[x.q] }; t += o.dur; return o; });
+    return list.map(function (x) { let o = { i: x.i, at: t, dur: AU_REVEAL_MS[x.q] + (x.up ? 1400 : 0) }; t += o.dur; return o; });
 }
 // 结算：先一件一件亮开（从上到下，从左到右），全部亮开以后，特效道具也按这个顺序一个个生效。
 // 不同种类的特效可以叠在同一件上，同一种特效不会改同一件两次。
@@ -351,7 +367,7 @@ function auSettleBox(box, rnd) {
     let free = function (id) { return real.filter(function (r) { return !r.used[id]; }); };
     let steps = [];
     let shift = function (r, d) {
-        let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return false;
+        if (d > 0 && r.q >= 6) return false; let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return false;
         let a = AU_QRANGE[r.q], b = AU_QRANGE[q2], t = Math.log(Math.max(a[0], r.v) / a[0]) / Math.max(0.01, Math.log(a[1] / a[0]));
         r.v = auNiceVal(Math.max(AU_MIN_VALUE, b[0] * Math.pow(b[1] / b[0], Math.max(0, Math.min(1, t))))); r.q = q2; r.notes.push(d > 0 ? '升一档' : '降一档'); return true;
     };
@@ -423,16 +439,19 @@ function auAutoPlace(id) {
     a.store.push(id); return false;
 }
 // 金红东西进仓库：自动摆，摆不下进库房；顺带记图鉴、系列、解锁行数
-function auStash(id) {
-    let a = auState(), it = AU_BY_ID[id]; if (!it || it.q < 5 || it.fx) return;
-    if (it.q === 5) a.gold = (a.gold || 0) + 1; else a.red = (a.red || 0) + 1;
+function auStash(id, q) {
+    let a = auState(), it = AU_BY_ID[id]; if (q === undefined) q = it.q; if (!it || q < 5 || it.fx) return;
+    if (q === 5) a.gold = (a.gold || 0) + 1; else if (q === 6) a.red = (a.red || 0) + 1; else if (q === 7) a.diamond = (a.diamond || 0) + 1; else a.sdiamond = (a.sdiamond || 0) + 1;
     a.goldRed++; a.seen[id] = 1;
     if (it.series !== null && it.series !== undefined) {
         a.series[it.series] = a.series[it.series] || {}; a.series[it.series][id] = 1;
         if (Object.keys(a.series[it.series]).length >= AU_SER_SIZE[it.series]) { a.serDone = a.serDone || {}; a.serDone[it.series] = 1; }
     }
+    if (q !== it.q) { a.upq = a.upq || {}; if (!(a.upq[id] >= q)) a.upq[id] = q; }
     auAutoPlace(id);
 }
+// 仓库里这件东西现在是什么品质：拿到过升品的就按升品的算
+function auWhQ(id) { let a = auState(), d = AU_BY_ID[id]; return Math.max(d.q, a.upq && a.upq[id] || 0); }
 // ── 挂机：价值越高越多，离线最多 8 小时，同一件摆两个不叠加；系列摆够 2、3、全套各加一截 ──
 const AU_IDLE_MAX_H = 8;
 // 系列：摆进仓库 2 件加两成，摆满全套加五成，四件的系列摆 3 件加三成
@@ -455,7 +474,7 @@ function auCatSets() {
 }
 function auIdlePerHour() {
     let a = auState(), seen = {}, per = {}, sum = 0;
-    a.wh.forEach(function (p) { if (seen[p.id]) return; seen[p.id] = 1; let it = AU_BY_ID[p.id]; per[p.id] = Math.round((it.vmin + it.vmax) / 2 * 0.004); });
+    a.wh.forEach(function (p) { seen[p.id] = 1; let it = AU_BY_ID[p.id], q = auWhQ(p.id), v = q === it.q ? (it.vmin + it.vmax) / 2 : auQBase(q, it.cells), n = Math.round(v * 0.004); if (!(per[p.id] > n)) per[p.id] = n; });
     let ser = {}; Object.keys(seen).forEach(function (id) { let s = AU_BY_ID[id].series; if (s !== null && s !== undefined) ser[s] = (ser[s] || 0) + 1; });
     Object.keys(per).forEach(function (id) { let s = AU_BY_ID[id].series, b = (s !== null && s !== undefined) ? auSerBonus(s, ser[s]) : 0; sum += per[id] * (1 + b); });
     let mul = 1; auCatSets().forEach(function (x) { if (x.done) mul += x.bonus; });
@@ -491,9 +510,23 @@ function auFinishGame(siteKey, box, won, paid, feePaid) {
     a.assets = Math.max(0, a.assets + gain + (feePaid ? site.entry : 0)); a.games++;
     if (gain > 0) { a.totalGain += gain; if (gain > a.bestGain) a.bestGain = gain; }
     a.lastSite = siteKey; a.lastLoss = gain < 0 ? -gain : 0;
-    if (won) box.items.forEach(function (e) { a.seen[e.id] = 1; if (e.q >= 5 && !AU_BY_ID[e.id].fx) auStash(e.id); });
+    if (won) box.items.forEach(function (e) { a.seen[e.id] = 1; a.got = a.got || {}; a.got[e.id] = 1; if (e.q >= 5 && !AU_BY_ID[e.id].fx) auStash(e.id, e.q); });
     saveProgress();
+    if (typeof achCheck === 'function') achCheck('au');
     return { gain: gain, res: res };
+}
+// 成就用的统计，成就系统（js/05-shop.js）按 au_ 开头的 stat 来问
+function auAchStat(key) {
+    let a = auState();
+    if (key === 'au_gold') return a.gold || 0; if (key === 'au_red') return a.red || 0; if (key === 'au_diamond') return a.diamond || 0; if (key === 'au_sdiamond') return a.sdiamond || 0;
+    let n = 0;
+    AU_CATS.forEach(function (c) {
+        let all = AU_ITEMS.filter(function (i) { return !i.fx && i.cat === c; }), pick = function (list) { return list.length && list.every(function (i) { return a.got && a.got[i.id]; }); };
+        if (key === 'au_cat' && pick(all)) n++;
+        if (key === 'au_catg' && pick(all.filter(function (i) { return i.q === 5; }))) n++;
+        if (key === 'au_catr' && pick(all.filter(function (i) { return i.q === 6; }))) n++;
+    });
+    return n;
 }
 // ── 破产金：金额只跟场次有关，是入场消耗的 2 倍，跟这局亏了多少没关系；每天最多 3 次；跳蚤市场免费不触发 ──
 const AU_BANK_MULT = 2;
@@ -543,7 +576,7 @@ function auCatMatch(it, f) {
     if (f.cat && it.cat !== f.cat) return false;
     if (f.shape && it.shape.join('/') !== f.shape) return false;
     let t = (f.text || '').trim(); if (!t) return true;
-    let hay = [it.name, it.cat, AU_QN[it.q] + '色', AU_QN[it.q], it.cells + '格', it.cells + ' 格', it.series !== null && it.series !== undefined ? AU_SERIES[it.series] : '', it.desc || '', it.fx ? '特效' : ''].join(' ');
+    let hay = [it.name, it.cat, auQL(it.q), AU_QN[it.q], it.cells + '格', it.cells + ' 格', it.series !== null && it.series !== undefined ? AU_SERIES[it.series] : '', it.desc || '', it.fx ? '特效' : ''].join(' ');
     return t.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
 }
 function auCatalogOpen(opts) {
@@ -573,7 +606,7 @@ function auCatalogOpen(opts) {
         list.forEach(function (it) { let cv = document.getElementById('au-c' + AU_ITEMS.indexOf(it)); if (cv) auDrawItem(cv.getContext('2d'), it, 2, 2, 32); });
     };
     let drawF = function () {
-        let h = '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(f.q < 0, 'data-q="-1"', '全部品质') + AU_QN.map(function (q, i) { return chip(f.q === i, 'data-q="' + i + '"', q); }).join('') + '</div>';
+        let h = '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(f.q < 0, 'data-q="-1"', '全部品质') + AU_QN.slice(0, 7).map(function (q, i) { return chip(f.q === i, 'data-q="' + i + '"', q); }).join('') + '</div>';
         h += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(!f.cat, 'data-cat=""', '全部类别') + AU_CATS.map(function (c) { return chip(f.cat === c, 'data-cat="' + c + '"', c); }).join('') + chip(f.cat === '特效', 'data-cat="特效"', '特效') + '</div>';
         h += '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><select id="au-cat-o" style="padding:8px; border-radius:8px; min-height:40px; max-width:100%;"><option value="">全部轮廓</option>' + sl.map(function (x) { return '<option value="' + x.k + '"' + (f.shape === x.k ? ' selected' : '') + '>' + x.w + '×' + x.h + '，' + x.cells + ' 格' + '</option>'; }).join('') + '</select><button id="au-cat-clr" style="padding:6px 12px; border:none; border-radius:8px; min-height:40px;">清除筛选</button></div>';
         fEl.innerHTML = h;
