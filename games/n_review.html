@@ -43,9 +43,15 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden}
 .st{display:flex;gap:6px;justify-content:center}
 .st button{font-size:20px;min-width:52px;padding:10px 0}
 .st button.on{background:var(--g);color:#2a1d00;border-color:var(--g)}
-</style></head><body>
+.st button{background:none!important;border:0!important;padding:0!important;min-width:0!important;font-size:0!important;width:56px;height:56px}
+.st button svg{width:52px;height:52px;fill:#3a4478;transition:transform .12s,fill .12s}.st button:hover svg,.st button.hot svg{fill:#ffc857;transform:scale(1.15)}
+.rv{background:#fff!important;color:#1a1f3d!important;border:0!important;position:relative;border-radius:16px!important}.rv small{color:#556!important}
+.rv:before{content:'';position:absolute;left:34px;top:-10px;border:10px solid transparent;border-top:0;border-bottom-color:#fff}
+#stg{display:block;width:100%;height:130px}
+</style></head><body><canvas id="stg"></canvas>
 <div id="top"><b>给地球打分</b><span id="hud" class="mut" style="font-size:13px"></span></div>
 <div id="main"></div>
+<script src="stage.js"></script>
 <script>
 var R=[
 ['纸箱','一进门就看到它，我坐进去就不想出来了。里面刚好。','猫',5],
@@ -69,11 +75,11 @@ function $(i){return document.getElementById(i)}
 function hud(){$('hud').textContent='总分 '+(score||0)+'　最好 '+best}
 function home(){$('main').innerHTML='<p class="q">猫猫给世界上的东西写了评价。读完评价，猜它给了几颗星，越接近越高分。10 条。</p><button class="y" id="st" style="padding:12px">开始</button>';$('st').onclick=start;hud()}
 function start(){ord=R.map(function(r,i){return i}).sort(function(){return Math.random()-.5}).slice(0,10);idx=0;score=0;started=true;ask()}
-function ask(){if(idx>=ord.length){finish();return}var r=R[ord[idx]];sel=null;$('main').innerHTML='<p class="q">第 '+(idx+1)+' / 10 条　评价对象：'+r[0]+'</p><div class="rv">'+r[1]+'</div><p class="q" style="text-align:center">它打了几颗星？</p><div class="st">'+[1,2,3,4,5].map(function(n){return '<button data-n="'+n+'">'+n+' 星</button>'}).join('')+'</div>';
- document.querySelectorAll('.st button').forEach(function(b){b.onclick=function(){guess(+b.dataset.n)}});hud()}
-function guess(n){var r=R[ord[idx]],d=Math.abs(n-r[3]),gain=[20,12,5,0,0][d];score+=gain;S.tone(gain>=12?720:200,.12,'triangle',.07);
+function ask(){if(idx>=ord.length){finish();return}var r=R[ord[idx]];sel=null;$('main').innerHTML='<p class="q">第 '+(idx+1)+' / 10 条　评价对象：'+r[0]+'</p><div class="rv">'+r[1]+'</div><p class="q" style="text-align:center">它打了几颗星？</p><div class="st">'+[1,2,3,4,5].map(function(n){return '<button data-n="'+n+'" aria-label="'+n+' 星"><svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.5 5.6 21.1 7 14l-5.3-5 7.2-.9z"/></svg></button>'}).join('')+'</div>';
+ document.querySelectorAll('.st button').forEach(function(b){b.onclick=function(){guess(+b.dataset.n)};b.onmouseenter=function(){var n=+b.dataset.n;document.querySelectorAll('.st button').forEach(function(z){z.classList.toggle('hot',+z.dataset.n<=n)})}});Stage.mood('think');hud()}
+function guess(n){var r=R[ord[idx]],d=Math.abs(n-r[3]),gain=[20,12,5,0,0][d];score+=gain;S.tone(gain>=12?720:200,.12,'triangle',.07);Stage.mood(gain>=12?'happy':'sad');Stage.set(r[3]/5);
  $('main').innerHTML='<p class="q">第 '+(idx+1)+' / 10 条　评价对象：'+r[0]+'</p><div class="rv">'+r[1]+'<small>你猜 '+n+' 星，它给了 '+r[3]+' 星。'+(d===0?'猜中，加 20 分。':d===1?'差一星，加 12 分。':d===2?'差两星，加 5 分。':'差太多了，没分。')+'</small></div><button class="y" id="nx" style="padding:12px">'+(idx+1>=ord.length?'看结果':'下一条')+'</button>';
  $('nx').onclick=function(){idx++;ask()};hud()}
 function finish(){started=false;var nb=score>best;if(nb){best=score;LS.set('rev2',best)}hud();$('main').innerHTML='<p class="q">评完了，总分 '+score+' / 200。'+(nb?'新纪录。':'')+'</p><button class="y" id="st" style="padding:12px">再来</button>';$('st').onclick=start}
-home();sndBtn();
+Stage.init($('stg'),'earth');home();sndBtn();
 </script></body></html>

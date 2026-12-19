@@ -40,27 +40,35 @@ body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
 .m{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.m span{width:44px;color:var(--d)}.m .b{flex:1;height:12px;border-radius:6px;background:#0b0f22;border:1px solid var(--l);overflow:hidden}.m .b i{display:block;height:100%;width:50%}.m em{font-style:normal;width:34px;text-align:right}
 .a{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.a span{width:52px}.a input{flex:1;accent-color:var(--g)}.a b{width:46px;text-align:right}
 #go{width:100%;padding:12px;margin-top:10px}#log{font-size:13px;color:var(--d);margin-top:8px;min-height:60px;line-height:1.7}
-</style></head><body><div id="app">
+#stg{display:block;width:100%;height:130px;border-radius:14px;margin-top:8px}#pie{display:block;margin:4px auto 8px;width:200px;height:200px}
+</style></head><body><div id="app"><canvas id="stg"></canvas>
 <div id="top"><b>过一周</b><span id="sc" class="mut" style="font-size:13px"></span></div>
 <div class="card" id="mt"></div>
-<div class="card"><div class="mut" style="font-size:13px;margin-bottom:4px">给今天的 24 小时分一分，剩下的算自由时间。</div><div id="al"></div><div class="a"><span>自由</span><div style="flex:1;color:var(--d)" id="fr"></div></div>
+<div class="card"><div class="mut" style="font-size:13px;margin-bottom:4px">给今天的 24 小时分一分，剩下的算自由时间。</div><canvas id="pie" width="400" height="400"></canvas><div id="al"></div><div class="a"><span>自由</span><div style="flex:1;color:var(--d)" id="fr"></div></div>
 <button id="go" class="y">过完这一天</button><div id="log"></div></div>
 </div>
+<script src="stage.js"></script>
 <script>
 var MT=[['体力','#6fe0a0'],['心情','#ffc857'],['作业','#6fb6ff']];
 var AC=[['睡觉',8,[2.2,.5,0]],['上学',7,[-.8,-.3,1.2]],['写作业',2,[-.6,-.6,2.4]],['玩耍',2,[-.5,2.2,-1]],['运动',1,[1.2,.6,0]],['吃饭',1.5,[1,.5,0]]];
 var best=LS.get('day2',0),day=1,M=[60,60,60],H=AC.map(function(a){return a[1]}),over=false;
 function $(i){return document.getElementById(i)}
 function free(){return 24-H.reduce(function(a,b){return a+b},0)}
+var PC=['#6a7ad8','#8a8fb0','#6fb6ff','#ff9a8a','#6fe0a0','#ffc857'];
+function pie(){var c=$('pie').getContext('2d');c.clearRect(0,0,400,400);var a0=-Math.PI/2,R=180;
+ c.fillStyle='#0b0f22';c.beginPath();c.arc(200,200,R+10,0,7);c.fill();
+ AC.forEach(function(a,i){var an=H[i]/24*Math.PI*2;if(an<=0)return;c.fillStyle=PC[i];c.beginPath();c.moveTo(200,200);c.arc(200,200,R,a0,a0+an);c.closePath();c.fill();c.strokeStyle='#0b0f22';c.lineWidth=3;c.stroke();if(an>.35){var mid=a0+an/2;c.fillStyle='#10152a';c.font='bold 26px system-ui';c.textAlign='center';c.fillText(a[0],200+Math.cos(mid)*R*.68,200+Math.sin(mid)*R*.68+9)}a0+=an});
+ var fr=free();if(fr>0){c.fillStyle='#2a3060';c.beginPath();c.moveTo(200,200);c.arc(200,200,R,a0,Math.PI*1.5);c.closePath();c.fill();c.fillStyle='#9aa6cf';c.font='22px system-ui';c.textAlign='center';var mid2=(a0+Math.PI*1.5)/2;if(fr>2)c.fillText('自由',200+Math.cos(mid2)*R*.68,200+Math.sin(mid2)*R*.68+8)}
+ c.fillStyle='#10152a';c.beginPath();c.arc(200,200,52,0,7);c.fill();c.fillStyle='#e8964a';c.beginPath();c.arc(200,206,28,0,7);c.fill();c.beginPath();c.moveTo(178,190);c.lineTo(182,166);c.lineTo(196,182);c.moveTo(222,190);c.lineTo(218,166);c.lineTo(204,182);c.fill();c.fillStyle='#222';c.beginPath();c.arc(190,204,3.4,0,7);c.arc(210,204,3.4,0,7);c.fill()}
 function build(){$('al').innerHTML=AC.map(function(a,i){return '<div class="a"><span>'+a[0]+'</span><input type="range" min="0" max="12" step=".5" value="'+H[i]+'" data-i="'+i+'"><b id="h'+i+'">'+H[i]+' 时</b></div>'}).join('');
- $('al').querySelectorAll('input').forEach(function(e){e.oninput=function(){var i=+e.dataset.i,v=+e.value,o=24-free()-H[i];v=Math.min(v,24-o);H[i]=v;e.value=v;$('h'+i).textContent=v+' 时';$('fr').textContent=free()+' 小时，也算休息'}});$('fr').textContent=free()+' 小时，也算休息'}
+ $('al').querySelectorAll('input').forEach(function(e){e.oninput=function(){var i=+e.dataset.i,v=+e.value,o=24-free()-H[i];v=Math.min(v,24-o);H[i]=v;e.value=v;$('h'+i).textContent=v+' 时';$('fr').textContent=free()+' 小时，也算休息';pie()}});$('fr').textContent=free()+' 小时，也算休息';pie()}
 function meters(){$('mt').innerHTML='第 '+day+' / 7 天'+MT.map(function(m,i){return '<div class="m"><span>'+m[0]+'</span><div class="b"><i style="width:'+Math.max(0,Math.min(100,M[i]))+'%;background:'+m[1]+'"></i></div><em>'+Math.round(M[i])+'</em></div>'}).join('');$('sc').textContent=best?'最好撑到第 '+best+' 天':''}
 $('go').onclick=function(){if(over){location.reload();return}var f=free();
  var d=[-10,-12,-8];AC.forEach(function(a,i){for(var k=0;k<3;k++)d[k]+=a[2][k]*H[i]});d[0]+=f*.6;d[1]+=f*.5;
  var wk=day>5;if(wk){d[2]+=8}
  for(var k=0;k<3;k++)M[k]=Math.min(100,M[k]+d[k]);
- $('log').innerHTML='第 '+day+' 天：体力 '+(d[0]>=0?'+':'')+Math.round(d[0])+'，心情 '+(d[1]>=0?'+':'')+Math.round(d[1])+'，作业 '+(d[2]>=0?'+':'')+Math.round(d[2])+'。'+(wk?'周末，作业不再增加。':'');S.tone(440,.1,'triangle',.07);
- var bad=M.findIndex(function(v){return v<=0});if(bad>=0){over=true;if(day>best){best=day;LS.set('day2',best)}$('log').innerHTML+='<br>'+['累倒了。','太难过了，今天什么都不想做。','作业没写完，被老师叫去办公室。'][bad]+' 撑了 '+day+' 天。';$('go').textContent='重新来过';meters();return}
- day++;if(day>7){over=true;best=7;LS.set('day2',7);$('log').innerHTML+='<br>一周过完了，三样都没垮。猫说：你很会安排。';$('go').textContent='再来一周';meters();return}meters()};
-build();meters();sndBtn();
+ $('log').innerHTML='第 '+day+' 天：体力 '+(d[0]>=0?'+':'')+Math.round(d[0])+'，心情 '+(d[1]>=0?'+':'')+Math.round(d[1])+'，作业 '+(d[2]>=0?'+':'')+Math.round(d[2])+'。'+(wk?'周末，作业不再增加。':'');S.tone(440,.1,'triangle',.07);Stage.set((day)/7);
+ var bad=M.findIndex(function(v){return v<=0});if(bad>=0){over=true;if(day>best){best=day;LS.set('day2',best)}Stage.mood('sad');$('log').innerHTML+='<br>'+['累倒了。','太难过了，今天什么都不想做。','作业没写完，被老师叫去办公室。'][bad]+' 撑了 '+day+' 天。';$('go').textContent='重新来过';meters();return}
+ day++;if(day>7){over=true;best=7;LS.set('day2',7);Stage.mood('happy');$('log').innerHTML+='<br>一周过完了，三样都没垮。猫说：你很会安排。';$('go').textContent='再来一周';meters();return}meters()};
+Stage.init($('stg'),'week');build();meters();sndBtn();
 </script></body></html>

@@ -40,20 +40,24 @@ body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
 #q{font-size:22px;color:var(--g);font-weight:700;margin:6px 0 14px}.w{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.w button{padding:11px 0;font-size:15px}
 .w button.ok{border-color:var(--ok);background:#1f4a35}.w button.no{border-color:var(--r);background:#4a1f26}
 #say{min-height:50px;margin-top:12px;font-size:14px}#nx{width:100%;padding:12px;margin-top:8px;display:none}#st{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
-</style></head><body><div id="app">
+.w button{background:linear-gradient(#fff,#e8e8f0)!important;color:#1a1f3d!important;border:0!important;border-top:5px solid #d52b1e!important;border-radius:6px!important;box-shadow:0 3px 0 #8a8fb0;font-weight:700}
+.w button.ok{background:#bff0cf!important}.w button.no{background:#f5c0c0!important}
+#stg{display:block;width:100%;height:130px;border-radius:14px;margin-top:8px}
+</style></head><body><div id="app"><canvas id="stg"></canvas>
 <div id="top"><b>星期几</b><span id="sc" class="mut" style="font-size:13px"></span></div>
 <div class="card"><div class="mut" style="font-size:14px">这一天是星期几？</div><div id="q"></div><div class="w" id="w"></div><div id="say"></div><button id="nx" class="y">下一个日子</button></div><div id="st"></div>
 </div>
+<script src="stage.js"></script>
 <script>
 var WD=['日','一','二','三','四','五','六'],best=LS.get('wd2',0),streak=0,tot=0,cur=null,locked=false;
 function $(i){return document.getElementById(i)}
 function rndDate(){var y=1950+ri(90),m=ri(12),d=1+ri(28);return new Date(y,m,d)}
 var NOTE={0:'星期天，大多数人在家睡觉。',6:'星期六，猫在窗台上排队晒太阳。'};
-function newQ(){locked=false;cur=rndDate();$('q').textContent=cur.getFullYear()+' 年 '+(cur.getMonth()+1)+' 月 '+cur.getDate()+' 日';$('w').innerHTML=[1,2,3,4,5,6,0].map(function(d){return '<button data-d="'+d+'">'+(d?'星期'+WD[d]:'星期天')+'</button>'}).join('');
+function newQ(){locked=false;cur=rndDate();Stage.set((cur.getDate()-1)/30);Stage.mood('think');$('q').textContent=cur.getFullYear()+' 年 '+(cur.getMonth()+1)+' 月 '+cur.getDate()+' 日';$('w').innerHTML=[1,2,3,4,5,6,0].map(function(d){return '<button data-d="'+d+'">'+(d?'星期'+WD[d]:'星期天')+'</button>'}).join('');
  $('w').querySelectorAll('button').forEach(function(b){b.onclick=function(){pick(+b.dataset.d,b)}});$('say').textContent='';$('nx').style.display='none';sc()}
 function sc(){$('sc').textContent='连对 '+streak+(best?' · 最高 '+best:'')}
 function pick(d,b){if(locked)return;locked=true;var real=cur.getDay();$('w').querySelectorAll('button').forEach(function(x){if(+x.dataset.d===real)x.classList.add('ok')});
- if(d===real){streak++;if(streak>best){best=streak;LS.set('wd2',best)}$('say').textContent='对了。'+(NOTE[real]||'');S.tone(660,.12,'triangle',.07)}else{b.classList.add('no');$('say').textContent='不对，那天是星期'+(real?WD[real]:'天')+'。连对 '+streak+' 次。';streak=0;S.tone(200,.25,'sawtooth',.07)}
+ if(d===real){streak++;if(streak>best){best=streak;LS.set('wd2',best)}$('say').textContent='对了。'+(NOTE[real]||'');S.tone(660,.12,'triangle',.07);Stage.mood('happy')}else{b.classList.add('no');$('say').textContent='不对，那天是星期'+(real?WD[real]:'天')+'。连对 '+streak+' 次。';streak=0;S.tone(200,.25,'sawtooth',.07);Stage.mood('sad')}
  sc();$('nx').style.display='block'}
-$('nx').onclick=newQ;sndBtn();newQ();
+Stage.init($('stg'),'calendar');$('nx').onclick=newQ;sndBtn();newQ();
 </script></body></html>
