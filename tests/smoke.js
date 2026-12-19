@@ -17432,7 +17432,7 @@ async function enterExit(tab, key) {
                   AU_UPP = null;
                   let a0 = auState(), save = JSON.stringify(a0); a0.got = {}; a0.diamond = 0; a0.sdiamond = 0; auStash('it' + AU_ITEMS.filter(function (d) { return d.q === 6 && !d.fx; })[0].id.slice(2), 7); auStash(AU_ITEMS.filter(function (d) { return d.q === 6 && !d.fx; })[0].id, 8);
                   if (a0.diamond !== 1 || a0.sdiamond !== 1 || auAchStat('au_diamond') !== 1 || auAchStat('au_sdiamond') !== 1) o.bad.push('钻石进仓库没记上');
-                  if (auWhQ(AU_ITEMS.filter(function (d) { return d.q === 6 && !d.fx; })[0].id) !== 8) o.bad.push('仓库里升品的东西品质没记');
+                  if (a0.wh.filter(function (p) { return p.q === 7; }).length !== 1 || a0.wh.filter(function (p) { return p.q === 8; }).length !== 1 || auIdlePerHour() <= 0) o.bad.push('仓库里升品的东西品质没记在每一件上');
                   Object.keys(a0).forEach(function (k) { delete a0[k]; }); Object.assign(a0, JSON.parse(save)); }
                 { let at = function (y, mo, d, h, mi) { return new Date(y, mo, d, h, mi || 0).getTime(); };
                   // 2026-12-19 是周六，12-21 是周一
@@ -17635,7 +17635,7 @@ async function enterExit(tab, key) {
                     let G2 = auNewGame(5, 'counter'); AUG = G2; auStartRound(); let g = 0, n0 = 0, g0 = a.games, b0 = a.boxes, as0 = a.assets;
                     while (!G2.opened && G2.phase !== 'open' && g++ < 12) { if (G2.phase === 'info') auPickCard(0); n0 += G2.K.facts.length; let m = G2.bidders[0]; m.z = 0; m.sig = 0.1; auResolve(auNeed(m) + 10); }
                     if (G2.phase !== 'open') o.bad.push('一局没走完 ' + G2.phase + ' ' + G2.round);
-                    if (G2.K.facts.filter(function (x) { return /^数爪猫/.test(x); }).length < 2) o.bad.push('每轮没都起作用 ' + G2.K.facts.length);
+                    if (G2.K.facts.filter(function (x) { return /^嗅金猫/.test(x); }).length < 2) o.bad.push('每轮没都起作用 ' + G2.K.facts.length);
                     if (typeof auClearTm === 'function') auClearTm(); a.games = g0; a.boxes = b0; a.assets = as0; a.role = 'counter'; return JSON.stringify(o); })()`));
                 if (rl.n !== 11) bad.push('角色该是 11 个 ' + rl.n);
                 if (rl.bad.length) bad.push('角色开拍没给出信息 ' + rl.bad.slice(0, 3).join(' / '));

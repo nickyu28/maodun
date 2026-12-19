@@ -289,9 +289,9 @@ const AU_SITES = [
     { key: 'lux', cnt: [24, 32], lo: 500000, name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 5000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
     { key: 'black', cnt: [28, 36], lo: 2000000, name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 15000000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
     { key: 'night', cnt: [30, 39], lo: 5000000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 },
-    // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，至尊夜宴红色多、升品机会翻倍
-    { key: 'gala', cnt: [24, 32], lo: 800000, name: '黄金拍卖会', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 6000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
-    { key: 'royal', cnt: [32, 40], lo: 8000000, name: '至尊夜宴', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 40000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5, timed: true, upMul: 2 }
+    // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
+    { key: 'gala', cnt: [24, 32], lo: 800000, name: '金闪闪场', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 6000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
+    { key: 'royal', cnt: [32, 40], lo: 8000000, name: '土豪夜', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 40000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5, timed: true, upMul: 2 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -461,10 +461,12 @@ function auCanPlace(id, r0, c0, rot, ignore) {
     for (let r = 0; r < sh.length; r++) for (let c = 0; c < sh[r].length; c++) if (sh[r][c] === '#') { let rr = r0 + r, cc = c0 + c; if (rr >= AU_WH_ROWS || cc >= cols || rr < 0 || cc < 0) return false; if (g[rr][cc] !== -1 && g[rr][cc] !== ignore) return false; }
     return true;
 }
-function auAutoPlace(id) {
-    let a = auState(), cols = auCols();
-    for (let rot = 0; rot < 4; rot++) for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { a.wh.push({ id: id, r: r, c: c, rot: rot }); return true; }
-    a.store.push(id); return false;
+// 仓库里一件东西的品质：升过品的记在这件上（p.q），没记就是原来的品质。库房里升过品的是 { id, q }
+function auPq(p) { return p.q || AU_BY_ID[p.id].q; }
+function auAutoPlace(id, q) {
+    let a = auState(), cols = auCols(), up = q !== undefined && q !== AU_BY_ID[id].q;
+    for (let rot = 0; rot < 4; rot++) for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { let p = { id: id, r: r, c: c, rot: rot }; if (up) p.q = q; a.wh.push(p); return true; }
+    a.store.push(up ? { id: id, q: q } : id); return false;
 }
 // 金红东西进仓库：自动摆，摆不下进库房；顺带记图鉴、系列、解锁行数
 function auStash(id, q) {
@@ -475,11 +477,10 @@ function auStash(id, q) {
         a.series[it.series] = a.series[it.series] || {}; a.series[it.series][id] = 1;
         if (Object.keys(a.series[it.series]).length >= AU_SER_SIZE[it.series]) { a.serDone = a.serDone || {}; a.serDone[it.series] = 1; }
     }
-    if (q !== it.q) { a.upq = a.upq || {}; if (!(a.upq[id] >= q)) a.upq[id] = q; }
-    auAutoPlace(id);
+    auAutoPlace(id, q);
 }
 // 仓库里这件东西现在是什么品质：拿到过升品的就按升品的算
-function auWhQ(id) { let a = auState(), d = AU_BY_ID[id]; return Math.max(d.q, a.upq && a.upq[id] || 0); }
+
 // ── 挂机：价值越高越多，离线最多 8 小时，同一件摆两个不叠加；系列摆够 2、3、全套各加一截 ──
 const AU_IDLE_MAX_H = 8;
 // 系列：摆进仓库 2 件加两成，摆满全套加五成，四件的系列摆 3 件加三成
@@ -502,7 +503,7 @@ function auCatSets() {
 }
 function auIdlePerHour() {
     let a = auState(), seen = {}, per = {}, sum = 0;
-    a.wh.forEach(function (p) { seen[p.id] = 1; let it = AU_BY_ID[p.id], q = auWhQ(p.id), v = q === it.q ? (it.vmin + it.vmax) / 2 : auQBase(q, it.cells), n = Math.round(v * 0.004); if (!(per[p.id] > n)) per[p.id] = n; });
+    a.wh.forEach(function (p) { seen[p.id] = 1; let it = AU_BY_ID[p.id], q = auPq(p), v = q === it.q ? (it.vmin + it.vmax) / 2 : auQBase(q, it.cells), n = Math.round(v * 0.004); if (!(per[p.id] > n)) per[p.id] = n; });
     let ser = {}; Object.keys(seen).forEach(function (id) { let s = AU_BY_ID[id].series; if (s !== null && s !== undefined) ser[s] = (ser[s] || 0) + 1; });
     Object.keys(per).forEach(function (id) { let s = AU_BY_ID[id].series, b = (s !== null && s !== undefined) ? auSerBonus(s, ser[s]) : 0; sum += per[id] * (1 + b); });
     let mul = 1; auCatSets().forEach(function (x) { if (x.done) mul += x.bonus; });
@@ -516,17 +517,17 @@ function auIdleClaim(now) {
 }
 // ── 角色：只给信息；两个一开始有，别的做任务解锁 ──
 const AU_ROLES = [
-    { key: 'counter', name: '数爪猫', info: '每轮，知道一行一列里有没有金红', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
-    { key: 'tally', name: '格格猫', info: '每轮，知道三个品质各占几格', task: '打满 3 局', ok: function (a) { return a.games >= 3; }, prog: function (a) { return [a.games, 3]; } },
-    { key: 'serman', name: '类别猫', info: '每轮，知道一个类别加起来值多少', task: '凑齐 1 个系列', ok: function (a) { return Object.keys(a.serDone || {}).length >= 1; }, prog: function (a) { return [Object.keys(a.serDone || {}).length, 1]; } },
-    { key: 'fxman', name: '特效猫', info: '每轮，指三件东西，知道它们的品质，还有带不带特效、带的是哪个', task: '拍下 20 箱', ok: function (a) { return a.boxes >= 20; }, prog: function (a) { return [a.boxes, 20]; } },
-    { key: 'measurer', name: '大块头猫', info: '每轮，亮出没亮过的最大一件的轮廓和品质', task: '打满 5 局', ok: function (a) { return a.games >= 5; }, prog: function (a) { return [a.games, 5]; } },
-    { key: 'stat', name: '小不点猫', info: '每轮，亮出没亮过的最小六件的轮廓和品质，还知道占 1 格的有几件', task: '打满 40 局', ok: function (a) { return a.games >= 40; }, prog: function (a) { return [a.games, 40]; } },
-    { key: 'bookworm', name: '图鉴猫', info: '每轮，亮出两件东西的名字，图鉴里能查价钱', task: '图鉴见过 50 件', ok: function (a) { return Object.keys(a.seen).length >= 50; }, prog: function (a) { return [Object.keys(a.seen).length, 50]; } },
-    { key: 'collector', name: '爱藏猫', info: '每轮，亮出一件系列东西的轮廓，说出是哪个系列', task: '仓库进 5 件金红', ok: function (a) { return a.goldRed >= 5; }, prog: function (a) { return [a.goldRed, 5]; } },
+    { key: 'counter', name: '嗅金猫', info: '每轮，知道一行一列里有没有金红', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
+    { key: 'tally', name: '格子精', info: '每轮，知道三个品质各占几格', task: '打满 3 局', ok: function (a) { return a.games >= 3; }, prog: function (a) { return [a.games, 3]; } },
+    { key: 'serman', name: '分类控', info: '每轮，知道一个类别加起来值多少', task: '凑齐 1 个系列', ok: function (a) { return Object.keys(a.serDone || {}).length >= 1; }, prog: function (a) { return [Object.keys(a.serDone || {}).length, 1]; } },
+    { key: 'fxman', name: '特效狂', info: '每轮，指三件东西，知道它们的品质，还有带不带特效、带的是哪个', task: '拍下 20 箱', ok: function (a) { return a.boxes >= 20; }, prog: function (a) { return [a.boxes, 20]; } },
+    { key: 'measurer', name: '大块头', info: '每轮，亮出没亮过的最大一件的轮廓和品质', task: '打满 5 局', ok: function (a) { return a.games >= 5; }, prog: function (a) { return [a.games, 5]; } },
+    { key: 'stat', name: '小不点', info: '每轮，亮出没亮过的最小六件的轮廓和品质，还知道占 1 格的有几件', task: '打满 40 局', ok: function (a) { return a.games >= 40; }, prog: function (a) { return [a.games, 40]; } },
+    { key: 'bookworm', name: '图鉴迷', info: '每轮，亮出两件东西的名字，图鉴里能查价钱', task: '图鉴见过 50 件', ok: function (a) { return Object.keys(a.seen).length >= 50; }, prog: function (a) { return [Object.keys(a.seen).length, 50]; } },
+    { key: 'collector', name: '收集癖', info: '每轮，亮出一件系列东西的轮廓，说出是哪个系列', task: '仓库进 5 件金红', ok: function (a) { return a.goldRed >= 5; }, prog: function (a) { return [a.goldRed, 5]; } },
     { key: 'scanner', name: '猫眼', info: '每轮亮价以后，按这轮出价排名扫一块，第一 10×10，第二 8×8，第三 6×6，第四 5×5，轮廓、品质和价钱都亮', task: '一共赚到 5 万', ok: function (a) { return a.totalGain >= 50000; }, prog: function (a) { return [a.totalGain, 50000]; } },
-    { key: 'sniper', name: '神射猫', info: '你这轮出价最高时，亮出两件紫色或更高的东西，轮廓和品质都亮，还知道箱里紫、金、红各有几件', task: '仓库进 3 件金红', ok: function (a) { return a.goldRed >= 3; }, prog: function (a) { return [a.goldRed, 3]; } },
-    { key: 'detective', name: '夜行猫', info: '每轮，看到出价最高的两个对手这轮做了什么、亮了什么，还知道他们出了多少', task: '拍下 10 箱', ok: function (a) { return a.boxes >= 10; }, prog: function (a) { return [a.boxes, 10]; } },
+    { key: 'sniper', name: '神射手', info: '你这轮出价最高时，亮出两件紫色或更高的东西，轮廓和品质都亮，还知道箱里紫、金、红各有几件', task: '仓库进 3 件金红', ok: function (a) { return a.goldRed >= 3; }, prog: function (a) { return [a.goldRed, 3]; } },
+    { key: 'detective', name: '偷瞄猫', info: '每轮，看到出价最高的两个对手这轮做了什么、亮了什么，还知道他们出了多少', task: '拍下 10 箱', ok: function (a) { return a.boxes >= 10; }, prog: function (a) { return [a.boxes, 10]; } },
 ];
 function auRoleUnlocked(key) { let a = auState(), r = AU_ROLES.filter(function (x) { return x.key === key; })[0]; return !!r && r.ok(a); }
 function auRoleList() { let a = auState(); return AU_ROLES.map(function (r) { let p = r.prog(a); return { key: r.key, name: r.name, info: r.info, task: r.task, done: r.ok(a), have: Math.min(p[0], p[1]), need: p[1] }; }); }
