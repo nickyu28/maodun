@@ -1211,15 +1211,15 @@
                 let ch = NIGHT_CHARS[k];
                 let card = document.createElement('div');
                 card.dataset.k = k;
-                card.style.cssText = 'background:#fff; border-radius:6px; padding:9px 4px; cursor:pointer; text-align:center; border:2px solid transparent;';
+                card.className = 'nk-card';
 
                 card.onclick = function () {
                     if (nightPickSel === k) { nightPickChar(k); return; }
                     nightPickSel = k; nightPickRender();
                 };
-                card.innerHTML = '<div style="font-size:15px; font-weight:bold; color:#333;">' + ch.name + '</div>' +
-                    '<div style="font-size:11px; color:' + accent + '; margin-top:2px;">' + ch.role + '</div>' +
-                    (charOwned('night', k) ? '' : '<div class="night-lock" style="font-size:11px; color:#e6a23c; margin-top:2px;">' + COIN_PRICE + ' 猫盾币</div>');
+                card.innerHTML = nightAvatar(k, 54) + '<div class="nk-nm">' + ch.name + '</div>' +
+                    '<div class="nk-rl">' + ch.role + '</div>' +
+                    (charOwned('night', k) ? '' : '<div class="night-lock">' + COIN_PRICE + ' 猫盾币</div>');
                 grid.appendChild(card);
             });
             nightPickRender();
@@ -1233,28 +1233,52 @@
             }
         }
 
+
+        // 猫盾追逃选角色：每个角色画一张头像，颜色跟局里的身体一样，头上的角和手里的东西也一样；右下角一个小图标表示本事
+        function nightAvatar(k, px) {
+            let ch = NIGHT_CHARS[k], hun = ch.side === 'hunter';
+            let hex = function (n) { return '#' + ('000000' + n.toString(16)).slice(-6); };
+            let col = hex(hun ? HUNTER_BODY[k] : NIGHT_BODY[k]), horn = hun ? hex(HUNTER_HORN[k]) : col, top = '';
+            if (!hun) top = '<path d="M13 22 L16 6 L26 17Z M47 22 L44 6 L34 17Z" fill="' + horn + '"/><path d="M17 17 L18 11 L22 16Z M43 17 L42 11 L38 16Z" fill="#ffb6c1"/>';
+            else if (k === 'hmi') top = '<rect x="28.500" y="1" width="3" height="16" fill="' + horn + '"/><circle cx="30" cy="4" r="4.500" fill="#e8f6ff" stroke="#24506b" stroke-width="1.500"/>';
+            else if (k === 'hgou') top = '<path d="M16 17 L19 5 L24 17Z M27 17 L30 3 L33 17Z M36 17 L41 5 L44 17Z" fill="' + horn + '"/>';
+            else if (k === 'hmeow') top = '<path d="M13 20 L17 3 L27 17Z M47 20 L43 3 L33 17Z" fill="' + horn + '"/>';
+            else top = '<path d="M17 18 L8 3 L25 15Z M43 18 L52 3 L35 15Z" fill="' + horn + '"/>';
+            let eyes = hun ? '<rect x="19" y="26" width="7" height="6" fill="#222"/><rect x="34" y="26" width="7" height="6" fill="#222"/><rect x="20.500" y="27" width="2.500" height="2.500" fill="#ff5252"/><rect x="35.500" y="27" width="2.500" height="2.500" fill="#ff5252"/>'
+                : '<ellipse cx="22" cy="30" rx="3" ry="3.800" fill="#222"/><ellipse cx="38" cy="30" rx="3" ry="3.800" fill="#222"/><circle cx="23" cy="28.500" r="1.100" fill="#fff"/><circle cx="39" cy="28.500" r="1.100" fill="#fff"/><path d="M27 38 Q30 41 33 38" stroke="#222" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 34 H3 M12 38 L4 41 M48 34 H57 M48 38 L56 41" stroke="#fff" stroke-width="1" opacity=".7"/>';
+            let ic = { cat: '<path d="M0 -5 V5 M-5 0 H5" stroke="#fff" stroke-width="3"/>', dog: '<path d="M-5 -5 H5 V1 Q5 6 0 8 Q-5 6 -5 1Z" fill="#fff"/>', meow: '<path d="M-6 0 H4 M0 -5 L5 0 L0 5" stroke="#fff" stroke-width="2.600" fill="none"/>', mi: '<path d="M-5 5 L4 -4 M-6 -2 Q0 -8 6 -1" stroke="#fff" stroke-width="2.600" fill="none"/>', c1: '<path d="M2 -7 L-4 1 H0 L-2 7 L5 -2 H1Z" fill="#fff"/>', c2: '<circle r="5" fill="none" stroke="#fff" stroke-width="2.200"/><circle r="1.800" fill="#fff"/>', c3: '<circle cx="-2.500" r="3.500" fill="#fff"/><circle cx="2.500" r="3.500" fill="none" stroke="#fff" stroke-width="1.600"/>',
+                hunter: '<path d="M-6 6 L6 -6 M1 -6 H6 V-1" stroke="#fff" stroke-width="2.600" fill="none"/>', hmi: '<path d="M0 -6 L6 5 H-6Z" fill="none" stroke="#fff" stroke-width="2.400"/>', hgou: '<path d="M-6 5 L-3 -5 L0 5 L3 -5 L6 5" stroke="#fff" stroke-width="2.200" fill="none"/>', h3: '<path d="M0 -6 V3 Q0 7 4 6 M-3 -3 H3" stroke="#fff" stroke-width="2.400" fill="none"/>', h4: '<rect x="-5" y="-1" width="10" height="7" fill="#fff"/><path d="M-3 -1 V-4 A3 3 0 0 1 3 -4 V-1" stroke="#fff" stroke-width="2" fill="none"/>', hmeow: '<path d="M-6 6 L5 -5 M5 -5 L5 1 M5 -5 L-1 -5" stroke="#fff" stroke-width="2.400" fill="none"/>' }[k] || '';
+            return '<svg class="nk-av" viewBox="0 0 60 60" width="' + px + '" height="' + px + '">' + top + '<rect x="10" y="14" width="40" height="40" rx="' + (hun ? 6 : 17) + '" fill="' + col + '"/><rect x="10" y="14" width="40" height="40" rx="' + (hun ? 6 : 17) + '" fill="url(#nkg)" opacity=".35"/>' + eyes +
+                '<circle cx="48" cy="50" r="9.500" fill="' + (hun ? '#b0302b' : '#4527a0') + '" stroke="#fff" stroke-width="1.600"/><g transform="translate(48 50) scale(.85)">' + ic + '</g>' +
+                '<defs><linearGradient id="nkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient></defs></svg>';
+        }
+        function nightDescHtml(desc) {
+            let parts = desc.split('<br><br>');
+            return parts.map(function (p) {
+                let m = p.match(/^(被动|主动)：<br>([\s\S]*)$/); if (!m) return '<div class="nk-sec">' + p + '</div>';
+                let lines = m[2].split('<br>'), cd = '';
+                if (m[1] === '主动' && /^冷却：/.test(lines[0])) { cd = lines.shift().replace('冷却：', ''); }
+                return '<div class="nk-sec"><span class="nk-tag ' + (m[1] === '被动' ? 'p' : 'a') + '">' + m[1] + '</span>' + (cd ? '<span class="nk-cd">冷却 ' + cd + '</span>' : '') + '<div class="nk-tx">' + lines.join('<br>') + '</div></div>';
+            }).join('');
+        }
+
         let nightPickSel = null, nightPickAccent = '#9b59b6';
 
         function nightPickRender() {
             let accent = nightPickAccent;
             let grid = document.getElementById('night-pick-grid');
-            [].forEach.call(grid.children, function (c) {
-                let on = c.dataset.k === nightPickSel;
-                c.style.borderColor = on ? accent : 'transparent';
-                c.style.background = on ? '#fff' : '#e9e9ec';
-            });
+            [].forEach.call(grid.children, function (c) { c.classList.toggle('on', c.dataset.k === nightPickSel); });
 
             let box = document.getElementById('night-pick-detail');
+            box.style.setProperty('--nk', accent);
             if (!nightPickSel) {
-                box.innerHTML = '<div style="color:#999; font-size:13px;">左边选一个角色</div>';
+                box.innerHTML = '<div class="nk-empty"><div class="nk-q">?</div>点一个角色，看它会什么</div>';
             } else {
                 let ch = NIGHT_CHARS[nightPickSel];
                 box.innerHTML =
-                    '<div style="font-size:20px; font-weight:bold; color:#333;">' + ch.name +
-                    '<span style="font-size:12px; color:' + accent + ';"> · ' + ch.role + '</span></div>' +
-                    '<div style="font-size:12px; color:#555; line-height:1.9; margin:12px 0 16px;">' + ch.desc + '</div>' +
-                    '<button onclick="nightPickChar(nightPickSel)" style="width:100%; margin:0; background:' + accent +
-                    '; color:#fff; border:none; padding:9px; font-size:15px; cursor:pointer;">' + (charOwned('night', nightPickSel) ? '用它开局' : COIN_PRICE + ' 猫盾币解锁并开局') + '</button>';
+                    '<div class="nk-head" key="' + nightPickSel + '">' + nightAvatar(nightPickSel, 78) + '<div><div class="nk-big">' + ch.name + '</div><div class="nk-role">' + ch.role + '</div></div></div>' +
+                    nightDescHtml(ch.desc) +
+                    '<button class="nk-go" onclick="nightPickChar(nightPickSel)">' + (charOwned('night', nightPickSel) ? '用它开局' : COIN_PRICE + ' 猫盾币解锁并开局') + '</button>';
             }
 
             let team = document.getElementById('night-pick-team');
@@ -1397,8 +1421,8 @@
 
         function selectChar(c) {
             gState.char = c;
-            document.getElementById('btn-green').style.borderColor = c === 'green' ? '#5cb85c' : '#ccc'; document.getElementById('btn-green').style.color = c === 'green' ? '#5cb85c' : '#333';
-            document.getElementById('btn-yellow').style.borderColor = c === 'yellow' ? '#f0ad4e' : '#ccc'; document.getElementById('btn-yellow').style.color = c === 'yellow' ? '#f0ad4e' : '#333';
+            document.getElementById('btn-green').classList.toggle('sel', c === 'green');
+            document.getElementById('btn-yellow').classList.toggle('sel', c === 'yellow');
         }
 
         const INV_BASE = 6, POUCH_SLOTS = 3;
@@ -1773,6 +1797,7 @@
         function garageRenderPouchRow(actDiv) { renderPouchSlots(pouchRowEl(actDiv, 'garage-pouch-row'), initGarage); }
 
         function initGarage() {
+            { let gc = gState.char === 'yellow' ? 'yellow' : 'green', bg = document.getElementById('btn-green'), by = document.getElementById('btn-yellow'); if (bg) bg.classList.toggle('sel', gc === 'green'); if (by) by.classList.toggle('sel', gc === 'yellow'); }
             // H27：开了“无限资金”只是显示“无限”、买东西不扣钱；不再把真实余额改成 99999999，余额不封顶
             document.getElementById('garage-money').innerText = HUNT_TEST_MONEY ? '无限' : gState.money;
             let actDiv = document.getElementById('garage-active-inv'); actDiv.innerHTML = '';
