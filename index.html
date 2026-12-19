@@ -122,6 +122,39 @@
         /* 底栏放不下、右边还有东西时，右边缘渐隐一条提示往右滑；放得下就看不到（chatVisTick 里按能不能滑动开关 more-r） */
         #lobby-bottom-fade { display: none; position: absolute; right: 0; bottom: 0; width: 34px; height: 60px; pointer-events: none; background: linear-gradient(to right, rgba(255,255,255,0), #fff 85%); }
         body.lb-more-r #lobby-bottom-fade { display: block; }
+
+        /* ══ 大厅面板（作者 12-19 界面审查）：左边按钮改成两列的小砖块，今日效果固定在最下面不被切；下面四栏做成深色玻璃卡片 ══ */
+        @keyframes lbIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+        @keyframes lbUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+        #lobby-tl { background: linear-gradient(180deg, rgba(24,34,58,.82), rgba(18,26,46,.86)) !important; border: 1px solid rgba(190,210,255,.3); backdrop-filter: blur(4px); animation: lbIn .4s ease-out; }
+        body:not(.pad-ui) #lobby-tl { width: min(228px, 46vw); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
+        #lobby-tl > button { margin: 0 !important; font-size: 12px !important; padding: 9px 4px !important; line-height: 1.25; border-radius: 10px !important; min-width: 0;
+            background-image: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0) 60%) !important; box-shadow: 0 3px 0 rgba(0,0,0,.35); text-shadow: 0 1px 1px rgba(0,0,0,.3); transition: transform .12s, filter .12s; }
+        #lobby-tl > button:hover { transform: translateY(-2px); filter: brightness(1.12); }
+        #lobby-tl > button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+        body:not(.pad-ui) #lobby-tl > button:first-child { grid-column: 1 / -1; font-size: 14px !important; padding: 11px 4px !important; }
+        #lobby-tl > div { grid-column: 1 / -1; }
+        #lobby-tl > div:nth-of-type(1) { border-top-color: rgba(255,255,255,.18) !important; margin-top: 2px !important; padding-top: 4px !important; }
+        #lobby-tl a { color: #9fb3d8 !important; }
+        #lobby-version { color: #8ea0c4 !important; }
+        #lobby-rank { color: #c8d4ee !important; margin-top: 0 !important; }
+        body:not(.pad-ui) #daily-mod-banner { position: sticky; bottom: -8px; }
+        #daily-mod-banner { margin-top: 2px !important; color: #fff3d0 !important; background: linear-gradient(135deg, #7a4a12, #a8641c) !important; border: 1px solid #ffd27a !important; border-radius: 9px !important; padding: 6px 8px !important; font-size: 11.500px !important; line-height: 1.5; box-shadow: 0 0 12px rgba(255,190,90,.35); }
+        #daily-mod-banner b { color: #ffe08a; }
+        #daily-mod-banner, #daily-mod-banner * { color: #fff3d0 !important; } #daily-mod-banner b { color: #ffe08a !important; }
+        #lobby-tr > div:first-child { background: linear-gradient(180deg, rgba(24,34,58,.84), rgba(18,26,46,.88)) !important; border: 1px solid rgba(190,210,255,.3); backdrop-filter: blur(4px); padding: 6px 8px; animation: lbIn .4s ease-out; }
+        #mode-bar-current { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+        #lobby-bottom { background: linear-gradient(180deg, rgba(20,28,50,.9), rgba(14,20,38,.95)) !important; border-top: 1px solid rgba(190,210,255,.35) !important; backdrop-filter: blur(4px); animation: lbUp .45s ease-out; }
+        #lobby-bottom > div { background: rgba(255,255,255,.07); border: 1px solid rgba(190,210,255,.2); border-radius: 12px; padding: 7px 10px; }
+        #lobby-bottom > div > div:first-child { font-size: 13.500px !important; font-weight: bold; color: #dfe8ff !important; letter-spacing: 1px; }
+        #lobby-bottom > div > div[style*="font-size:10px"] { color: #8ea0c4 !important; font-size: 10.500px !important; }
+        #lobby-bottom ul, #lobby-bottom li { color: #dfe8ff !important; font-size: 13px !important; }
+        #lobby-bottom input { background: rgba(255,255,255,.12) !important; color: #fff !important; border: 1px solid rgba(190,210,255,.4) !important; border-radius: 8px !important; font-size: 14px !important; padding: 6px 8px !important; }
+        #lobby-bottom input::placeholder { color: #9fb0d0; }
+        #lobby-bottom button { border-radius: 9px !important; box-shadow: 0 2px 0 rgba(0,0,0,.35); font-size: 13px !important; }
+        #lobby-bottom #lobby-mic-btn { background: rgba(255,255,255,.14) !important; color: #fff !important; border: 1px solid rgba(190,210,255,.4) !important; }
+        #lobby-bottom #net-status { color: #ffd78a !important; }
+        #lobby-bottom-fade { background: linear-gradient(to right, rgba(14,20,38,0), rgba(14,20,38,.95) 85%) !important; }
         /* 触屏界面（选了平板、或触屏窄屏默认猜平板）：手指点的按钮至少 44 像素高（测试员 11-20 量到大厅按钮只有 27 到 34） */
         body.pad-ui #lobby-tl button, body.pad-ui #lobby-tr button, body.pad-ui #lobby-bottom button,
         body.pad-ui #sys-modal-btns button, body.pad-ui #sys-modal button, body.pad-ui #set-tabs button, body.pad-ui #set-content button { min-height: 44px !important; box-sizing: border-box; }
