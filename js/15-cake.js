@@ -623,11 +623,71 @@
             }
         }
 
+
+        // ══ 地上的摆设（作者 12-19，界面审查：地面一整片灰绿太空）：地板铺成餐布格子，撒一些糖浆、黄油、草莓、蓝莓和小松饼。
+        // 全是平的或很矮的装饰，不挡路不算碰撞，用 seededRandom 摆，联机每台机器长得一样。
+        let cakeDecor = null;
+        function cakeFloorTex() {
+            let c = document.createElement('canvas'); c.width = c.height = 128; let g = c.getContext('2d');
+            g.fillStyle = '#f7dcaa'; g.fillRect(0, 0, 128, 128);
+            g.fillStyle = '#eebf88'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+            g.fillStyle = 'rgba(255,250,235,.6)';
+            [[16, 16], [48, 44], [80, 20], [104, 52], [20, 84], [52, 108], [88, 88], [112, 116]].forEach(function (q) { g.beginPath(); g.arc(q[0], q[1], 3, 0, 7); g.fill(); });
+            g.strokeStyle = 'rgba(190,120,70,.25)'; g.lineWidth = 2; g.strokeRect(1, 1, 126, 126);
+            let t = new THREE.CanvasTexture(c); t.anisotropy = 2; return t;
+        }
+        function cakeAddDecor() {
+            if (cakeDecor) { scene.remove(cakeDecor); cakeDecor = null; }
+            let floor = walkableMeshes[0];
+            if (floor) {
+                let mat = new THREE.MeshLambertMaterial({ map: cakeFloorTex() });
+                walkableMeshes.forEach(function (m) { if (m.geometry && m.geometry.type === 'PlaneGeometry') m.material = mat; });
+            }
+            // 围墙刷成饼干色
+            for (let z = 0; z < mSize; z++) for (let x = 0; x < mSize; x++) {
+                if (x > 0 && z > 0 && x < mSize - 1 && z < mSize - 1) continue;
+                let c = maze[0] && maze[0][z] && maze[0][z][x], me = c && c.mesh; if (!me) continue;
+                let paint = function (o) { if (o.material && o.material.color) { o.material = o.material.clone(); o.material.map = null; o.material.color.setHex(0xc98f55); o.material.needsUpdate = true; } };
+                if (me.isMesh) paint(me); else if (me.children) me.children.forEach(paint);
+            }
+            let G = new THREE.Group(), mid = Math.floor(mSize / 2), n = 0, tries = 0;
+            let M = function (c, e) { return new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 }); };
+            let cur = null, add = function (mesh, x, y, z) { mesh.position.set(x - cur.position.x, y, z - cur.position.z); cur.add(mesh); return mesh; };
+            let kinds = ['syrup', 'butter', 'berry', 'blue', 'stack', 'syrup', 'berry'];
+            while (n < 46 && tries < 400) {
+                tries++;
+                let gx = 2 + Math.floor(seededRandom() * (mSize - 4)), gz = 2 + Math.floor(seededRandom() * (mSize - 4));
+                let k = kinds[Math.floor(seededRandom() * kinds.length)], ox = (seededRandom() - 0.5) * TILE * 0.7, oz = (seededRandom() - 0.5) * TILE * 0.7, r = seededRandom();
+                let row = maze[0] && maze[0][gz]; if (!row || !row[gx] || row[gx].type !== 0) continue;
+                let x = gx * TILE + ox, z = gz * TILE + oz;
+                if (Math.hypot(gx - mid, gz - mid) < 3) continue;
+                n++;
+                cur = new THREE.Group(); cur.position.set(x, 0, z); cur.scale.set(k === 'syrup' ? 1.3 : 2.1, k === 'syrup' ? 1 : 2.1, k === 'syrup' ? 1.3 : 2.1); G.add(cur);
+                if (k === 'syrup') {
+                    let rad = 6 + r * 8, m = add(new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 0.9, 0.5, 18), M(0xb8641a, 0x2a1204)), x, 0.3, z);
+                    add(new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.45, rad * 0.45, 0.2, 14), M(0xe39a3b, 0x4a2a08)), x - rad * 0.2, 0.62, z + rad * 0.1);
+                } else if (k === 'butter') {
+                    let b = add(new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 4), M(0xfff1a0, 0x3a3100)), x, 1.2, z); b.rotation.y = r * 3;
+                } else if (k === 'berry') {
+                    add(new THREE.Mesh(new THREE.SphereGeometry(2.6, 10, 8), M(0xe53935, 0x300404)), x, 2.4, z);
+                    add(new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.4, 6), M(0x43a047)), x, 4.8, z);
+                } else if (k === 'blue') {
+                    [[0, 0], [2.6, 1.2], [-1.4, 2.4], [1, -2.4]].forEach(function (q) { add(new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 6), M(0x3949ab, 0x0b0f30)), x + q[0], 1.5, z + q[1]); });
+                } else {
+                    for (let i = 0; i < 3; i++) add(new THREE.Mesh(new THREE.CylinderGeometry(5.2 - i * 0.2, 5.4 - i * 0.2, 1.3, 16), M(i % 2 ? 0xe0a860 : 0xf0c27a)), x, 0.7 + i * 1.3, z);
+                    add(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.4, 0.5, 14), M(0xb8641a, 0x2a1204)), x, 4.4, z);
+                    add(new THREE.Mesh(new THREE.BoxGeometry(2, 1.3, 2), M(0xfff1a0, 0x3a3100)), x, 5.2, z);
+                }
+            }
+            scene.add(G); cakeDecor = G;
+        }
+
         function cakeBuildArena() {
             blazeBuildArena(true, false, false);
             cakeClearRandomWalls();
             cakeAddBuildings();
             cakeAddPlatforms();
+            cakeAddDecor();
         }
 
         // 松饼大作战专属身体：躯干换成圆柱（卷起来的松饼），耳朵不变，
@@ -867,6 +927,7 @@
             cake.actors.forEach(function (a) { scene.remove(a.mesh); });
             cake.buffs.forEach(function (b) { scene.remove(b.mesh); disposeObject(b.mesh); });
             cake.fx.forEach(function (f) { scene.remove(f.o); f.mat.dispose(); });
+            if (cakeDecor) { scene.remove(cakeDecor); cakeDecor = null; }
             clearMazeMeshes();   // 松饼地图自己搭的楼房/跳台也在这一并清掉，不然回大厅还看得见
             cake = null;
             cakeTouchUI(false);

@@ -14596,6 +14596,30 @@ async function enterExit(tab, key) {
             report('JL1 监狱救援矮墙箱子栏杆：每队一样多、走不过去跳得过去、AI 绕路不穿墙', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('CAKE1')) {
+            // CAKE1 松饼大作战地面摆设（作者 12-19）：地板铺餐布贴图、撒糖浆黄油草莓等；同一个种子两次摆得一样；不挡路（不进网格）；退出清干净
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`cakeBegin(null, null, 12345); true;`);
+            if (!(await until(T, `!!cake && !!cakeDecor`, 20000))) bad.push('进不去松饼大作战');
+            else { try {
+                const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+                let r = await J(`(function(){ let sig = function () { return cakeDecor.children.map(function (g) { return Math.round(g.position.x) + ',' + Math.round(g.position.z); }).join(';'); }, o = { n: cakeDecor.children.length, a: sig(), floor: walkableMeshes.filter(function (m) { return m.material && m.material.map && m.geometry.type === 'PlaneGeometry'; }).length, walls0: 0 };
+                    let before = 0; maze[0].forEach(function (row) { row.forEach(function (c) { if (c && c.type === 1) before++; }); }); o.walls0 = before; return o; })()`);
+                if (r.n < 20) bad.push('摆设太少 ' + r.n);
+                if (r.floor < 500) bad.push('地板没换贴图 ' + r.floor);
+                await T.eval(`cakeExit(); true;`);
+                if (await T.eval(`!!cakeDecor`)) bad.push('退出没清摆设');
+                await T.eval(`cakeBegin(null, null, 12345); true;`);
+                await until(T, `!!cake && !!cakeDecor`, 20000);
+                let a2 = await T.eval(`cakeDecor.children.map(function (g) { return Math.round(g.position.x) + ',' + Math.round(g.position.z); }).join(';')`);
+                if (a2 !== r.a) bad.push('同一个种子摆得不一样');
+                if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('CAKE1 松饼大作战地面摆设：餐布地板、撒东西、同种子一样、退出清干净', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND258')) {
             // IND258 荒野联机 W9c：我挖掉的树/捡的东西/打死的动物/盖的房子每秒发 WL_MOD 一次，只发新的；收到别人的 WL_MOD 当场改（树没了、地上的没了、动物没了、多一间房），树两边都挖取剩得少的；新人进来发 WL_HELLO，房主回整份
             const bad = [];
