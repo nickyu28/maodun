@@ -1,5 +1,5 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>猫猫星际战机</title>
+<title>猫打外星人</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 竖屏弹幕射击：深紫夜空，敌弹红粉，我方弹蓝白，道具各一色。 */
@@ -140,7 +140,7 @@ cd.innerHTML='<h2>第 '+G.stage+' 关通过，选一个强化</h2><div class="op
 function pickUp(i){const o=cd._c&&cd._c[i];if(!o)return;if(o.id==='bomb')G.bombs=Math.min(8,G.bombs+2);else if(o.id==='life')G.lives=Math.min(8,G.lives+1);else G.up[o.id]++;G.stage++;G.st=0;G.sp=1;G.capS=false;G.pw=Math.max(G.pw,Math.min(3,1+G.stage-1));cd._c=null;ov.classList.remove('on');state='play';say('第 '+G.stage+' 关');last=performance.now()}
 function over(win){state='over';try{if(G.score>best){best=G.score;localStorage.setItem('spaceBest',String(best))}}catch(e){}ov.classList.add('on');cd.innerHTML='<h1>'+(win?'五关通关':'战机坠毁')+'</h1><p>得分 '+G.score+'，击落 '+G.kills+'，到第 '+G.stage+' 关，最高 '+best+'。</p><p>武器图鉴 '+nW()+' / 10</p><button class="btn" id="go">再来一局</button><button class="btn2" id="ds">看图鉴</button>';$('go').onclick=start;$('ds').onclick=()=>codex(()=>over(win));$('go').focus()}
 function codex(back){cd.innerHTML='<h1>武器图鉴 '+nW()+' / 10</h1><p>四种武器，两两合体还有六种。</p>'+Object.keys(WEAP).map(k=>'<div class="dl">'+(wfound[k]?'<b>'+WEAP[k].n+'</b>：'+WEAP[k].d:'还没拿到')+'</div>').join('')+'<button class="btn" id="bk">好</button>';$('bk').onclick=back;$('bk').focus()}
-function menu(){state='menu';ov.classList.add('on');cd.innerHTML='<h1>猫猫星际战机</h1><p>拖屏幕移动，自动开火。每关 40 秒小怪加一个 Boss，共 5 关。红色小点是你的受击点，只有它碰到子弹才算中弹。</p>'+Object.keys(IT).map(k=>'<div class="tip"><i style="background:'+IT[k].c+'">'+k+'</i>'+IT[k].n+'</div>').join('')+'<div class="tip"><i style="background:#fff">散</i>武器胶囊，两种不同的会合体，一共十种</div><p>右下角按钮或空格放炸弹，清子弹还能伤敌。键盘用方向键或 WASD。</p><button class="btn" id="go">开始</button><button class="btn2" id="ds">武器图鉴 '+nW()+' / 10</button>';$('go').onclick=start;$('ds').onclick=()=>codex(menu);$('go').focus()}
+function menu(){state='menu';ov.classList.add('on');cd.innerHTML='<h1>猫打外星人</h1><p>拖屏幕移动，自动开火。每关 40 秒小怪加一个 Boss，共 5 关。红色小点是你的受击点，只有它碰到子弹才算中弹。</p>'+Object.keys(IT).map(k=>'<div class="tip"><i style="background:'+IT[k].c+'">'+k+'</i>'+IT[k].n+'</div>').join('')+'<div class="tip"><i style="background:#fff">散</i>武器胶囊，两种不同的会合体，一共十种</div><p>右下角按钮或空格放炸弹，清子弹还能伤敌。键盘用方向键或 WASD。</p><button class="btn" id="go">开始</button><button class="btn2" id="ds">武器图鉴 '+nW()+' / 10</button>';$('go').onclick=start;$('ds').onclick=()=>codex(menu);$('go').focus()}
 function start(){newGame();state='play';ov.classList.remove('on');last=performance.now()}
 const BB={x:GW-86,y:GH-92,w:70,h:70};
 let drag=null;

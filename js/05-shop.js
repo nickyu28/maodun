@@ -632,7 +632,7 @@
                 ]
             },
             ember: {
-                name: '火种', price: 30, css: '#ef6c00', shape: 'cone',
+                name: '小火苗', price: 30, css: '#ef6c00', shape: 'cone',
                 stages: [
                     { day: 0, label: '火星', hp: 5, dmg: 2, scale: 0.8 },
                     { day: 3, label: '小焰', hp: 10, dmg: 4, scale: 1.0 },
@@ -673,7 +673,7 @@
             normal: { name: '乖巧', price: 0, eyes: 'dot', mouth: 'line' },
             happy: { name: '开心', price: 15, eyes: 'arc', mouth: 'smile' },
             angry: { name: '生气', price: 15, eyes: 'slant', mouth: 'frown' },
-            blank: { name: '呆滞', price: 15, eyes: 'big', mouth: 'o' },
+            blank: { name: '发呆', price: 15, eyes: 'big', mouth: 'o' },
             smug: { name: '得意', price: 25, eyes: 'wink', mouth: 'smirk' },
             cry: { name: '哭', price: 25, eyes: 'tear', mouth: 'frown' },
             // 商店买不到：猫盾追逃逃出 10 次解锁（lock）
