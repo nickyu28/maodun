@@ -17377,8 +17377,14 @@ async function enterExit(tab, key) {
                 AU_ITEMS.forEach(function (i) { if (i.vmin < 100) o.bad.push('低于 100 ' + i.name); if (i.cells < 1 || i.cells > 24 || i.shape.length > 5 || i.shape[0].length > 6) o.bad.push('轮廓超了 ' + i.name); if (!i.name || /[()（）]/.test(i.name)) o.bad.push('名字 ' + i.name); if (!i.draw || !i.draw.length) o.bad.push('没画 ' + i.name); });
                 let tn = {}; AU_ITEMS.forEach(function (i) { if (tn[i.name]) o.bad.push('重名 ' + i.name); tn[i.name] = 1; });
                 AU_ITEMS.forEach(function (i) { let R = i.shape.length, C = i.shape[0].length, miss = R * C - i.cells, ratio = i.cells / (R * C); if (R >= 2 && C >= 2 && miss > 0 && (miss < 2 || ratio < 0.7 - 1e-9 || ratio > 0.9 + 1e-9)) o.bad.push('不是矩形的东西占比该在 70% 到 90%、少的不止一格 ' + i.name + ' ' + ratio.toFixed(2)); });   // 就差一格的补成矩形，真的不像矩形的才留缺口
-                AU_SERIES.forEach(function (s, k) { let c = real.filter(function (i) { return i.series === k; }); if ((c.length !== 3 && c.length !== 4) || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 3 或 4 件金红 ' + s); });
-                if (AU_SERIES.length !== 17 || AU_SERIES.filter(function (s, k) { return real.filter(function (i) { return i.series === k; }).length === 4; }).length !== 6) o.bad.push('系列该是 6 个 4 件加 11 个 3 件');
+                AU_SERIES.forEach(function (s, k) { if (k === 17) return; let c = real.filter(function (i) { return i.series === k; }); if ((c.length !== 3 && c.length !== 4) || !c.every(function (i) { return i.q >= 5; })) o.bad.push('系列不是 3 或 4 件金红 ' + s); });
+                { let w = real.filter(function (i) { return i.series === 17; }); if (w.length !== 7 || !w.every(function (i) { return i.q >= 4 && i.winter; }) || w.filter(function (i) { return i.gift; }).length !== 1) o.bad.push('冬天限定该是 7 件，紫以上，带 1 件礼物'); }
+                { let ow = 0, wy = 0, gq = {}, vs = [];
+                  AU_WINTER = 0; for (let sd = 1; sd <= 60; sd++) auGenBox('lux', sd).items.forEach(function (e) { if (AU_BY_ID[e.id].winter) ow++; });
+                  AU_WINTER = 1; for (let sd = 1; sd <= 200; sd++) auGenBox('lux', sd).items.forEach(function (e) { let d = AU_BY_ID[e.id]; if (d.winter) wy++; if (d.gift) { gq[e.q] = (gq[e.q] || 0) + 1; if (e.v < AU_QRANGE[e.q][0] || e.v > AU_QRANGE[e.q][1]) o.bad.push('礼物的价值不在变出来那档的范围 ' + e.q + ' ' + e.v); } });
+                  AU_WINTER = null;
+                  if (ow) o.bad.push('不是冬天箱子里不该有冬天限定 ' + ow); if (!wy) o.bad.push('冬天箱子里该有冬天限定'); if (!gq[5] || !gq[6] || Object.keys(gq).length !== 2) o.bad.push('礼物该随机成金或红 ' + JSON.stringify(gq)); }
+                if (AU_SERIES.length !== 18 || AU_SERIES.filter(function (s, k) { return real.filter(function (i) { return i.series === k; }).length === 4; }).length !== 6) o.bad.push('系列该是 6 个 4 件加 11 个 3 件');
                 { let cap = [1000, 2000, 5000, 10000, 50000, 100000, 1e7], ex = [0, 0, 0, 0, 0, 0, 0]; real.forEach(function (i) { if (i.vmax >= cap[i.q]) { ex[i.q]++; if (!i.exc) o.bad.push('超了上限又不是例外 ' + i.name); } }); ex.forEach(function (n, q) { if (n > 2) o.bad.push(AU_QN[q] + '色超上限的例外多于 2 件 ' + n); });
                   for (let q = 0; q < 6; q++) { let hi = Math.max.apply(null, real.filter(function (i) { return i.q === q && !i.exc; }).map(function (i) { return i.vmax; })), lo = Math.min.apply(null, real.filter(function (i) { return i.q === q + 1; }).map(function (i) { return i.vmin; })); if (hi >= lo) o.bad.push(AU_QN[q] + '色比高一档贵 ' + hi + ' ' + lo); } }
                 AU_SITES.forEach(function (st) {
@@ -17419,7 +17425,7 @@ async function enterExit(tab, key) {
                 let saved = JSON.stringify(gState.au); saveProgress();
                 return JSON.stringify(o); })()`));
             if (!(r.cntHigh > r.cntLow + 8)) bad.push('件数该跟场次挂钩 ' + r.cntLow + ' ' + r.cntHigh);
-            if (r.n !== 200 || r.fxn !== 10) bad.push('物品该是 200 件加 10 个特效 ' + r.n + ' ' + r.fxn);
+            if (r.n !== 212 || r.fxn !== 10) bad.push('物品该是 200 件加 10 个特效 ' + r.n + ' ' + r.fxn);
             if (r.bad.length) bad.push(r.bad.slice(0, 4).join(' / '));
             if (r.cert !== 1600) bad.push('鉴定证书没翻倍 ' + r.cert);
             if (r.order !== '1,0,2,3' && r.order !== '1,2,3,0') bad.push('亮开顺序不对 ' + r.order);
@@ -17480,7 +17486,7 @@ async function enterExit(tab, key) {
                 let tiers = [0, 1, 2].map(function (t) { return AUI_CARDS.filter(function (c) { return c.t === t; }).map(function (c) { return c.k; }); });
                 return { o: o, red: red, nsets: sets.length, done: done, g: g.length, tiers: tiers };
             })())`));
-            const want6 = { '食盆': 33, '颈饰': 30, '猫玩意': 30, '猫神遗物': 38, '玩具': 36, '窝和杂物': 33 };
+            const want6 = { '食盆': 35, '颈饰': 32, '猫玩意': 32, '猫神遗物': 41, '玩具': 38, '窝和杂物': 34 };
             Object.keys(want6).forEach(c => { if (r.o[c] !== want6[c]) bad.push('类别件数不对 ' + c + ' ' + r.o[c]); });
             if (r.red.lux < 1.5 || r.red.black < 5 || r.red.night < 9) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
             if (r.nsets < 9 || r.done < 1) bad.push('类别套装数不对 ' + r.nsets + ' ' + r.done);
@@ -17501,7 +17507,7 @@ async function enterExit(tab, key) {
                 return { same: same, n1: n1, n2: n2, n3: n3, total: AU_ITEMS.length };
             })())`));
             if (!c1.same) bad.push('打字把输入框重画了');
-            if (c1.n1 !== 38 || c1.n2 < 1 || c1.n2 >= c1.n1 || c1.n3 !== c1.total) bad.push('图鉴筛选不对 ' + JSON.stringify(c1));
+            if (c1.n1 !== 41 || c1.n2 < 1 || c1.n2 >= c1.n1 || c1.n3 !== c1.total) bad.push('图鉴筛选不对 ' + JSON.stringify(c1));
             const cs = await N.eval(`(function () { let fk = Object.keys(SHOP_FACES).filter(function (k) { return k !== 'cat'; })[0]; let sv = auCatSvg('#fff', false, fk, { head: 'crown', waist: 'bell' }); let sv0 = auCatSvg('#fff', false, 'cat', null); return sv.indexOf('<image') >= 0 && sv.indexOf('#ffca28') >= 0 && sv0.indexOf('<image') < 0; })()`);
             if (cs !== true) bad.push('座位上的猫没戴表情配饰');
             await N.eval(`gState.au = null; auState().assets = 50000; auEnter(); auEnterSite(3); true;`);
