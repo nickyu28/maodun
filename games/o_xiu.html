@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>修仙放置</title>
 <style>
@@ -39,7 +40,7 @@ canvas{width:100%;max-width:340px;aspect-ratio:3/4;background:#0a1117;border-rad
 </style>
 <div id="app">
 <h1><span id="hl">修仙放置</span><span id="ver"></span></h1>
-<div class="realm" id="rn"></div><div class="layer" id="ly"></div>
+<canvas id="scn" width="680" height="300" style="width:100%;max-width:none;aspect-ratio:34/15;border-radius:12px;display:block;margin:6px 0"></canvas><div class="realm" id="rn"></div><div class="layer" id="ly"></div>
 <div class="bar"><i id="pb"></i></div>
 <div class="nums"><span id="qn"></span><span id="qc"></span></div>
 <div class="row"><button class="big" id="sit">打坐</button><button class="big go" id="up" disabled>突破</button></div>
@@ -160,5 +161,38 @@ let lt=performance.now(),acc=0,sv=0;
 function loop(n){const dt=Math.min(.5,(n-lt)/1000);lt=n;if(!TR&&!$('ov').classList.contains('on')){S.qT-=dt;if(S.qT<=0){S.qT=50+Math.random()*60;encounter()}}if(!TR){tick(dt);acc+=dt;if(acc>.25){acc=0;check();render()}}else{tribStep(dt);drawTrib()}sv+=dt;if(sv>5){sv=0;save()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
+
+// 打坐的小场景：山、云、猫坐在石头上，光圈随层数变多，灵气点点飞进来
+(function(){const cv=$('scn'),cx=cv.getContext('2d');const W=680,H=300;let orbs=[],bursts=[],t=0,lastT=performance.now(),shake=0;
+const PAL=[['#16304a','#4a7a8a','#7fd1a8'],['#1c2a52','#5a6aa8','#8fe0ff'],['#33204f','#8a5aa8','#ffc8f0'],['#4a2230','#c0705a','#ffd28a'],['#10122a','#4a3a9a','#fff2a0']];
+const cloud=[...Array(5)].map((_,i)=>({x:i*150,y:30+Math.random()*80,s:.6+Math.random()*.8}));const stars=[...Array(40)].map(()=>[Math.random()*W,Math.random()*160,Math.random()*1.5+.4]);
+function mount(c,x,y,w,h){cx.fillStyle=c;cx.beginPath();cx.moveTo(x-w/2,y);cx.lineTo(x-w*.1,y-h);cx.lineTo(x+w*.05,y-h*.8);cx.lineTo(x+w*.2,y-h*.95);cx.lineTo(x+w/2,y);cx.fill()}
+function catSit(x,y,sc,glow){cx.save();cx.translate(x,y);cx.scale(sc,sc);
+ if(glow>0){const g=cx.createRadialGradient(0,-30,10,0,-30,90);g.addColorStop(0,'rgba(255,255,220,'+glow*.5+')');g.addColorStop(1,'rgba(255,255,220,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,-30,90,0,7);cx.fill()}
+ cx.fillStyle='#e8964a';cx.beginPath();cx.ellipse(0,-14,26,22,0,0,7);cx.fill();cx.beginPath();cx.ellipse(-24,0,16,8,0,0,7);cx.ellipse(24,0,16,8,0,0,7);cx.fill();
+ cx.beginPath();cx.arc(0,-48,20,0,7);cx.fill();cx.beginPath();cx.moveTo(-18,-60);cx.lineTo(-14,-80);cx.lineTo(-4,-64);cx.moveTo(18,-60);cx.lineTo(14,-80);cx.lineTo(4,-64);cx.fill();
+ cx.strokeStyle='#222';cx.lineWidth=2;cx.beginPath();cx.arc(-8,-50,4,0,Math.PI);cx.stroke();cx.beginPath();cx.arc(8,-50,4,0,Math.PI);cx.stroke();cx.fillStyle='#e07a5a';cx.beginPath();cx.arc(0,-44,2,0,7);cx.fill();
+ cx.strokeStyle='#e8964a';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();cx.moveTo(24,-6);cx.quadraticCurveTo(46,-10+Math.sin(t*2)*4,40,-30);cx.stroke();cx.restore()}
+function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;t+=dt;const r=S.realm,pal=PAL[r];
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#fff';stars.forEach(q=>{cx.globalAlpha=.4+.4*Math.sin(t*2+q[0]);cx.fillRect(q[0],q[1],q[2],q[2])});cx.globalAlpha=1;
+ cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(580,60,22+r*2,0,7);cx.fill();
+ mount('#26324a',120,H-60,300,160);mount('#1d2a3d',420,H-60,360,200);mount('#14202e',600,H-60,260,120);
+ cx.fillStyle='rgba(255,255,255,.35)';cloud.forEach(c=>{c.x+=dt*8*c.s;if(c.x>W+80)c.x=-80;cx.beginPath();cx.ellipse(c.x,c.y,40*c.s,12*c.s,0,0,7);cx.ellipse(c.x+22*c.s,c.y-6*c.s,26*c.s,10*c.s,0,0,7);cx.fill()});
+ cx.fillStyle='#10202a';cx.fillRect(0,H-60,W,60);cx.fillStyle='#1b3a40';cx.fillRect(0,H-60,W,5);
+ // 洞府：每 5 级一间小屋
+ const hs=Math.min(6,Math.floor(S.cave/4)+(S.cave>0?1:0));for(let i=0;i<hs;i++){const hx=60+i*46;cx.fillStyle='#6a4a30';cx.fillRect(hx,H-92,32,32);cx.fillStyle='#a8442a';cx.beginPath();cx.moveTo(hx-6,H-92);cx.lineTo(hx+16,H-112);cx.lineTo(hx+38,H-92);cx.fill();cx.fillStyle='#ffe9a0';cx.fillRect(hx+12,H-82,8,10)}
+ // 光圈：层数越高越多
+ const cxp=340,cyp=H-62,layers=Math.min(12,S.layer);for(let i=0;i<layers;i++){const rr=46+i*9+Math.sin(t*1.5+i)*3;cx.strokeStyle=pal[2];cx.globalAlpha=.1+.4*(1-i/12);cx.lineWidth=2;cx.beginPath();cx.ellipse(cxp,cyp-30,rr*1.1,rr*.7,0,0,7);cx.stroke()}cx.globalAlpha=1;
+ cx.fillStyle='#4a5a6a';cx.beginPath();cx.ellipse(cxp,cyp+2,56,14,0,0,7);cx.fill();
+ const rate=Math.min(1,Math.log10(1+qiRate())/6);catSit(cxp,cyp-4+Math.sin(t*1.2)*2,1.3,.3+rate*.7+(S.pillT>0?.4:0)+(S.insT>0?.4:0));
+ if(S.cat){cx.fillStyle='#f6e0c0';cx.beginPath();cx.ellipse(cxp+110,cyp-6,18,11,0,0,7);cx.fill();cx.beginPath();cx.arc(cxp+124,cyp-14,9,0,7);cx.fill();cx.fillStyle='#222';cx.fillRect(cxp+121,cyp-16,2,2);cx.fillRect(cxp+127,cyp-16,2,2)}
+ // 灵气点
+ if(Math.random()<dt*(4+rate*30)){const a=Math.random()*6.28,d=190+Math.random()*60;orbs.push({x:cxp+Math.cos(a)*d,y:cyp-40+Math.sin(a)*d*.5,t:0})}
+ orbs=orbs.filter(o=>{o.t+=dt*.7;o.x+=(cxp-o.x)*dt*1.6;o.y+=(cyp-45-o.y)*dt*1.6;if(o.t>1.6)return false;cx.fillStyle=pal[2];cx.globalAlpha=Math.min(1,o.t*2)*(1-o.t/1.8);cx.beginPath();cx.arc(o.x,o.y,2.5,0,7);cx.fill();return true});cx.globalAlpha=1;
+ bursts=bursts.filter(b=>{b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=200*dt;cx.fillStyle=pal[2];cx.globalAlpha=Math.max(0,b.t*2);cx.fillRect(b.x,b.y,3,3);return b.t>0});cx.globalAlpha=1;
+ requestAnimationFrame(frame)}
+$('sit').addEventListener('pointerdown',()=>{for(let i=0;i<10;i++)bursts.push({x:340,y:H-110,vx:(Math.random()-.5)*220,vy:-Math.random()*200-40,t:.7})});
+requestAnimationFrame(frame)})();
 window.__dbg={encounter,rebirth,daoGain,QY,get S(){return S},tick,sit,buyMax,advance,tribStart,tribStep,get TR(){return TR},nextRealm,cost,qiRate,stoneRate,eat,buyPill,render,check,save,tribEnd,RN};
 </script>
