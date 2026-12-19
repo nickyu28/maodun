@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><head><title>套猫圈</title>
+<!doctype html><html lang="zh"><head><title>猫猫炼金</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#11152b;--p:#1c2347;--p2:#262f5c;--l:#34407a;--f:#eef1fb;--d:#9aa6cf;--g:#ffc857;--r:#ff7a6b;--ok:#6fe0a0;--b:#6fb6ff}
@@ -33,40 +33,90 @@ function fmt(n){if(!isFinite(n))return '无穷';var a=Math.abs(n);if(a>=1e16)ret
 addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try{parent.dispatchEvent(new parent.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}catch(x){}}});
 </script>
 <style>
-body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
 #top{display:flex;gap:10px;align-items:center;padding:8px 10px;padding-right:80px;flex-wrap:wrap}
 #top b{color:var(--g)}
-#main{flex:1;overflow:auto;padding:8px 12px 14px;display:flex;flex-direction:column;gap:10px;align-items:center}
-.sw{display:flex;gap:10px;align-items:center;width:100%;max-width:420px}
-.sw>div{width:76px;height:76px;border-radius:12px;border:2px solid var(--l)}
-.sw span{flex:1;text-align:center;font-size:14px}
-.bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.bt button{min-width:96px;padding:10px 12px}
-#pot{width:120px;height:120px;border-radius:50%;border:3px solid var(--l)}
+#wrap{flex:1;min-height:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bar{display:flex;gap:10px;justify-content:center;padding:6px 10px 10px}
+#bar button{min-width:110px;padding:10px 12px}
 </style></head><body>
 <div id="top"><b>猫猫炼金</b><span id="hud" class="mut" style="font-size:13px"></span></div>
-<div id="main">
- <div class="sw"><div id="want"></div><span id="wl">订单颜色</span><div id="pot"></div></div>
- <p class="mut" id="tip" style="margin:0;font-size:13px;text-align:center">点瓶子加一滴，调出订单的颜色，再点交货。</p>
- <div class="bt"><button id="r" style="color:#ff8a80">红鱼汁 0</button><button id="y" style="color:#ffe082">黄薄荷 0</button><button id="b" style="color:#82b1ff">蓝莓水 0</button><button id="w" style="color:#eee">清水 0</button></div>
- <div class="bt"><button id="clr">倒掉重来</button><button id="go" class="y">交货</button></div>
-</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="bar"><button id="clr">倒掉重来</button><button id="go" class="y">交货</button></div>
 <script>
-var best=LS.get('alch2',0),mix,target,round,total,started=false,tl,tk;
-var C={r:[255,90,80],y:[255,215,70],b:[70,120,255],w:[250,250,250]};
+var best=LS.get('alch2',0),started=false,round=1,total=0,tl=25,mix={r:0,y:0,b:0,w:0},target=[120,120,120];
+var C={r:[255,90,80],y:[255,215,70],b:[70,120,255],w:[250,250,250]},NM={r:'红鱼汁',y:'黄薄荷',b:'蓝莓水',w:'清水'},KS=['r','y','b','w'],MAXD=12;
+var cv=document.getElementById('cv'),cx=cv.getContext('2d'),W=0,H=0,DPR=1;
 function $(i){return document.getElementById(i)}
 function rgb(c){return'rgb('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+')'}
-function cur(){var n=mix.r+mix.y+mix.b+mix.w;if(!n)return[30,30,40];var o=[0,0,0];['r','y','b','w'].forEach(function(k){for(var i=0;i<3;i++)o[i]+=C[k][i]*mix[k]/n});return o}
-function genTarget(){var m={r:0,y:0,b:0,w:0},k=['r','y','b','w'],n=ri(3)+3;for(var i=0;i<n;i++)m[k[ri(4)]]++;var o=[0,0,0],s=m.r+m.y+m.b+m.w;k.forEach(function(q){for(var i=0;i<3;i++)o[i]+=C[q][i]*m[q]/s});return o}
+function cur(){var n=mix.r+mix.y+mix.b+mix.w;if(!n)return[30,30,40];var o=[0,0,0];KS.forEach(function(k){for(var i=0;i<3;i++)o[i]+=C[k][i]*mix[k]/n});return o}
+function genTarget(){var m={r:0,y:0,b:0,w:0},n=ri(3)+3;for(var i=0;i<n;i++)m[KS[ri(4)]]++;var o=[0,0,0],s=m.r+m.y+m.b+m.w;KS.forEach(function(q){for(var i=0;i<3;i++)o[i]+=C[q][i]*m[q]/s});return o}
 function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])}
-function show(){$('pot').style.background=rgb(cur());$('want').style.background=rgb(target);['r','y','b','w'].forEach(function(k){var n={r:'红鱼汁',y:'黄薄荷',b:'蓝莓水',w:'清水'}[k];$(k).textContent=n+' '+mix[k]});$('hud').textContent='第 '+round+' 单　总分 '+total+'　最好 '+best+(started?'　剩 '+Math.ceil(tl)+' 秒':'')}
-function neworder(){mix={r:0,y:0,b:0,w:0};target=genTarget();tl=25;show()}
-function start(){started=true;round=1;total=0;neworder();clearInterval(tk);tk=setInterval(function(){if(!started)return;tl-=.25;if(tl<=0){deliver()}else show()},250)}
-['r','y','b','w'].forEach(function(k){$(k).onclick=function(){if(!started){start();return}if(mix.r+mix.y+mix.b+mix.w>=12)return;mix[k]++;S.tone(400+mix[k]*40,.06,'sine',.05);show()}});
-$('clr').onclick=function(){if(!started)return;mix={r:0,y:0,b:0,w:0};show()};
-function deliver(){var d=dist(cur(),target),s=Math.max(0,Math.round(100-d/2.2));total+=s;toast(s>=90?'完美，'+s+' 分':s>=60?'差不多，'+s+' 分':'颜色不对，'+s+' 分',1400);S.tone(s>=60?700:200,.15,'triangle',.07);
- if(round>=5){started=false;clearInterval(tk);var nb=total>best;if(nb){best=total;LS.set('alch2',best)}show();panel('<h3>五单做完</h3><p>总分 '+total+' / 500。'+(nb?'新纪录。':'')+'</p>',function(){});return}
+var shown=[30,30,40],level=0,bub=[],drops=[],fx=[],bottles=[],drag=null,pourAcc=0,t0=performance.now(),catT=0,flash=0;
+function layout(){DPR=Math.min(2,window.devicePixelRatio||1);var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+ var bw=Math.min(64,W/6.5),bh=bw*1.5,gap=(W-bw*4)/5;bottles=KS.map(function(k,i){var x=gap+(bw+gap)*i+bw/2;return{k:k,hx:x,hy:H-bh/2-14,x:x,y:H-bh/2-14,w:bw,h:bh,rot:0,ret:true}})}
+function pot(){var pw=Math.min(W*.42,200);return{x:W*.5,y:H*.5,w:pw,h:pw*.8}}
+function neworder(){mix={r:0,y:0,b:0,w:0};target=genTarget();tl=25;level=0;bub=[];flash=0}
+function start(){if(started)return;started=true;round=1;total=0;neworder()}
+function addDrop(k){if(mix.r+mix.y+mix.b+mix.w>=MAXD)return;mix[k]++;S.tone(400+mix[k]*40,.05,'sine',.04);var p=pot();for(var i=0;i<3;i++)bub.push({x:p.x+rnd(-p.w*.3,p.w*.3),y:p.y+p.h*.25,r:rnd(2,5),v:rnd(20,45),a:1})}
+function deliver(){if(!started){start();return}var n=mix.r+mix.y+mix.b+mix.w;if(!n){toast('先倒点东西',900);return}var d=dist(cur(),target),s=Math.max(0,Math.round(100-d/2.2));total+=s;toast(s>=90?'完美，'+s+' 分':s>=60?'差不多，'+s+' 分':'颜色不对，'+s+' 分',1400);S.tone(s>=60?700:200,.15,'triangle',.07);
+ for(var i=0;i<(s>=60?30:12);i++)fx.push({x:W*.82,y:H*.35,vx:rnd(-90,90),vy:rnd(-140,-20),c:s>=60?['#ffd23f','#6fe0a0','#6fb6ff'][ri(3)]:'#888',t:1});flash=s>=60?1:-1;
+ if(round>=5){started=false;var nb=total>best;if(nb){best=total;LS.set('alch2',best)}panel('<h3>五单做完</h3><p>总分 '+total+' / 500。'+(nb?'新纪录。':'')+'</p>',function(){});neworder();return}
  round++;neworder()}
-$('go').onclick=function(){if(!started){start();return}if(mix.r+mix.y+mix.b+mix.w===0){toast('先加点东西',900);return}deliver()};
-mix={r:0,y:0,b:0,w:0};target=[120,120,120];round=1;total=0;tl=25;show();$('tip').textContent='点一下任意瓶子开始。每单 25 秒，五单。颜色按瓶子数量平均，调到最像订单颜色。';sndBtn();
+$('go').onclick=deliver;$('clr').onclick=function(){if(!started)return;mix={r:0,y:0,b:0,w:0};level=0;bub=[]};
+function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+cv.addEventListener('pointerdown',function(e){var p=pos(e);if(!started){start()}for(var i=0;i<bottles.length;i++){var b=bottles[i];if(Math.abs(p.x-b.x)<b.w*.7&&Math.abs(p.y-b.y)<b.h*.7){drag=b;b.ret=false;b.ox=p.x-b.x;b.oy=p.y-b.y;try{cv.setPointerCapture(e.pointerId)}catch(x){}break}}});
+cv.addEventListener('pointermove',function(e){if(!drag)return;var p=pos(e);drag.x=p.x-drag.ox;drag.y=p.y-drag.oy});
+function up(){if(drag){drag.ret=true;drag=null}}cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function over(b){var p=pot();return b.x>p.x-p.w*.6&&b.x<p.x+p.w*.6&&b.y<p.y-p.h*.2&&b.y>p.y-p.h*1.3}
+function step(dt){
+ if(started){tl-=dt;if(tl<=0)deliver()}
+ bottles.forEach(function(b){var want=0;if(drag===b&&over(b))want=-1.9*(b.x<pot().x?-1:1)*-1;b.rot+=(want-b.rot)*Math.min(1,dt*9);
+  if(b.ret){b.x+=(b.hx-b.x)*Math.min(1,dt*10);b.y+=(b.hy-b.y)*Math.min(1,dt*10)}});
+ var pb=drag&&over(drag)?drag:null;
+ if(pb&&started){pourAcc+=dt;var p=pot();while(pourAcc>=.28){pourAcc-=.28;addDrop(pb.k);}
+  var mx=pb.x+(pb.x<p.x?1:-1)*pb.w*.5;drops.push({x:mx,y:pb.y-pb.h*.25,vx:(p.x-mx)*.5,vy:20,c:C[pb.k]})}else pourAcc=0;
+ for(var i=drops.length-1;i>=0;i--){var d=drops[i];d.vy+=700*dt;d.x+=d.vx*dt*.4;d.y+=d.vy*dt;if(d.y>pot().y-pot().h*.15)drops.splice(i,1)}
+ var n=mix.r+mix.y+mix.b+mix.w;level+=(n/MAXD-level)*Math.min(1,dt*5);var c=cur();for(var j=0;j<3;j++)shown[j]+=(c[j]-shown[j])*Math.min(1,dt*6);
+ if(n&&Math.random()<dt*(2+n)){var p2=pot();bub.push({x:p2.x+rnd(-p2.w*.3,p2.w*.3),y:p2.y+p2.h*.3,r:rnd(2,5),v:rnd(25,50),a:1})}
+ for(var k=bub.length-1;k>=0;k--){var u=bub[k];u.y-=u.v*dt;u.a-=dt*.6;if(u.a<=0||u.y<pot().y+pot().h*.5*(.7-level*1.3))bub.splice(k,1)}
+ fx=fx.filter(function(f){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=260*dt;return f.t>0});flash*=Math.pow(.02,dt);catT+=dt}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function drawBottle(b){cx.save();cx.translate(b.x,b.y);cx.rotate(b.rot);var w=b.w,h=b.h,col=rgb(C[b.k]);
+ rr(-w*.42,-h*.28,w*.84,h*.78,w*.22);cx.fillStyle='rgba(200,220,255,.16)';cx.fill();cx.save();rr(-w*.42,-h*.28,w*.84,h*.78,w*.22);cx.clip();cx.fillStyle=col;cx.fillRect(-w*.5,-h*.02,w,h);cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(-w*.5,-h*.02,w,3);cx.restore();
+ rr(-w*.42,-h*.28,w*.84,h*.78,w*.22);cx.lineWidth=2.5;cx.strokeStyle='rgba(220,235,255,.85)';cx.stroke();
+ rr(-w*.18,-h*.5,w*.36,h*.24,3);cx.fillStyle='rgba(220,235,255,.9)';cx.fill();cx.fillStyle='#b9824a';rr(-w*.22,-h*.58,w*.44,h*.12,3);cx.fill();
+ cx.fillStyle='rgba(255,255,255,.4)';cx.fillRect(-w*.3,-h*.18,w*.07,h*.5);cx.restore();
+ cx.fillStyle='#eef1fb';cx.font='12px system-ui,sans-serif';cx.textAlign='center';cx.fillText(NM[b.k]+' '+mix[b.k],b.hx,b.hy+b.h*.5+13)}
+function draw(){cx.clearRect(0,0,W,H);
+ var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a2150');g.addColorStop(1,'#14172e');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='rgba(255,255,255,.7)';for(var i=0;i<24;i++){cx.fillRect((i*97)%W,(i*53)%(H*.4),1.6,1.6)}
+ cx.fillStyle='#3a2a22';cx.fillRect(0,H-6,W,6);
+ var p=pot(),t=performance.now()/1000;
+ // 火
+ for(var f=0;f<5;f++){var fx0=p.x-p.w*.3+f*p.w*.15,fh=p.h*(.2+.08*Math.sin(t*9+f*1.7));cx.fillStyle=f%2?'#ff9f43':'#ff5e3a';cx.beginPath();cx.moveTo(fx0-8,p.y+p.h*.55);cx.quadraticCurveTo(fx0,p.y+p.h*.55-fh*1.6,fx0+8,p.y+p.h*.55);cx.fill()}
+ cx.fillStyle='#3a3340';cx.fillRect(p.x-p.w*.52,p.y+p.h*.52,p.w*1.04,8);
+ // 锅
+ cx.save();cx.beginPath();cx.ellipse(p.x,p.y,p.w*.5,p.h*.5,0,0,Math.PI*2);cx.clip();cx.fillStyle='#1c1b24';cx.fillRect(p.x-p.w,p.y-p.h,p.w*2,p.h*2);
+ var ly=p.y+p.h*.5-p.h*level;cx.fillStyle=rgb(shown);cx.beginPath();cx.moveTo(p.x-p.w*.6,p.y+p.h);cx.lineTo(p.x-p.w*.6,ly);for(var xx=-p.w*.6;xx<=p.w*.6;xx+=6)cx.lineTo(p.x+xx,ly+Math.sin(t*3+xx*.08)*2);cx.lineTo(p.x+p.w*.6,p.y+p.h);cx.fill();
+ cx.restore();cx.fillStyle='rgba(255,255,255,.2)';bub.forEach(function(u){cx.globalAlpha=Math.max(0,u.a);cx.beginPath();cx.arc(u.x,u.y,u.r,0,7);cx.fill();cx.strokeStyle='rgba(255,255,255,.5)';cx.stroke()});cx.globalAlpha=1;
+ cx.strokeStyle='#5d5a6e';cx.lineWidth=7;cx.beginPath();cx.ellipse(p.x,p.y,p.w*.5,p.h*.5,0,0,Math.PI*2);cx.stroke();cx.lineWidth=1;
+ cx.fillStyle='#5d5a6e';cx.fillRect(p.x-p.w*.62,p.y-p.h*.04,p.w*.14,8);cx.fillRect(p.x+p.w*.48,p.y-p.h*.04,p.w*.14,8);
+ drops.forEach(function(d){cx.fillStyle=rgb(d.c);cx.beginPath();cx.ellipse(d.x,d.y,3,6,0,0,7);cx.fill()});
+ bottles.forEach(function(b){if(b!==drag)drawBottle(b)});if(drag)drawBottle(drag);
+ // 客人猫和订单
+ var ox=W*.82,oy=H*.42,s=Math.min(1,W/520);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ var bob=Math.sin(catT*2)*3;cx.fillStyle='#f39a3c';cx.beginPath();cx.ellipse(0,40+bob,30,26,0,0,7);cx.fill();cx.beginPath();cx.arc(0,8+bob,26,0,7);cx.fill();
+ cx.beginPath();cx.moveTo(-24,-6+bob);cx.lineTo(-18,-34+bob);cx.lineTo(-4,-14+bob);cx.fill();cx.beginPath();cx.moveTo(24,-6+bob);cx.lineTo(18,-34+bob);cx.lineTo(4,-14+bob);cx.fill();
+ cx.fillStyle='#222';cx.beginPath();cx.ellipse(-9,6+bob,3,4.2,0,0,7);cx.ellipse(9,6+bob,3,4.2,0,0,7);cx.fill();cx.strokeStyle='#222';cx.lineWidth=1.6;cx.beginPath();cx.arc(0,14+bob,4,0.1,Math.PI-.1);cx.stroke();
+ cx.fillStyle='rgba(255,255,255,.95)';rr(-62,-100,124,56,10);cx.fill();cx.fillStyle=rgb(target);rr(-52,-92,104,34,6);cx.fill();cx.fillStyle='#444';cx.font='11px system-ui,sans-serif';cx.textAlign='center';cx.fillText('要这个颜色',0,-48+0);
+ if(flash>.05){cx.fillStyle=flash>0?'rgba(255,230,120,'+flash*.5+')':'rgba(120,120,120,'+(-flash*.4)+')';cx.beginPath();cx.arc(0,10,60,0,7);cx.fill()}cx.restore();
+ fx.forEach(function(q){cx.globalAlpha=Math.max(0,q.t);cx.fillStyle=q.c;cx.fillRect(q.x,q.y,5,5)});cx.globalAlpha=1;
+ // 倒计时条
+ cx.fillStyle='rgba(255,255,255,.12)';rr(W*.1,10,W*.8,8,4);cx.fill();cx.fillStyle=tl<6?'#ff7a6b':'#ffc857';rr(W*.1,10,Math.max(0,W*.8*tl/25),8,4);cx.fill();
+ if(!started){cx.fillStyle='rgba(6,8,20,.55)';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';cx.font='bold 20px system-ui,sans-serif';cx.textAlign='center';cx.fillText('点一下开始',W/2,H*.36);cx.font='14px system-ui,sans-serif';cx.fillStyle='#cfd8ff';cx.fillText('把瓶子拖到锅上面，倒出订单的颜色',W/2,H*.36+26);cx.fillText('每单 25 秒，五单',W/2,H*.36+48)}
+ $('hud').textContent='第 '+round+' / 5 单 · 得分 '+total+(best?' · 最高 '+best:'')+' · 锅里 '+(mix.r+mix.y+mix.b+mix.w)+' / '+MAXD}
+function loop(now){var dt=Math.min(.05,(now-t0)/1000);t0=now;step(dt);draw();requestAnimationFrame(loop)}
+addEventListener('resize',layout);layout();sndBtn();requestAnimationFrame(loop);
 </script></body></html>
