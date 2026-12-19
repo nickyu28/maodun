@@ -2,11 +2,12 @@
 // 物品表和图鉴、箱子生成、仓库和挂机、角色和任务解锁、破产金、存档。
 // 界面和动画是第二步，大厅按钮先不放。规则以 docs/queue-code1.md 第 2 条为准。
 const AU_COLS = 30, AU_ROWS = 15, AU_WH_ROWS = 8;   // 一箱固定 15 行 30 列；仓库是 8 行
-const AU_QN = ['灰', '白', '绿', '蓝', '紫', '金', '红'];
-const AU_QCOL = ['#9e9e9e', '#eceff1', '#66bb6a', '#42a5f5', '#ab47bc', '#ffb300', '#e53935'];
+const AU_QN = ['灰', '白', '绿', '蓝', '紫', '金', '红', '钻石', '极光钻'];
+function auQL(q) { return q >= 7 ? AU_QN[q] : AU_QN[q] + '色'; }
+const AU_QCOL = ['#9e9e9e', '#eceff1', '#66bb6a', '#42a5f5', '#ab47bc', '#ffb300', '#e53935', '#9fd8ff', '#69f0ae'];
 // 每个品质的价值上限：灰低于 1000，白低于 2000，绿低于 5000，蓝低于 1 万，紫低于 5 万，金低于 10 万，红低于 1000 万。低品质比高品质便宜，每个品质最多 2 件例外
-const AU_QRANGE = [[100, 990], [1000, 1990], [2000, 4990], [5000, 9990], [10000, 49000], [50000, 99000], [100000, 9900000]];
-const AU_MIN_VALUE = 100, AU_BOX_CAP = 20000000;
+const AU_QRANGE = [[100, 990], [1000, 1990], [2000, 4990], [5000, 9990], [10000, 49000], [50000, 99000], [100000, 9900000], [10000000, 99000000], [100000000, 990000000]];
+const AU_MIN_VALUE = 100, AU_BOX_CAP = 60000000;
 // 轮廓：用字符串行画，# 是占格。长方形 1×1 到 4×6，再加 L、T、U 这类怪形状
 const AU_ODD = [
     ['#.', '#.', '##'], ['.#', '.#', '##'], ['###', '.#.'], ['###', '.#.', '.#.'], ['#.#', '###'], ['##.', '.##'], ['.##', '##.'],
@@ -17,7 +18,7 @@ const AU_SHAPES = (function () { let s = []; for (let a = 1; a <= 4; a++) for (l
 function auCells(shape) { let n = 0; shape.forEach(function (r) { for (let i = 0; i < r.length; i++) if (r[i] === '#') n++; }); return n; }
 // 每件东西：[名字, 品质 0-6, 轮廓, 系列, 画法]。轮廓 [行,列] 是长方形，数字是 AU_ODD 里的怪形状。
 // 画法是一串图元，坐标 0 到 1 铺满外框：r 方块 c 圆 e 椭圆 p 多边形 l 线 a 弧线。每件都是单独画的。
-const AU_SERIES = ['宫廷盛宴', '猫咪王朝', '深海宝藏', '太空垃圾', '古城遗迹', '乐园怀旧', '猫咪厨房', '下午茶会', '猫咪马戏团', '海盗猫', '王宫舞会', '猫咪学堂', '月光猫谷', '猫咪探险', '猫神古墓', '猫咪花园', '节日猫街'];
+const AU_SERIES = ['高端食品', '文物', '沉船', '太空垃圾', '遗迹', '乐园', '食品', '下午茶', '马戏团', '海盗', '舞会', '文具', '月光', '探险', '古墓', '花园', '节日', '冬天限定'];
 const AU_AC = { W: '#fafafa', K: '#263238', R: '#e53935', O: '#fb8c00', Y: '#fdd835', G: '#43a047', L: '#80cbc4', B: '#1e88e5', C: '#81d4fa', P: '#8e24aa', N: '#795548', T: '#26a69a', M: '#f48fb1', S: '#b0bec5', Z: '#757575', D: '#ffc107', E: '#ffe0b2', F: '#3e2723', I: '#1a237e' };
 const AU_DEF = [
     ['空猫罐头', 0, '#', null, [['r', .28, .25, .44, .6, 'S'], ['e', .5, .25, .22, .07, 'Z'], ['l', 'Z', 2, .3, .5, .7, .5], ['l', 'R', 2, .35, .7, .65, .62]]],
@@ -121,8 +122,8 @@ const AU_DEF = [
     ['玻璃牛奶杯', 3, '##', null, [['r', 0.22, 0.2, 0.5, 0.65, 'B'], ['a', 'B', 4, 0.74, 0.5, 0.15, -1.57, 1.57], ['r', 0.22, 0.2, 0.5, 0.1, 'C'], ['l', 'W', 2, 0.32, 0.4, 0.32, 0.7]]],
     ['不锈钢猫盆', 3, '####/##', null, [['p', 'B', 0.1, 0.4, 0.9, 0.4, 0.76, 0.82, 0.24, 0.82], ['e', 0.5, 0.4, 0.4, 0.12, 'C'], ['e', 0.5, 0.4, 0.3, 0.07, 'K'], ['r', 0.3, 0.82, 0.4, 0.07, 'Z'], ['l', 'W', 1.5, 0.25, 0.55, 0.75, 0.55]]],
     ['自动喂食器', 4, '###/###', null, [['p', 'P', 0.1, 0.4, 0.9, 0.4, 0.76, 0.82, 0.24, 0.82], ['e', 0.5, 0.4, 0.4, 0.12, 'M'], ['e', 0.5, 0.4, 0.3, 0.07, 'K'], ['r', 0.3, 0.82, 0.4, 0.07, 'Z'], ['c', 0.5, 0.6, 0.06, 'M']]],
-    ['鎏银猫饭盆', 4, '#/#/#/#', null, [['p', 'P', 0.1, 0.4, 0.9, 0.4, 0.76, 0.82, 0.24, 0.82], ['e', 0.5, 0.4, 0.4, 0.12, 'M'], ['e', 0.5, 0.4, 0.3, 0.07, 'K'], ['r', 0.3, 0.82, 0.4, 0.07, 'Z'], ['l', 'W', 1.5, 0.25, 0.55, 0.75, 0.55]]],
-    ['鎏金猫饭盆', 5, '##/##', 6, [['p', 'D', 0.1, 0.4, 0.9, 0.4, 0.76, 0.82, 0.24, 0.82], ['e', 0.5, 0.4, 0.4, 0.12, 'Y'], ['e', 0.5, 0.4, 0.3, 0.07, 'K'], ['r', 0.3, 0.82, 0.4, 0.07, 'Z'], ['l', 'W', 1.5, 0.25, 0.55, 0.75, 0.55]]],
+    ['银饭盆', 4, '#/#/#/#', null, [['p', 'P', 0.1, 0.4, 0.9, 0.4, 0.76, 0.82, 0.24, 0.82], ['e', 0.5, 0.4, 0.4, 0.12, 'M'], ['e', 0.5, 0.4, 0.3, 0.07, 'K'], ['r', 0.3, 0.82, 0.4, 0.07, 'Z'], ['l', 'W', 1.5, 0.25, 0.55, 0.75, 0.55]]],
+    ['金饭盆', 5, '##/##', 6, [['p', 'D', 0.1, 0.4, 0.9, 0.4, 0.76, 0.82, 0.24, 0.82], ['e', 0.5, 0.4, 0.4, 0.12, 'Y'], ['e', 0.5, 0.4, 0.3, 0.07, 'K'], ['r', 0.3, 0.82, 0.4, 0.07, 'Z'], ['l', 'W', 1.5, 0.25, 0.55, 0.75, 0.55]]],
     ['白玉鱼碟', 5, '##/##', 6, [['p', 'D', 0.1, 0.4, 0.9, 0.4, 0.76, 0.82, 0.24, 0.82], ['e', 0.5, 0.4, 0.4, 0.12, 'Y'], ['e', 0.5, 0.4, 0.3, 0.07, 'K'], ['r', 0.3, 0.82, 0.4, 0.07, 'Z'], ['l', 'W', 1.5, 0.25, 0.55, 0.75, 0.55]]],
     ['御厨鱼汤鼎', 6, '###/###/###', 6, [['e', 0.5, 0.6, 0.38, 0.3, 'R'], ['r', 0.35, 0.2, 0.3, 0.1, 'O'], ['p', 'R', 0.12, 0.55, 0, 0.4, 0.05, 0.6], ['p', 'R', 0.88, 0.55, 1, 0.4, 0.95, 0.6], ['e', 0.5, 0.6, 0.2, 0.12, 'O']]],
     ['骨瓷茶杯', 5, '##', 7, [['r', 0.22, 0.2, 0.5, 0.65, 'D'], ['a', 'D', 4, 0.74, 0.5, 0.15, -1.57, 1.57], ['r', 0.22, 0.2, 0.5, 0.1, 'Y'], ['l', 'W', 2, 0.32, 0.4, 0.32, 0.7]]],
@@ -220,6 +221,18 @@ const AU_DEF = [
     ['探险猫帐篷', 6, '####/####/####', 13, [['r', 0.15, 0.4, 0.7, 0.5, 'R'], ['p', 'O', 0.08, 0.42, 0.5, 0.1, 0.92, 0.42], ['r', 0.4, 0.6, 0.2, 0.3, 'K'], ['c', 0.5, 0.28, 0.04, 'Y']]],
     ['彩灯猫树', 5, '######/######', 16, [['r', 0.42, 0.1, 0.16, 0.8, 'N'], ['r', 0.15, 0.2, 0.7, 0.1, 'D'], ['r', 0.15, 0.5, 0.7, 0.1, 'D'], ['r', 0.1, 0.85, 0.8, 0.08, 'Y'], ['c', 0.2, 0.12, 0.05, 'R']], 1],
     ['节日猫袜', 6, '#/#/#/#', 16, [['r', 0.3, 0.1, 0.3, 0.55, 'R'], ['p', 'R', 0.3, 0.6, 0.6, 0.6, 0.88, 0.78, 0.85, 0.9, 0.3, 0.9], ['r', 0.3, 0.1, 0.3, 0.1, 'O']]],
+    ['冰冰冰', 6, '###/###/###', null, [['p', 'C', .1, .5, .3, .15, .5, .5, .3, .85, .1, .8], ['p', 'L', .45, .35, .7, .12, .92, .4, .88, .8, .55, .85], ['p', 'W', .3, .6, .55, .5, .7, .85, .35, .92], ['l', 'W', 2, .2, .3, .38, .45], ['l', 'B', 1.5, .62, .55, .78, .62]]],
+    ['我的刀', 6, '#/#/#/#/#', null, [['p', 'S', .42, .05, .58, .05, .6, .7, .4, .7], ['r', .3, .7, .4, .08, 'Z'], ['r', .44, .78, .12, .18, 'N']]],
+    ['我的狗盾', 6, '##/##/##', null, [['p', 'B', .1, .1, .9, .1, .9, .55, .5, .93, .1, .55], ['c', .5, .42, .2, 'E'], ['c', .38, .3, .08, 'N'], ['c', .62, .3, .08, 'N'], ['c', .5, .45, .04, 'K']]],
+    ['猫盾毛绒玩具', 6, '####/####', null, [['p', 'M', .1, .1, .9, .1, .9, .55, .5, .93, .1, .55], ['p', 'W', .2, .2, .2, .05, .38, .2], ['p', 'W', .8, .2, .8, .05, .62, .2], ['c', .38, .38, .06, 'K'], ['c', .62, .38, .06, 'K'], ['p', 'R', .46, .5, .54, .5, .5, .56]]],
+    ['67 摆件', 6, '###/###', null, [['r', .08, .2, .3, .1, 'R'], ['r', .08, .2, .1, .6, 'R'], ['r', .08, .7, .3, .1, 'R'], ['r', .28, .45, .1, .35, 'R'], ['r', .08, .45, .3, .1, 'R'], ['r', .55, .2, .3, .1, 'Y'], ['r', .75, .2, .1, .2, 'Y'], ['r', .55, .4, .3, .1, 'Y'], ['r', .62, .4, .1, .4, 'Y']]],
+    ['热可可', 4, '##/##', 17, [['r', .22, .3, .45, .55, 'N'], ['r', .22, .3, .45, .12, 'F'], ['a', 'N', 3, .72, .55, .12, -1.57, 1.57], ['l', 'W', 1.5, .35, .1, .4, .24], ['l', 'W', 1.5, .5, .06, .55, .22]]],
+    ['铃铛', 4, '#/#', 17, [['p', 'D', .2, .75, .25, .35, .5, .1, .75, .35, .8, .75], ['c', .5, .8, .08, 'N'], ['r', .46, .05, .08, .1, 'R']]],
+    ['姜饼人', 4, '##/##', 17, [['c', .5, .25, .15, 'N'], ['r', .35, .4, .3, .3, 'N'], ['r', .12, .42, .22, .1, 'N'], ['r', .66, .42, .22, .1, 'N'], ['r', .35, .68, .12, .25, 'N'], ['r', .53, .68, .12, .25, 'N'], ['c', .44, .22, .02, 'W'], ['c', .56, .22, .02, 'W'], ['l', 'W', 1.5, .42, .31, .58, .31]]],
+    ['冬天围巾', 4, '###', 17, [['r', .1, .3, .8, .22, 'R'], ['r', .2, .3, .1, .22, 'W'], ['r', .5, .3, .1, .22, 'W'], ['r', .7, .52, .16, .4, 'R'], ['r', .7, .62, .16, .08, 'W'], ['r', .7, .8, .16, .08, 'W']]],
+    ['雪人', 5, '##/##/##', 17, [['c', .5, .72, .22, 'W'], ['c', .5, .38, .15, 'W'], ['c', .45, .35, .02, 'K'], ['c', .55, .35, .02, 'K'], ['p', 'O', .5, .39, .66, .42, .5, .44], ['r', .38, .2, .24, .06, 'K'], ['r', .43, .1, .14, .1, 'K']]],
+    ['圣诞礼物', 5, '##/##', 17, [['r', .15, .35, .7, .55, 'R'], ['r', .45, .35, .1, .55, 'Y'], ['r', .15, .55, .7, .1, 'Y'], ['p', 'Y', .5, .35, .3, .12, .45, .22], ['p', 'Y', .5, .35, .7, .12, .55, .22]], 0, 1],
+    ['圣诞树', 6, '####/####/####/####/####', 17, [['p', 'G', .5, .05, .15, .45, .85, .45], ['p', 'G', .5, .25, .1, .7, .9, .7], ['p', 'G', .5, .45, .05, .92, .95, .92], ['r', .44, .9, .12, .08, 'N'], ['c', .5, .07, .05, 'Y'], ['c', .38, .5, .03, 'R'], ['c', .6, .62, .03, 'Y'], ['c', .3, .8, .03, 'B'], ['c', .7, .82, .03, 'R']]],
 ];
 // 特效道具：开箱以后统一结算，值 100 上下。tier 的先算，price 的后算
 const AU_FX = [
@@ -251,21 +264,23 @@ function auNiceVal(v) {
 function auQBase(q, cells) { let r = AU_QRANGE[q], t = Math.min(1, (cells - 1) / 23); return Math.round(r[0] * Math.pow(r[1] / r[0], 0.1 + 0.8 * t)); }
 function auShapeOf(sp) { return typeof sp === 'string' ? sp.split('/') : typeof sp === 'number' ? AU_ODD[sp] : auRect(sp[0], sp[1]); }
 const AU_CATS = ['食盆', '颈饰', '猫玩意', '猫神遗物', '玩具', '窝和杂物'];
-const AU_CAT_OF = {'空猫罐头': '食盆', '旧猫报': '猫神遗物', '猫牙铅笔': '猫神遗物', '碎饭碗片': '食盆', '空牛奶瓶': '食盆', '破伞窝': '窝和杂物', '生锈小钉': '窝和杂物', '坏电池玩具鼠': '猫玩意', '瘪皮球': '玩具', '破猫帽': '颈饰', '断毛梳': '颈饰', '被咬烂的拖鞋': '窝和杂物', '空猫粮盒': '窝和杂物', '猫头闹钟': '猫玩意', '猫粮勺': '食盆', '竹猫窝': '窝和杂物', '搪瓷水碗': '食盆', '猫语课本': '猫神遗物', '量猫尺': '猫神遗物', '猫门钥匙': '窝和杂物', '白瓷饭盘': '食盆', '猫头茶壶': '食盆', '猫面折扇': '猫神遗物', '松软毛线球': '窝和杂物', '瓷猫娃娃': '玩具', '猫形蜡烛': '窝和杂物', '猫咬口琴': '玩具', '铜铃铛': '玩具', '猫耳收音机': '猫玩意', '猫爪套': '颈饰', '银爪环': '颈饰', '铜鱼碟': '食盆', '猫脸相机': '猫玩意', '铁皮机器鼠': '玩具', '蓝花猫碗': '食盆', '猫弦小提琴': '玩具', '逗猫喇叭': '玩具', '猫球仪': '猫神遗物', '猫唱机': '猫玩意', '红猫灯笼': '窝和杂物', '鱼形风铃': '窝和杂物', '猫头油灯': '窝和杂物', '彩色猫块': '玩具', '青瓷鱼汤罐': '食盆', '窗边望远镜': '猫玩意', '猫钟怀表': '猫玩意', '猫图绣屏': '猫神遗物', '玉项圈': '颈饰', '猫鱼地图': '猫神遗物', '猫脸铜镜': '颈饰', '猫耳电话': '猫玩意', '蒸汽猫火车': '玩具', '水晶猫球': '猫神遗物', '鱼干算盘': '猫神遗物', '鱼形沙漏': '猫玩意', '猫铃编钟': '玩具', '古铜猫水杯': '食盆', '蓝猫眼石': '颈饰', '琉璃鱼缸': '食盆', '帝王鱼鼎': '食盆', '翡翠猫薄荷': '猫神遗物', '唐三彩猫': '猫神遗物', '珐琅猫钟': '猫玩意', '猫爪棋盘': '玩具', '紫猫眼晶簇': '颈饰', '猫耳冠': '颈饰', '云纹猫牌': '颈饰', '宫廷牛奶壶': '食盆', '猫战鼓': '玩具', '紫金鱼汤炉': '食盆', '金猫摆件': '猫神遗物', '猫王冠': '颈饰', '猫玉玺': '猫神遗物', '九命猫椅': '猫神遗物', '珍珠贝': '颈饰', '珊瑚逗猫棒': '猫神遗物', '海猫三叉戟': '猫神遗物', '沉船金鱼箱': '食盆', '卫星残片': '猫玩意', '宇航猫头盔': '猫玩意', '月球猫薄荷样本': '猫玩意', '猫飞船核心': '猫玩意', '猫碑拓片': '猫神遗物', '黄金猫面具': '颈饰', '猫祭司权杖': '颈饰', '太阳猫神像': '猫神遗物', '猫鼠游戏机': '玩具', '水晶猫光盘': '玩具', '猫抓街机': '玩具', '传说猫卡带': '玩具', '掉漆猫饭盆': '食盆', '空鱼罐': '食盆', '塑料水碗': '食盆', '猫粮量杯': '食盆', '竹制鱼碟': '食盆', '陶瓷饭盘': '食盆', '慢食猫碗': '食盆', '小鱼汤勺': '食盆', '玻璃牛奶杯': '食盆', '不锈钢猫盆': '食盆', '自动喂食器': '食盆', '鎏银猫饭盆': '食盆', '鎏金猫饭盆': '食盆', '白玉鱼碟': '食盆', '御厨鱼汤鼎': '食盆', '骨瓷茶杯': '食盆', '银鱼点心塔': '食盆', '断掉的项圈': '颈饰', '布项圈': '颈饰', '猫领结': '颈饰', '皮项圈': '颈饰', '小铃铛吊坠': '颈饰', '蝴蝶结项圈': '颈饰', '银铃项圈': '颈饰', '猫耳发卡': '颈饰', '珍珠项圈': '颈饰', '琥珀吊坠': '颈饰', '猫眼戒指': '颈饰', '马戏团金领结': '颈饰', '海盗金耳环': '颈饰', '海盗猫眼罩': '颈饰', '舞会猫面具': '颈饰', '水晶猫头冠': '颈饰', '坏电池逗猫棒': '猫玩意', '卡住的发条鼠': '猫玩意', '手摇逗猫机': '猫玩意', '弹簧球': '猫玩意', '小风车': '猫玩意', '激光笔': '猫玩意', '迷你风扇': '猫玩意', '自动逗猫球': '猫玩意', '猫脸台灯': '猫玩意', '猫用跑轮': '猫玩意', '猫监控摄像头': '猫玩意', '猫语翻译器': '猫玩意', '月光灯笼': '猫玩意', '星空投影仪': '猫玩意', '探险猫望远镜': '猫玩意', '猫用指南针': '猫玩意', '掉色猫像': '猫神遗物', '猫头石雕': '猫神遗物', '旧猫钱币': '猫神遗物', '猫爪印陶片': '猫神遗物', '小猫神牌': '猫神遗物', '刻猫的竹简': '猫神遗物', '猫图卷轴': '猫神遗物', '青铜猫铃': '猫神遗物', '唐代猫俑': '猫神遗物', '猫图屏风残片': '猫神遗物', '猫神壁画': '猫神遗物', '玉雕卧猫': '猫神遗物', '古埃及猫像': '猫神遗物', '猫语古书': '猫神遗物', '猫文石板': '猫神遗物', '海盗猫藏宝图': '猫神遗物', '女王猫权杖': '猫神遗物', '猫祭坛': '猫神遗物', '法老猫金棺': '猫神遗物', '掉毛逗猫棒': '玩具', '扁掉的毽子': '玩具', '彩球': '玩具', '纸团': '玩具', '逗猫羽毛': '玩具', '响纸球': '玩具', '毛绒鱼': '玩具', '会响的老鼠': '玩具', '猫薄荷抱枕': '玩具', '隧道玩具': '玩具', '弹跳小鱼': '玩具', '猫爬塔模型': '玩具', '猫球池': '玩具', '音乐盒猫': '玩具', '金色蝴蝶逗猫器': '玩具', '钻火圈': '玩具', '平衡大球': '玩具', '烟花逗猫棒': '玩具', '黄金猫球': '玩具', '茶会小火车': '玩具', '被踩扁的纸箱': '窝和杂物', '破毛毯': '窝和杂物', '纸箱窝': '窝和杂物', '旧毛巾': '窝和杂物', '猫砂铲': '窝和杂物', '猫抓板碎片': '窝和杂物', '毛绒猫窝': '窝和杂物', '小猫帐篷': '窝和杂物', '猫砂盆': '窝和杂物', '猫爬架': '窝和杂物', '吊床窝': '窝和杂物', '猫门': '窝和杂物', '豪华猫别墅': '窝和杂物', '加热猫垫': '窝和杂物', '猫树洞': '窝和杂物', '猫沙发': '窝和杂物', '藤编花园窝': '窝和杂物', '花园猫门': '窝和杂物', '月光猫树屋': '窝和杂物', '探险猫帐篷': '窝和杂物', '彩灯猫树': '窝和杂物', '节日猫袜': '窝和杂物'};
+const AU_CAT_OF = {'冰冰冰': '猫神遗物', '我的刀': '猫玩意', '我的狗盾': '猫玩意', '猫盾毛绒玩具': '玩具', '67 摆件': '猫神遗物', '热可可': '食盆', '铃铛': '颈饰', '姜饼人': '食盆', '冬天围巾': '颈饰', '雪人': '玩具', '圣诞礼物': '猫神遗物', '圣诞树': '窝和杂物', '空猫罐头': '食盆', '旧猫报': '猫神遗物', '猫牙铅笔': '猫神遗物', '碎饭碗片': '食盆', '空牛奶瓶': '食盆', '破伞窝': '窝和杂物', '生锈小钉': '窝和杂物', '坏电池玩具鼠': '猫玩意', '瘪皮球': '玩具', '破猫帽': '颈饰', '断毛梳': '颈饰', '被咬烂的拖鞋': '窝和杂物', '空猫粮盒': '窝和杂物', '猫头闹钟': '猫玩意', '猫粮勺': '食盆', '竹猫窝': '窝和杂物', '搪瓷水碗': '食盆', '猫语课本': '猫神遗物', '量猫尺': '猫神遗物', '猫门钥匙': '窝和杂物', '白瓷饭盘': '食盆', '猫头茶壶': '食盆', '猫面折扇': '猫神遗物', '松软毛线球': '窝和杂物', '瓷猫娃娃': '玩具', '猫形蜡烛': '窝和杂物', '猫咬口琴': '玩具', '铜铃铛': '玩具', '猫耳收音机': '猫玩意', '猫爪套': '颈饰', '银爪环': '颈饰', '铜鱼碟': '食盆', '猫脸相机': '猫玩意', '铁皮机器鼠': '玩具', '蓝花猫碗': '食盆', '猫弦小提琴': '玩具', '逗猫喇叭': '玩具', '猫球仪': '猫神遗物', '猫唱机': '猫玩意', '红猫灯笼': '窝和杂物', '鱼形风铃': '窝和杂物', '猫头油灯': '窝和杂物', '彩色猫块': '玩具', '青瓷鱼汤罐': '食盆', '窗边望远镜': '猫玩意', '猫钟怀表': '猫玩意', '猫图绣屏': '猫神遗物', '玉项圈': '颈饰', '猫鱼地图': '猫神遗物', '猫脸铜镜': '颈饰', '猫耳电话': '猫玩意', '蒸汽猫火车': '玩具', '水晶猫球': '猫神遗物', '鱼干算盘': '猫神遗物', '鱼形沙漏': '猫玩意', '猫铃编钟': '玩具', '古铜猫水杯': '食盆', '蓝猫眼石': '颈饰', '琉璃鱼缸': '食盆', '帝王鱼鼎': '食盆', '翡翠猫薄荷': '猫神遗物', '唐三彩猫': '猫神遗物', '珐琅猫钟': '猫玩意', '猫爪棋盘': '玩具', '紫猫眼晶簇': '颈饰', '猫耳冠': '颈饰', '云纹猫牌': '颈饰', '宫廷牛奶壶': '食盆', '猫战鼓': '玩具', '紫金鱼汤炉': '食盆', '金猫摆件': '猫神遗物', '猫王冠': '颈饰', '猫玉玺': '猫神遗物', '九命猫椅': '猫神遗物', '珍珠贝': '颈饰', '珊瑚逗猫棒': '猫神遗物', '海猫三叉戟': '猫神遗物', '沉船金鱼箱': '食盆', '卫星残片': '猫玩意', '宇航猫头盔': '猫玩意', '月球猫薄荷样本': '猫玩意', '猫飞船核心': '猫玩意', '猫碑拓片': '猫神遗物', '黄金猫面具': '颈饰', '猫祭司权杖': '颈饰', '太阳猫神像': '猫神遗物', '猫鼠游戏机': '玩具', '水晶猫光盘': '玩具', '猫抓街机': '玩具', '传说猫卡带': '玩具', '掉漆猫饭盆': '食盆', '空鱼罐': '食盆', '塑料水碗': '食盆', '猫粮量杯': '食盆', '竹制鱼碟': '食盆', '陶瓷饭盘': '食盆', '慢食猫碗': '食盆', '小鱼汤勺': '食盆', '玻璃牛奶杯': '食盆', '不锈钢猫盆': '食盆', '自动喂食器': '食盆', '银饭盆': '食盆', '金饭盆': '食盆', '白玉鱼碟': '食盆', '御厨鱼汤鼎': '食盆', '骨瓷茶杯': '食盆', '银鱼点心塔': '食盆', '断掉的项圈': '颈饰', '布项圈': '颈饰', '猫领结': '颈饰', '皮项圈': '颈饰', '小铃铛吊坠': '颈饰', '蝴蝶结项圈': '颈饰', '银铃项圈': '颈饰', '猫耳发卡': '颈饰', '珍珠项圈': '颈饰', '琥珀吊坠': '颈饰', '猫眼戒指': '颈饰', '马戏团金领结': '颈饰', '海盗金耳环': '颈饰', '海盗猫眼罩': '颈饰', '舞会猫面具': '颈饰', '水晶猫头冠': '颈饰', '坏电池逗猫棒': '猫玩意', '卡住的发条鼠': '猫玩意', '手摇逗猫机': '猫玩意', '弹簧球': '猫玩意', '小风车': '猫玩意', '激光笔': '猫玩意', '迷你风扇': '猫玩意', '自动逗猫球': '猫玩意', '猫脸台灯': '猫玩意', '猫用跑轮': '猫玩意', '猫监控摄像头': '猫玩意', '猫语翻译器': '猫玩意', '月光灯笼': '猫玩意', '星空投影仪': '猫玩意', '探险猫望远镜': '猫玩意', '猫用指南针': '猫玩意', '掉色猫像': '猫神遗物', '猫头石雕': '猫神遗物', '旧猫钱币': '猫神遗物', '猫爪印陶片': '猫神遗物', '小猫神牌': '猫神遗物', '刻猫的竹简': '猫神遗物', '猫图卷轴': '猫神遗物', '青铜猫铃': '猫神遗物', '唐代猫俑': '猫神遗物', '猫图屏风残片': '猫神遗物', '猫神壁画': '猫神遗物', '玉雕卧猫': '猫神遗物', '古埃及猫像': '猫神遗物', '猫语古书': '猫神遗物', '猫文石板': '猫神遗物', '海盗猫藏宝图': '猫神遗物', '女王猫权杖': '猫神遗物', '猫祭坛': '猫神遗物', '法老猫金棺': '猫神遗物', '掉毛逗猫棒': '玩具', '扁掉的毽子': '玩具', '彩球': '玩具', '纸团': '玩具', '逗猫羽毛': '玩具', '响纸球': '玩具', '毛绒鱼': '玩具', '会响的老鼠': '玩具', '猫薄荷抱枕': '玩具', '隧道玩具': '玩具', '弹跳小鱼': '玩具', '猫爬塔模型': '玩具', '猫球池': '玩具', '音乐盒猫': '玩具', '金色蝴蝶逗猫器': '玩具', '钻火圈': '玩具', '平衡大球': '玩具', '烟花逗猫棒': '玩具', '黄金猫球': '玩具', '茶会小火车': '玩具', '被踩扁的纸箱': '窝和杂物', '破毛毯': '窝和杂物', '纸箱窝': '窝和杂物', '旧毛巾': '窝和杂物', '猫砂铲': '窝和杂物', '猫抓板碎片': '窝和杂物', '毛绒猫窝': '窝和杂物', '小猫帐篷': '窝和杂物', '猫砂盆': '窝和杂物', '猫爬架': '窝和杂物', '吊床窝': '窝和杂物', '猫门': '窝和杂物', '豪华猫别墅': '窝和杂物', '加热猫垫': '窝和杂物', '猫树洞': '窝和杂物', '猫沙发': '窝和杂物', '藤编花园窝': '窝和杂物', '花园猫门': '窝和杂物', '月光猫树屋': '窝和杂物', '探险猫帐篷': '窝和杂物', '彩灯猫树': '窝和杂物', '节日猫袜': '窝和杂物'};
 const AU_ITEMS = (function () {
     let a = AU_DEF.map(function (d, i) {
         let shape = auShapeOf(d[2]), cells = auCells(shape), base = auQBase(d[1], cells);
         let r = AU_QRANGE[d[1]], exc = d[5] === 1, base2 = exc ? auQBase(d[1] + 1, Math.max(1, cells - 4)) : base;
-        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)), vmax: auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2)), series: d[3], draw: d[4], cat: AU_CAT_OF[d[0]], exc: exc };
+        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)), vmax: auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2)), series: d[3], draw: d[4], cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
     });
     AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: f.d, fx: true, desc: f.desc, cat: '特效' }); });
     return a;
 })();
 const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.id] = i; }); return m; })();
+// 箱子里一件东西的名字：升过品的前面加个升字
+function auEName(e) { return (e.up ? '升' : '') + AU_BY_ID[e.id].name; }
 // 场次。bid: shout 喊价 / round 每轮出价；blind 不亮价
 const AU_SITES = [
-    { key: 'flea', cnt: [11, 14], lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 5000, maxQ: 3, start: 100, steps: [50, 100, 200], info: [0, 0], crush: 0 },
-    { key: 'junk', cnt: [12, 16], lo: 1000, name: '废品回收场', bid: 'shout', tier: '低', need: 2000, entry: 200, maxVal: 10000, maxQ: 4, start: 300, steps: [100, 200, 500], info: [0], crush: 0 },
+    { key: 'flea', cnt: [6, 9], lo: 500, name: '跳蚤市场', bid: 'shout', tier: '低', need: 0, entry: 0, maxVal: 8000, maxQ: 3, start: 100, steps: [50, 100, 200], info: [0, 0], crush: 0 },
+    { key: 'junk', cnt: [8, 11], lo: 1000, name: '废品回收场', bid: 'shout', tier: '低', need: 2000, entry: 200, maxVal: 15000, maxQ: 4, start: 300, steps: [100, 200, 500], info: [0], crush: 0 },
     { key: 'normal', cnt: [14, 18], lo: 5000, name: '普通拍卖会', bid: 'shout', tier: '中', need: 10000, entry: 1000, maxVal: 50000, maxQ: 4, start: 1000, steps: [500, 1000, 2000], info: [0, 0, 0], crush: 0 },
     { key: 'fast', cnt: [15, 20], lo: 10000, name: '快拍场', bid: 'round', tier: '中', need: 20000, entry: 2000, maxVal: 100000, maxQ: 5, rounds: 1, info: [1], crush: 0 },
     { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'round', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 },
@@ -273,15 +288,45 @@ const AU_SITES = [
     { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'round', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 },
     { key: 'lux', cnt: [24, 32], lo: 500000, name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 5000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
     { key: 'black', cnt: [28, 36], lo: 2000000, name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 15000000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
-    { key: 'night', cnt: [30, 39], lo: 5000000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 }
+    { key: 'night', cnt: [30, 39], lo: 5000000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 },
+    // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
+    { key: 'gala', cnt: [24, 32], lo: 800000, name: '金闪闪场', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 6000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
+    { key: 'royal', cnt: [32, 40], lo: 8000000, name: '土豪夜', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 40000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5, timed: true, upMul: 2 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // 各档品质权重，灰白绿蓝紫金红。越高的场次红金越多
-const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [10, 14, 20, 22, 18, 10, 6], high: [1, 3, 8, 15, 24, 26, 23], black: [0, 1, 2, 5, 12, 30, 50], night: [0, 0, 0, 2, 6, 27, 65] };
-const AU_SITE_QW = { flea: 'low', junk: 'low', normal: 'mid', fast: 'mid', blind: 'mid', antique: 'midhigh', jewel: 'midhigh', lux: 'high', black: 'black', night: 'night' };
+const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [10, 14, 20, 22, 18, 10, 6], high: [1, 3, 8, 15, 24, 26, 23], black: [0, 1, 2, 5, 12, 30, 50], night: [0, 0, 0, 2, 6, 27, 65], gala: [2, 4, 10, 18, 26, 30, 10], royal: [0, 0, 0, 1, 3, 20, 76] };
+const AU_SITE_QW = { flea: 'low', junk: 'low', normal: 'mid', fast: 'mid', blind: 'mid', antique: 'midhigh', jewel: 'midhigh', lux: 'high', black: 'black', night: 'night', gala: 'gala', royal: 'royal' };
 // 一箱：15 行 30 列，东西不转方向。东西件数在 11 到 39 件之间，越高的场次件数越多（每个场次有自己的范围 cnt）。
 // 先抽一个目标总值（lo 到上限之间），多摆几份挑最接近的；总值不超过场次上限，品质不超过场次上限，每件不低于 100
+// ── 限时场次：按玩家本地时间。每天哪几个钟点开、周六周日再加哪几个钟点，都写在这里，以后好改 ──
+// 数字是 [开始钟点, 结束钟点]，结束的那个钟点开始就关
+const AU_TIMED = { gala: { daily: [[16, 18]], weekend: [[10, 12]] }, royal: { daily: [[18, 20]], weekend: [[15, 17]] } };
+function auWindows(key, d) {
+    let t = AU_TIMED[key]; if (!t) return []; let we = d.getDay() === 0 || d.getDay() === 6;
+    return t.daily.concat(we ? t.weekend : []).slice().sort(function (a, b) { return a[0] - b[0]; });
+}
+// 现在开不开。now 毫秒，测试可以传
+function auOpenNow(key, now) {
+    if (!AU_TIMED[key]) return true; let d = new Date(now === undefined ? Date.now() : now), h = d.getHours() + d.getMinutes() / 60;
+    return auWindows(key, d).some(function (w) { return h >= w[0] && h < w[1]; });
+}
+// 下一次开门的时间（毫秒）。开着就返回 0
+function auNextOpen(key, now) {
+    if (auOpenNow(key, now)) return 0;
+    let n = now === undefined ? Date.now() : now, d0 = new Date(n);
+    for (let k = 0; k < 8; k++) {
+        let d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + k), best = null;
+        auWindows(key, d).forEach(function (w) { let t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), w[0]).getTime(); if (t > n && (best === null || t < best)) best = t; });
+        if (best !== null) return best;
+    }
+    return 0;
+}
+function auTimedText(key) { let t = AU_TIMED[key]; if (!t) return ''; let f = function (l) { return l.map(function (w) { return w[0] + ' 点到 ' + w[1] + ' 点'; }).join('、'); }; return '每天 ' + f(t.daily) + '，周六周日再加 ' + f(t.weekend); }
+function auLeftText(ms) { let m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h >= 24 ? Math.floor(h / 24) + ' 天 ' + (h % 24) + ' 小时' : h > 0 ? h + ' 小时 ' + (m % 60) + ' 分' : m + ' 分'; }
+// 冬天限定的东西只在 12 月到 2 月出现，按本地日期；测试可以设 AU_WINTER 为 1 或 0 强制
+function auWinter() { if (typeof AU_WINTER !== 'undefined' && AU_WINTER !== null) return !!AU_WINTER; let m = new Date().getMonth(); return m === 11 || m <= 1; }
 function auGenBox(siteKey, seed) {
     let site = auSite(siteKey), rnd = auRng(seed);
     let w = AU_QW[AU_SITE_QW[siteKey]].slice(0, site.maxQ + 1);
@@ -295,33 +340,47 @@ function auGenBox(siteKey, seed) {
             return true;
         };
         while (items.length < n && tries++ < 1200) {
-            let cap = site.maxQ, it, v, ok = false;
+            let cap = site.maxQ, it, v, ok = false, iq = 0;
             for (let k = 0; k < 10 && !ok; k++) {
-                let q = pickQ(cap), pool = AU_ITEMS.filter(function (i) { return !i.fx && i.q === q; });
+                let q = pickQ(cap), pool = AU_ITEMS.filter(function (i) { return !i.fx && i.q === q && (!i.winter || auWinter()); });
                 if (rnd() < 0.1) pool = AU_FX.map(function (f) { return AU_BY_ID[f.id]; });
-                it = pool[Math.floor(rnd() * pool.length)]; v = auNiceVal(it.vmin + (it.vmax - it.vmin) * rnd());
+                it = pool[Math.floor(rnd() * pool.length)]; v = auNiceVal(it.vmin + (it.vmax - it.vmin) * rnd()); iq = it.q;
+                if (it.gift) { iq = site.maxQ >= 6 && rnd() < 0.5 ? 6 : 5; let rg = AU_QRANGE[iq]; v = auNiceVal(Math.max(rg[0], Math.min(rg[1], auQBase(iq, it.cells) * (0.8 + 0.4 * rnd())))); }
                 // 还够放：后面还要放的件数各留一份最低价
                 if (total + v + (n - items.length - 1) * 100 <= site.maxVal) ok = true; else cap = Math.max(0, cap - 1);
             }
-            if (!ok) { it = AU_BY_ID.it0; v = 100; }
+            if (!ok) { it = AU_BY_ID.it0; v = 100; iq = 0; }
             let r0 = Math.floor(rnd() * AU_ROWS), c0 = Math.floor(rnd() * AU_COLS);
             if (!fits(it, r0, c0)) continue;
             for (let r = 0; r < it.shape.length; r++) for (let c = 0; c < it.shape[r].length; c++) if (it.shape[r][c] === '#') grid[r0 + r][c0 + c] = true;
-            items.push({ id: it.id, r: r0, c: c0, v: v, q: it.q }); total += v;
+            items.push({ id: it.id, r: r0, c: c0, v: v, q: iq }); total += v;
         }
-        if (items.length < 11) continue;
+        if (items.length < site.cnt[0]) continue;
         let score = Math.abs(total - target) + (total > site.maxVal ? 1e12 : 0);
         if (!best || score < best.score) best = { score: score, box: { site: siteKey, seed: seed, items: items, total: total } };
         if (score < target * 0.1) break;
     }
-    return best.box;
+    auRollUp(best.box, rnd); return best.box;
+}
+// 升品：每件东西有一点机会升一档，中了再掷一次升第二档，最多升 2 次，最高到极光钻。升了品质、价值一起升。
+// 概率只在这里，玩家看不到。测试可以设 AU_UPP = [第一次, 第二次]
+var AU_UP1 = 0.00113, AU_UP2 = 0.095;
+function auUpVal(d, q, rnd) { let r = AU_QRANGE[q], b = auQBase(q, d.cells) * (0.85 + 0.3 * rnd()); return auNiceVal(Math.max(r[0], Math.min(r[1], b))); }
+function auRollUp(box, rnd) {
+    let p1 = (typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[0] : AU_UP1 * (auSite(box.site).upMul || 1)), p2 = typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[1] : AU_UP2, t = 0;
+    box.items.forEach(function (e) {
+        let d = AU_BY_ID[e.id];
+        if (!d.fx && rnd() < p1) { let up = rnd() < p2 ? 2 : 1, q2 = Math.min(8, e.q + up); up = q2 - e.q; if (up > 0) { e.up = up; e.q = q2; e.v = auUpVal(d, q2, rnd); } }
+        t += e.v;
+    });
+    box.total = t;
 }
 // 亮开的节奏：品质越高，这一件亮得越慢（毫秒）。界面按这个排期一件件扫过去，从上到下
-const AU_REVEAL_MS = [150, 250, 400, 650, 1000, 1600, 2400];
+const AU_REVEAL_MS = [150, 250, 400, 650, 1000, 1600, 2400, 3200, 5200];
 function auRevealPlan(items) {
-    let t = 0, list = items.map(function (e, i) { return { i: i, r: e.r, c: e.c, q: AU_BY_ID[e.id].fx ? 0 : e.q }; });
+    let t = 0, list = items.map(function (e, i) { return { i: i, r: e.r, c: e.c, q: AU_BY_ID[e.id].fx ? 0 : e.q, up: !!e.up }; });
     list.sort(function (a, b) { return a.r - b.r || a.c - b.c; });
-    return list.map(function (x) { let o = { i: x.i, at: t, dur: AU_REVEAL_MS[x.q] }; t += o.dur; return o; });
+    return list.map(function (x) { let o = { i: x.i, at: t, dur: AU_REVEAL_MS[x.q] + (x.up ? 1400 : 0) }; t += o.dur; return o; });
 }
 // 结算：先一件一件亮开（从上到下，从左到右），全部亮开以后，特效道具也按这个顺序一个个生效。
 // 不同种类的特效可以叠在同一件上，同一种特效不会改同一件两次。
@@ -336,7 +395,7 @@ function auSettleBox(box, rnd) {
     let free = function (id) { return real.filter(function (r) { return !r.used[id]; }); };
     let steps = [];
     let shift = function (r, d) {
-        let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return false;
+        if (d > 0 && r.q >= 6) return false; let q2 = Math.max(0, Math.min(6, r.q + d)); if (q2 === r.q) return false;
         let a = AU_QRANGE[r.q], b = AU_QRANGE[q2], t = Math.log(Math.max(a[0], r.v) / a[0]) / Math.max(0.01, Math.log(a[1] / a[0]));
         r.v = auNiceVal(Math.max(AU_MIN_VALUE, b[0] * Math.pow(b[1] / b[0], Math.max(0, Math.min(1, t))))); r.q = q2; r.notes.push(d > 0 ? '升一档' : '降一档'); return true;
     };
@@ -402,22 +461,26 @@ function auCanPlace(id, r0, c0, rot, ignore) {
     for (let r = 0; r < sh.length; r++) for (let c = 0; c < sh[r].length; c++) if (sh[r][c] === '#') { let rr = r0 + r, cc = c0 + c; if (rr >= AU_WH_ROWS || cc >= cols || rr < 0 || cc < 0) return false; if (g[rr][cc] !== -1 && g[rr][cc] !== ignore) return false; }
     return true;
 }
-function auAutoPlace(id) {
-    let a = auState(), cols = auCols();
-    for (let rot = 0; rot < 4; rot++) for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { a.wh.push({ id: id, r: r, c: c, rot: rot }); return true; }
-    a.store.push(id); return false;
+// 仓库里一件东西的品质：升过品的记在这件上（p.q），没记就是原来的品质。库房里升过品的是 { id, q }
+function auPq(p) { return p.q || AU_BY_ID[p.id].q; }
+function auAutoPlace(id, q) {
+    let a = auState(), cols = auCols(), up = q !== undefined && q !== AU_BY_ID[id].q;
+    for (let rot = 0; rot < 4; rot++) for (let c = 0; c < cols; c++) for (let r = 0; r < AU_WH_ROWS; r++) if (auCanPlace(id, r, c, rot)) { let p = { id: id, r: r, c: c, rot: rot }; if (up) p.q = q; a.wh.push(p); return true; }
+    a.store.push(up ? { id: id, q: q } : id); return false;
 }
 // 金红东西进仓库：自动摆，摆不下进库房；顺带记图鉴、系列、解锁行数
-function auStash(id) {
-    let a = auState(), it = AU_BY_ID[id]; if (!it || it.q < 5 || it.fx) return;
-    if (it.q === 5) a.gold = (a.gold || 0) + 1; else a.red = (a.red || 0) + 1;
+function auStash(id, q) {
+    let a = auState(), it = AU_BY_ID[id]; if (q === undefined) q = it.q; if (!it || q < 5 || it.fx) return;
+    if (q === 5) a.gold = (a.gold || 0) + 1; else if (q === 6) a.red = (a.red || 0) + 1; else if (q === 7) a.diamond = (a.diamond || 0) + 1; else a.sdiamond = (a.sdiamond || 0) + 1;
     a.goldRed++; a.seen[id] = 1;
     if (it.series !== null && it.series !== undefined) {
         a.series[it.series] = a.series[it.series] || {}; a.series[it.series][id] = 1;
         if (Object.keys(a.series[it.series]).length >= AU_SER_SIZE[it.series]) { a.serDone = a.serDone || {}; a.serDone[it.series] = 1; }
     }
-    auAutoPlace(id);
+    auAutoPlace(id, q);
 }
+// 仓库里这件东西现在是什么品质：拿到过升品的就按升品的算
+
 // ── 挂机：价值越高越多，离线最多 8 小时，同一件摆两个不叠加；系列摆够 2、3、全套各加一截 ──
 const AU_IDLE_MAX_H = 8;
 // 系列：摆进仓库 2 件加两成，摆满全套加五成，四件的系列摆 3 件加三成
@@ -440,7 +503,7 @@ function auCatSets() {
 }
 function auIdlePerHour() {
     let a = auState(), seen = {}, per = {}, sum = 0;
-    a.wh.forEach(function (p) { if (seen[p.id]) return; seen[p.id] = 1; let it = AU_BY_ID[p.id]; per[p.id] = Math.round((it.vmin + it.vmax) / 2 * 0.004); });
+    a.wh.forEach(function (p) { seen[p.id] = 1; let it = AU_BY_ID[p.id], q = auPq(p), v = q === it.q ? (it.vmin + it.vmax) / 2 : auQBase(q, it.cells), n = Math.round(v * 0.004); if (!(per[p.id] > n)) per[p.id] = n; });
     let ser = {}; Object.keys(seen).forEach(function (id) { let s = AU_BY_ID[id].series; if (s !== null && s !== undefined) ser[s] = (ser[s] || 0) + 1; });
     Object.keys(per).forEach(function (id) { let s = AU_BY_ID[id].series, b = (s !== null && s !== undefined) ? auSerBonus(s, ser[s]) : 0; sum += per[id] * (1 + b); });
     let mul = 1; auCatSets().forEach(function (x) { if (x.done) mul += x.bonus; });
@@ -458,13 +521,13 @@ const AU_ROLES = [
     { key: 'tally', name: '格格猫', info: '每轮，知道三个品质各占几格', task: '打满 3 局', ok: function (a) { return a.games >= 3; }, prog: function (a) { return [a.games, 3]; } },
     { key: 'serman', name: '类别猫', info: '每轮，知道一个类别加起来值多少', task: '凑齐 1 个系列', ok: function (a) { return Object.keys(a.serDone || {}).length >= 1; }, prog: function (a) { return [Object.keys(a.serDone || {}).length, 1]; } },
     { key: 'fxman', name: '特效猫', info: '每轮，指三件东西，知道它们的品质，还有带不带特效、带的是哪个', task: '拍下 20 箱', ok: function (a) { return a.boxes >= 20; }, prog: function (a) { return [a.boxes, 20]; } },
-    { key: 'measurer', name: '大块头猫', info: '每轮，亮出没亮过的最大三件的轮廓和品质', task: '打满 5 局', ok: function (a) { return a.games >= 5; }, prog: function (a) { return [a.games, 5]; } },
+    { key: 'measurer', name: '大块头猫', info: '每轮，亮出没亮过的最大一件的轮廓和品质', task: '打满 5 局', ok: function (a) { return a.games >= 5; }, prog: function (a) { return [a.games, 5]; } },
     { key: 'stat', name: '小不点猫', info: '每轮，亮出没亮过的最小六件的轮廓和品质，还知道占 1 格的有几件', task: '打满 40 局', ok: function (a) { return a.games >= 40; }, prog: function (a) { return [a.games, 40]; } },
     { key: 'bookworm', name: '图鉴猫', info: '每轮，亮出两件东西的名字，图鉴里能查价钱', task: '图鉴见过 50 件', ok: function (a) { return Object.keys(a.seen).length >= 50; }, prog: function (a) { return [Object.keys(a.seen).length, 50]; } },
     { key: 'collector', name: '爱藏猫', info: '每轮，亮出一件系列东西的轮廓，说出是哪个系列', task: '仓库进 5 件金红', ok: function (a) { return a.goldRed >= 5; }, prog: function (a) { return [a.goldRed, 5]; } },
-    { key: 'scanner', name: '猫眼', info: '每轮亮价以后，按这轮出价排名扫一块，第一 5×5，第二 4×4，第三 3×3，第四 2×2，轮廓和品质都亮', task: '一共赚到 5 万', ok: function (a) { return a.totalGain >= 50000; }, prog: function (a) { return [a.totalGain, 50000]; } },
+    { key: 'scanner', name: '猫眼', info: '每轮亮价以后，按这轮出价排名扫一块，第一 10×10，第二 8×8，第三 6×6，第四 5×5，轮廓、品质和价钱都亮', task: '一共赚到 5 万', ok: function (a) { return a.totalGain >= 50000; }, prog: function (a) { return [a.totalGain, 50000]; } },
     { key: 'sniper', name: '神射猫', info: '你这轮出价最高时，亮出两件紫色或更高的东西，轮廓和品质都亮，还知道箱里紫、金、红各有几件', task: '仓库进 3 件金红', ok: function (a) { return a.goldRed >= 3; }, prog: function (a) { return [a.goldRed, 3]; } },
-    { key: 'detective', name: '夜行猫', info: '每轮，看到出价最高的另一个对手这轮做了什么、亮了什么，还知道他出了多少', task: '拍下 10 箱', ok: function (a) { return a.boxes >= 10; }, prog: function (a) { return [a.boxes, 10]; } },
+    { key: 'detective', name: '夜行猫', info: '每轮，看到出价最高的两个对手这轮做了什么、亮了什么，还知道他们出了多少', task: '拍下 10 箱', ok: function (a) { return a.boxes >= 10; }, prog: function (a) { return [a.boxes, 10]; } },
 ];
 function auRoleUnlocked(key) { let a = auState(), r = AU_ROLES.filter(function (x) { return x.key === key; })[0]; return !!r && r.ok(a); }
 function auRoleList() { let a = auState(); return AU_ROLES.map(function (r) { let p = r.prog(a); return { key: r.key, name: r.name, info: r.info, task: r.task, done: r.ok(a), have: Math.min(p[0], p[1]), need: p[1] }; }); }
@@ -476,9 +539,23 @@ function auFinishGame(siteKey, box, won, paid, feePaid) {
     a.assets = Math.max(0, a.assets + gain + (feePaid ? site.entry : 0)); a.games++;
     if (gain > 0) { a.totalGain += gain; if (gain > a.bestGain) a.bestGain = gain; }
     a.lastSite = siteKey; a.lastLoss = gain < 0 ? -gain : 0;
-    if (won) box.items.forEach(function (e) { a.seen[e.id] = 1; if (e.q >= 5 && !AU_BY_ID[e.id].fx) auStash(e.id); });
+    if (won) box.items.forEach(function (e) { a.seen[e.id] = 1; a.got = a.got || {}; a.got[e.id] = 1; if (e.q >= 5 && !AU_BY_ID[e.id].fx) auStash(e.id, e.q); });
     saveProgress();
+    if (typeof achCheck === 'function') achCheck('au');
     return { gain: gain, res: res };
+}
+// 成就用的统计，成就系统（js/05-shop.js）按 au_ 开头的 stat 来问
+function auAchStat(key) {
+    let a = auState();
+    if (key === 'au_gold') return a.gold || 0; if (key === 'au_red') return a.red || 0; if (key === 'au_diamond') return a.diamond || 0; if (key === 'au_sdiamond') return a.sdiamond || 0;
+    let n = 0;
+    AU_CATS.forEach(function (c) {
+        let all = AU_ITEMS.filter(function (i) { return !i.fx && i.cat === c; }), pick = function (list) { return list.length && list.every(function (i) { return a.got && a.got[i.id]; }); };
+        if (key === 'au_cat' && pick(all)) n++;
+        if (key === 'au_catg' && pick(all.filter(function (i) { return i.q === 5; }))) n++;
+        if (key === 'au_catr' && pick(all.filter(function (i) { return i.q === 6; }))) n++;
+    });
+    return n;
 }
 // ── 破产金：金额只跟场次有关，是入场消耗的 2 倍，跟这局亏了多少没关系；每天最多 3 次；跳蚤市场免费不触发 ──
 const AU_BANK_MULT = 2;
@@ -528,7 +605,7 @@ function auCatMatch(it, f) {
     if (f.cat && it.cat !== f.cat) return false;
     if (f.shape && it.shape.join('/') !== f.shape) return false;
     let t = (f.text || '').trim(); if (!t) return true;
-    let hay = [it.name, it.cat, AU_QN[it.q] + '色', AU_QN[it.q], it.cells + '格', it.cells + ' 格', it.series !== null && it.series !== undefined ? AU_SERIES[it.series] : '', it.desc || '', it.fx ? '特效' : ''].join(' ');
+    let hay = [it.name, it.cat, auQL(it.q), AU_QN[it.q], it.cells + '格', it.cells + ' 格', it.series !== null && it.series !== undefined ? AU_SERIES[it.series] : '', it.desc || '', it.fx ? '特效' : ''].join(' ');
     return t.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
 }
 function auCatalogOpen(opts) {
@@ -552,13 +629,17 @@ function auCatalogOpen(opts) {
         numEl.textContent = '共 ' + list.length + ' 件';
         list.forEach(function (it) {
             let i = AU_ITEMS.indexOf(it), n = a.seen[it.id];
-            h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx ? it.desc : '值 ' + auFmt(it.vmin) + ' 到 ' + auFmt(it.vmax)) + '</div></div>';
+            h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx || it.gift ? it.desc : '值 ' + auFmt(it.vmin) + ' 到 ' + auFmt(it.vmax)) + (it.winter ? '　只在 12 月到 2 月出现' : '') + '</div></div>';
         });
+        if (f.q < 0 && !f.cat && !f.shape && !(f.text || '').trim() && typeof auArt === 'function') {
+            let rs = AU_ITEMS.filter(function (i) { return i.q === 6 && !i.fx; })[0];
+            [7, 8].forEach(function (q) { h += '<div style="background:#1a2244; border-radius:10px; padding:8px;">' + auArt(rs, 120, 80, 40, q) + '<div><b>' + AU_QN[q] + '</b></div><div style="font-size:12px; color:' + AU_QCOL[q] + ';">任何东西升品都可能变成，红色的升两次最高</div><div style="font-size:12px; color:#9aa6cf;">价值比红色高得多，挂机收益跟着涨</div></div>'; });
+        }
         listEl.innerHTML = h;
         list.forEach(function (it) { let cv = document.getElementById('au-c' + AU_ITEMS.indexOf(it)); if (cv) auDrawItem(cv.getContext('2d'), it, 2, 2, 32); });
     };
     let drawF = function () {
-        let h = '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(f.q < 0, 'data-q="-1"', '全部品质') + AU_QN.map(function (q, i) { return chip(f.q === i, 'data-q="' + i + '"', q); }).join('') + '</div>';
+        let h = '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(f.q < 0, 'data-q="-1"', '全部品质') + AU_QN.slice(0, 7).map(function (q, i) { return chip(f.q === i, 'data-q="' + i + '"', q); }).join('') + '</div>';
         h += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">' + chip(!f.cat, 'data-cat=""', '全部类别') + AU_CATS.map(function (c) { return chip(f.cat === c, 'data-cat="' + c + '"', c); }).join('') + chip(f.cat === '特效', 'data-cat="特效"', '特效') + '</div>';
         h += '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><select id="au-cat-o" style="padding:8px; border-radius:8px; min-height:40px; max-width:100%;"><option value="">全部轮廓</option>' + sl.map(function (x) { return '<option value="' + x.k + '"' + (f.shape === x.k ? ' selected' : '') + '>' + x.w + '×' + x.h + '，' + x.cells + ' 格' + '</option>'; }).join('') + '</select><button id="au-cat-clr" style="padding:6px 12px; border:none; border-radius:8px; min-height:40px;">清除筛选</button></div>';
         fEl.innerHTML = h;
