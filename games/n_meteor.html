@@ -59,15 +59,34 @@ function step(){t+=dt;reload+=dt;if(reload>1.1&&ammo<6){ammo++;reload=0;hud()}
  shots.forEach(function(s){s.x+=s.vx*dt;s.y+=s.vy*dt;s.run+=520*dt;if(s.run>=s.d){s.dead=true;boom(s.tx,s.ty,64)}});shots=shots.filter(function(s){return !s.dead});
  booms.forEach(function(b){b.life+=dt;b.r=b.max*Math.sin(Math.min(1,b.life/.7)*Math.PI)});booms=booms.filter(function(b){return b.life<.7});
  rocks.forEach(function(k){booms.forEach(function(b){if(Math.hypot(k.x-b.x,k.y-b.y)<b.r+k.r&&!k.hit){k.hit=true;k.hp--;if(k.hp<=0){k.dead=true;score++;S.tone(520,.08,'triangle',.05)}setTimeout(function(){k.hit=false},250)}});
-  if(!k.dead&&k.d<8){k.dead=true;var h=houses.filter(function(x){return x.alive}).sort(function(a,b){return Math.abs(a.x-k.x)-Math.abs(b.x-k.x)})[0];if(h)h.alive=false;boom(k.x,k.y,50);hud();if(!houses.some(function(x){return x.alive}))end()}});
+  if(!k.dead&&k.d<8){k.dead=true;var h=houses.filter(function(x){return x.alive}).sort(function(a,b){return Math.abs(a.x-k.x)-Math.abs(b.x-k.x)})[0];if(h){h.alive=false;shake=14;for(var sq=0;sq<7;sq++)smoke.push({x:h.x+(Math.random()-.5)*20,y:H-40,r:6,t:2.2+Math.random()})}boom(k.x,k.y,50);hud();if(!houses.some(function(x){return x.alive}))end()}});
  rocks=rocks.filter(function(k){return !k.dead})}
-function draw(){cx.fillStyle='#0d1126';cx.fillRect(0,0,W,H);
- if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('陨石要砸猫屋了，点天空发射拦截弹',W/2,H/2-10);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('弹在点的位置炸开，炸圈里的陨石会碎。点一下开始',W/2,H/2+18);return}
- cx.fillStyle='#1c2347';cx.fillRect(0,H-34,W,34);
- houses.forEach(function(h){if(h.alive){cx.fillStyle='#f0a64a';cx.fillRect(h.x-14,H-52,28,18);cx.beginPath();cx.moveTo(h.x-18,H-52);cx.lineTo(h.x,H-68);cx.lineTo(h.x+18,H-52);cx.fill()}else{cx.fillStyle='#3a2f2f';cx.fillRect(h.x-14,H-40,28,6)}});
- cx.fillStyle='#6fb6ff';cx.beginPath();cx.arc(W/2,H-30,10,0,7);cx.fill();
- rocks.forEach(function(k){cx.fillStyle=k.hp>1?'#b0705a':'#d08a6c';cx.beginPath();cx.arc(k.x,k.y,k.r,0,7);cx.fill();cx.strokeStyle='rgba(255,140,80,.5)';cx.lineWidth=3;cx.beginPath();cx.moveTo(k.x,k.y);cx.lineTo(k.x-(k.tx-k.x)/k.d*26,k.y-(k.ty-k.y)/k.d*26);cx.stroke()});
- shots.forEach(function(s){cx.fillStyle='#ffc857';cx.beginPath();cx.arc(s.x,s.y,4,0,7);cx.fill();cx.strokeStyle='rgba(255,200,87,.4)';cx.beginPath();cx.moveTo(W/2,H-30);cx.lineTo(s.x,s.y);cx.stroke();cx.strokeStyle='rgba(255,200,87,.5)';cx.beginPath();cx.arc(s.tx,s.ty,5,0,7);cx.stroke()});
- booms.forEach(function(b){cx.fillStyle='rgba(255,200,87,.35)';cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill()})}
+var stars=[],parts=[],shake=0,aim=0,smoke=[];for(var si=0;si<70;si++)stars.push([Math.random(),Math.random()*.7,Math.random()*1.4+.4,Math.random()*6]);
+var _boom=boom;boom=function(x,y,r){_boom(x,y,r);for(var q=0;q<14;q++){var a=Math.random()*6.28,v=60+Math.random()*180;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,t:.7+Math.random()*.4,c:['#ffd23f','#ff8a3c','#fff2b0'][q%3]})}};
+function skyline(){var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#070a1f');g.addColorStop(.55,'#1b1f4a');g.addColorStop(1,'#4a2f5a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ var tt=performance.now()/1000;stars.forEach(function(q){cx.globalAlpha=.5+.5*Math.sin(tt*2+q[3]);cx.fillStyle='#fff';cx.fillRect(q[0]*W,q[1]*H,q[2],q[2])});cx.globalAlpha=1;
+ cx.fillStyle='#fff6d0';cx.beginPath();cx.arc(W*.86,H*.14,22,0,7);cx.fill();cx.fillStyle='rgba(255,246,208,.15)';cx.beginPath();cx.arc(W*.86,H*.14,40,0,7);cx.fill();
+ cx.fillStyle='#2a2150';cx.beginPath();cx.moveTo(0,H-34);for(var x=0;x<=W;x+=20)cx.lineTo(x,H-34-30-Math.sin(x*.015)*18-Math.sin(x*.041)*10);cx.lineTo(W,H-34);cx.fill();
+ cx.fillStyle='#2f6a3c';cx.fillRect(0,H-34,W,34);cx.fillStyle='#3d8a4c';cx.fillRect(0,H-34,W,5)}
+function houseDraw(h,tt){if(h.alive){var x=h.x,y=H-34;cx.fillStyle='#e08a3a';cx.fillRect(x-15,y-20,30,20);cx.fillStyle='#a8442a';cx.beginPath();cx.moveTo(x-20,y-20);cx.lineTo(x,y-38);cx.lineTo(x+20,y-20);cx.fill();
+  cx.fillStyle='#ffe9a0';cx.fillRect(x-9,y-14,7,7);cx.fillRect(x+3,y-14,7,7);cx.fillStyle='#5a3a1a';cx.fillRect(x-3,y-30,6,8);
+  cx.fillStyle='#f0a64a';cx.beginPath();cx.arc(x+10,y-24,0,0,7);cx.fill();
+  cx.fillStyle='#f0a64a';cx.beginPath();cx.arc(x,y-40+Math.sin(tt*2+x)*1,5,0,7);cx.fill();cx.beginPath();cx.moveTo(x-5,y-43);cx.lineTo(x-3,y-49);cx.lineTo(x,y-44);cx.moveTo(x+5,y-43);cx.lineTo(x+3,y-49);cx.lineTo(x,y-44);cx.fill()}
+ else{var x2=h.x,y2=H-34;cx.fillStyle='#3a2f2f';cx.beginPath();cx.moveTo(x2-16,y2);cx.lineTo(x2-8,y2-8);cx.lineTo(x2-2,y2-4);cx.lineTo(x2+6,y2-10);cx.lineTo(x2+16,y2);cx.fill()}}
+function draw(){var tt=performance.now()/1000;shake*=Math.pow(.01,dt);cx.save();if(shake>.5)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ skyline();
+ if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('陨石要砸猫屋了，点天空发射拦截弹',W/2,H/2-10);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('弹在点的位置炸开，炸圈里的陨石会碎。点一下开始',W/2,H/2+18);cx.restore();return}
+ houses.forEach(function(h){houseDraw(h,tt)});
+ // 猫炮台：朝着最后一次点的方向转
+ var bx=W/2,by=H-34;cx.fillStyle='#3a4468';cx.fillRect(bx-20,by-8,40,8);cx.save();cx.translate(bx,by-14);cx.rotate(aim);cx.fillStyle='#6a7ab0';cx.fillRect(-4,-30,8,30);cx.restore();cx.fillStyle='#f0a64a';cx.beginPath();cx.arc(bx,by-14,13,0,7);cx.fill();cx.beginPath();cx.moveTo(bx-12,by-20);cx.lineTo(bx-8,by-34);cx.lineTo(bx-2,by-24);cx.moveTo(bx+12,by-20);cx.lineTo(bx+8,by-34);cx.lineTo(bx+2,by-24);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(bx-5,by-16,1.8,0,7);cx.arc(bx+5,by-16,1.8,0,7);cx.fill();
+ // 弹药点
+ for(var a=0;a<6;a++){cx.fillStyle=a<ammo?'#ffc857':'rgba(255,255,255,.18)';cx.beginPath();cx.arc(bx-35+a*14,by+16,4,0,7);cx.fill()}
+ rocks.forEach(function(k){var tx=-(k.tx-k.x)/k.d,ty=-(k.ty-k.y)/k.d,gr=cx.createLinearGradient(k.x,k.y,k.x+tx*60,k.y+ty*60);gr.addColorStop(0,'rgba(255,170,60,.85)');gr.addColorStop(1,'rgba(255,80,30,0)');cx.strokeStyle=gr;cx.lineWidth=k.r*1.4;cx.lineCap='round';cx.beginPath();cx.moveTo(k.x,k.y);cx.lineTo(k.x+tx*60,k.y+ty*60);cx.stroke();
+  var rg=cx.createRadialGradient(k.x-k.r*.3,k.y-k.r*.3,1,k.x,k.y,k.r);rg.addColorStop(0,k.hp>1?'#e0a080':'#f0b090');rg.addColorStop(1,k.hp>1?'#6a3a2a':'#8a4a3a');cx.fillStyle=rg;cx.beginPath();cx.arc(k.x,k.y,k.r,0,7);cx.fill();cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.arc(k.x+k.r*.3,k.y+k.r*.2,k.r*.25,0,7);cx.fill()});
+ shots.forEach(function(s){aim=Math.atan2(s.vx,-s.vy);cx.fillStyle='#ffe28a';cx.beginPath();cx.arc(s.x,s.y,4,0,7);cx.fill();cx.strokeStyle='rgba(255,226,138,.45)';cx.lineWidth=2;cx.beginPath();cx.moveTo(bx,by-14);cx.lineTo(s.x,s.y);cx.stroke();cx.strokeStyle='rgba(255,226,138,.6)';cx.beginPath();cx.arc(s.tx,s.ty,7,0,7);cx.moveTo(s.tx-11,s.ty);cx.lineTo(s.tx+11,s.ty);cx.moveTo(s.tx,s.ty-11);cx.lineTo(s.tx,s.ty+11);cx.stroke()});
+ booms.forEach(function(b){var g2=cx.createRadialGradient(b.x,b.y,0,b.x,b.y,Math.max(1,b.r));g2.addColorStop(0,'rgba(255,250,200,.85)');g2.addColorStop(.6,'rgba(255,170,60,.45)');g2.addColorStop(1,'rgba(255,90,30,0)');cx.fillStyle=g2;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill();cx.strokeStyle='rgba(255,230,160,.5)';cx.lineWidth=2;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.stroke()});
+ parts=parts.filter(function(q){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=260*dt;return q.t>0});parts.forEach(function(q){cx.globalAlpha=Math.min(1,q.t*2);cx.fillStyle=q.c;cx.fillRect(q.x,q.y,3,3)});cx.globalAlpha=1;
+ smoke=smoke.filter(function(q){q.t-=dt;q.y-=22*dt;q.r+=8*dt;return q.t>0});smoke.forEach(function(q){cx.globalAlpha=Math.min(.5,q.t*.3);cx.fillStyle='#777';cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()});cx.globalAlpha=1;
+ cx.restore()}
 size();sndBtn();hud();addEventListener('resize',size);requestAnimationFrame(loop);
 </script></body></html>
