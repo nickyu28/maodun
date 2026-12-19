@@ -65,10 +65,19 @@ function update(dt){balls.forEach(function(b){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<8
  if(state==='play'&&used&&blasts.length===0){state='end';var L=LV[lv],win=caught>=L[0];
   $('mid').innerHTML=win?'<b>过关</b>炸掉 '+caught+' 个'+(lv+1>=LV.length?'，全部通关！':'')+'<br><span style="font-size:14px;color:var(--d)">点一下继续</span>':'<b style="color:var(--r)">差一点</b>只炸掉 '+caught+' 个，要 '+L[0]+' 个<br><span style="font-size:14px;color:var(--d)">点一下从头再来</span>';
   if(win)[523,659,784].forEach(function(f,i){S.tone(f,.2,'triangle',.08,i*.1)})}}
-function draw(){cx.fillStyle='#070914';cx.fillRect(0,0,W,H);
- blasts.forEach(function(e){cx.fillStyle='hsla('+e.h+',80%,60%,.35)';cx.beginPath();cx.arc(e.x,e.y,e.r,0,7);cx.fill();cx.strokeStyle='hsla('+e.h+',90%,70%,.8)';cx.lineWidth=2;cx.stroke()});
- balls.forEach(function(b){var col=b.k===1?'#ffd166':b.k===2?'#c77dff':'hsl('+b.h+',80%,65%)';cx.fillStyle=col;cx.beginPath();cx.arc(b.x,b.y,b.k===1?8:6,0,7);cx.fill();if(b.k===1){cx.strokeStyle='#fff8';cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y,11,0,7);cx.stroke()}});
- cx.font='bold 14px system-ui';cx.textAlign='center';pops.forEach(function(p){cx.fillStyle='rgba(255,255,255,'+(1-p.t)+')';cx.fillText(p.txt,p.x,p.y-20-p.t*25)})}
+var sparks=[],stars=[];for(var si=0;si<60;si++)stars.push([Math.random(),Math.random()*.8,Math.random()*1.6+.3,Math.random()*6]);
+var _boom=boom;boom=function(x,y,k,depth){_boom(x,y,k,depth);var h=blasts.length?blasts[blasts.length-1].h:0;for(var q=0;q<(depth?18:30);q++){var a=Math.random()*6.28,v=40+Math.random()*(depth?140:220);sparks.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5+Math.random()*.6,h:h+Math.random()*40})}};
+function skyline(){var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#05060f');g.addColorStop(.7,'#141a3a');g.addColorStop(1,'#2a2150');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ var tt=performance.now()/1000;stars.forEach(function(q){cx.globalAlpha=.4+.4*Math.sin(tt*2+q[3]);cx.fillStyle='#fff';cx.fillRect(q[0]*W,q[1]*H,q[2],q[2])});cx.globalAlpha=1;
+ cx.fillStyle='#0b0d22';for(var x=0;x<W;x+=34){var h=22+((x*7)%5)*12;cx.fillRect(x,H-h,30,h);if((x/34|0)%3===0){cx.beginPath();cx.moveTo(x+2,H-h);cx.lineTo(x+6,H-h-9);cx.lineTo(x+10,H-h);cx.moveTo(x+20,H-h);cx.lineTo(x+24,H-h-9);cx.lineTo(x+28,H-h);cx.fill()}}
+ cx.fillStyle='#ffe9a0';for(var y2=0;y2<W;y2+=34)if(((y2*13)%7)<2)cx.fillRect(y2+10,H-14,4,5)}
+function draw(){skyline();
+ blasts.forEach(function(e){var g=cx.createRadialGradient(e.x,e.y,e.r*.1,e.x,e.y,Math.max(1,e.r));g.addColorStop(0,'hsla('+e.h+',90%,85%,.55)');g.addColorStop(.7,'hsla('+e.h+',85%,60%,.3)');g.addColorStop(1,'hsla('+e.h+',85%,55%,.05)');cx.fillStyle=g;cx.beginPath();cx.arc(e.x,e.y,e.r,0,7);cx.fill();cx.strokeStyle='hsla('+e.h+',95%,75%,.9)';cx.lineWidth=2.5;cx.beginPath();cx.arc(e.x,e.y,e.r,0,7);cx.stroke();
+  if(e.t<.5){cx.strokeStyle='rgba(255,255,255,'+(.6-e.t)+')';cx.lineWidth=1.5;cx.beginPath();cx.arc(e.x,e.y,e.max*(.5+e.t*1.3),0,7);cx.stroke()}});
+ balls.forEach(function(b){var col=b.k===1?'255,209,102':b.k===2?'199,125,255':null,hh=b.h;var gl=cx.createRadialGradient(b.x,b.y,0,b.x,b.y,18);gl.addColorStop(0,col?'rgba('+col+',.8)':'hsla('+hh+',90%,70%,.8)');gl.addColorStop(1,col?'rgba('+col+',0)':'hsla('+hh+',90%,70%,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(b.x,b.y,18,0,7);cx.fill();
+  cx.fillStyle=b.k===1?'#ffd166':b.k===2?'#c77dff':'hsl('+hh+',85%,72%)';cx.beginPath();cx.arc(b.x,b.y,b.k===1?8:6,0,7);cx.fill();cx.fillStyle='rgba(255,255,255,.8)';cx.beginPath();cx.arc(b.x-2,b.y-2,2,0,7);cx.fill();if(b.k===1){cx.strokeStyle='#fff8';cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y,11,0,7);cx.stroke()}});
+ var dt2=1/60;sparks=sparks.filter(function(q){q.t-=dt2;q.x+=q.vx*dt2;q.y+=q.vy*dt2;q.vy+=120*dt2;return q.t>0});sparks.forEach(function(q){cx.fillStyle='hsla('+q.h+',95%,70%,'+Math.min(1,q.t*2)+')';cx.fillRect(q.x,q.y,3,3)});
+ cx.font='bold 15px system-ui';cx.textAlign='center';pops.forEach(function(p){cx.fillStyle='rgba(255,255,255,'+(1-p.t)+')';cx.fillText(p.txt,p.x,p.y-20-p.t*25)})}
 size();addEventListener('resize',size);sndBtn();start();
 var lt=performance.now();function loop(t){var dt=Math.min(.05,(t-lt)/1000);lt=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 </script></body></html>
