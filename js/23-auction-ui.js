@@ -635,10 +635,10 @@ function auEnter() {
     auLuxCss();
     if (auRoot) return;
     nav('none'); document.getElementById('ui-layer').classList.add('hidden');
-    let st = document.createElement('style'); st.id = 'au-style'; st.textContent = AUI_CSS; document.head.appendChild(st);
+    let st = document.createElement('style'); st.id = 'au-style'; st.textContent = AUI_CSS + (typeof AUH_CSS === 'string' ? AUH_CSS : ''); document.head.appendChild(st);
     auOpenTick = setInterval(function () { if (auRoot && !AUG && auTab === 'ven') auRender(); }, 30000);
     auRoot = document.createElement('div'); auRoot.className = 'au'; auRoot.id = 'au-root'; document.body.appendChild(auRoot);
-    auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><main id="au-view"></main></div>';
+    auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><div id="au-hallbar" style="display:none"><button class="ghost" data-a="hall"></button><span class="mute"> 方向键或 WASD 在厅里走，按 E 回座位</span></div><div id="au-hallhost" style="display:none"><div class="hpad"><button data-d="l">左</button><button data-d="u">前</button><button data-d="d">后</button><button data-d="r">右</button><button data-d="e" class="sit">坐</button></div></div><main id="au-view"></main></div>';
     auRoot.addEventListener('click', auClick);
     addEventListener('keydown', auEsc, true);
     let g = auIdleClaim(); if (g > 0) auNote = '挂机攒了 ' + auFmt(g); saveProgress();
@@ -653,7 +653,8 @@ function auTutPlay() {
 var auOpenTick = 0;
 function auExit() {
     if (!auRoot) return;
-    auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); AUG = null; if (auOpenTick) { clearInterval(auOpenTick); auOpenTick = 0; } auLuxClear();
+    if (typeof auhStop === 'function') auhStop();
+    auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); AUG = null; if (auOpenTick) { clearInterval(auOpenTick); auOpenTick = 0; } auLuxClear(); if (typeof auhStop === 'function') auhStop();
     removeEventListener('keydown', auEsc, true);
     let st = document.getElementById('au-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
     if (auRoot.parentNode) auRoot.parentNode.removeChild(auRoot);
@@ -688,6 +689,7 @@ function auRender() {
     let pi = auRoot.querySelector('#au-bidin'), pv = pi ? pi.value : null;
     auRoot.querySelector('#au-view').innerHTML = auTab === 'wh' ? auVWh() : auTab === 'auc' && AUG ? auVAuc() : auVVen();
     let p2 = auRoot.querySelector('#au-bidin'); if (p2 && pv !== null && AUG && AUG.phase === 'bid' && AUG.keepPad) p2.value = pv;
+    if (typeof auHallSync === 'function') auHallSync();
     if (AUG && auTab === 'auc') { AUG.bidders.forEach(function (b) { b.flash = false; }); AUG.priceFlash = false; AUG.logSeen = AUG.log.length; AUG.factSeen = AUG.K.facts.length; }
 }
 function auRenderBox() { let el = auRoot && auRoot.querySelector('#au-boxhost'); if (el && AUG) el.innerHTML = auVBox(); }
@@ -809,6 +811,7 @@ function auClick(e) {
     let a = b.dataset.a, v = b.dataset.v, S = auA(); auNote = '';
     if (a === 'tab') { if (v === 'dex') { auCatalogOpen(); return; } auTab = v; }
     else if (a === 'leave') { if (AUG && AUG.phase !== 'open') auGiveUp(); else auExit(); return; }
+    else if (a === 'hall') { auHallToggle(); return; }
     else if (a === 'char') S.role = v;
     else if (a === 'enter') { auEnterSite(+v); return; }
     else if (a === 'card') { auPickCard(+v); return; }

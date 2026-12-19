@@ -17599,6 +17599,31 @@ async function enterExit(tab, key) {
             report('AU3 拍卖行第三批：类别、套装加成、红色、卡片档位、图鉴搜索筛选', bad.length === 0, bad.join(' / '));
             await N.close();
         }
+        if (want('AU4')) {
+            // AU4 拍卖厅：开拍后拍卖中页上有 3D 大厅，4 只猫（你和 3 个 AI）各有号码牌；WASD 能走、E 回座位；关掉大厅就拆干净
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} gState.au = null; auState().assets = 50000; auEnter(); auEnterSite(2); true;`);
+            if (!(await until(N, `!!AUH && AUH.S.cats.length === 4`, 8000))) bad.push('开拍后没出 3D 大厅');
+            else {
+                if (!(await N.eval(`AUH.S.cats.every(function (c) { return !!c.m.userData.paddle; }) && !!document.querySelector('#au-hallhost canvas')`))) bad.push('4 只猫该都拿号码牌、大厅该有画布');
+                const x0 = await N.eval(`AUH.pos.z`);
+                await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w' })); true;`);
+                await until(N, `AUH.pos.z < ${x0} - 8`, 4000);
+                await N.eval(`window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w' })); true;`);
+                if (!(await N.eval(`AUH.pos.z < ${x0} - 8`))) bad.push('按 W 你的猫没往前走');
+                await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); true;`);
+                if (!(await until(N, `AUH.pos.distanceTo(AUH.me.seat) < 0.6 && AUH.me.sit > 0.9`, 6000))) bad.push('按 E 没走回座位坐下');
+                await N.eval(`auHallToggle(); true;`);
+                if (!(await N.eval(`!AUH && !document.querySelector('#au-hallhost canvas')`))) bad.push('关大厅没拆干净');
+                await N.eval(`auHallToggle(); true;`);
+                if (!(await until(N, `!!AUH`, 4000))) bad.push('再开大厅没起来');
+                await N.eval(`auTab = 'ven'; auRender(); true;`);
+                if (!(await N.eval(`!AUH`))) bad.push('离开拍卖中页大厅该拆掉');
+            }
+            report('AU4 拍卖厅：3D 大厅、4 只猫拿号码牌、WASD 走和 E 回座位、开关', bad.length === 0, bad.join(' / '));
+            await N.close();
+        }
         if (want('AU2')) {
             // AU2 拍卖行界面：大厅能选能进；每轮出价场（快拍）选卡、出价、开箱；喊价场（跳蚤）选信息、喊价、落锤；资产不为负；Esc 一层层退；仓库和图鉴能开
             const bad = [];
