@@ -14596,6 +14596,30 @@ async function enterExit(tab, key) {
             report('JL1 监狱救援矮墙箱子栏杆：每队一样多、走不过去跳得过去、AI 绕路不穿墙', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('CAKE1')) {
+            // CAKE1 松饼大作战地面摆设（作者 12-19）：地板铺餐布贴图、撒糖浆黄油草莓等；同一个种子两次摆得一样；不挡路（不进网格）；退出清干净
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`cakeBegin(null, null, 12345); true;`);
+            if (!(await until(T, `!!cake && !!cakeDecor`, 20000))) bad.push('进不去松饼大作战');
+            else { try {
+                const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+                let r = await J(`(function(){ let sig = function () { return cakeDecor.children.map(function (g) { return Math.round(g.position.x) + ',' + Math.round(g.position.z); }).join(';'); }, o = { n: cakeDecor.children.length, a: sig(), floor: walkableMeshes.filter(function (m) { return m.material && m.material.map && m.geometry.type === 'PlaneGeometry'; }).length, walls0: 0 };
+                    let before = 0; maze[0].forEach(function (row) { row.forEach(function (c) { if (c && c.type === 1) before++; }); }); o.walls0 = before; return o; })()`);
+                if (r.n < 20) bad.push('摆设太少 ' + r.n);
+                if (r.floor < 500) bad.push('地板没换贴图 ' + r.floor);
+                await T.eval(`cakeExit(); true;`);
+                if (await T.eval(`!!cakeDecor`)) bad.push('退出没清摆设');
+                await T.eval(`cakeBegin(null, null, 12345); true;`);
+                await until(T, `!!cake && !!cakeDecor`, 20000);
+                let a2 = await T.eval(`cakeDecor.children.map(function (g) { return Math.round(g.position.x) + ',' + Math.round(g.position.z); }).join(';')`);
+                if (a2 !== r.a) bad.push('同一个种子摆得不一样');
+                if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('CAKE1 松饼大作战地面摆设：餐布地板、撒东西、同种子一样、退出清干净', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND258')) {
             // IND258 荒野联机 W9c：我挖掉的树/捡的东西/打死的动物/盖的房子每秒发 WL_MOD 一次，只发新的；收到别人的 WL_MOD 当场改（树没了、地上的没了、动物没了、多一间房），树两边都挖取剩得少的；新人进来发 WL_HELLO，房主回整份
             const bad = [];
@@ -17635,7 +17659,7 @@ async function enterExit(tab, key) {
                     let G2 = auNewGame(5, 'counter'); AUG = G2; auStartRound(); let g = 0, n0 = 0, g0 = a.games, b0 = a.boxes, as0 = a.assets;
                     while (!G2.opened && G2.phase !== 'open' && g++ < 12) { if (G2.phase === 'info') auPickCard(0); n0 += G2.K.facts.length; let m = G2.bidders[0]; m.z = 0; m.sig = 0.1; auResolve(auNeed(m) + 10); }
                     if (G2.phase !== 'open') o.bad.push('一局没走完 ' + G2.phase + ' ' + G2.round);
-                    if (G2.K.facts.filter(function (x) { return /^嗅金猫/.test(x); }).length < 2) o.bad.push('每轮没都起作用 ' + G2.K.facts.length);
+                    if (G2.K.facts.filter(function (x) { return /^数爪猫/.test(x); }).length < 2) o.bad.push('每轮没都起作用 ' + G2.K.facts.length);
                     if (typeof auClearTm === 'function') auClearTm(); a.games = g0; a.boxes = b0; a.assets = as0; a.role = 'counter'; return JSON.stringify(o); })()`));
                 if (rl.n !== 11) bad.push('角色该是 11 个 ' + rl.n);
                 if (rl.bad.length) bad.push('角色开拍没给出信息 ' + rl.bad.slice(0, 3).join(' / '));
@@ -17677,7 +17701,7 @@ async function enterExit(tab, key) {
             if (!(await until(N, `!!mgRoot && document.querySelectorAll('#mg-root .mg-c').length >= 5`, 8000))) bad.push('点开始游戏进不去小游戏');
             else {
                 const info = JSON.parse(await N.eval(`JSON.stringify({ n: MG.games.length, cats: MG.cats.map(function (c) { return [c, MG.games.filter(function (g) { return g.cat === c; }).length]; }), lobby: !document.getElementById('ui-layer').classList.contains('hidden') })`));
-                if (info.n < 45) bad.push('小游戏不够 45 个 ' + info.n);   // 作者 12-17 下架了 5 个，原来 50
+                if (info.n < 44) bad.push('小游戏不够 44 个 ' + info.n);   // 作者 12-17 下架了 5 个，原来 50；12-19 从猫到原子并进从原子到宇宙，少 1 个
                 info.cats.forEach(function (c) { if (c[0] !== '全部' && c[1] < 1) bad.push(c[0] + ' 类是空的'); });
                 if (await N.eval(`!document.getElementById('screen-lobby').classList.contains('hidden') || hub`)) bad.push('小游戏里大厅界面还开着');
                 // 照别人作品做的卡片写"灵感来自"，点它打开原作网页、不进游戏（侵权审查 12-13）

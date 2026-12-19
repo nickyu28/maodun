@@ -386,7 +386,7 @@
             g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = '#111'; g.strokeText(text, 256, 68);
             g.fillStyle = '#fff'; g.fillText(text, 256, 68);
             let m = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
-            m.scale.set(w * 1.3, h * 1.3, 1); m.position.set(x, y, z); m.userData.labSign = true;
+            m.scale.set(w, h, 1); m.position.set(x, y, z); m.userData.labSign = true;
             return labAddObj(m);
         }
         function labBuildWorld() {
