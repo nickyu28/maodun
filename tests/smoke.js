@@ -14555,6 +14555,47 @@ async function enterExit(tab, key) {
             report('IND257 荒野联机 W9a W9b：收到邀请弹卡片、存档键分开、画出别人、掉线撤掉', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('JL1')) {
+            // JL1 监狱救援矮墙箱子栏杆（作者 12-19）：每队一样多、摆法定死；走路过不去，跳起来能过；AI 不会跳，会绕过去，不穿墙
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`jailBegin(); true;`);
+            if (!(await until(T, `!!jail && jail.actors && jail.actors.length === 10 && !!jail.low`, 20000))) bad.push('进不去监狱救援');
+            else { try {
+                const J = async (e) => JSON.parse(await T.eval(`JSON.stringify(${e})`));
+                let r = await J(`(function(){ let mid = mSize - 1, o = { n: jail.low.length, a: 0, b: 0, sym: true, kinds: {} };
+                    jail.low.forEach(function (b) { o.kinds[b.kind] = (o.kinds[b.kind] || 0) + 1; if (Math.round(b.x / TILE) + Math.round(b.z / TILE) < mid) o.a++; else o.b++;
+                        if (!jail.low.some(function (c) { return c.kind === b.kind && Math.abs(c.x - (mid * TILE - b.x)) < 0.01 && Math.abs(c.z - (mid * TILE - b.z)) < 0.01; })) o.sym = false; });
+                    return o; })()`);
+                if (r.n < 10 || r.a !== r.b || !r.sym || !r.kinds.wall || !r.kinds.crate || !r.kinds.rail) bad.push('摆放不对 ' + JSON.stringify(r));
+                // 走过去过不去，跳起来过得去
+                r = await J(`(function(){ let w = jail.low.filter(function (b) { return b.kind === 'wall'; })[0], a = jail.me, long = w.hx > w.hz, nx = long ? 0 : 1, nz = long ? 1 : 0, o = {};
+                    let run = function (jump) { a.p.set(w.x - nx * 22, 0, w.z - nz * 22); a.vy = 0; let dt = 1 / 60;
+                        for (let i = 0; i < 120; i++) {
+                            jail.passY = a.p.y; if (jump && i === 17 && a.p.y <= 0.01) a.vy = JAIL.jumpV;
+                            blazeStep(a, nx * 36 * dt, nz * 36 * dt); a.vy -= JAIL.gravity * dt; a.p.y += a.vy * dt; if (a.p.y < 0) { a.p.y = 0; a.vy = 0; }
+                            jail.passY = 0; if (a.p.y < JAIL_LOW.crateH) jailLowEject(a);
+                            if ((a.p.x - w.x) * nx + (a.p.z - w.z) * nz > 6) return true; }
+                        return false; };
+                    o.walk = run(false); o.jump = run(true); return o; })()`);
+                if (r.walk) bad.push('走路穿过了矮墙');
+                if (!r.jump) bad.push('跳起来没过去');
+                // AI：从墙一侧到另一侧，绕路过去，一路不进墙
+                r = await J(`(function(){ let w = jail.low.filter(function (b) { return b.kind === 'wall'; })[0], a = jail.actors.filter(function (x) { return !x.isPlayer; })[0], long = w.hx > w.hz, nx = long ? 0 : 1, nz = long ? 1 : 0, o = { inside: false, arrived: false };
+                    a.p.set(w.x - nx * 14, 0, w.z - nz * 14); a.floor = 0; a.path = null; let tx = w.x + nx * 14, tz = w.z + nz * 14;
+                    for (let i = 0; i < 900; i++) { blazeAdvance(a, tx, tz, 1 / 30); jail.passY = 0;
+                        if (jail.low.some(function (b) { return Math.abs(a.p.x - b.x) < b.hx && Math.abs(a.p.z - b.z) < b.hz; })) o.inside = true;
+                        if (Math.hypot(a.p.x - tx, a.p.z - tz) < 10) { o.arrived = true; break; } }
+                    o.y = a.p.y; return o; })()`);
+                if (r.inside) bad.push('AI 穿进了矮墙');
+                if (!r.arrived) bad.push('AI 绕不过去 ' + JSON.stringify(r));
+                if (r.y !== 0) bad.push('AI 跳了');
+                if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            await T.close();
+            report('JL1 监狱救援矮墙箱子栏杆：每队一样多、走不过去跳得过去、AI 绕路不穿墙', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND258')) {
             // IND258 荒野联机 W9c：我挖掉的树/捡的东西/打死的动物/盖的房子每秒发 WL_MOD 一次，只发新的；收到别人的 WL_MOD 当场改（树没了、地上的没了、动物没了、多一间房），树两边都挖取剩得少的；新人进来发 WL_HELLO，房主回整份
             const bad = [];

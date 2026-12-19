@@ -23,7 +23,7 @@
             camBack: 30, camUp: 20,  // 第三人称：镜头吊在身后偏上方
             itemsPerTeam: 5,      // 每队 5 件物品，一共 10 件
             itemRange: 9,         // 摸到对方物品多近就能捡起来
-            jumpV: 44, gravity: 150,           // 跳跃免费，纯移动表达，不影响抓人判定，不吃体力
+            jumpV: 44, gravity: 150,           // 跳跃免费，不吃体力；矮墙和箱子要跳才能过
             staminaMax: 100, runSpeedMul: 1.6, runDrain: 28, runRegen: 16,   // 体力用来跑，跟猫盾寻宝一模一样的数值
             aiVision: 70          // AI 的视野半径——看不到的敌人压根不存在，不是全图索敌
         };
@@ -319,6 +319,7 @@
             let k = Math.min(1, rate * dt);
             a.mvx = (a.mvx || 0) + (wx - (a.mvx || 0)) * k;
             a.mvz = (a.mvz || 0) + (wz - (a.mvz || 0)) * k;
+            jail.passY = a.p.y;   // 在空中比墙高就能过
             if (Math.abs(a.mvx) >= 0.4 || Math.abs(a.mvz) >= 0.4) blazeStep(a, a.mvx * dt, a.mvz * dt);
             else { a.mvx = 0; a.mvz = 0; }
 
@@ -328,6 +329,8 @@
             a.vy = (a.vy || 0) - JAIL.gravity * dt;
             a.p.y += a.vy * dt;
             if (a.p.y < 0) { a.p.y = 0; a.vy = 0; }
+            jail.passY = 0;
+            if (a.p.y < JAIL_LOW.crateH) jailLowEject(a);
         }
 
         // AI：在自己地盘就近前抓闯进来的敌人；在敌方地盘要么去救被关的队友，
@@ -561,12 +564,14 @@
             let dir = chaseCamDir();
             let back = JAIL.camBack;
             let ax = me.p.x, ay = me.p.y + JAIL.camUp, az = me.p.z;
+            jail.passY = 1e9;   // 镜头不被矮墙挡
             if (Math.hypot(dir.x, dir.z) > 0.3) {
                 for (let t = 0.2; t <= 1; t += 0.2) {
                     let tx = ax - dir.x * back * t, tz = az - dir.z * back * t;
                     if (blazeBlocked(tx, tz, 0)) { back = back * Math.max(0, t - 0.2); break; }
                 }
             }
+            jail.passY = 0;
             return { x: ax - dir.x * back, y: ay - dir.y * back, z: az - dir.z * back };
         }
 
@@ -717,6 +722,8 @@
                 });
             });
 
+            jailBuildLow([].concat(cellsA, cellsB, [jailPosA, jailPosB]));
+
             [0, 1].forEach(function (t) {
                 let sps = t === 0 ? spawnsA : spawnsB;
                 let col = t === 0 ? 0x42a5f5 : 0xef5350;
@@ -760,6 +767,7 @@
             (jail.fx || []).forEach(function (f) { scene.remove(f.o); });
             (jail.markers || []).forEach(function (m) { scene.remove(m); });
             (jail.items || []).forEach(function (it) { scene.remove(it.mesh); });
+            if (jail.lowMesh) scene.remove(jail.lowMesh);
             jail.actors.forEach(function (a) { scene.remove(a.mesh); });
             jail = null;
             jailTouchUI(false);
@@ -849,3 +857,114 @@
             else if (m.ev === 'deliver') jailApplyDeliver(m.i, m.team, m.by);
         }
 
+        // ══ 矮墙、箱子、栏杆（作者 12-19）：走路过不去，跳能过去，追的 AI 不会跳要绕路。
+        // 摆法是定死的：按格子位置算出来，同一张图上每台机器摆得一样，不用联机同步。
+        // 先在自己这半边挑，再按中心对称搬到对面，两队一样多。
+        const JAIL_LOW = { wallH: 4, railH: 3.4, crateH: 4.4, pad: 3 };
+        function jailLowHit(x, z) {
+            let L = jail.low;
+            for (let i = 0; i < L.length; i++) {
+                let b = L[i];
+                if (jail.passY >= b.h) continue;
+                if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return true;
+            }
+            return false;
+        }
+        function jailLowTex(kind) {
+            let c = document.createElement('canvas'); c.width = c.height = 64; let g = c.getContext('2d');
+            if (kind === 'crate') {
+                g.fillStyle = '#a0733f'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#5c3d1c'; g.lineWidth = 5; g.strokeRect(2.500, 2.500, 59, 59);
+                g.beginPath(); g.moveTo(4, 4); g.lineTo(60, 60); g.moveTo(60, 4); g.lineTo(4, 60); g.stroke();
+            } else {
+                g.fillStyle = '#9a6a52'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#c28b6c';
+                for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) g.fillRect(q * 32 + (r % 2 ? 16 : 0) + 1, r * 16 + 1, 29, 13);
+            }
+            let t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+        }
+        function jailBuildLow(avoid) {
+            let N = mSize, cells = {}, segs = [], used = {};
+            let open = function (x, z) { let c = maze[0] && maze[0][z] && maze[0][z][x]; return !!c && c.type === 0; };
+            let near = function (x, z) { return avoid.some(function (a) { return Math.abs(a.x - x) <= 3 && Math.abs(a.z - z) <= 3; }); };
+            let cand = [];
+            for (let gz = 3; gz < N - 3; gz += 2) for (let gx = 3; gx < N - 3; gx += 2) {
+                if (gx + gz >= N - 3) continue;                       // 只在自己这半边挑，留出对角线
+                let h = (gx * 7 + gz * 13 + gx * gz) % 5;             // 定死的"随机"
+                cand.push({ gx: gx, gz: gz, kind: h < 2 ? 'wall' : h === 2 ? 'rail' : 'crate', axis: (gx * 3 + gz) % 2 });
+            }
+            cand.sort(function (a, b) { return ((a.gx * 31 + a.gz * 17) % 23) - ((b.gx * 31 + b.gz * 17) % 23) || a.gz - b.gz || a.gx - b.gx; });
+            let want = { wall: 4, rail: 2, crate: 3 }, got = { wall: 0, rail: 0, crate: 0 };
+            cand.forEach(function (c) {
+                if (got[c.kind] >= want[c.kind]) return;
+                let cl = [];
+                if (c.kind === 'crate') cl.push([c.gx, c.gz]);
+                else for (let i = -1; i <= 1; i++) cl.push(c.axis ? [c.gx, c.gz + i] : [c.gx + i, c.gz]);
+                for (let i = 0; i < cl.length; i++) {
+                    let x = cl[i][0], z = cl[i][1];
+                    if (!open(x, z) || near(x, z) || x + z >= N - 3) return;
+                    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (used[(x + dx) + ',' + (z + dz)]) return;
+                }
+                cl.forEach(function (q) { used[q[0] + ',' + q[1]] = 1; });
+                got[c.kind]++; segs.push({ kind: c.kind, cells: cl, gx: c.gx, gz: c.gz, axis: c.axis });
+            });
+            let out = [], mid = N - 1;
+            segs.forEach(function (sg) {
+                [false, true].forEach(function (mir) {
+                    let gx = mir ? mid - sg.gx : sg.gx, gz = mir ? mid - sg.gz : sg.gz;
+                    let cx = gx * TILE, cz = gz * TILE, h = sg.kind === 'wall' ? JAIL_LOW.wallH : sg.kind === 'rail' ? JAIL_LOW.railH : JAIL_LOW.crateH;
+                    let along = sg.kind === 'crate' ? 4.5 : TILE * 1.5 - 1, thick = sg.kind === 'crate' ? 4.5 : sg.kind === 'rail' ? 1.2 : 1.6;
+                    let hx = sg.axis ? thick : along, hz = sg.axis ? along : thick;
+                    if (sg.kind === 'crate') { hx = hz = 4.5; }
+                    out.push({ kind: sg.kind, x: cx, z: cz, hx: hx, hz: hz, h: h, cells: sg.cells.map(function (q) { return mir ? [mid - q[0], mid - q[1]] : q; }) });
+                });
+            });
+            let grp = new THREE.Group(), texW = jailLowTex('wall'), texC = jailLowTex('crate');
+            out.forEach(function (b) {
+                let m;
+                if (b.kind === 'rail') {
+                    m = new THREE.Group();
+                    let wood = new THREE.MeshLambertMaterial({ color: 0xd9c9a3 });
+                    let long = b.hx > b.hz, len = (long ? b.hx : b.hz) * 2;
+                    let top = new THREE.Mesh(new THREE.BoxGeometry(long ? len : 1.2, 0.9, long ? 1.2 : len), wood); top.position.y = b.h - 0.5; m.add(top);
+                    let mid = new THREE.Mesh(new THREE.BoxGeometry(long ? len : 0.8, 0.7, long ? 0.8 : len), wood); mid.position.y = b.h * 0.5; m.add(mid);
+                    for (let k = -2; k <= 2; k++) { let post = new THREE.Mesh(new THREE.BoxGeometry(1.4, b.h, 1.4), wood); post.position.set(long ? k * len / 4.4 : 0, b.h / 2, long ? 0 : k * len / 4.4); m.add(post); }
+                } else {
+                    let tex = (b.kind === 'wall' ? texW : texC).clone(); tex.needsUpdate = true; tex.repeat.set(Math.max(1, Math.round(Math.max(b.hx, b.hz) / 6)), 1);
+                    m = new THREE.Mesh(new THREE.BoxGeometry(b.hx * 2, b.h, b.hz * 2), new THREE.MeshLambertMaterial({ map: tex }));
+                    m.position.y = b.h / 2;
+                    if (b.kind === 'wall') { let cap = new THREE.Mesh(new THREE.BoxGeometry(b.hx * 2 + 0.4, 0.5, b.hz * 2 + 0.4), new THREE.MeshLambertMaterial({ color: 0xe8d9b8 })); cap.position.y = b.h / 2; m.add(cap); }
+                    let w = new THREE.Group(); w.add(m); m = w;
+                }
+                m.position.x = b.x; m.position.z = b.z; grp.add(m);
+            });
+            scene.add(grp);
+            jail.low = out; jail.lowMesh = grp; jail.passY = 0;
+        }
+        // 人已经被推进箱子里（落地、被带进去）：挪到最近的边外面，免得卡死
+        function jailLowEject(a) {
+            let L = jail.low; if (!L) return;
+            for (let i = 0; i < L.length; i++) {
+                let b = L[i]; if (a.p.y >= b.h) continue;
+                let dx = a.p.x - b.x, dz = a.p.z - b.z, ox = b.hx - Math.abs(dx), oz = b.hz - Math.abs(dz);
+                if (ox <= 0 || oz <= 0) continue;
+                if (ox < oz) a.p.x = b.x + (dx < 0 ? -1 : 1) * (b.hx + 0.2); else a.p.z = b.z + (dz < 0 ? -1 : 1) * (b.hz + 0.2);
+            }
+        }
+        let jailBlazeBlocked0 = blazeBlocked;
+        blazeBlocked = function (x, z, floor) {
+            if (jail && jail.low && jail.low.length && jailLowHit(x, z)) return true;
+            return jailBlazeBlocked0(x, z, floor);
+        };
+        // AI 找路：有矮墙的格子当成走不过去（跳不了的人要绕）。起点终点那两格不算，免得找不到路
+        let jailBfs0 = huntBfsPath;
+        huntBfsPath = function (fl, from, to) {
+            if (!jail || !jail.low || fl !== 0) return jailBfs0(fl, from, to);
+            let flipped = [];
+            jail.low.forEach(function (b) {
+                b.cells.forEach(function (q) {
+                    if ((q[0] === from.x && q[1] === from.z) || (q[0] === to.x && q[1] === to.z)) return;
+                    let c = maze[0][q[1]] && maze[0][q[1]][q[0]];
+                    if (c && c.type === 0) { c.type = 1; flipped.push(c); }
+                });
+            });
+            try { return jailBfs0(fl, from, to); } finally { flipped.forEach(function (c) { c.type = 0; }); }
+        };
