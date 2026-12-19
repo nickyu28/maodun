@@ -126,7 +126,7 @@
         /* ══ 大厅面板（作者 12-19 界面审查）：左边按钮改成两列的小砖块，今日效果固定在最下面不被切；下面四栏做成深色玻璃卡片 ══ */
         @keyframes lbIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
         @keyframes lbUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-        #lobby-tl { background: linear-gradient(180deg, rgba(24,34,58,.82), rgba(18,26,46,.86)) !important; border: 1px solid rgba(190,210,255,.3); backdrop-filter: blur(4px); animation: lbIn .4s ease-out; }
+        #lobby-tl { background-color: rgba(21,30,52,.86) !important; background-image: linear-gradient(180deg, rgba(60,80,130,.25), rgba(0,0,0,0)) !important; border: 1px solid rgba(190,210,255,.3); backdrop-filter: blur(4px); animation: lbIn .4s ease-out; }
         body:not(.pad-ui) #lobby-tl { width: min(228px, 46vw); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
         #lobby-tl > button { margin: 0 !important; font-size: 12px !important; padding: 9px 4px !important; line-height: 1.25; border-radius: 10px !important; min-width: 0;
             background-image: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0) 60%) !important; box-shadow: 0 3px 0 rgba(0,0,0,.35); text-shadow: 0 1px 1px rgba(0,0,0,.3); transition: transform .12s, filter .12s; }
@@ -144,14 +144,14 @@
         #daily-mod-banner, #daily-mod-banner * { color: #fff3d0 !important; } #daily-mod-banner b { color: #ffe08a !important; }
         #lobby-tr > div:first-child { background: linear-gradient(180deg, rgba(24,34,58,.84), rgba(18,26,46,.88)) !important; border: 1px solid rgba(190,210,255,.3); backdrop-filter: blur(4px); padding: 6px 8px; animation: lbIn .4s ease-out; }
         #mode-bar-current { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
-        #lobby-bottom { background: linear-gradient(180deg, rgba(20,28,50,.9), rgba(14,20,38,.95)) !important; border-top: 1px solid rgba(190,210,255,.35) !important; backdrop-filter: blur(4px); animation: lbUp .45s ease-out; }
-        #lobby-bottom > div { background: rgba(255,255,255,.07); border: 1px solid rgba(190,210,255,.2); border-radius: 12px; padding: 7px 10px; }
-        #lobby-bottom > div > div:first-child { font-size: 13.500px !important; font-weight: bold; color: #dfe8ff !important; letter-spacing: 1px; }
-        #lobby-bottom > div > div[style*="font-size:10px"] { color: #8ea0c4 !important; font-size: 10.500px !important; }
-        #lobby-bottom ul, #lobby-bottom li { color: #dfe8ff !important; font-size: 13px !important; }
+        #lobby-bottom { gap: 8px !important; padding: 6px 10px !important; background: linear-gradient(180deg, rgba(20,28,50,.9), rgba(14,20,38,.95)) !important; border-top: 1px solid rgba(190,210,255,.35) !important; backdrop-filter: blur(4px); animation: lbUp .45s ease-out; }
+        #lobby-bottom > div { background: rgba(255,255,255,.07); border: 1px solid rgba(190,210,255,.2); border-radius: 12px; padding: 4px 8px; }
+        #lobby-bottom > div > div:first-child { font-size: 12.500px !important; margin-bottom: 2px !important; font-weight: bold; color: #dfe8ff !important; letter-spacing: 1px; }
+        #lobby-bottom > div > div[style*="font-size:10px"] { color: #8ea0c4 !important; font-size: 10px !important; }
+        #lobby-bottom ul, #lobby-bottom li { color: #dfe8ff !important; font-size: 12px !important; }
         #lobby-bottom input { background: rgba(255,255,255,.12) !important; color: #fff !important; border: 1px solid rgba(190,210,255,.4) !important; border-radius: 8px !important; font-size: 14px !important; padding: 6px 8px !important; }
         #lobby-bottom input::placeholder { color: #9fb0d0; }
-        #lobby-bottom button { border-radius: 9px !important; box-shadow: 0 2px 0 rgba(0,0,0,.35); font-size: 13px !important; }
+        #lobby-bottom button { border-radius: 9px !important; box-shadow: 0 2px 0 rgba(0,0,0,.35); font-size: 12.5px !important; }
         #lobby-bottom #lobby-mic-btn { background: rgba(255,255,255,.14) !important; color: #fff !important; border: 1px solid rgba(190,210,255,.4) !important; }
         #lobby-bottom #net-status { color: #ffd78a !important; }
         #lobby-bottom-fade { background: linear-gradient(to right, rgba(14,20,38,0), rgba(14,20,38,.95) 85%) !important; }
