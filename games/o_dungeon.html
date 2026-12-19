@@ -29,6 +29,7 @@ p{margin:6px 0;color:var(--dim)}
 .opt:disabled{opacity:.4;cursor:default}.opt b{color:var(--gold)}
 .sec{margin-top:12px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
 .bs{font-size:13px;color:var(--dim);margin:3px 0}.bs b{color:var(--fg)}
+.ug{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ug .opt{margin:0;flex-direction:column;align-items:flex-start}
 .it{display:grid!important;grid-template-columns:repeat(2,96px);grid-auto-rows:58px;gap:5px}.it .k{width:96px!important;font-size:14px!important}
 </style>
 <div id="app">
@@ -148,10 +149,10 @@ function altarPick(i){const c=$('cd')._c;if(i>=0&&c&&c[i]){c[i].f(G.R);log('得�
 function endRun(win){state='over';const gain=Math.floor((G.floor*4+G.kills+(win?30:0))*G.R.soulMul);META.souls+=gain;META.runs++;if(G.floor>META.best)META.best=G.floor;saveMeta();menu(win?'你打倒了巨像':'你死了','到第 '+G.floor+' 层，打倒 '+G.kills+' 个，得魂 '+gain+'。')}
 const UPG=[{k:'hp',n:'体魄',d:'开局最大血加 2',m:5,c:l=>10+l*10},{k:'atk',n:'利刃',d:'开局攻击加 1',m:2,c:l=>30+l*40},{k:'pot',n:'药囊',d:'开局多一瓶药',m:3,c:l=>12+l*14},{k:'bomb',n:'炸弹袋',d:'开局带一颗炸弹',m:1,c:l=>25},{k:'map',n:'识路',d:'开局就知道每层楼梯在哪，只对第一层',m:1,c:l=>40}];
 function menu(title,sub){state='menu';let h='<h1>'+(title||'猫猫地牢')+'</h1><p>'+(sub||'回合制，你走一步敌人走一步。往下打 8 层，最底层有巨像。死了就重来，魂能换永久强化。')+'</p>';
-h+='<div class="sec">魂 <b style="color:var(--gold)">'+META.souls+'</b>　最深 '+META.best+' 层　已玩 '+META.runs+' 局</div>';
-UPG.forEach(u=>{const l=META[u.k]||0;const full=l>=u.m;const c=u.c(l);h+='<button class="opt" data-u="'+u.k+'"'+(full||META.souls<c?' disabled':'')+'><span><b>'+u.n+' '+l+'/'+u.m+'</b><small>'+u.d+'</small></span><span>'+(full?'满':c+' 魂')+'</span></button>'});
-h+='<div class="sec">见过的敌人</div>';Object.keys(ET).forEach(k=>{h+='<div class="bs">'+(META.seen[k]?'<b>'+ET[k].n+'</b> 血'+ET[k].hp+' 伤'+ET[k].dmg+'，'+ET[k].rule:'<b>？？？</b> 遇到才知道')+'</div>'});
-h+='<div class="sec">地牢里的花样 '+Object.keys(DSC).filter(k=>META.disc[k]).length+' / '+Object.keys(DSC).length+'</div><div class="bs">油会烧，桶能推，推到怪身上会炸。冰瓶冻住的怪，打一下伤害翻倍。</div>';Object.keys(DSC).forEach(k=>{if(META.disc[k])h+='<div class="bs"><b>'+DSC[k]+'</b></div>'});h+='<button class="btn" id="go">下去</button>';$('cd').innerHTML=h;$('ov').classList.add('on');
+h+='<canvas id="ban" width="400" height="110" style="width:100%;aspect-ratio:400/110;border-radius:10px;margin:6px 0;display:block"></canvas><button class="btn" id="go">下去</button>';h+='<div class="sec">魂 <b style="color:var(--gold)">'+META.souls+'</b>　最深 '+META.best+' 层　已玩 '+META.runs+' 局</div>';
+h+='<div class="ug">';UPG.forEach(u=>{const l=META[u.k]||0;const full=l>=u.m;const c=u.c(l);h+='<button class="opt" data-u="'+u.k+'"'+(full||META.souls<c?' disabled':'')+'><span><b>'+u.n+' '+l+'/'+u.m+'</b><small>'+u.d+'</small></span><span>'+(full?'满':c+' 魂')+'</span></button>'});
+h+='</div><div class="sec">见过的敌人</div>';Object.keys(ET).forEach(k=>{h+='<div class="bs">'+(META.seen[k]?'<b>'+ET[k].n+'</b> 血'+ET[k].hp+' 伤'+ET[k].dmg+'，'+ET[k].rule:'<b>？？？</b> 遇到才知道')+'</div>'});
+h+='<div class="sec">地牢里的花样 '+Object.keys(DSC).filter(k=>META.disc[k]).length+' / '+Object.keys(DSC).length+'</div><div class="bs">油会烧，桶能推，推到怪身上会炸。冰瓶冻住的怪，打一下伤害翻倍。</div>';Object.keys(DSC).forEach(k=>{if(META.disc[k])h+='<div class="bs"><b>'+DSC[k]+'</b></div>'});$('cd').innerHTML=h;banner();$('ov').classList.add('on');
 document.querySelectorAll('#cd [data-u]').forEach(b=>b.onclick=()=>{const u=UPG.find(x=>x.k===b.dataset.u),l=META[u.k]||0,c=u.c(l);if(l<u.m&&META.souls>=c){META.souls-=c;META[u.k]=l+1;saveMeta();menu(title,sub)}});$('go').onclick=newRun;$('go').focus()}
 function ui(){const R=G.R;$('h1').innerHTML='第 <b>'+G.floor+'</b> 层　血 <b>'+R.hp+'/'+R.max+'</b>';$('h2').innerHTML='攻 <b>'+R.atk+'</b>　甲 <b>'+R.armor+'</b>';$('bh').textContent='喝药 '+G.pot;$('bb').textContent='炸弹 '+G.bomb;$('bs').textContent='卷轴 '+G.scr;$('bf').textContent='火瓶 '+G.fireb;$('bi').textContent='冰瓶 '+G.iceb;$('log').innerHTML=G.log.map(s=>'<div>'+s+'</div>').join('')}
 function draw(){const x=ctx;x.fillStyle='#0b0a08';x.fillRect(0,0,N*TS,N*TS);
@@ -172,6 +173,41 @@ x.fillStyle='#7fc97a';x.beginPath();x.arc(G.p.x*TS+TS/2,G.p.y*TS+TS/2,TS/2-4,0,6
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.d.split(',').map(Number);act(a,c)});
 $('bh').onclick=drink;$('bb').onclick=bomb;$('bs').onclick=scroll;$('bf').onclick=throwFire;$('bi').onclick=throwIce;
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();const m={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],' ':[0,0],'.':[0,0]}[k];if(m&&state==='play'){e.preventDefault();act(m[0],m[1])}else if(k==='h')drink();else if(k==='b')bomb();else if(k==='r')scroll();else if(k==='f')throwFire();else if(k==='i')throwIce()});
+
+// ---- 画面：猫、怪、梯子、横幅 ----
+function monSprite(x,t,px,py,ph){const c=ET[t].c;x.save();x.translate(px+TS/2,py+TS/2+Math.sin(ph*3+px)*1);x.fillStyle=c;
+ const eye=(a,b,r)=>{x.fillStyle='#fff';x.beginPath();x.arc(a,b,r,0,7);x.fill();x.fillStyle='#111';x.beginPath();x.arc(a-.5,b,r*.5,0,7);x.fill()};
+ if(t==='slime'){x.beginPath();x.moveTo(-12,12);x.quadraticCurveTo(-13,-10,0,-10);x.quadraticCurveTo(13,-10,12,12);x.fill();eye(-4,0,3);eye(4,0,3)}
+ else if(t==='bat'){const f=Math.sin(ph*12)*4;x.beginPath();x.moveTo(-3,0);x.lineTo(-15,-6-f);x.lineTo(-11,5);x.lineTo(-3,4);x.moveTo(3,0);x.lineTo(15,-6-f);x.lineTo(11,5);x.lineTo(3,4);x.fill();x.beginPath();x.arc(0,2,6,0,7);x.fill();eye(-2,1,1.8);eye(2,1,1.8)}
+ else if(t==='archer'){x.beginPath();x.ellipse(0,6,7,9,0,0,7);x.fill();x.beginPath();x.arc(0,-7,6,0,7);x.fill();eye(-2,-8,1.8);eye(2,-8,1.8);x.strokeStyle='#7a4a1a';x.lineWidth=2;x.beginPath();x.arc(8,0,10,-1.2,1.2);x.stroke()}
+ else if(t==='knight'){x.fillStyle='#9aa6b3';x.beginPath();x.ellipse(0,5,9,10,0,0,7);x.fill();x.beginPath();x.arc(0,-8,7,0,7);x.fill();x.fillStyle='#222';x.fillRect(-5,-9,10,3);x.fillStyle='#d6dce4';x.fillRect(9,-12,3,22)}
+ else{x.scale(1.1,1.1);x.fillRect(-12,-4,24,18);x.beginPath();x.arc(0,-9,9,0,7);x.fill();x.fillRect(-18,-2,6,14);x.fillRect(12,-2,6,14);x.fillStyle='#fff';x.fillRect(-6,-12,4,4);x.fillRect(2,-12,4,4)}
+ x.restore()}
+function catSprite(x,px,py,ph){x.save();x.translate(px+TS/2,py+TS/2);const b=Math.sin(ph*4)*1;x.fillStyle='#e9a24f';x.beginPath();x.ellipse(0,7+b,9,8,0,0,7);x.fill();
+ x.strokeStyle='#e9a24f';x.lineWidth=3;x.beginPath();x.moveTo(8,10);x.quadraticCurveTo(18,4,14,-4+Math.sin(ph*5)*3);x.stroke();
+ x.beginPath();x.arc(0,-4+b,8,0,7);x.fill();x.beginPath();x.moveTo(-7,-8);x.lineTo(-6,-16);x.lineTo(-1,-10);x.fill();x.beginPath();x.moveTo(7,-8);x.lineTo(6,-16);x.lineTo(1,-10);x.fill();
+ x.fillStyle='#2b1d00';x.beginPath();x.arc(-3,-5+b,1.3,0,7);x.arc(3,-5+b,1.3,0,7);x.fill();x.fillStyle='#d9647e';x.fillRect(-1,-2+b,2,1.5);
+ x.fillStyle='#ccc';x.fillRect(11,-2,2,12);x.fillStyle='#e0b25a';x.fillRect(9,-3,6,2);x.restore()}
+const _draw=draw;
+draw=function(){_draw();if(!G||!G.seen)return;const x=ctx,ph=performance.now()/1000;
+ x.fillStyle='rgba(255,255,255,.05)';for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(G.seen[j][i]&&G.map[j][i]===1&&(i*7+j*3)%5===0)x.fillRect(i*TS+5,j*TS+5,3,3);
+ if(G.seen[G.stairs.y][G.stairs.x]){const sx=G.stairs.x*TS,sy=G.stairs.y*TS;x.fillStyle='#1a1713';x.fillRect(sx,sy,TS,TS);for(let k=0;k<4;k++){x.fillStyle='hsl(40,'+(40-k*8)+'%,'+(50-k*9)+'%)';x.fillRect(sx+3+k*2,sy+4+k*6,TS-6-k*4,5)}}
+ for(const e of G.ens){if(!vis(e.x,e.y))continue;const px=e.x*TS,py=e.y*TS;x.fillStyle=e.fz>0?'#24323a':'#1a1713';x.fillRect(px+2,py+2,TS-4,TS-4);monSprite(x,e.t,px,py,ph);
+  if(e.fz>0){x.fillStyle='rgba(150,220,255,.55)';x.fillRect(px+2,py+2,TS-4,TS-4);x.strokeStyle='#dff4ff';x.lineWidth=2;x.strokeRect(px+2,py+2,TS-4,TS-4)}
+  if((e.t==='knight'&&e.r===0)||e.ch){x.strokeStyle=e.ch?'#ff3b30':'#fff';x.lineWidth=3;x.strokeRect(px+1.5,py+1.5,TS-3,TS-3)}
+  x.fillStyle='#000a';x.fillRect(px+3,py-1,TS-6,3);x.fillStyle='#e0604f';x.fillRect(px+3,py-1,(TS-6)*Math.max(0,e.hp/(ET[e.t].hp+(e.t==='boss'?0:G.R.ehp+Math.floor(G.floor/4)))),3)}
+ const ppx=G.p.x*TS,ppy=G.p.y*TS;x.fillStyle='#1a1713';x.fillRect(ppx+2,ppy+2,TS-4,TS-4);catSprite(x,ppx,ppy,ph)};
+if(!window.__dgLoop){window.__dgLoop=1;(function lp(){requestAnimationFrame(lp);if(G&&G.seen&&state==='play'&&!document.hidden)draw()})()}
+function banner(){const c=$('ban');if(!c)return;const x=c.getContext('2d');
+ (function f(){if(!document.body.contains(c))return;requestAnimationFrame(f);const t=performance.now()/1000;
+  const g=x.createLinearGradient(0,0,0,110);g.addColorStop(0,'#1c1812');g.addColorStop(1,'#2a2318');x.fillStyle=g;x.fillRect(0,0,400,110);
+  x.fillStyle='#3b3429';for(let i=0;i<8;i++)for(let j=0;j<3;j++)x.fillRect(i*52+(j%2)*26-10,j*38+4,48,34);
+  x.fillStyle='#0b0a08';x.beginPath();x.moveTo(250,110);x.lineTo(250,40);x.quadraticCurveTo(300,0,350,40);x.lineTo(350,110);x.fill();
+  const fl=.7+.3*Math.sin(t*9);for(const tx of[230,370]){x.fillStyle='rgba(255,170,60,'+(.25*fl)+')';x.beginPath();x.arc(tx,40,26,0,7);x.fill();x.fillStyle='#ffb347';x.beginPath();x.ellipse(tx,38,5,9*fl,0,0,7);x.fill();x.fillStyle='#6b4a2a';x.fillRect(tx-2,46,4,16)}
+  x.save();x.translate(110,66);x.fillStyle='#e9a24f';x.beginPath();x.ellipse(0,16,22,18,0,0,7);x.fill();x.beginPath();x.arc(0,-10,17,0,7);x.fill();x.beginPath();x.moveTo(-15,-18);x.lineTo(-12,-34);x.lineTo(-2,-24);x.fill();x.beginPath();x.moveTo(15,-18);x.lineTo(12,-34);x.lineTo(2,-24);x.fill();
+  x.strokeStyle='#e9a24f';x.lineWidth=6;x.beginPath();x.moveTo(-18,24);x.quadraticCurveTo(-44,18+Math.sin(t*3)*8,-36,-8);x.stroke();
+  x.fillStyle='#2b1d00';x.beginPath();x.arc(-6,-12,2.4,0,7);x.arc(6,-12,2.4,0,7);x.fill();x.fillStyle='#d9647e';x.fillRect(-2,-6,4,3);
+  x.fillStyle='#ccc';x.fillRect(24,-4,4,34);x.fillStyle='#e0b25a';x.fillRect(18,-6,16,4);x.restore()})()}
 G=null;menu();
 window.__dbg={blast,ignite,fireTick,throwFire,throwIce,get G(){return G},get state(){return state},get META(){return META},newRun,act,drink,bomb,scroll,distField,altarPick,altar,endRun,menu};
 </script>

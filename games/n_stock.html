@@ -48,25 +48,27 @@ body{overflow-y:auto}
 .sk canvas{width:100%;height:46px;display:block;margin:4px 0}
 .sk .a{display:flex;gap:6px;align-items:center;font-size:13px}.sk .a button{padding:5px 9px;font-size:13px}.sk .a .own{flex:1;color:var(--d)}
 .row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;padding:12px}
-</style></head><body><div id="app">
+#stg{display:block;width:100%;height:130px;border-radius:14px;margin-top:8px}.ic{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-right:6px;text-align:center;line-height:22px;color:#10152a;font-size:12px;font-weight:700}
+</style></head><body><div id="app"><canvas id="stg"></canvas>
 <div id="top"><b>猫股市</b><span id="day" class="mut" style="font-size:13px"></span></div>
 <div id="bal"><span>现金 <b id="cash"></b></span><span>一共值 <b id="tot"></b></span></div>
 <div id="news"></div>
 <div id="list"></div>
 <div class="row"><button id="next" class="y">下一天</button></div>
 </div>
+<script src="stage.js"></script>
 <script>
 var N=[['罐头公司','#ff9f6b'],['纸箱公司','#c9a27a'],['猫薄荷农场','#6fe0a0'],['逗猫棒工厂','#b48cff']];
 var NEWS=[[0,.18,'新研究：吃罐头的猫更爱笑。'],[0,-.2,'一批罐头被查出不新鲜。'],[1,.22,'网上流行把猫装进纸箱拍照。'],[1,-.16,'猫突然都改睡洗衣篮了。'],[2,.25,'猫薄荷今年大丰收，还特别香。'],[2,-.22,'一场暴雨淹了猫薄荷田。'],[3,.2,'一只猫用逗猫棒跳出了新纪录。'],[3,-.18,'激光笔降价了，大家都去买激光笔。'],[-1,.08,'猫镇过节，大家都在买东西。'],[-1,-.1,'猫镇下大雪，没人出门买东西。']];
 var DAYS=30,best=LS.get('stock_best',0),st;
 function $(x){return document.getElementById(x)}
 function gauss(){return Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(2*Math.PI*Math.random())}
-function reset(){st={d:1,cash:1000,own:[0,0,0,0],p:[],h:[],rum:null,blind:{cash:1000,own:[0,0,0,0]},lazy:null};N.forEach(function(n,i){var p=Math.round(rnd(20,60));st.p.push(p);st.h.push([p])});
+function reset(){st={d:1,cash:1000,own:[0,0,0,0],p:[],h:[],rum:null,blind:{cash:1000,own:[0,0,0,0]},lazy:null};N.forEach(function(n,i){var p=Math.round(rnd(20,60)),h=[p];for(var k=0;k<11;k++){p=Math.max(5,Math.round(p*Math.exp(.06*gauss())*10)/10);h.unshift(p)}st.p.push(p=h[h.length-1]);st.h.push(h)});
  st.lazy=st.p.map(function(p){return 250/p});draw('猫股市开门了。你有 1000 鱼干，30 天后看看能变成多少。<br><span class="r">数字都是随机的，跟真的股市一样猜不准。</span>')}
 function val(c,o){return c+o.reduce(function(a,n,i){return a+n*st.p[i]},0)}
-function draw(msg){if(msg!=null)$('news').innerHTML=msg;$('day').textContent='第 '+st.d+' / '+DAYS+' 天';$('cash').textContent=Math.floor(st.cash);$('tot').textContent=Math.floor(val(st.cash,st.own));
- $('list').innerHTML=N.map(function(n,i){var h=st.h[i],ch=h.length>1?(h[h.length-1]/h[h.length-2]-1)*100:0;return '<div class="sk"><div class="h"><b>'+n[0]+'</b><span>'+st.p[i].toFixed(1)+' <small class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'涨 ':'跌 ')+Math.abs(ch).toFixed(1)+'%</small></span></div><canvas id="g'+i+'"></canvas><div class="a"><span class="own">有 '+st.own[i]+' 股</span><button data-b="'+i+'" data-n="1">买 1</button><button data-b="'+i+'" data-n="10">买 10</button><button data-s="'+i+'">全卖</button></div></div>'}).join('');
- N.forEach(function(n,i){var c=$('g'+i),w=c.clientWidth,hh=46;c.width=w*devicePixelRatio;c.height=hh*devicePixelRatio;var x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);var h=st.h[i],mn=Math.min.apply(0,h),mx=Math.max.apply(0,h);if(mx-mn<1){mx+=.5;mn-=.5}x.strokeStyle=n[1];x.lineWidth=2;x.beginPath();h.forEach(function(v,k){var px=k/(DAYS-1)*(w-4)+2,py=hh-4-(v-mn)/(mx-mn)*(hh-8);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+var lastTot=1000;function draw(msg){var tv=val(st.cash,st.own);window.__mk=st.h.reduce(function(a,h){return a.length?a.map(function(v,k){return v+(h[k]||h[h.length-1])}):h.slice()},[]).map(function(v,_,arr){return v});(function(){var mn=Math.min.apply(0,window.__mk),mx=Math.max.apply(0,window.__mk);window.__mk=window.__mk.map(function(v){return mx>mn?(v-mn)/(mx-mn):.5})})();window.__tick=N.map(function(n,i){return n[0]+' '+st.p[i].toFixed(1)}).join('　');if(tv>lastTot+1)Stage.mood('happy');else if(tv<lastTot-1)Stage.mood('sad');lastTot=tv;if(msg!=null)$('news').innerHTML=msg;$('day').textContent='第 '+st.d+' / '+DAYS+' 天';$('cash').textContent=Math.floor(st.cash);$('tot').textContent=Math.floor(val(st.cash,st.own));
+ $('list').innerHTML=N.map(function(n,i){var h=st.h[i],ch=h.length>1?(h[h.length-1]/h[h.length-2]-1)*100:0;return '<div class="sk"><div class="h"><b><span class="ic" style="background:'+n[1]+'">'+n[0][0]+'</span>'+n[0]+'</b><span>'+st.p[i].toFixed(1)+' <small class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'涨 ':'跌 ')+Math.abs(ch).toFixed(1)+'%</small></span></div><canvas id="g'+i+'"></canvas><div class="a"><span class="own">有 '+st.own[i]+' 股</span><button data-b="'+i+'" data-n="1">买 1</button><button data-b="'+i+'" data-n="10">买 10</button><button data-s="'+i+'">全卖</button></div></div>'}).join('');
+ N.forEach(function(n,i){var c=$('g'+i),w=c.clientWidth,hh=46;c.width=w*devicePixelRatio;c.height=hh*devicePixelRatio;var x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);var h=st.h[i],mn=Math.min.apply(0,h),mx=Math.max.apply(0,h);if(mx-mn<1){mx+=.5;mn-=.5}x.strokeStyle=n[1];x.lineWidth=2;x.beginPath();h.forEach(function(v,k){var px=k/(Math.max(h.length-1,DAYS/2))*(w-4)+2,py=hh-4-(v-mn)/(mx-mn)*(hh-8);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
  $('list').querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){var i=+b.dataset.b,n=+b.dataset.n,c=n*st.p[i];if(st.d>DAYS)return;if(c>st.cash){n=Math.floor(st.cash/st.p[i]);c=n*st.p[i]}if(n<=0){toast('鱼干不够了');return}st.cash-=c;st.own[i]+=n;S.tone(520,.08,'triangle',.06);draw()}});
  $('list').querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){var i=+b.dataset.s;if(!st.own[i]||st.d>DAYS)return;st.cash+=st.own[i]*st.p[i];st.own[i]=0;S.tone(380,.1,'triangle',.06);draw()}})}
 function next(){if(st.d>=DAYS){end();return}st.d++;var eff=[0,0,0,0],msg='';
@@ -83,5 +85,5 @@ function end(){var me=val(st.cash,st.own),bl=val(st.blind.cash,st.blind.own),lz=
  panel('<h3>收盘了</h3>'+rank.map(function(r,k){return '<p>'+(k+1)+'. '+r[0]+'：<b style="color:var(--g)">'+Math.floor(r[1])+'</b> 鱼干</p>'}).join('')+'<p>'+t+'</p><p class="mut">懒猫开头就把钱分成四份买好，然后去睡觉了。股价每天乱跳，追着新闻买卖，常常还不如懒猫。</p><p class="mut">最好成绩 '+best+' 鱼干</p>',function(){reset();$('next').textContent='下一天'});
  S.tone(place===0?880:330,.4,'triangle',.06)}
 $('next').onclick=next;
-sndBtn();reset();
+Stage.init($('stg'),'market');sndBtn();reset();
 </script></body></html>
