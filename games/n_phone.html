@@ -63,12 +63,37 @@ function loop(ts){dt=Math.min(.05,(ts-last)/1000);last=ts;
  if(started&&!over){tl-=dt;if(tl<=0){tl=0;end()}var sp=70+done*6;parts.forEach(function(q){q.x-=sp*dt});parts=parts.filter(function(q){return q.x>-50});
   var mx=0;parts.forEach(function(q){mx=Math.max(mx,q.x)});while(parts.length<10||mx<W){mx=Math.max(mx,W*.9)+rnd(70,110);addPart(mx)}hud()}
  draw();requestAnimationFrame(loop)}
-function draw(){shake=Math.max(0,shake-dt);cx.fillStyle=shake>0?'#2b1420':'#0d1126';cx.fillRect(0,0,W,H);
- if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('按订单单从传送带上点对零件',W/2,H/2-10);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('点错扣 2 秒，装好一台加 3 秒。点一下开始',W/2,H/2+18);return}
- cx.fillStyle='#1c2347';cx.fillRect(10,10,W-20,H*.3);cx.fillStyle='#9aa6cf';cx.font='13px system-ui';cx.textAlign='left';cx.fillText('订单',22,30);
- KINDS.forEach(function(k,i){var x=22+i*(W-44)/3,w=(W-44)/3-8;cx.fillStyle=got[i]!==null?'#1f4d36':'#262f5c';cx.fillRect(x,42,w,H*.3-48);cx.fillStyle=k.c;cx.font='bold 17px system-ui';cx.textAlign='center';cx.fillText(k.v[order[i]],x+w/2,42+(H*.3-48)/2+6);cx.font='12px system-ui';cx.fillStyle='#9aa6cf';cx.fillText(got[i]!==null?'已装':'要装',x+w/2,42+(H*.3-48)-8)});
- for(var r=0;r<2;r++){cx.fillStyle='#14193a';cx.fillRect(0,rowY(r)-32,W,64)}
- parts.forEach(function(q){var k=KINDS[q.ki],y=rowY(q.row);cx.fillStyle=k.c;cx.globalAlpha=.9;cx.fillRect(q.x-38,y-22,76,44);cx.globalAlpha=1;cx.fillStyle='#10152a';cx.font='bold 14px system-ui';cx.textAlign='center';cx.fillText(k.v[q.vi],q.x,y+5)});
- if(msgT>0){msgT-=dt;cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='bold 20px system-ui';cx.fillText(msg,W/2,H*.4+8)}}
+var belt=0,pops=[];
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function icon(ki,vi,x,y,s){cx.save();cx.translate(x,y);cx.lineWidth=2;
+ if(ki===0){var w=[10,13,16][vi]*s,h=18*s;cx.fillStyle='#1b2a55';cx.strokeStyle='#9cd0ff';rr(-w,-h,w*2,h*2,3);cx.fill();cx.stroke();cx.fillStyle='rgba(120,190,255,.5)';cx.fillRect(-w+3,-h+3,w*.9,h*.7);if(vi===2){cx.strokeStyle='#9cd0ff';cx.beginPath();cx.moveTo(0,-h);cx.lineTo(0,h);cx.stroke()}}
+ else if(ki===1){var bw=[12,20,16][vi]*s;cx.fillStyle='#16392a';cx.strokeStyle='#8af0b8';rr(-bw,-8*s,bw*2,16*s,3);cx.fill();cx.stroke();cx.fillStyle='#8af0b8';cx.fillRect(bw,-3*s,3,6*s);if(vi===2){cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(0,0,5*s,0,7);cx.fill()}else{cx.fillStyle='#8af0b8';cx.fillRect(-bw+3,-5*s,bw*2-6,10*s)}}
+ else{var n=[1,3,1][vi];cx.fillStyle='#3a2f10';cx.strokeStyle='#ffd070';rr(-12*s,-12*s,24*s,24*s,5);cx.fill();cx.stroke();for(var q=0;q<n;q++){var oy=n===3?(q-1)*8*s:0;cx.fillStyle='#111';cx.strokeStyle='#ffd070';cx.beginPath();cx.arc(0,oy,4*s,0,7);cx.fill();cx.stroke()}
+  if(vi===2){cx.fillStyle='#ffd070';cx.beginPath();cx.moveTo(-10*s,-10*s);cx.lineTo(-6*s,-17*s);cx.lineTo(-2*s,-10*s);cx.moveTo(10*s,-10*s);cx.lineTo(6*s,-17*s);cx.lineTo(2*s,-10*s);cx.fill()}}
+ cx.restore()}
+function draw(){shake=Math.max(0,shake-dt);var sx=shake>0?(Math.random()-.5)*8:0;cx.save();cx.translate(sx,0);
+ var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0d1126');g.addColorStop(1,'#1a1f3d');cx.fillStyle=shake>0?'#2b1420':g;cx.fillRect(-10,0,W+20,H);
+ cx.fillStyle='rgba(255,255,255,.04)';for(var wx=0;wx<W;wx+=60)cx.fillRect(wx,0,2,H*.4);
+ if(started&&!over)belt=(belt+(70+done*6)*dt)%28;
+ // 订单：左边画手机，右边三个零件格
+ var oh=H*.3;cx.fillStyle='#1c2347';rr(10,10,W-20,oh,12);cx.fill();cx.fillStyle='#9aa6cf';cx.font='13px system-ui';cx.textAlign='left';cx.fillText('订单',24+Math.min(70,oh*.5)+14,28);
+ var pw=Math.min(70,oh*.5),ph=oh-30;cx.save();cx.translate(24+pw/2,20+ph/2+4);cx.fillStyle='#0b0f22';cx.strokeStyle='#5a6aaa';cx.lineWidth=3;rr(-pw/2,-ph/2,pw,ph,10);cx.fill();cx.stroke();
+ var f0=started&&got[0]!==null,f1=started&&got[1]!==null,f2=started&&got[2]!==null;
+ cx.fillStyle=f0?'rgba(120,190,255,.55)':'rgba(255,255,255,.05)';rr(-pw/2+5,-ph/2+8,pw-10,ph*.6,4);cx.fill();
+ cx.fillStyle=f1?'#8af0b8':'rgba(255,255,255,.06)';rr(-pw/2+8,ph*.12,pw-16,ph*.2,3);cx.fill();
+ cx.fillStyle=f2?'#ffd070':'rgba(255,255,255,.08)';cx.beginPath();cx.arc(pw/2-12,-ph/2+14,5,0,7);cx.fill();cx.restore();
+ var ox=24+pw+14,ow=(W-ox-22)/3;
+ KINDS.forEach(function(k,i){var x=ox+i*ow,w=ow-8,y=36,h=oh-34,have=started&&got[i]!==null;cx.fillStyle=have?'#1f4d36':'#262f5c';rr(x,y,w,h,8);cx.fill();
+  cx.strokeStyle=k.c;cx.lineWidth=have?2.5:1;rr(x,y,w,h,8);cx.stroke();
+  if(started){icon(i,order[i],x+w/2,y+h/2-6,Math.min(1.2,h/80));cx.fillStyle=k.c;cx.font='bold 13px system-ui';cx.textAlign='center';cx.fillText(k.v[order[i]],x+w/2,y+h-7);if(have){cx.fillStyle='#8af0b8';cx.font='bold 22px system-ui';cx.fillText('OK',x+w/2,y+h/2)}}});
+ // 传送带
+ for(var r=0;r<2;r++){var y=rowY(r);cx.fillStyle='#2a2f4a';cx.fillRect(0,y-34,W,68);cx.fillStyle='#14182e';cx.fillRect(0,y-30,W,60);
+  cx.fillStyle='#232a4a';for(var bx=-28+belt;bx<W;bx+=28)cx.fillRect(bx,y-30,3,60);
+  cx.fillStyle='#4a5180';cx.fillRect(0,y+30,W,4);cx.fillStyle='#707aa8';for(var rx=10;rx<W;rx+=70){cx.beginPath();cx.arc(rx,y+36,5,0,7);cx.fill()}}
+ if(!started){cx.fillStyle='rgba(8,10,24,.7)';cx.fillRect(0,0,W,H);cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='bold 20px system-ui';cx.fillText('按订单从传送带上点对零件',W/2,H*.2);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('点错扣 2 秒，装好一台加 3 秒。点一下开始',W/2,H*.2+28);cx.restore();return}
+ parts.forEach(function(q){var k=KINDS[q.ki],y=rowY(q.row);cx.fillStyle='rgba(0,0,0,.35)';rr(q.x-36,y-18,76,44,8);cx.fill();cx.fillStyle='#e6c88a';rr(q.x-38,y-24,76,46,8);cx.fill();cx.fillStyle='#c9a56a';cx.fillRect(q.x-38,y-24,76,6);
+  cx.fillStyle=k.c;cx.fillRect(q.x-38,y-6,76,3);icon(q.ki,q.vi,q.x-14,y+2,.7);cx.fillStyle='#2a1d00';cx.font='bold 12px system-ui';cx.textAlign='left';cx.fillText(k.v[q.vi],q.x-2,y+14)});
+ if(msgT>0){msgT-=dt;cx.globalAlpha=Math.min(1,msgT*2);cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='bold 22px system-ui';cx.fillText(msg,W/2,H*.4+8);cx.globalAlpha=1}
+ cx.restore()}
 size();sndBtn();hud();addEventListener('resize',size);requestAnimationFrame(loop);
 </script></body></html>
