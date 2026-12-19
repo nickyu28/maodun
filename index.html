@@ -848,6 +848,7 @@
 
         /* ══ 猫盾寻宝仓库页（作者 12-19 界面审查）：跟 3D 大厅一个风格，夜空加草地，卡片选难度，格子有东西的样子 ══ */
         @keyframes gxIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+        @keyframes gxFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes gxStars { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 160px 80px, -120px 60px, 0 0; } }
         @keyframes gxPulse { 0%, 100% { box-shadow: 0 4px 0 #8e2420, 0 0 0 rgba(255,120,90,0); } 50% { box-shadow: 0 4px 0 #8e2420, 0 0 22px rgba(255,120,90,.75); } }
         @keyframes gxPop { 0% { transform: scale(1); } 45% { transform: scale(1.09); } 100% { transform: scale(1.03); } }
@@ -857,7 +858,7 @@
                 radial-gradient(circle at 20% 15%, rgba(255,255,255,.9) 0 1px, transparent 2px) 0 0 / 90px 90px,
                 radial-gradient(circle at 70% 40%, rgba(255,240,180,.8) 0 1.2px, transparent 2.4px) 0 0 / 130px 130px,
                 linear-gradient(180deg, #14183a 0%, #2a2f64 38%, #4b5d8f 62%, #3f7d52 62.2%, #2d5e3d 100%);
-            animation: gxIn .35s ease-out, gxStars 60s linear infinite;
+            animation: gxFade .35s ease-out, gxStars 60s linear infinite;
             color: #eef;
         }
         #screen-garage:not(.hidden)::before {   /* 月亮 */
@@ -877,7 +878,7 @@
         #screen-garage .inv-section-title { color: #cfd8ff; font-weight: bold; letter-spacing: 2px; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
         #screen-garage #garage-hunt-setup {
             background: rgba(10,14,40,.55); border: 1px solid rgba(160,180,255,.35); border-radius: 14px; padding: 8px 10px 10px;
-            backdrop-filter: blur(3px); animation: gxIn .45s ease-out .05s both;
+            backdrop-filter: blur(3px); animation: gxFade .45s ease-out .05s both;
         }
         #screen-garage #garage-hunt-setup .inv-section-title { text-align: center; margin-bottom: 6px; }
         .gx-chars { display: flex; gap: 10px; justify-content: center; margin: 0 0 8px; }
@@ -902,12 +903,17 @@
         #screen-garage .map-select label b { font-size: 13px; color: #fff; }
         #screen-garage .map-select label small { font-size: 10px; opacity: .8; }
         #screen-garage .map-select label:has(input:checked) { animation: gxPop .3s ease-out forwards; background: rgba(255,255,255,.24); border-color: #ffe27a; box-shadow: 0 0 16px rgba(255,226,122,.65); }
+        .gx-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin: 4px 0 0; padding: 8px 12px 10px;  background: linear-gradient(180deg, rgba(20,30,50,0), rgba(20,30,50,.85) 30%); }
+        .gx-actions button { margin: 0 !important; }
+        body.pad-ui .gx-actions { display: contents; }
+        @media (min-height: 700px) { #screen-garage .map-select label { flex-direction: row; justify-content: center; gap: 8px; padding: 4px 6px; } #screen-garage .map-select label > span, #screen-garage .map-select label > div { text-align: left; } #screen-garage .map-select label svg { width: 26px; height: 26px; } }
+        @media (min-height: 700px) { #screen-garage #garage-stash-container { max-height: min(42vh, 185px); } }
         #screen-garage #garage-recipe-btn { border-radius: 16px !important; padding: 6px 18px !important; box-shadow: 0 3px 0 #3a2380; }
         #screen-garage #garage-active-inv, #screen-garage #garage-stash-container {
             background: linear-gradient(180deg, rgba(60,40,24,.92), rgba(40,26,16,.94)); border: 3px solid #8a5a2b; border-radius: 12px; box-shadow: inset 0 0 14px rgba(0,0,0,.6), 0 4px 0 #3b2412;
         }
-        #screen-garage #garage-active-inv { animation: gxIn .45s ease-out .12s both; }
-        #screen-garage #garage-stash-container { animation: gxIn .45s ease-out .2s both; }
+        #screen-garage #garage-active-inv { animation: gxFade .45s ease-out .12s both; }
+        #screen-garage #garage-stash-container { animation: gxFade .45s ease-out .2s both; }
         #screen-garage #garage-stash-container::-webkit-scrollbar-thumb { background: #b98a52; }
         #screen-garage .slot { background: rgba(0,0,0,.28); border: 2px dashed rgba(255,220,160,.28); transition: transform .12s, box-shadow .12s, border-color .12s; border-radius: 8px; }
         #screen-garage .slot:empty { background: radial-gradient(circle at 50% 56%, rgba(255,220,160,.18) 0 5px, transparent 6px), radial-gradient(circle at 35% 38%, rgba(255,220,160,.14) 0 3px, transparent 4px), radial-gradient(circle at 65% 38%, rgba(255,220,160,.14) 0 3px, transparent 4px), rgba(0,0,0,.3); }
@@ -920,7 +926,7 @@
         #screen-garage > button { border-radius: 16px; border: none; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
         #screen-garage #start-game-btn { background: linear-gradient(#ff7a5c, #e0483a); border-radius: 22px; font-weight: bold; letter-spacing: 4px; animation: gxPulse 1.8s ease-in-out infinite; }
         #screen-garage > div[style*="e6a23c"] { color: #ffd78a !important; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
-        #screen-garage #shop-modal { background: linear-gradient(#fff8e8, #f1e2bd); border: 3px solid #8a5a2b; border-radius: 14px; animation: gxIn .25s ease-out; color: #432; }
+        #screen-garage #shop-modal { background: linear-gradient(#fff8e8, #f1e2bd); border: 3px solid #8a5a2b; border-radius: 14px; animation: gxFade .25s ease-out; color: #432; }
         #screen-garage #shop-modal .shop-item { background: #fffdf5; border: 2px solid #d8c08c; border-radius: 10px; transition: transform .12s; }
         #screen-garage #shop-modal .shop-item:hover { transform: translateY(-2px); background: #fff3c9; }
         @media (max-width: 560px) {
@@ -1586,12 +1592,14 @@
                 <div id="garage-stash-container"></div>
             </div>
             <div id="sell-btn-container"></div>
-            <button id="garage-shop-btn" onclick="document.getElementById('shop-modal').classList.remove('hidden')">打开商店</button>
         </div>
-        <div style="font-size:12px; color:#e6a23c; margin:4px 0;">宝物放不进背包 —— 只有商店买的道具能带上场</div>
-        <button onclick="bookOpen()" style="background:#5e35b1; color:#fff; border:none;">图鉴</button>
-        <button onclick="tidyAll()" style="background:#607d8b; color:#fff; border:none;">一键整理</button>
-        <button id="start-game-btn" onclick="requestEnterMap()">开始游戏</button>
+        <div style="font-size:12px; color:#e6a23c; margin:2px 0;">宝物放不进背包 —— 只有商店买的道具能带上场</div>
+        <div class="gx-actions">
+            <button id="garage-shop-btn" onclick="document.getElementById('shop-modal').classList.remove('hidden')">打开商店</button>
+            <button onclick="bookOpen()" style="background:#5e35b1; color:#fff; border:none;">图鉴</button>
+            <button onclick="tidyAll()" style="background:#607d8b; color:#fff; border:none;">一键整理</button>
+            <button id="start-game-btn" onclick="requestEnterMap()">开始游戏</button>
+        </div>
         <div id="book-modal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,.55);
              z-index:60; display:flex; align-items:center; justify-content:center;">
             <div style="background:#fff; border-radius:10px; padding:16px; width:min(92vw,430px);
@@ -1931,7 +1939,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-240';
+        const GAME_VERSION = '2026.11.5-241';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。

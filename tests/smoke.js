@@ -14658,8 +14658,7 @@ async function enterExit(tab, key) {
                     await T.eval(`window.__S.length = 0; WLN.host = true; wnOn({ type: 'WL_HELLO', sender: '丙' }); true;`);
                     let sn = await J(`window.__S.length ? window.__S[0] : null`);
                     if (!sn || sn.type !== 'WL_MOD' || !(sn.n.length && sn.h.length)) bad.push('房主没回整份 ' + JSON.stringify(sn).slice(0, 150));
-                    await T.eval(`window.__S.length = 0; WLN.host = false; wnOn({ type: 'WL_HELLO', sender: '丙' }); true;`);
-                    if ((await T.eval(`window.__S.length`)) !== 0) bad.push('不是房主也回了');
+                    if ((await T.eval(`window.__S.length = 0; WLN.host = false; wnOn({ type: 'WL_HELLO', sender: '丙' }); window.__S.length`)) !== 0) bad.push('不是房主也回了');
                 }
             } catch (e) { bad.push('异常 ' + e.message); } }
             await T.close();
