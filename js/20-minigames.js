@@ -72,8 +72,8 @@ MG.reg({id:'n_pass',name:'密码关',cat:'挑战',desc:'起个密码，规则一
 MG.reg({id:'n_robot',name:'人机验证',cat:'挑战',desc:'一关关证明你不是机器人。',how:'照着每关的要求做。',ctl:'',btns:['',''],frame:'games/n_robot.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_circle',name:'套猫圈',cat:'挑战',desc:'猫在乱跑，画个圈把它套住。',how:'画一圈，圈要合上，别太大。',ctl:'',btns:['',''],frame:'games/n_circle.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_flag',name:'凭记忆画国旗',cat:'挑战',desc:'不看原图，把国旗涂出来。',how:'选颜色，涂格子。',ctl:'',btns:['',''],frame:'games/n_flag.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_guess',name:'猜数字',cat:'挑战',desc:'猜一个真实的数字，每次猜完猫说大了还是小了。',how:'填一个数，点猜。七次机会。',ctl:'',btns:['',''],frame:'games/n_guess.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_button',name:'猫说',cat:'挑战',desc:'猫下命令，你在限时里按对按钮，有时候命令是别按。',how:'看命令，点对的按钮。',ctl:'',btns:['',''],frame:'games/n_button.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_guess',name:'猜数字',cat:'挑战',desc:'猫在尺子上走，你拖它选个数，鱼落下去告诉你大了还是小了。',how:'左右拖猫选个数，松手扔鱼。七次机会。',ctl:'',btns:['',''],frame:'games/n_guess.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_button',name:'猫说',cat:'挑战',desc:'猫在台上下命令，你在限时里点对毛线球，有时候命令是别按。',how:'看猫的命令，点地上对的毛线球。',ctl:'',btns:['',''],frame:'games/n_button.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_suspect',name:'谁偷了鱼',cat:'挑战',desc:'看线索，找出偷鱼的猫。',how:'点线索，选嫌疑猫。',ctl:'',btns:['',''],frame:'games/n_suspect.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_dark',name:'别被套路',cat:'挑战',desc:'只买一袋猫粮，躲开商城的套路。',how:'照任务买，看清每个按钮。',ctl:'',btns:['',''],frame:'games/n_dark.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_chain',name:'连锁反应',cat:'动作',desc:'点一下炸开，看能连上多少。',how:'点一次，等它连锁。',ctl:'',btns:['',''],frame:'games/n_chain.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
@@ -83,7 +83,7 @@ MG.reg({id:'o_brick',name:'猫爪打砖块',cat:'动作',desc:'打砖块，连�
 MG.reg({id:'o_dash',name:'冲刺猫闯关',cat:'动作',desc:'跑酷闯关，每日一关，还能跟自己的影子比。',how:'左右走，跳，冲刺。',ctl:'',btns:['',''],frame:'games/o_dash.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_stim',name:'越来越吵',cat:'放置',desc:'点一下，买升级，越来越热闹。',how:'点按钮，攒够了就买。',ctl:'',btns:['',''],frame:'games/n_stim.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_spend',name:'花光猫老板的钱',cat:'放置',desc:'两千亿鱼干，看你能不能花光。',how:'点买，点卖。',ctl:'',btns:['',''],frame:'games/n_spend.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'n_fold',name:'对折一张纸',cat:'放置',desc:'给你一个高度，猜纸要折几次才够高。',how:'点加减选折几次，再点确定。',ctl:'',btns:['',''],frame:'games/n_fold.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'n_fold',name:'对折一张纸',cat:'放置',desc:'给你一个高度，先折再量，看纸叠起来有没有它高。',how:'点纸折一下，折够了点量一量。',ctl:'',btns:['',''],frame:'games/n_fold.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_xiu',name:'修仙放置',cat:'放置',desc:'打坐修炼，路上有奇遇，修高了能转世。',how:'点打坐，攒灵气突破。',ctl:'',btns:['',''],frame:'games/o_xiu.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_trolley',name:'猫镇电车',cat:'选择',desc:'开电车换道，吃鱼干，躲石头。',how:'点左右半屏，或者按方向键。',ctl:'',btns:['',''],frame:'games/n_trolley.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_settle',name:'来评评理',cat:'选择',desc:'两句话只有一句对，限时选出对的。',how:'点你觉得对的那句。',ctl:'',btns:['',''],frame:'games/n_settle.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
