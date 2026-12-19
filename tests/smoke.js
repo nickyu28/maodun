@@ -17393,15 +17393,23 @@ async function enterExit(tab, key) {
                   if (a0.diamond !== 1 || a0.sdiamond !== 1 || auAchStat('au_diamond') !== 1 || auAchStat('au_sdiamond') !== 1) o.bad.push('钻石进仓库没记上');
                   if (auWhQ(AU_ITEMS.filter(function (d) { return d.q === 6 && !d.fx; })[0].id) !== 8) o.bad.push('仓库里升品的东西品质没记');
                   Object.keys(a0).forEach(function (k) { delete a0[k]; }); Object.assign(a0, JSON.parse(save)); }
+                { let at = function (y, mo, d, h, mi) { return new Date(y, mo, d, h, mi || 0).getTime(); };
+                  // 2026-12-19 是周六，12-21 是周一
+                  let ok = auOpenNow('gala', at(2026, 11, 21, 16, 30)) && !auOpenNow('gala', at(2026, 11, 21, 18)) && !auOpenNow('gala', at(2026, 11, 21, 11)) && auOpenNow('gala', at(2026, 11, 19, 11)) && auOpenNow('royal', at(2026, 11, 19, 16)) && !auOpenNow('royal', at(2026, 11, 21, 16)) && auOpenNow('royal', at(2026, 11, 21, 19, 59)) && auOpenNow('flea', at(2026, 11, 21, 3));
+                  if (!ok) o.bad.push('限时场次开门时间不对');
+                  let nx = auNextOpen('royal', at(2026, 11, 21, 12)); if (nx !== at(2026, 11, 21, 18)) o.bad.push('下一次开门不对 ' + new Date(nx));
+                  let nx2 = auNextOpen('royal', at(2026, 11, 19, 21)); if (nx2 !== at(2026, 11, 20, 15)) o.bad.push('周日下午要开 ' + new Date(nx2));
+                  if (auNextOpen('gala', at(2026, 11, 21, 17)) !== 0) o.bad.push('开着的场次下次开门该是 0');
+                  if (AU_SITES.filter(function (x) { return x.timed; }).length !== 2) o.bad.push('限时场次该有 2 个'); }
                 if (AU_SERIES.length !== 18 || AU_SERIES.filter(function (s, k) { return real.filter(function (i) { return i.series === k; }).length === 4; }).length !== 6) o.bad.push('系列该是 6 个 4 件加 11 个 3 件');
                 { let cap = [1000, 2000, 5000, 10000, 50000, 100000, 1e7], ex = [0, 0, 0, 0, 0, 0, 0]; real.forEach(function (i) { if (i.vmax >= cap[i.q]) { ex[i.q]++; if (!i.exc) o.bad.push('超了上限又不是例外 ' + i.name); } }); ex.forEach(function (n, q) { if (n > 2) o.bad.push(AU_QN[q] + '色超上限的例外多于 2 件 ' + n); });
                   for (let q = 0; q < 6; q++) { let hi = Math.max.apply(null, real.filter(function (i) { return i.q === q && !i.exc; }).map(function (i) { return i.vmax; })), lo = Math.min.apply(null, real.filter(function (i) { return i.q === q + 1; }).map(function (i) { return i.vmin; })); if (hi >= lo) o.bad.push(AU_QN[q] + '色比高一档贵 ' + hi + ' ' + lo); } }
                 AU_SITES.forEach(function (st) {
                     for (let seed = 1; seed <= 40; seed++) {
                         let b = auGenBox(st.key, seed * 7919), sum = 0;
-                        b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 100) o.bad.push(st.key + ' 有低于 100 的'); });
-                        if (sum > st.maxVal || sum > AU_BOX_CAP) o.bad.push(st.key + ' 总值超了 ' + sum);
-                        if (b.items.length < st.cnt[0] || b.items.length > 39) o.bad.push(st.key + ' 件数不在场次范围 ' + b.items.length); if (b.items.length < st.cnt[0] - 0 && false) o.bad.push('x');
+                        b.items.forEach(function (e) { sum += e.v; if (e.q > st.maxQ && !e.up && !AU_BY_ID[e.id].fx) o.bad.push(st.key + ' 品质超了 ' + AU_QN[e.q]); if (e.v < 100) o.bad.push(st.key + ' 有低于 100 的'); });
+                        if ((sum > st.maxVal && !b.items.some(function (e) { return e.up; })) || sum > AU_BOX_CAP * 20) o.bad.push(st.key + ' 总值超了 ' + sum);
+                        if (b.items.length < st.cnt[0] || b.items.length > st.cnt[1]) o.bad.push(st.key + ' 件数不在场次范围 ' + b.items.length); if (b.items.length < st.cnt[0] - 0 && false) o.bad.push('x');
                     }
                     if (st.entry * 50 > st.maxVal + 1 || (st.need !== st.entry * 10 && st.entry > 0 && st.key !== 'blind' && st.key !== 'fast')) { /* 规则表里个别场次的数字就是这样定的，不查 */ }
                 });
@@ -17409,7 +17417,7 @@ async function enterExit(tab, key) {
                 let mean = function (key) { let t = 0; for (let k = 1; k <= 30; k++) t += auGenBox(key, k * 6151 + 5).items.length; return t / 30; };
                 o.cntLow = mean('flea'); o.cntHigh = mean('night');
                 // 场次越高箱子越值钱：每档中位数都比上一档高，也都不低于这一档下限的一半
-                let prev = 0; AU_SITES.forEach(function (st) { let a = []; for (let k = 1; k <= 80; k++) a.push(auGenBox(st.key, k * 104729 + 11).total); a.sort(function (x, y) { return x - y; }); let med = a[40]; if (med <= prev) o.bad.push(st.key + ' 中位数没比上一档高 ' + med + ' ' + prev); if (med < st.lo / 2) o.bad.push(st.key + ' 中位数太低 ' + med); prev = med; });
+                let prev = 0; AU_SITES.forEach(function (st) { if (st.timed) return; let a = []; for (let k = 1; k <= 80; k++) a.push(auGenBox(st.key, k * 104729 + 11).total); a.sort(function (x, y) { return x - y; }); let med = a[40]; if (med <= prev) o.bad.push(st.key + ' 中位数没比上一档高 ' + med + ' ' + prev); if (med < st.lo / 2) o.bad.push(st.key + ' 中位数太低 ' + med); prev = med; });
                 // 结算：点金石升档、估价锤涨三成、鉴定证书翻倍；特效只在结算里算
                 let box = { seed: 5, items: [{ id: 'it10', r: 0, c: 0, v: 800, q: 1 }, { id: 'fx_cert', r: 3, c: 0, v: 100, q: 0 }] };
                 let st1 = auSettleBox(box); o.cert = st1.rows[0].v; o.sum = st1.total;

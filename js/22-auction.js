@@ -7,7 +7,7 @@ function auQL(q) { return q >= 7 ? AU_QN[q] : AU_QN[q] + '色'; }
 const AU_QCOL = ['#9e9e9e', '#eceff1', '#66bb6a', '#42a5f5', '#ab47bc', '#ffb300', '#e53935', '#00e5ff', '#ff6ec7'];
 // 每个品质的价值上限：灰低于 1000，白低于 2000，绿低于 5000，蓝低于 1 万，紫低于 5 万，金低于 10 万，红低于 1000 万。低品质比高品质便宜，每个品质最多 2 件例外
 const AU_QRANGE = [[100, 990], [1000, 1990], [2000, 4990], [5000, 9990], [10000, 49000], [50000, 99000], [100000, 9900000], [10000000, 99000000], [100000000, 990000000]];
-const AU_MIN_VALUE = 100, AU_BOX_CAP = 20000000;
+const AU_MIN_VALUE = 100, AU_BOX_CAP = 60000000;
 // 轮廓：用字符串行画，# 是占格。长方形 1×1 到 4×6，再加 L、T、U 这类怪形状
 const AU_ODD = [
     ['#.', '#.', '##'], ['.#', '.#', '##'], ['###', '.#.'], ['###', '.#.', '.#.'], ['#.#', '###'], ['##.', '.##'], ['.##', '##.'],
@@ -288,15 +288,43 @@ const AU_SITES = [
     { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'round', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 },
     { key: 'lux', cnt: [24, 32], lo: 500000, name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 5000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
     { key: 'black', cnt: [28, 36], lo: 2000000, name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 15000000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
-    { key: 'night', cnt: [30, 39], lo: 5000000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 }
+    { key: 'night', cnt: [30, 39], lo: 5000000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 },
+    // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，至尊夜宴红色多、升品机会翻倍
+    { key: 'gala', cnt: [24, 32], lo: 800000, name: '黄金拍卖会', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 6000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
+    { key: 'royal', cnt: [32, 40], lo: 8000000, name: '至尊夜宴', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 40000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5, timed: true, upMul: 2 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // 各档品质权重，灰白绿蓝紫金红。越高的场次红金越多
-const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [10, 14, 20, 22, 18, 10, 6], high: [1, 3, 8, 15, 24, 26, 23], black: [0, 1, 2, 5, 12, 30, 50], night: [0, 0, 0, 2, 6, 27, 65] };
-const AU_SITE_QW = { flea: 'low', junk: 'low', normal: 'mid', fast: 'mid', blind: 'mid', antique: 'midhigh', jewel: 'midhigh', lux: 'high', black: 'black', night: 'night' };
+const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [10, 14, 20, 22, 18, 10, 6], high: [1, 3, 8, 15, 24, 26, 23], black: [0, 1, 2, 5, 12, 30, 50], night: [0, 0, 0, 2, 6, 27, 65], gala: [2, 4, 10, 18, 26, 30, 10], royal: [0, 0, 0, 1, 3, 20, 76] };
+const AU_SITE_QW = { flea: 'low', junk: 'low', normal: 'mid', fast: 'mid', blind: 'mid', antique: 'midhigh', jewel: 'midhigh', lux: 'high', black: 'black', night: 'night', gala: 'gala', royal: 'royal' };
 // 一箱：15 行 30 列，东西不转方向。东西件数在 11 到 39 件之间，越高的场次件数越多（每个场次有自己的范围 cnt）。
 // 先抽一个目标总值（lo 到上限之间），多摆几份挑最接近的；总值不超过场次上限，品质不超过场次上限，每件不低于 100
+// ── 限时场次：按玩家本地时间。每天哪几个钟点开、周六周日再加哪几个钟点，都写在这里，以后好改 ──
+// 数字是 [开始钟点, 结束钟点]，结束的那个钟点开始就关
+const AU_TIMED = { gala: { daily: [[16, 18]], weekend: [[10, 12]] }, royal: { daily: [[18, 20]], weekend: [[15, 17]] } };
+function auWindows(key, d) {
+    let t = AU_TIMED[key]; if (!t) return []; let we = d.getDay() === 0 || d.getDay() === 6;
+    return t.daily.concat(we ? t.weekend : []).slice().sort(function (a, b) { return a[0] - b[0]; });
+}
+// 现在开不开。now 毫秒，测试可以传
+function auOpenNow(key, now) {
+    if (!AU_TIMED[key]) return true; let d = new Date(now === undefined ? Date.now() : now), h = d.getHours() + d.getMinutes() / 60;
+    return auWindows(key, d).some(function (w) { return h >= w[0] && h < w[1]; });
+}
+// 下一次开门的时间（毫秒）。开着就返回 0
+function auNextOpen(key, now) {
+    if (auOpenNow(key, now)) return 0;
+    let n = now === undefined ? Date.now() : now, d0 = new Date(n);
+    for (let k = 0; k < 8; k++) {
+        let d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + k), best = null;
+        auWindows(key, d).forEach(function (w) { let t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), w[0]).getTime(); if (t > n && (best === null || t < best)) best = t; });
+        if (best !== null) return best;
+    }
+    return 0;
+}
+function auTimedText(key) { let t = AU_TIMED[key]; if (!t) return ''; let f = function (l) { return l.map(function (w) { return w[0] + ' 点到 ' + w[1] + ' 点'; }).join('、'); }; return '每天 ' + f(t.daily) + '，周六周日再加 ' + f(t.weekend); }
+function auLeftText(ms) { let m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h >= 24 ? Math.floor(h / 24) + ' 天 ' + (h % 24) + ' 小时' : h > 0 ? h + ' 小时 ' + (m % 60) + ' 分' : m + ' 分'; }
 // 冬天限定的东西只在 12 月到 2 月出现，按本地日期；测试可以设 AU_WINTER 为 1 或 0 强制
 function auWinter() { if (typeof AU_WINTER !== 'undefined' && AU_WINTER !== null) return !!AU_WINTER; let m = new Date().getMonth(); return m === 11 || m <= 1; }
 function auGenBox(siteKey, seed) {
@@ -336,10 +364,10 @@ function auGenBox(siteKey, seed) {
 }
 // 升品：每件东西有一点机会升一档，中了再掷一次升第二档，最多升 2 次，最高到极光钻。升了品质、价值一起升。
 // 概率只在这里，玩家看不到。测试可以设 AU_UPP = [第一次, 第二次]
-var AU_UP1 = 0.0005, AU_UP2 = 0.02;
+var AU_UP1 = 0.00113, AU_UP2 = 0.095;
 function auUpVal(d, q, rnd) { let r = AU_QRANGE[q], b = auQBase(q, d.cells) * (0.85 + 0.3 * rnd()); return auNiceVal(Math.max(r[0], Math.min(r[1], b))); }
 function auRollUp(box, rnd) {
-    let p1 = typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[0] : AU_UP1, p2 = typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[1] : AU_UP2, t = 0;
+    let p1 = (typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[0] : AU_UP1 * (auSite(box.site).upMul || 1)), p2 = typeof AU_UPP !== 'undefined' && AU_UPP ? AU_UPP[1] : AU_UP2, t = 0;
     box.items.forEach(function (e) {
         let d = AU_BY_ID[e.id];
         if (!d.fx && rnd() < p1) { let up = rnd() < p2 ? 2 : 1, q2 = Math.min(8, e.q + up); up = q2 - e.q; if (up > 0) { e.up = up; e.q = q2; e.v = auUpVal(d, q2, rnd); } }

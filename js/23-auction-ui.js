@@ -2,7 +2,7 @@
 // 数据、结算、仓库、角色、破产金在 js/22-auction.js。这里是一整屏的界面：选角色选场次、拍卖、开箱动画、仓库。
 // 规则以 docs/queue-code1.md 第 2 条为准。手机和电脑都能点，系统要求减少动画时全部直接出结果。
 var auRoot = null, AUG = null, auTab = 'ven', auNote = '', auTm = [], auShown = null;
-const AUI_TIER = [0, 0, 1, 1, 1, 2, 2, 3, 4, 5];   // 每个场次摆哪一档信息卡的权重行
+const AUI_TIER = [0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 3, 5];   // 每个场次摆哪一档信息卡的权重行
 const AUI_TIERW = [[75, 22, 3], [60, 32, 8], [45, 40, 15], [35, 42, 23], [25, 45, 30], [20, 45, 35]];
 const AUI_TN = ['普通', '精良', '珍贵'];
 const AUI_AIN = ['小橘', '阿灰', '奶糖'], AUI_PERS = ['稳健', '冲动', '抠门', '托儿'];
@@ -390,7 +390,7 @@ function auNewGame(i, myRole) {
     return G;
 }
 function auEnterSite(i) {
-    let a = auA(), site = AU_SITES[i]; if (!site || a.assets < site.need) return;
+    let a = auA(), site = AU_SITES[i]; if (!site || a.assets < site.need || !auOpenNow(site.key)) return;
     if (AUG && AUG.timer) clearInterval(AUG.timer);
     a.assets -= site.entry; saveProgress();
     AUG = auNewGame(i);
@@ -526,6 +526,7 @@ function auEnter() {
     if (auRoot) return;
     nav('none'); document.getElementById('ui-layer').classList.add('hidden');
     let st = document.createElement('style'); st.id = 'au-style'; st.textContent = AUI_CSS; document.head.appendChild(st);
+    auOpenTick = setInterval(function () { if (auRoot && !AUG && auTab === 'ven') auRender(); }, 30000);
     auRoot = document.createElement('div'); auRoot.className = 'au'; auRoot.id = 'au-root'; document.body.appendChild(auRoot);
     auRoot.innerHTML = '<div class="wrap"><header><h1>拍卖行</h1><div class="money"><b id="au-assets">0</b><span>拍卖行资产</span></div><div class="tabs" id="au-tabs"></div></header><div id="au-note"></div><main id="au-view"></main></div>';
     auRoot.addEventListener('click', auClick);
@@ -539,9 +540,10 @@ function auTutPlay() {
     let L = MODE_RULES.auction.lines();
     showSysModal('拍卖行', L.map(function (t) { return '<div style="margin:4px 0;">' + t + '</div>'; }).join(''), [{ label: '知道了', onClick: function () { tutMark('auction'); } }]);
 }
+var auOpenTick = 0;
 function auExit() {
     if (!auRoot) return;
-    auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); AUG = null;
+    auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); AUG = null; if (auOpenTick) { clearInterval(auOpenTick); auOpenTick = 0; }
     removeEventListener('keydown', auEsc, true);
     let st = document.getElementById('au-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
     if (auRoot.parentNode) auRoot.parentNode.removeChild(auRoot);
@@ -582,7 +584,7 @@ function auRenderBox() { let el = auRoot && auRoot.querySelector('#au-boxhost');
 function auVVen() {
     let a = auA(), roles = auRoleList(), cur = a.role || 'counter';
     let ch = roles.map(function (c) { let pr = c.need ? c.have / c.need : 1; return '<button class="' + (cur === c.key ? 'on' : '') + '" data-a="char" data-v="' + c.key + '" ' + (c.done ? '' : 'disabled') + '><b>' + c.name + '</b><small>' + c.info + '</small>' + (c.done ? '' : '<small>' + c.task + '解锁，' + auFmt(c.have) + '/' + auFmt(c.need) + '</small><div class="bar"><i style="width:' + (pr * 100) + '%"></i></div>') + '</button>'; }).join('');
-    let vs = AU_SITES.map(function (v, i) { return '<button class="fadeup" style="animation-delay:' + i * 40 + 'ms" data-a="enter" data-v="' + i + '" ' + (a.assets < v.need ? 'disabled' : '') + '><b>' + v.name + '</b><span class="lvl">' + [0, 1, 2, 3, 4, 5].map(function (k) { return '<i class="' + (k <= AUI_TIER[i] ? 'f' : '') + '"></i>'; }).join('') + '</span><span><span class="tier">价值' + v.tier + '</span> <span class="tier md">' + (v.bid === 'shout' ? '喊价' : '每轮出价') + '</span>' + (v.blind ? ' <span class="tier">不亮价</span>' : '') + '</span><span class="mute">资产要求 ' + auFmt(v.need) + '</span><span class="mute">入场 ' + auFmt(v.entry) + '</span></button>'; }).join('');
+    let vs = AU_SITES.map(function (v, i) { return '<button class="fadeup" style="animation-delay:' + i * 40 + 'ms" data-a="enter" data-v="' + i + '" ' + (a.assets < v.need || !auOpenNow(v.key) ? 'disabled' : '') + '><b>' + v.name + '</b><span class="lvl">' + [0, 1, 2, 3, 4, 5].map(function (k) { return '<i class="' + (k <= AUI_TIER[i] ? 'f' : '') + '"></i>'; }).join('') + '</span><span><span class="tier">价值' + v.tier + '</span> <span class="tier md">' + (v.bid === 'shout' ? '喊价' : '每轮出价') + '</span>' + (v.blind ? ' <span class="tier">不亮价</span>' : '') + '</span>' + (v.timed ? '<span class="tier">限时</span> <span class="mute">' + (auOpenNow(v.key) ? '现在开着' : '还有 ' + auLeftText(auNextOpen(v.key) - Date.now()) + ' 开') + '，' + auTimedText(v.key) + '</span>' : '') + '<span class="mute">资产要求 ' + auFmt(v.need) + '</span><span class="mute">入场 ' + auFmt(v.entry) + '</span></button>'; }).join('');
     return '<details ' + (a.games ? '' : 'open') + '><summary>怎么玩</summary><ul><li>一局只拍一箱，箱子 15 行 30 列，开拍时什么都看不见。</li><li>信息卡三张挑一张，同一轮所有人都是同一档，一局能换 3 次。</li><li>喊价场有起拍价，只能按定好的几档加，6 秒没人跟就落锤。</li><li>每轮出价场没有起拍价，大家每轮偷偷出一个价一起亮，下一轮要比上轮最高价高。</li><li>第一名到了第二名的几倍就算碾压，立刻成交。有的场次不亮价，只看排名。</li><li>赚亏是箱子总值减出价减入场，金红也算。算完金红自动进仓库挂机，不能卖。仓库靠做任务变大。</li><li>场次越高，入场越贵，箱子越值钱，能开出的品质越高。</li><li>玩完钱不够再进这个场次，能领破产金，数目只看场次，每天 3 次。</li><li>图鉴随时能看，一共 ' + AU_ITEMS.length + ' 件，' + AU_FX.length + ' 件是特效道具。</li></ul></details>' +
         '<h2>选角色</h2><div class="chars">' + ch + '</div><h2>选场次</h2><div class="ven">' + vs + '</div><p class="mute">打了 ' + a.games + ' 局，拍下 ' + a.boxes + ' 箱，一共赚过 ' + auFmt(a.totalGain) + '。</p>';
 }
