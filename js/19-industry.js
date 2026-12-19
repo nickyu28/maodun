@@ -1160,7 +1160,7 @@
         // 第一次进来选世界规则（只能从悠闲升级到硬核）
         function indRuleAsk() { if (IND_SLOT === 'casual' || IND_SLOT === 'hard') indSetRule(IND_SLOT); else indAskRule(); }   // 选了存档位就不再问规则
         function indAskRule() {
-            showSysModal('猫盾工业：选一种玩法', '悠闲：种地做饭养动物，饿了渴了只会变慢，不会死。　　硬核：全部内容，饿死渴死都会死，有冶炼、电、核和火箭。　　荒野：空手上路，没有基地，自己盖房子过冬，一个人玩。　　悠闲以后能升级成硬核，硬核不能退回。', [
+            showSysModal('猫盾工业：选一种玩法', '<div style="margin:7px 0;padding:7px 10px;border-left:5px solid #43a047;background:rgba(0,0,0,.05);border-radius:4px;text-align:left;"><b style="color:#43a047;">悠闲</b>　种地做饭养动物，饿了渴了只会变慢，不会死。</div><div style="margin:7px 0;padding:7px 10px;border-left:5px solid #d84315;background:rgba(0,0,0,.05);border-radius:4px;text-align:left;"><b style="color:#d84315;">硬核</b>　全部内容，饿死渴死都会死，有冶炼、电、核和火箭。</div><div style="margin:7px 0;padding:7px 10px;border-left:5px solid #37474f;background:rgba(0,0,0,.05);border-radius:4px;text-align:left;"><b style="color:#37474f;">荒野</b>　空手上路，没有基地，自己盖房子过冬，一个人玩。</div><div style="font-size:12px;color:#888;text-align:left;">悠闲以后能升级成硬核，硬核不能退回。</div>', [
                 { label: '悠闲', color: '#43a047', onClick: function () { indSetRule('casual'); } },
                 { label: '硬核', color: '#d84315', onClick: function () { indSetRule('hard'); } },
                 { label: '荒野', color: '#37474f', onClick: function () { wlEnter(); } }   // 荒野 W2（19-industry-wild.js）
@@ -4089,6 +4089,8 @@
         function indRunToggle() { if (!ind) return; ind.runLock = !ind.runLock; indHudUpdate(); }
         function indHold(dir, on) { if (!ind) return; ind.k[dir] = !!on; if (dir === 'jump' && on) ind.jumpQ = 0.15; }   // 触屏点一下很短，按下后至少算按着 0.15 秒，不然一帧没赶上就没跳
         function indBuildHud() {
+            // 窗口窄时顶上一排按钮换行、缩小，不压住左边的状态栏
+            if (!document.getElementById('ind-narrow-css')) { let st = document.createElement('style'); st.id = 'ind-narrow-css'; st.textContent = '#ind-toprow{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 300px);}#ind-toprow button{margin:2px!important;}@media (max-width:1100px){#ind-toprow button{font-size:13px!important;padding:6px 9px!important;}}@media (max-width:700px){#ind-toprow{max-width:calc(100vw - 16px);}#ind-status{font-size:12px!important;}}'; document.head.appendChild(st); }
             if (!document.getElementById('ind-touch-css')) { let st = document.createElement('style'); st.id = 'ind-touch-css'; st.textContent = 'body.ind-touch #ind-hud button,body.ind-touch #ind-panel button,body.ind-touch #ind-pause button,body.ind-touch #ind-trash-ask button,body.ind-touch #tut-cards button,body.ind-touch #ind-end button,body.ind-touch #ind-carve button{min-height:44px!important;min-width:44px!important;touch-action:manipulation;}body.ind-touch #ind-hud button{padding:7px 14px!important;font-size:15px!important;}body.ind-touch .ind-x{width:44px!important;height:44px!important;}body.ind-touch #ind-bottom{width:min(98vw,880px)!important;}body.ind-touch #ind-actrow,body.ind-touch #ind-toprow{scale:var(--pad-scale,1);opacity:var(--pad-alpha,1);display:flex;flex-wrap:wrap;}body.ind-touch #ind-toprow{justify-content:flex-end;max-width:calc((100vw - 360px) / var(--pad-scale,1));}body.ind-touch #ind-actrow{justify-content:center;max-width:calc(100% / var(--pad-scale,1));margin-left:auto;margin-right:auto;}'; document.head.appendChild(st); }
             let n = document.createElement('div'); n.id = 'ind-night';
             n.style.cssText = 'position:fixed;inset:0;z-index:39;pointer-events:none;background:#0a1030;opacity:0;';
@@ -4224,6 +4226,7 @@
             if (sig === R.hudSig) return; R.hudSig = sig;
             let we = document.getElementById('ind-wear'); if (we) we.innerHTML = wr;
             let s = document.getElementById('ind-status'); if (s) s.innerHTML = st;
+            if (s && innerWidth <= 700) { let tr = document.getElementById('ind-toprow'), bt = s.parentNode.getBoundingClientRect().bottom + 56; if (tr) tr.style.top = Math.round(bt - 48) + 'px'; } else { let tr2 = document.getElementById('ind-toprow'); if (tr2 && tr2.style.top !== '8px') tr2.style.top = '8px'; }   // 窄窗口：顶上一排按钮挪到状态栏下面
             let b = document.getElementById('ind-bag'); if (b) b.innerHTML = bag;
             let h = document.getElementById('ind-hint'); if (h) { h.innerHTML = indTopHtml(a, hint); h.style.display = hint && !R.panel ? '' : 'none'; }   // 任务 105：准星信息在屏幕顶部，面板开着不显示
             let cr = document.getElementById('ind-cross'); if (cr) cr.style.display = R.panel ? 'none' : '';

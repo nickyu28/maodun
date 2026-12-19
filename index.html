@@ -812,6 +812,119 @@
                 background: #f9f9f9;
             }
 
+
+        /* ══ 猫盾寻宝仓库页（作者 12-19 界面审查）：跟 3D 大厅一个风格，夜空加草地，卡片选难度，格子有东西的样子 ══ */
+        @keyframes gxIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+        @keyframes gxStars { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 160px 80px, -120px 60px, 0 0; } }
+        @keyframes gxPulse { 0%, 100% { box-shadow: 0 4px 0 #8e2420, 0 0 0 rgba(255,120,90,0); } 50% { box-shadow: 0 4px 0 #8e2420, 0 0 22px rgba(255,120,90,.75); } }
+        @keyframes gxPop { 0% { transform: scale(1); } 45% { transform: scale(1.09); } 100% { transform: scale(1.03); } }
+        @keyframes gxFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        #screen-garage {
+            background:
+                radial-gradient(circle at 20% 15%, rgba(255,255,255,.9) 0 1px, transparent 2px) 0 0 / 90px 90px,
+                radial-gradient(circle at 70% 40%, rgba(255,240,180,.8) 0 1.2px, transparent 2.4px) 0 0 / 130px 130px,
+                linear-gradient(180deg, #14183a 0%, #2a2f64 38%, #4b5d8f 62%, #3f7d52 62.2%, #2d5e3d 100%);
+            animation: gxIn .35s ease-out, gxStars 60s linear infinite;
+            color: #eef;
+        }
+        #screen-garage:not(.hidden)::before {   /* 月亮 */
+            content: ''; position: fixed; right: 9vw; top: 7vh; width: 54px; height: 54px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fffbe0, #f6e7a1 70%); box-shadow: 0 0 40px 10px rgba(255,240,170,.35); pointer-events: none; z-index: 0;
+        }
+        #screen-garage > * { position: relative; z-index: 1; }
+        #screen-garage #garage-header h1 { color: #fff; font-weight: bold; letter-spacing: 6px; text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 18px rgba(160,190,255,.6); font-size: 30px; }
+        #screen-garage #garage-header .funds {
+            display: inline-block; margin-top: 6px; padding: 3px 16px; border-radius: 16px; font-weight: bold; font-size: 16px;
+            color: #ffe27a; background: rgba(0,0,0,.35); border: 1px solid rgba(255,226,122,.55);
+        }
+        #screen-garage #garage-lobby-btn { background: rgba(0,0,0,.4) !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 16px; font-size: 13px; padding: 6px 14px; }
+        #screen-garage button { transition: transform .12s, box-shadow .12s, filter .12s; }
+        #screen-garage button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+        #screen-garage button:active { transform: translateY(1px); }
+        #screen-garage .inv-section-title { color: #cfd8ff; font-weight: bold; letter-spacing: 2px; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+        #screen-garage #garage-hunt-setup {
+            background: rgba(10,14,40,.55); border: 1px solid rgba(160,180,255,.35); border-radius: 14px; padding: 8px 10px 10px;
+            backdrop-filter: blur(3px); animation: gxIn .45s ease-out .05s both;
+        }
+        #screen-garage #garage-hunt-setup .inv-section-title { text-align: center; margin-bottom: 6px; }
+        .gx-chars { display: flex; gap: 10px; justify-content: center; margin: 0 0 8px; }
+        .gx-char {
+            position: relative; display: flex; align-items: center; gap: 8px; margin: 0 !important; padding: 6px 12px 6px 8px !important; text-align: left;
+            border-radius: 12px !important; border: 2px solid rgba(255,255,255,.25) !important; background: rgba(255,255,255,.1) !important; color: #dde !important; flex: 1 1 0; max-width: 220px;
+        }
+        .gx-char svg { width: 40px; height: 40px; flex: none; animation: gxFloat 2.4s ease-in-out infinite; }
+        .gx-char b { display: block; font-size: 14px; color: #fff; }
+        .gx-char small { display: block; font-size: 11px; opacity: .85; }
+        .gx-char.sel { animation: gxPop .3s ease-out forwards; background: rgba(255,255,255,.22) !important; }
+        .gx-char.sel.g { border-color: #6fe08a !important; box-shadow: 0 0 16px rgba(111,224,138,.7); }
+        .gx-char.sel.y { border-color: #ffd04a !important; box-shadow: 0 0 16px rgba(255,208,74,.7); }
+        #screen-garage .map-select { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 8px; background: none; border: none; padding: 0; }
+        #screen-garage .map-select label {
+            position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 6px; text-align: center; line-height: 1.25;
+            border-radius: 12px; border: 2px solid rgba(255,255,255,.22); background: rgba(255,255,255,.09); color: #dde; font-size: 12px; transition: transform .15s, box-shadow .15s, background .15s;
+        }
+        #screen-garage .map-select label:hover { transform: translateY(-2px); background: rgba(255,255,255,.16); }
+        #screen-garage .map-select label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+        #screen-garage .map-select label svg { width: 34px; height: 34px; }
+        #screen-garage .map-select label b { font-size: 13px; color: #fff; }
+        #screen-garage .map-select label small { font-size: 10px; opacity: .8; }
+        #screen-garage .map-select label:has(input:checked) { animation: gxPop .3s ease-out forwards; background: rgba(255,255,255,.24); border-color: #ffe27a; box-shadow: 0 0 16px rgba(255,226,122,.65); }
+        #screen-garage #garage-recipe-btn { border-radius: 16px !important; padding: 6px 18px !important; box-shadow: 0 3px 0 #3a2380; }
+        #screen-garage #garage-active-inv, #screen-garage #garage-stash-container {
+            background: linear-gradient(180deg, rgba(60,40,24,.92), rgba(40,26,16,.94)); border: 3px solid #8a5a2b; border-radius: 12px; box-shadow: inset 0 0 14px rgba(0,0,0,.6), 0 4px 0 #3b2412;
+        }
+        #screen-garage #garage-active-inv { animation: gxIn .45s ease-out .12s both; }
+        #screen-garage #garage-stash-container { animation: gxIn .45s ease-out .2s both; }
+        #screen-garage #garage-stash-container::-webkit-scrollbar-thumb { background: #b98a52; }
+        #screen-garage .slot { background: rgba(0,0,0,.28); border: 2px dashed rgba(255,220,160,.28); transition: transform .12s, box-shadow .12s, border-color .12s; border-radius: 8px; }
+        #screen-garage .slot:empty { background: radial-gradient(circle at 50% 56%, rgba(255,220,160,.18) 0 5px, transparent 6px), radial-gradient(circle at 35% 38%, rgba(255,220,160,.14) 0 3px, transparent 4px), radial-gradient(circle at 65% 38%, rgba(255,220,160,.14) 0 3px, transparent 4px), rgba(0,0,0,.3); }
+        #screen-garage .slot:not(:empty) { border-style: solid; background: #f4ead2; border-color: #c9a96a; box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+        #screen-garage .slot.t-red { background: #ffd2d2; border-color: #e53935; } #screen-garage .slot.t-gold { background: #fff0b8; border-color: #f9a825; }
+        #screen-garage .slot.t-purple { background: #ead6f5; border-color: #8e24aa; } #screen-garage .slot.t-blue { background: #d3e8fc; border-color: #1e88e5; }
+        #screen-garage .slot:hover { transform: translateY(-2px); border-color: #ffe27a; }
+        #screen-garage .slot.selected { border: 3px solid #ffe27a !important; box-shadow: 0 0 14px rgba(255,226,122,.9); animation: gxPop .25s ease-out forwards; }
+        #screen-garage #garage-shop-btn { border-radius: 16px; box-shadow: 0 3px 0 #a06a1a; }
+        #screen-garage > button { border-radius: 16px; border: none; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+        #screen-garage #start-game-btn { background: linear-gradient(#ff7a5c, #e0483a); border-radius: 22px; font-weight: bold; letter-spacing: 4px; animation: gxPulse 1.8s ease-in-out infinite; }
+        #screen-garage > div[style*="e6a23c"] { color: #ffd78a !important; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+        #screen-garage #shop-modal { background: linear-gradient(#fff8e8, #f1e2bd); border: 3px solid #8a5a2b; border-radius: 14px; animation: gxIn .25s ease-out; color: #432; }
+        #screen-garage #shop-modal .shop-item { background: #fffdf5; border: 2px solid #d8c08c; border-radius: 10px; transition: transform .12s; }
+        #screen-garage #shop-modal .shop-item:hover { transform: translateY(-2px); background: #fff3c9; }
+        @media (max-width: 560px) {
+            #screen-garage #garage-hunt-setup .map-select { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+            #screen-garage .map-select label small { display: none; }
+            .gx-char small { display: none; }
+        }
+
+
+        /* ══ 猫盾追逃选角色（作者 12-19 界面审查）：每个角色画头像，选中有动画，右边写清楚会什么 ══ */
+        @keyframes nkIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes nkPop { 0% { transform: scale(1); } 45% { transform: scale(1.1); } 100% { transform: scale(1.04); } }
+        @keyframes nkBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+        #night-pick { background: radial-gradient(circle at 50% 30%, rgba(60,40,100,.9), rgba(10,8,22,.95) 70%) !important; animation: nkIn .3s ease-out; }
+        #night-pick-title { letter-spacing: 4px; text-shadow: 0 0 16px rgba(180,140,255,.7); }
+        #night-pick-grid { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.14); }
+        .nk-card { position: relative; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18); border-radius: 12px; padding: 7px 2px 6px; cursor: pointer; text-align: center; transition: transform .15s, background .15s, box-shadow .15s; }
+        .nk-card:hover { transform: translateY(-2px); background: rgba(255,255,255,.16); }
+        .nk-card.on { border-color: var(--nk, #b388ff); background: rgba(255,255,255,.22); box-shadow: 0 0 18px var(--nk, #b388ff); animation: nkPop .28s ease-out forwards; }
+        .nk-card.on .nk-av { animation: nkBob 1.2s ease-in-out infinite; }
+        .nk-nm { font-size: 15px; font-weight: bold; color: #fff; margin-top: 1px; }
+        .nk-rl { font-size: 11px; color: #cdb8ff; }
+        .night-lock { font-size: 11px; color: #ffcf6e; margin-top: 2px; }
+        #night-pick-detail { background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.07)) !important; border: 1px solid rgba(255,255,255,.22); color: #eee; position: relative; }
+        .nk-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #b9a8e0; font-size: 14px; }
+        .nk-q { width: 70px; height: 70px; border-radius: 50%; border: 3px dashed #8d77c4; font-size: 38px; line-height: 64px; text-align: center; color: #8d77c4; animation: nkBob 2s ease-in-out infinite; }
+        .nk-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; animation: nkIn .25s ease-out; }
+        .nk-head .nk-av { filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); animation: nkBob 1.4s ease-in-out infinite; }
+        .nk-big { font-size: 24px; font-weight: bold; color: #fff; }
+        .nk-role { display: inline-block; margin-top: 2px; padding: 1px 10px; border-radius: 10px; background: var(--nk, #9b59b6); color: #fff; font-size: 12px; }
+        .nk-sec { margin: 8px 0; padding: 7px 9px; border-radius: 8px; background: rgba(0,0,0,.28); animation: nkIn .3s ease-out; }
+        .nk-tag { display: inline-block; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: bold; color: #fff; }
+        .nk-tag.p { background: #2e7d6b; } .nk-tag.a { background: #c0642a; }
+        .nk-cd { margin-left: 6px; font-size: 11px; color: #ffd78a; }
+        .nk-tx { margin-top: 4px; font-size: 12.500px; line-height: 1.6; color: #e8e8f2; }
+        .nk-go { width: 100%; margin: 6px 0 0 !important; background: var(--nk, #9b59b6); color: #fff; border: none; padding: 9px; font-size: 15px; border-radius: 18px; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+
         #backpack-overlay-page {
             position: absolute;
             top: 0;
@@ -1419,15 +1532,15 @@
             <!-- U7：猫盾寻宝的角色、地图、合成配方放在仓库里（原来在大厅面板上） -->
             <div id="garage-hunt-setup" style="width:100%; box-sizing:border-box; margin:0 0 4px; text-align:center;">
                 <div class="inv-section-title">出发前</div>
-                <div style="margin: 0 0 8px;">
-                    <button onclick="selectChar('green')" id="btn-green" style="color:#5cb85c; border-color:#5cb85c; font-size:12px; padding:7px 8px;">绿色猫盾，回血</button>
-                    <button onclick="selectChar('yellow')" id="btn-yellow" style="font-size:12px; padding:7px 8px;">黄色猫盾，冲刺</button>
+                <div class="gx-chars">
+                    <button onclick="selectChar('green')" id="btn-green" class="gx-char g"><svg viewBox="0 0 40 40"><path d="M7 19 L9 5 L18 12 Z M33 19 L31 5 L22 12 Z" fill="#5cc46f"/><circle cx="20" cy="23" r="14" fill="#5cc46f"/><path d="M9 9 L11 13 L15 11Z M31 9 L29 13 L25 11Z" fill="#ffb6c1"/><ellipse cx="14" cy="22" rx="2.4" ry="3" fill="#222"/><ellipse cx="26" cy="22" rx="2.4" ry="3" fill="#222"/><path d="M18 28 Q20 30 22 28" stroke="#222" stroke-width="1.6" fill="none"/><path d="M20 5 v6 M17 8 h6" stroke="#fff" stroke-width="2.4"/></svg><span><b>绿色猫盾</b><small>回血</small></span></button>
+                    <button onclick="selectChar('yellow')" id="btn-yellow" class="gx-char y"><svg viewBox="0 0 40 40"><path d="M7 19 L9 5 L18 12 Z M33 19 L31 5 L22 12 Z" fill="#f0c040"/><circle cx="20" cy="23" r="14" fill="#f0c040"/><path d="M9 9 L11 13 L15 11Z M31 9 L29 13 L25 11Z" fill="#ffb6c1"/><ellipse cx="14" cy="22" rx="2.4" ry="3" fill="#222"/><ellipse cx="26" cy="22" rx="2.4" ry="3" fill="#222"/><path d="M18 28 Q20 30 22 28" stroke="#222" stroke-width="1.6" fill="none"/><path d="M22 3 L17 11 H21 L18 17 L25 8 H21 Z" fill="#fff" stroke="#b8860b" stroke-width=".6"/></svg><span><b>黄色猫盾</b><small>冲刺</small></span></button>
                 </div>
                 <div class="map-select" id="map-select-ui">
-                    <label><input type="radio" name="map_diff" value="easy" checked onchange="broadcastMapDiff()"> 简单模式</label>
-                    <label><input type="radio" name="map_diff" value="med" onchange="broadcastMapDiff()"> 中等模式</label>
-                    <label><input type="radio" name="map_diff" value="map4" onchange="broadcastMapDiff()"> 地图 4，药剂房、水池</label>
-                    <label><input type="radio" name="map_diff" value="hard" onchange="broadcastMapDiff()"> 困难模式</label>
+                    <label><svg viewBox="0 0 34 34"><path d="M17 4 L20.5 13 H30 L22.5 18.5 L25.5 28 L17 22.5 L8.5 28 L11.5 18.5 L4 13 H13.5Z" fill="#8be28b"/></svg><input type="radio" name="map_diff" value="easy" checked onchange="broadcastMapDiff()"><b>简单</b></label>
+                    <label><svg viewBox="0 0 34 34"><path d="M9 6 L11.4 12.4 H18 L12.800 16.400 L14.800 23 L9 19 L3.200 23 L5.200 16.400 L0 12.400 H6.600Z" fill="#ffd04a" transform="translate(1 4) scale(.95)"/><path d="M9 6 L11.4 12.4 H18 L12.800 16.400 L14.800 23 L9 19 L3.200 23 L5.200 16.400 L0 12.400 H6.600Z" fill="#ffd04a" transform="translate(16 4) scale(.95)"/></svg><input type="radio" name="map_diff" value="med" onchange="broadcastMapDiff()"><b>中等</b></label>
+                    <label><svg viewBox="0 0 34 34"><path d="M17 4 C17 4 8 15 8 21 A9 9 0 0 0 26 21 C26 15 17 4 17 4Z" fill="#5cb8ff"/><path d="M13 22 A4.500 4.500 0 0 0 17 26" stroke="#fff" stroke-width="2" fill="none"/></svg><input type="radio" name="map_diff" value="map4" onchange="broadcastMapDiff()"><b>地图 4</b><small>药剂房、水池</small></label>
+                    <label><svg viewBox="0 0 34 34"><path d="M17 3 C19 10 27 12 27 21 A10 10 0 0 1 7 21 C7 16 10 14 11 10 C13 13 14 13 15 13 C15 9 16 6 17 3Z" fill="#ff7043"/><path d="M17 15 C18 19 22 20 22 24 A5 5 0 0 1 12 24 C12 21 15 20 17 15Z" fill="#ffd54f"/></svg><input type="radio" name="map_diff" value="hard" onchange="broadcastMapDiff()"><b>困难</b></label>
                 </div>
                 <button id="garage-recipe-btn" onclick="bookOpen('recipe')" style="background:#5e35b1; color:#fff; border:none; font-size:12px; padding:7px 14px; margin:0;">合成配方</button>
             </div>
@@ -1768,7 +1881,7 @@
             <div id="night-pick-grid" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; align-content:start;
                  width:250px; height:326px; box-sizing:border-box; overflow-y:auto; overflow-x:hidden; padding:8px; background:rgba(0,0,0,0.3); border-radius:8px;"></div>
             <div id="night-pick-detail" style="width:308px; height:326px; box-sizing:border-box; overflow-y:auto;
-                 background:#fff; border-radius:8px; padding:15px; text-align:left;"></div>
+                 border-radius:8px; padding:15px; text-align:left;"></div>
             <div style="width:148px; height:326px; box-sizing:border-box; overflow-y:auto; background:rgba(0,0,0,0.3); border-radius:8px; padding:11px; text-align:left;">
                 <div style="color:#aaa; font-size:12px; margin-bottom:8px;">队伍</div>
                 <div id="night-pick-team" style="color:#eee; font-size:12px; line-height:1.9;"></div>
@@ -1785,7 +1898,7 @@
 
     <script>
         // B4：版本号。每次发版手动加一（同一天多次发版就把最后的 -N 加一）。B5 拆文件后，脚本地址也带这个版本号。
-        const GAME_VERSION = '2026.11.5-232';
+        const GAME_VERSION = '2026.11.5-233';
         // B5：脚本拆到 js/ 下面，按这个顺序执行（顺序不能乱，后面的文件要用前面定义的东西）。
         // 地址后面带 ?v=版本号，发新版时浏览器一定拿新文件，不会一半新一半旧。
         // L1：所有文件同时下载（异步），页面上显示"加载中 n/17"；全部到齐、页面也解析完以后再执行。
