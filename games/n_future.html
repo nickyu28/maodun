@@ -34,18 +34,25 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-#ask{text-align:center;font-size:16px;margin:12px 0;color:var(--d)}
-.ev{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:16px;margin:10px 0;text-align:center;cursor:pointer;font-size:15px}.ev b{display:block;font-size:19px;color:var(--g);margin-bottom:4px}
-.ev.ok{border-color:var(--ok);background:#1f4a35}.ev.no{border-color:var(--r);background:#4a1f26}.ev small{display:block;color:var(--d);margin-top:6px;font-size:12px}
-#vs{text-align:center;color:var(--d)}#say{min-height:44px;text-align:center;font-size:14px;margin:10px 0}#nx{width:100%;padding:12px;display:none}
-#st{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
-</style></head><body><div id="app">
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:10px;align-items:baseline;padding:8px 12px;padding-right:80px}#top b{color:var(--g);font-size:17px}
+#ask{text-align:center;font-size:14px;color:var(--d);padding:0 12px 6px}
+#stage{flex:1;position:relative;min-height:0;max-width:560px;width:100%;margin:0 auto}
+#tl{position:absolute;left:14px;top:6px;bottom:90px;width:10px;border-radius:5px;background:linear-gradient(#ffd23f,#ff8a3c 25%,#7a4ad8 60%,#0a0a1a)}
+#tl:before{content:'现在';position:absolute;left:16px;top:-2px;font-size:11px;color:#ffd23f}#tl:after{content:'很久很久以后';position:absolute;left:16px;bottom:-2px;font-size:11px;color:#9aa6cf}
+.card{position:absolute;left:48px;right:10px;height:64px;border-radius:14px;background:linear-gradient(#262f5c,#1c2347);border:2px solid #4a5590;padding:8px 12px;font-size:14px;line-height:1.35;overflow:hidden;transition:top .25s,border-color .2s,background .2s;touch-action:none;cursor:grab;display:flex;flex-direction:column;justify-content:center}
+.card b{color:var(--g);font-size:15px}.card small{color:var(--d);font-size:11px}
+.card.drag{transition:none;z-index:5;box-shadow:0 8px 20px #000a;border-color:var(--g);cursor:grabbing}
+.card.ok{border-color:var(--ok);background:#1f4a35}.card.no{border-color:var(--r);background:#4a1f26}
+.card .yr{position:absolute;right:10px;top:6px;font-size:12px;color:#ffd23f}
+.num{position:absolute;left:30px;width:16px;text-align:center;font-size:12px;color:#9aa6cf}
+#bot{position:absolute;left:0;right:0;bottom:0;height:84px;display:flex;align-items:center;gap:10px;padding:0 12px}
+#cat{width:64px;height:64px;flex:none}#say{flex:1;font-size:13px;color:#e0e6ff;line-height:1.4}
+#go{padding:12px 16px;white-space:nowrap}
+</style></head><body>
 <div id="top"><b>宇宙的未来</b><span id="sc" class="mut" style="font-size:13px"></span></div>
-<div id="ask">哪一件先发生？点它。连对越多，分越高。</div>
-<div class="ev" id="a"></div><div id="vs">和</div><div class="ev" id="b"></div><div id="say"></div><button id="nx" class="y">下一对</button><div id="st"></div>
-</div>
+<div id="ask">把这几件事按先后拖一拖，最先发生的放最上面。</div>
+<div id="stage"><div id="tl"></div><div id="bot"><svg id="cat" viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="20" ry="14" fill="#e8964a"/><circle cx="32" cy="28" r="17" fill="#e8964a"/><path d="M17 20 L20 4 L29 14Z M47 20 L44 4 L35 14Z" fill="#e8964a"/><circle cx="26" cy="27" r="2.6" fill="#222"/><circle cx="38" cy="27" r="2.6" fill="#222"/><path d="M28 34 q4 3 8 0" stroke="#222" stroke-width="1.8" fill="none"/></svg><div id="say"></div><button id="go" class="y">排好了</button></div></div>
 <script>
 var E=[[4.08,'织女星当北极星','大约一万二千年后，地轴慢慢转过去，织女星会变成北极星。'],[4.7,'参宿四爆炸','猎户座的参宿四随时可能变成超新星，也许就在这十万年里。到时候白天都看得见它。'],[5,'北斗变形','十万年后，北斗七星的勺子会变形，认不太出来了。'],[6.11,'路过的恒星','大约一百三十万年后，一颗叫格利泽 710 的恒星会从太阳系边上擦过去。'],
 [7.6,'火卫一碎了','火星的卫星火卫一会越转越近，最后被扯碎，可能变成一圈环。'],[7.7,'地中海没了','非洲一直在往北挤，几千万年后会撞上欧洲，地中海会被挤没。'],[8.4,'大陆又拼成一块','大约两亿五千万年后，大陆会重新挤成一整块。'],[8.78,'最后一次日全食','月亮每年离地球远一点点。大约六亿年后，它就挡不住整个太阳了。'],
@@ -53,15 +60,23 @@ var E=[[4.08,'织女星当北极星','大约一万二千年后，地轴慢慢转
 [9.92,'白矮星','太阳最后缩成一颗白矮星，只有地球那么大，慢慢变凉。'],[11.2,'别的星系看不见了','宇宙越胀越快，远处的星系都会退到看不见的地方。天上只剩自己这一团星星。'],[12.5,'红矮星','比邻星这样的小红矮星最省燃料，能亮好几万亿年。'],[14,'最后一颗星熄灭','大约一百万亿年后，最后的恒星也熄灭了。宇宙进入黑暗时代。'],
 [15,'行星被甩飞','偶尔有星星擦肩而过，把行星从轨道上甩出去。'],[20,'星系散了','星系里剩下的东西，要么被甩出去，要么掉进中间的大黑洞。'],[34,'石头也会消失吗','如果质子会衰变，大约这时候连石头都会慢慢消失。科学家还不确定。'],[67,'小黑洞蒸发','太阳那么重的黑洞，会慢慢漏光能量，最后蒸发掉。'],[100,'最后的黑洞','最大的黑洞也蒸发完了。'],
 [101,'之后','宇宙又冷又暗又空，很久很久都不会再发生什么。猫说：那我再睡一会儿。']];
-var streak=0,best=LS.get('future2',0),pair=null,locked=false;
-function $(i){return document.getElementById(i)}
 function yrs(l){if(l<.5)return '现在';if(l>=16)return '10 的 '+Math.floor(l)+' 次方年后';return fmt(Math.pow(10,l))+' 年后'}
-function newPair(){locked=false;var a,b,g=0;do{a=E[ri(E.length)];b=E[ri(E.length)]}while((a===b||Math.abs(a[0]-b[0])<.35)&&g++<200);pair=[a,b];
- ['a','b'].forEach(function(k,i){var e=$(k);e.className='ev';e.innerHTML='<b>'+pair[i][1]+'</b>'+pair[i][2]});$('say').textContent='';$('nx').style.display='none';$('sc').textContent='连对 '+streak+(best?' · 最高 '+best:'')}
-function pick(i){if(locked)return;locked=true;var first=pair[0][0]<pair[1][0]?0:1;
- ['a','b'].forEach(function(k,j){var e=$(k);e.className='ev '+(j===first?'ok':(j===i?'no':''));e.innerHTML+='<small>'+yrs(pair[j][0])+'</small>'});
- if(i===first){streak++;if(streak>best){best=streak;LS.set('future2',best)}$('say').textContent='对了。'+pair[first][1]+'要早得多。';S.tone(660,.12,'triangle',.07);[]}
- else{$('say').textContent='不对。'+pair[first][1]+'先发生。你连对了 '+streak+' 次。';streak=0;S.tone(200,.25,'sawtooth',.07)}
- $('sc').textContent='连对 '+streak+(best?' · 最高 '+best:'');$('nx').style.display='block'}
-$('a').onclick=function(){pick(0)};$('b').onclick=function(){pick(1)};$('nx').onclick=newPair;sndBtn();newPair();
+var best=LS.get('future2',0),streak=0,N=5,CH=70,order=[],cards=[],locked=false,round=0,total=0;
+function $(i){return document.getElementById(i)}
+function newRound(){locked=false;round++;var pool=E.slice(),pick=[],g=0;while(pick.length<N&&g++<500){var c=pool[ri(pool.length)];if(pick.every(function(q){return Math.abs(q[0]-c[0])>=.5}))pick.push(c)}
+ order=pick.sort(function(){return Math.random()-.5});$('stage').querySelectorAll('.card,.num').forEach(function(x){x.remove()});cards=[];
+ order.forEach(function(ev,i){var c=document.createElement('div');c.className='card';c.innerHTML='<b>'+ev[1]+'</b><small>'+ev[2].split('。')[0]+'</small>';c.ev=ev;c.pos=i;$('stage').appendChild(c);cards.push(c);bind(c);var n=document.createElement('div');n.className='num';n.textContent=i+1;n.style.top=(i*CH+8+26)+'px';$('stage').appendChild(n)});layout();
+ $('say').textContent='拖一拖，最先发生的放最上面。';$('go').textContent='排好了';sc()}
+function layout(){cards.forEach(function(c){if(!c.classList.contains('drag'))c.style.top=(c.pos*CH+8)+'px'})}
+function sc(){$('sc').textContent='第 '+round+' 轮 · 总分 '+total+(best?' · 最高 '+best:'')}
+function bind(c){c.onpointerdown=function(e){if(locked)return;c.setPointerCapture(e.pointerId);c.classList.add('drag');var r=$('stage').getBoundingClientRect(),oy=e.clientY-r.top-parseFloat(c.style.top);
+ c.onpointermove=function(ev){var y=ev.clientY-r.top-oy;c.style.top=y+'px';var np=Math.max(0,Math.min(N-1,Math.round((y-8)/CH)));if(np!==c.pos){cards.forEach(function(o){if(o===c)return;if(c.pos<np&&o.pos>c.pos&&o.pos<=np)o.pos--;else if(c.pos>np&&o.pos<c.pos&&o.pos>=np)o.pos++});c.pos=np;layout();S.tone(300+np*40,.03,'triangle',.03)}};
+ c.onpointerup=c.onpointercancel=function(){c.classList.remove('drag');c.onpointermove=null;layout()}}}
+$('go').onclick=function(){if(locked){newRound();return}locked=true;var right=cards.slice().sort(function(a,b){return a.ev[0]-b.ev[0]}),ok=0;
+ cards.forEach(function(c){var good=right.indexOf(c)===c.pos;if(good)ok++;c.classList.add(good?'ok':'no');var y=document.createElement('span');y.className='yr';y.textContent=yrs(c.ev[0]);c.appendChild(y)});
+ var pts=ok===N?30:ok*4;total+=pts;if(ok===N){streak++;if(streak>best){best=streak;LS.set('future2',best)}$('say').textContent='全对。+'+pts+' 分。'+right[0].ev[2].split('。')[0]+'。';S.tone(784,.15,'triangle',.08)}else{streak=0;$('say').textContent='排对了 '+ok+' 件，+'+pts+' 分。绿的位置对，红的不对。';S.tone(300,.2,'sawtooth',.06)}
+ $('go').textContent='下一轮';sc();
+ // 对错揭晓后，按正确顺序滑回去
+ setTimeout(function(){cards.forEach(function(c){c.pos=right.indexOf(c)});layout()},900)};
+sndBtn();newRound();
 </script></body></html>

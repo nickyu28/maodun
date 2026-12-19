@@ -36,9 +36,9 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 <style>
 body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
 #top{display:flex;gap:10px;align-items:baseline;padding:8px 12px;padding-right:80px;position:relative;z-index:2}#top b{color:var(--g);font-size:17px}
-#hud{position:absolute;left:10px;top:44px;font-size:13px;z-index:2;line-height:1.7;text-shadow:0 1px 3px #000}
+#hud{position:absolute;left:10px;top:44px;font-size:16px;font-weight:600;background:rgba(0,10,30,.35);padding:4px 10px;border-radius:10px;z-index:2;line-height:1.7;text-shadow:0 1px 3px #000}
 #wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none;padding:0 14px}
+#msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;padding:0 14px}
 </style></head><body>
 <div id="top"><b>往深海里滑</b><span id="al" class="mut" style="font-size:13px"></span></div>
 <div id="wrap"><canvas id="c"></canvas><div id="hud"></div><div id="msg">拖着潜水艇左右走，点鱼拍照。电池用完就得上浮。</div></div>
@@ -60,7 +60,7 @@ function tick(t){var dt=Math.min(.05,(t-t0)/1000||.016);t0=t;px+=(tx-px)*.12;
  cx.fillStyle=col(dep);cx.fillRect(0,0,W,H);var g=cx.createRadialGradient(px*W,H*.3,10,px*W,H*.3,Math.max(90,H*(.55-dep/20000)));g.addColorStop(0,'rgba(255,255,220,.35)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
  for(var i=0;i<28;i++){var yy=((i*97+dep*5)%H);cx.fillStyle='rgba(255,255,255,.12)';cx.fillRect((i*53%W),H-yy,2,2)}
  fish.forEach(function(f){var rel=cl(1-Math.abs(f.dep-dep)/500,.15,1);cx.globalAlpha=rel;cx.fillStyle=f.s[2];cx.beginPath();cx.ellipse(f.x*W,f.y,f.r*1.6,f.r*.8,0,0,7);cx.fill();cx.beginPath();cx.moveTo(f.x*W-f.r*1.5*Math.sign(f.vx),f.y);cx.lineTo(f.x*W-f.r*2.4*Math.sign(f.vx),f.y-f.r*.7);cx.lineTo(f.x*W-f.r*2.4*Math.sign(f.vx),f.y+f.r*.7);cx.fill();cx.globalAlpha=1;if(f.done){cx.strokeStyle='#fff';cx.strokeRect(f.x*W-f.r*2,f.y-f.r,f.r*4,f.r*2)}});
- cx.fillStyle='#ffc857';cx.beginPath();cx.ellipse(px*W,H*.3,26,13,0,0,7);cx.fill();cx.fillStyle='#223';cx.beginPath();cx.arc(px*W+8,H*.3-2,5,0,7);cx.fill();cx.fillStyle='#ffc857';cx.fillRect(px*W-4,H*.3-20,8,8);
+ var bm=cx.createLinearGradient(0,H*.3,0,H);bm.addColorStop(0,'rgba(255,255,200,.28)');bm.addColorStop(1,'rgba(255,255,200,0)');cx.fillStyle=bm;cx.beginPath();cx.moveTo(px*W+10,H*.3+4);cx.lineTo(px*W+90,H);cx.lineTo(px*W-30,H);cx.closePath();cx.fill();cx.fillStyle='#ffc857';cx.beginPath();cx.ellipse(px*W,H*.3,26,13,0,0,7);cx.fill();cx.fillStyle='#fff3b0';cx.beginPath();cx.arc(px*W+20,H*.3+3,3,0,7);cx.fill();cx.fillStyle='#223';cx.beginPath();cx.arc(px*W+8,H*.3-2,5,0,7);cx.fill();cx.fillStyle='#ffc857';cx.fillRect(px*W-4,H*.3-20,8,8);
  if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash+')';cx.fillRect(0,0,W,H);flash-=dt*3}
  if(phase==='end'){phase='over';hud();panel('<h3>回到海面了</h3><p>这趟下到了 '+Math.round(maxd)+' 米，拍到 '+Object.keys(got).length+' / '+SP.length+' 种。</p><p class="mut">图鉴记着，下次再来。</p><p><button class="y" onclick="location.reload()">再下一趟</button></p>');return}
  maxd=Math.max(maxd,dep);hud();requestAnimationFrame(tick)}
