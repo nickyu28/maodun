@@ -28,7 +28,7 @@ const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--pan
     '.au .raise{animation:auraise .5s ease-out}' +
     '.au .boxw{position:relative;border-radius:14px;overflow:hidden}.au .box{display:grid;grid-template-columns:16px repeat(30,minmax(0,1fr));gap:1px;background:var(--crate);padding:5px 5px 5px 2px}' +
     '.au .box .c{aspect-ratio:1;background:var(--cell);border-radius:1px}.au .box .lb{font-size:9px;color:#8d867c;text-align:center;line-height:12px;white-space:nowrap}.au .box .lb.hit{color:var(--acc);font-weight:800}' +
-    '.au .c.emp{background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)}.au .c.out{background:#4a453e;cursor:pointer}.au .c.k{cursor:pointer}.au .c.upg{animation:auupg 1.2s ease-out 1}@keyframes auupg{0%{filter:brightness(3) saturate(2);transform:scale(1.5);z-index:3}60%{filter:brightness(1.8);transform:scale(1.15)}100%{filter:none;transform:none}}' +
+    '.au .c.emp{background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)}.au .c.out{background:#4a453e;cursor:pointer}.au .c.k{cursor:pointer}.au .c.qd,.au i.qd{background:linear-gradient(135deg,#006064,#00e5ff 35%,#e0ffff 50%,#00bcd4 65%,#006064);background-size:220% 220%;animation:aubgd 2.4s linear infinite}.au .c.qs,.au i.qs{background:linear-gradient(120deg,#ff6ec7,#ffee58,#69f0ae,#40c4ff,#b388ff,#ff6ec7);background-size:300% 300%;animation:aubgs 2.4s linear infinite;filter:brightness(1.25) saturate(1.3)}@keyframes aubgd{0%{background-position:0 0}100%{background-position:220% 220%}}@keyframes aubgs{0%{background-position:0 50%}100%{background-position:300% 50%}}.au svg.qd{filter:drop-shadow(0 0 3px #00e5ff)}.au svg.qs{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 7px #ff6ec7) brightness(1.2)}.au .aus{transform-box:fill-box;transform-origin:center;animation:ausp 1.3s ease-in-out infinite}.au .aug{animation:aug 0.9s steps(2) infinite}@keyframes ausp{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.2)}}@keyframes aug{0%{opacity:.1}50%{opacity:1}100%{opacity:.2}}.au .box.spot .c{filter:brightness(.3)}.au .box.spot .ico{filter:brightness(.35)}.au .box.spot .ico.spi{filter:none;z-index:4}.au .box.spot .c.spl{filter:drop-shadow(0 0 10px #00e5ff) brightness(1.4);z-index:3}.au .c.upg{animation:auupg 1.2s ease-out 1}@keyframes auupg{0%{filter:brightness(3) saturate(2);transform:scale(1.5);z-index:3}60%{filter:brightness(1.8);transform:scale(1.15)}100%{filter:none;transform:none}}' +
     '.au .ico{position:relative;pointer-events:none;z-index:2}.au .ico svg{position:absolute;left:0;top:0;width:100%;height:100%}' +
     '.au .lid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#6b4a2b 0 22px,#5a3d23 22px 24px);border-bottom:6px solid #3d2a18;z-index:4;animation:aulid .7s ease-in both;pointer-events:none}' +
     '.au .stamp{position:absolute;left:50%;top:50%;font-size:clamp(32px,9vw,64px);font-weight:900;color:var(--acc);border:6px solid var(--acc);border-radius:14px;padding:0 24px;background:rgba(255,255,255,.92);pointer-events:none;letter-spacing:.1em;white-space:nowrap;z-index:5;animation:austamp 2.4s cubic-bezier(.2,1.3,.4,1) .5s both}.au .stamp.cr{color:#9b5cf6;border-color:#9b5cf6}' +
@@ -60,7 +60,25 @@ const auWpick = function (w) { let t = w.reduce(function (a, b) { return a + b; 
 const auHex = function (n) { return '#' + ('000000' + (n >>> 0).toString(16)).slice(-6); };
 // 一件东西在箱子里占的格子（外框坐标）
 function auItemCells(it) { let c = []; it.shape.forEach(function (r, i) { for (let j = 0; j < r.length; j++) if (r[j] === '#') c.push([i, j]); }); return c; }
-function auSvgOf(it, fill) {
+// 钻石和极光钻的光效：星光一闪一闪，极光钻再加闪粉、彩色扫光。画在东西的画上面，不盖住画
+function auLuxFx(it, w, h, cells, sup, rm, cid) {
+    let seed = 7; for (let k = 0; k < it.name.length; k++) seed = (seed * 31 + it.name.charCodeAt(k)) >>> 0;
+    let rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, o = '', f = function (v) { return (+v).toFixed(1); };
+    let pos = function () { let c = cells[Math.floor(rnd() * cells.length)]; return [c[1] * 18 + 2 + rnd() * 14, c[0] * 18 + 2 + rnd() * 14]; };
+    let ns = Math.min(sup ? 16 : 10, (sup ? 4 : 2) + cells.length * (sup ? 2 : 1)), cols = sup ? ['#fff', '#ffeb3b', '#80d8ff', '#ff80ab', '#b9f6ca'] : ['#fff', '#e0ffff', '#80f0ff'];
+    for (let k = 0; k < ns; k++) {
+        let q = pos(), sc = 0.5 + rnd() * (sup ? 0.9 : 0.7), dl = (rnd() * 2).toFixed(2);
+        o += '<g transform="translate(' + f(q[0]) + ' ' + f(q[1]) + ')"><path class="aus" d="M0-5L1.4-1.4L5 0L1.4 1.4L0 5L-1.4 1.4L-5 0L-1.4-1.4Z" fill="' + cols[k % cols.length] + '" style="transform:scale(' + f(sc) + ');' + (rm ? '' : 'animation-delay:-' + dl + 's;') + '"/></g>';
+    }
+    if (sup) {
+        let nd = Math.min(34, 8 + cells.length * 3);
+        for (let k = 0; k < nd; k++) { let q = pos(); o += '<circle class="aug" cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="' + f(0.6 + rnd() * 1.1) + '" fill="' + cols[k % cols.length] + '" style="' + (rm ? '' : 'animation-delay:-' + (rnd() * 1.4).toFixed(2) + 's;animation-duration:' + (0.5 + rnd() * 0.9).toFixed(2) + 's;') + '"/>'; }
+        if (!rm) o += '<defs><linearGradient id="' + cid + 'g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="0" y="-4" width="' + f(w * 0.3) + '" height="' + f(h + 8) + '" fill="url(#' + cid + 'g)" transform="skewX(-20)"><animate attributeName="x" from="-' + f(w * 0.5) + '" to="' + f(w * 1.2) + '" dur="1.8s" repeatCount="indefinite"/></rect>';
+    }
+    return o;
+}
+function auSvgOf(it, fill, q) {
+    q = q === undefined ? it.q : q; let lux = q >= 7 && !it.fx, sup = q >= 8 && !it.fx, rm = auRM();
     let w = it.shape[0].length * 18, h = it.shape.length * 18, m = Math.min(w, h), f = function (v) { return (+v).toFixed(1); }, X = function (v) { return f(v * w); }, Y = function (v) { return f(v * h); }, C = function (n) { return AU_AC[n] || n; }, cid = 'aucl' + (auClipN++), g = '';
     it.draw.forEach(function (p) {
         let t = p[0];
@@ -75,10 +93,10 @@ function auSvgOf(it, fill) {
             else g += '<path d="M' + f(cx + r * Math.cos(a0)) + ' ' + f(cy + r * Math.sin(a0)) + 'A' + f(r) + ' ' + f(r) + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + f(cx + r * Math.cos(a1)) + ' ' + f(cy + r * Math.sin(a1)) + '" fill="none" stroke="' + C(p[1]) + '" stroke-width="' + p[2] + '" stroke-linecap="round"/>';
         }
     });
-    let cells = auItemCells(it), col = AU_QCOL[it.q];
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '">' + cells.map(function (x) { return '<rect x="' + x[1] * 18 + '" y="' + x[0] * 18 + '" width="18" height="18"/>'; }).join('') + '</clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity=".38"/>' + g + '</g>' + cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + col + '" stroke-width="1.5"/>'; }).join('') + '</svg>';
+    let cells = auItemCells(it), col = AU_QCOL[q];
+    return '<svg class="' + (sup ? 'qs' : lux ? 'qd' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (fill ? 'none' : 'xMidYMid meet') + '" aria-hidden="true"><defs><clipPath id="' + cid + '">' + cells.map(function (x) { return '<rect x="' + x[1] * 18 + '" y="' + x[0] * 18 + '" width="18" height="18"/>'; }).join('') + '</clipPath></defs><g clip-path="url(#' + cid + ')"><rect width="' + w + '" height="' + h + '" fill="' + col + '" fill-opacity="' + (lux ? '.16' : '.38') + '"/>' + g + (lux ? auLuxFx(it, w, h, cells, sup, rm, cid) : '') + '</g>' + cells.map(function (x) { return '<rect x="' + (x[1] * 18 + 0.75) + '" y="' + (x[0] * 18 + 0.75) + '" width="16.5" height="16.5" fill="none" stroke="' + (sup ? '#fff' : lux ? '#e0ffff' : col) + '" stroke-width="' + (sup ? 2 : lux ? 2 : 1.5) + '"' + (lux ? ' stroke-dasharray="' + (sup ? '10 4' : '7 9') + '"' : '') + '>' + (lux && !rm ? '<animate attributeName="stroke-dashoffset" from="0" to="-' + (sup ? 28 : 32) + '" dur="' + (sup ? '0.9s' : '1.6s') + '" repeatCount="indefinite"/>' + (sup ? '<animate attributeName="stroke" values="#ff6ec7;#ffee58;#69f0ae;#40c4ff;#b388ff;#ff6ec7" dur="2.4s" repeatCount="indefinite"/>' : '<animate attributeName="stroke" values="#e0ffff;#00e5ff;#ffffff;#00e5ff;#e0ffff" dur="2s" repeatCount="indefinite"/>') : '') + '</rect>'; }).join('') + '</svg>';
 }
-function auArt(it, mw, mh, cap) { let k = Math.min(cap || 99, mw / it.shape[0].length, mh / it.shape.length), svg = auSvgOf(it, false); return svg.replace('<svg ', '<svg width="' + (it.shape[0].length * k).toFixed(1) + '" height="' + (it.shape.length * k).toFixed(1) + '" '); }
+function auArt(it, mw, mh, cap, q) { let k = Math.min(cap || 99, mw / it.shape[0].length, mh / it.shape.length), svg = auSvgOf(it, false, q); return svg.replace('<svg ', '<svg width="' + (it.shape[0].length * k).toFixed(1) + '" height="' + (it.shape.length * k).toFixed(1) + '" '); }
 const AU_FACE_URL = {};
 function auFaceUrl(k) { if (!AU_FACE_URL[k]) { try { AU_FACE_URL[k] = faceCanvas(k).toDataURL(); } catch (e) { AU_FACE_URL[k] = ''; } } return AU_FACE_URL[k]; }
 // 头饰和腰饰：简单画在小猫上，商店里的配饰 AI 也戴
@@ -491,16 +509,20 @@ function auOpenBox() {
     G.relief = auBankruptOffer(G.v.key);
     auClearTm();
     G.ovAt = Date.now();
-    if (auRM()) { auFinishOpen(); return; }
+    if (auRM()) { let bg = G.box.items.filter(function (e) { return e.q >= 7 && !AU_BY_ID[e.id].fx; }).sort(function (x, y) { return y.q - x.q; })[0]; if (bg) auLuxBanner(auQL(bg.q), auEName(bg), bg.q); auFinishOpen(); return; }
     // 排期：品质越高亮得越慢
-    res.reveal.forEach(function (r) { auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; G.revSet.add(r.i); auRenderBox(); }, 600 + r.at + r.dur)); });
+    res.reveal.forEach(function (r) {
+        let e = G.box.items[r.i], big = e.q >= 7 && !AU_BY_ID[e.id].fx;
+        if (big) auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; if (e.q >= 8) auLuxShow(G, r.i); else { G.spot = r.i; auLuxSound(7); auRenderBox(); } }, 600 + r.at));
+        auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; G.revSet.add(r.i); if (G.spot === r.i) G.spot = null; auRenderBox(); }, 600 + r.at + r.dur));
+    });
     let end = 600 + (res.reveal.length ? res.reveal[res.reveal.length - 1].at + res.reveal[res.reveal.length - 1].dur : 0);
     res.steps.forEach(function (s, k) { auTm.push(setTimeout(function () { if (!AUG || AUG !== G) return; G.fxN = k + 1; G.stage = 'fx'; auRender(); }, end + 500 + k * 700)); });
     auTm.push(setTimeout(function () { if (AUG === G) auFinishOpen(); }, end + 600 + res.steps.length * 700));
     G.ovAt = Date.now(); auRender();
 }
 function auFinishOpen() {
-    let G = AUG; if (!G) return; auClearTm(); let was = G.stage; G.stage = 'done'; G.fxN = G.res.steps.length; G.revSet = new Set(G.res.order); G.hideAssets = false; auRender();
+    let G = AUG; if (!G) return; auClearTm(); auLuxClear(); G.spot = null; let was = G.stage; G.stage = 'done'; G.fxN = G.res.steps.length; G.revSet = new Set(G.res.order); G.hideAssets = false; auRender();
     if (was !== 'done' && !G.flown) { G.flown = true; auFly(); }
 }
 // 拍下的金红东西从箱子里飞进仓库那个页签
@@ -521,8 +543,62 @@ function auFly() {
         n++;
     });
 }
+
+// ── 钻石和极光钻的揭晓：钻石周围暗下来这一格放光，极光钻整屏出场动画。减少动画的话只打一条横幅 ──
+var auLuxEl = null, auLuxBan = null;
+function auLuxCss() {
+    if (document.getElementById('au-lux-css')) return;
+    let st = document.createElement('style'); st.id = 'au-lux-css';
+    st.textContent = '.aulx{position:fixed;inset:0;z-index:300;background:rgba(2,3,12,.95);overflow:hidden;font-family:system-ui,sans-serif;color:#fff;animation:aulxin .5s ease-out}.aulx .band{position:absolute;left:-30%;width:160%;height:34%;filter:blur(44px);opacity:.6;mix-blend-mode:screen}.aulx .b1{top:8%;background:linear-gradient(90deg,transparent,#69f0ae,#40c4ff,transparent);animation:aulxb 4s ease-in-out infinite alternate}.aulx .b2{top:42%;background:linear-gradient(90deg,transparent,#ff6ec7,#b388ff,transparent);animation:aulxb 5s ease-in-out infinite alternate-reverse}.aulx .b3{top:62%;background:linear-gradient(90deg,transparent,#ffee58,#80d8ff,transparent);animation:aulxb 3.4s ease-in-out infinite alternate}@keyframes aulxb{0%{transform:translateX(-12%) skewY(-6deg)}100%{transform:translateX(12%) skewY(6deg)}}@keyframes aulxin{0%{opacity:0}100%{opacity:1}}.aulx .art{position:absolute;left:50%;top:50%;pointer-events:none}.aulx .art svg{width:100%;height:100%;overflow:visible}.aulx .ring{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff;box-shadow:0 0 30px #fff,inset 0 0 20px #ff6ec7;opacity:0}.aulx .pt{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3px;border-radius:50%;opacity:0}.aulx .ttl{position:absolute;left:0;right:0;top:66%;text-align:center;opacity:0}.aulx .ttl b{display:block;font-size:min(14vw,92px);letter-spacing:.12em;background:linear-gradient(90deg,#ff6ec7,#ffee58,#69f0ae,#40c4ff,#b388ff,#ff6ec7);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aulxt 1.6s linear infinite;filter:drop-shadow(0 0 12px rgba(255,255,255,.7))}.aulx .ttl span{display:block;font-size:min(6vw,30px);margin-top:6px}.aulx .sk{position:absolute;right:14px;bottom:12px;font-size:13px;color:#cfd8dc}@keyframes aulxt{0%{background-position:0 0}100%{background-position:300% 0}}.aulb{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:310;padding:14px 26px;border-radius:14px;color:#fff;text-align:center;font-family:system-ui,sans-serif;background:linear-gradient(120deg,#1a237e,#4a148c,#006064,#1a237e);background-size:300% 100%;animation:aulxt 3s linear infinite;box-shadow:0 0 26px rgba(128,216,255,.8),0 0 50px rgba(255,110,199,.5);border:2px solid #fff;max-width:90vw}.aulb b{display:block;font-size:22px;letter-spacing:.1em}.aulb span{font-size:14px}.aulb.d{box-shadow:0 0 22px rgba(0,229,255,.9);background:linear-gradient(120deg,#004d5a,#00838f,#004d5a);background-size:300% 100%}@media (prefers-reduced-motion:reduce){.aulb,.aulx .ttl b,.aulx .band{animation:none}}';
+    document.head.appendChild(st);
+}
+function auLuxSound(q) {
+    if (typeof sfxPlay !== 'function') return;
+    if (q >= 8) { sfxPlay([392, 523, 659, 784, 1047, 1319], 0.5, 0.07, 'triangle'); setTimeout(function () { sfxPlay([1047, 1319, 1568, 2093, 2637], 0.9, 0.08, 'sine'); }, 1300); setTimeout(function () { sfxPlay([2093, 2637, 3136], 0.5, 0.05, 'sine'); }, 2200); }
+    else sfxPlay([880, 1109, 1319, 1760], 0.5, 0.06, 'sine');
+}
+function auLuxClear() {
+    if (auLuxEl) { try { if (auLuxEl.parentNode) auLuxEl.parentNode.removeChild(auLuxEl); } catch (e) { } auLuxEl = null; }
+    if (auLuxBan) { try { if (auLuxBan.parentNode) auLuxBan.parentNode.removeChild(auLuxBan); } catch (e) { } auLuxBan = null; }
+}
+// 一条横幅：成就、减少动画时用
+function auLuxBanner(title, sub, q) {
+    auLuxCss(); if (auLuxBan && auLuxBan.parentNode) auLuxBan.parentNode.removeChild(auLuxBan);
+    let d = document.createElement('div'); d.className = 'aulb' + (q === 7 ? ' d' : ''); d.innerHTML = '<b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '');
+    document.body.appendChild(d); auLuxBan = d; auLuxSound(q === undefined ? 7 : q);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); if (auLuxBan === d) auLuxBan = null; }, 3200);
+}
+// 极光钻出场：全屏暗下来，极光扫过，东西从格子里飞到中间转一圈，炸开光和粒子，大字打出名字和品质，几秒后飞回格子
+function auLuxShow(G, i) {
+    let e = G.box.items[i], it = AU_BY_ID[e.id], a = auA();
+    if (auRM() || !auRoot || !document.body.animate) { auLuxBanner(auQL(e.q), auEName(e), e.q); return; }
+    auLuxCss(); auLuxClear();
+    let first = !a.sdSeen, fin = false;
+    let o = document.createElement('div'); o.className = 'aulx'; o.innerHTML = '<div class="band b1"></div><div class="band b2"></div><div class="band b3"></div>' + (first ? '' : '<div class="sk">点一下跳过</div>');
+    let sz = Math.min(innerWidth, innerHeight) * 0.46, ar = Math.max(it.shape.length, it.shape[0].length), cw = sz * it.shape[0].length / ar, ch = sz * it.shape.length / ar;
+    let art = document.createElement('div'); art.className = 'art'; art.style.cssText = 'width:' + cw + 'px;height:' + ch + 'px;margin:' + (-ch / 2) + 'px 0 0 ' + (-cw / 2) + 'px;'; art.innerHTML = auSvgOf(it, false, e.q); o.appendChild(art);
+    let ring = document.createElement('div'); ring.className = 'ring'; o.appendChild(ring);
+    let ttl = document.createElement('div'); ttl.className = 'ttl'; ttl.innerHTML = '<b>' + AU_QN[e.q] + '</b><span>' + auEName(e) + '　' + auFmt(e.v) + '</span>'; o.appendChild(ttl);
+    document.body.appendChild(o); auLuxEl = o; auLuxSound(8);
+    let bx = auRoot.querySelector('.box .c'), br = bx ? bx.getBoundingClientRect() : null, cx0 = innerWidth / 2, cy0 = innerHeight / 2, sx = 0, sy = 0, s0 = 0.12;
+    if (br) { sx = br.left + (e.c + it.shape[0].length / 2) * br.width - cx0; sy = br.top + (e.r + it.shape.length / 2) * br.height - cy0; s0 = Math.max(0.06, br.width * it.shape[0].length / cw); }
+    let an = art.animate([{ transform: 'translate(' + sx + 'px,' + sy + 'px) scale(' + s0 + ') rotate(0deg)', opacity: 0.2 }, { transform: 'translate(0,0) scale(1.05) rotate(360deg)', opacity: 1, offset: 0.55 }, { transform: 'translate(0,0) scale(1) rotate(360deg)', opacity: 1, offset: 0.8 }, { transform: 'translate(' + sx + 'px,' + sy + 'px) scale(' + s0 + ') rotate(360deg)', opacity: 0.3 }], { duration: 4600, delay: 300, easing: 'ease-in-out', fill: 'both' });
+    ring.animate([{ width: '20px', height: '20px', opacity: 0.95 }, { width: Math.max(innerWidth, innerHeight) * 1.6 + 'px', height: Math.max(innerWidth, innerHeight) * 1.6 + 'px', opacity: 0 }], { duration: 1100, delay: 1700, easing: 'ease-out', fill: 'both' });
+    let cols = ['#fff', '#ffee58', '#80d8ff', '#ff80ab', '#b9f6ca', '#b388ff'];
+    for (let k = 0; k < 44; k++) {
+        let pt = document.createElement('div'); pt.className = 'pt'; pt.style.background = cols[k % cols.length]; pt.style.boxShadow = '0 0 8px ' + cols[k % cols.length]; o.appendChild(pt);
+        let ang = Math.random() * 6.283, d = 120 + Math.random() * Math.min(innerWidth, innerHeight) * 0.55;
+        pt.animate([{ transform: 'translate(0,0) scale(1.6)', opacity: 1 }, { transform: 'translate(' + Math.cos(ang) * d + 'px,' + Math.sin(ang) * d + 'px) scale(.2)', opacity: 0 }], { duration: 1200 + Math.random() * 700, delay: 1700, easing: 'ease-out', fill: 'both' });
+    }
+    ttl.animate([{ opacity: 0, transform: 'scale(2.2)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 1900, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'both' });
+    ttl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 4400, fill: 'forwards' });
+    let end = function () { if (fin) return; fin = true; a.sdSeen = 1; saveProgress(); if (o.parentNode) o.parentNode.removeChild(o); if (auLuxEl === o) auLuxEl = null; };
+    setTimeout(end, 5000);
+    if (!first) o.addEventListener('click', end);
+}
 // ── 画面 ──
 function auEnter() {
+    auLuxCss();
     if (auRoot) return;
     nav('none'); document.getElementById('ui-layer').classList.add('hidden');
     let st = document.createElement('style'); st.id = 'au-style'; st.textContent = AUI_CSS; document.head.appendChild(st);
@@ -543,7 +619,7 @@ function auTutPlay() {
 var auOpenTick = 0;
 function auExit() {
     if (!auRoot) return;
-    auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); AUG = null; if (auOpenTick) { clearInterval(auOpenTick); auOpenTick = 0; }
+    auClearTm(); if (AUG && AUG.timer) clearInterval(AUG.timer); AUG = null; if (auOpenTick) { clearInterval(auOpenTick); auOpenTick = 0; } auLuxClear();
     removeEventListener('keydown', auEsc, true);
     let st = document.getElementById('au-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
     if (auRoot.parentNode) auRoot.parentNode.removeChild(auRoot);
@@ -600,19 +676,19 @@ function auVBox() {
     for (let r = 0; r < AU_ROWS; r++) {
         h += '<div class="lb ' + (K.rowHit[r] ? 'hit' : '') + '" style="grid-area:' + (r + 2) + '/1">' + (r + 1) + '</div>';
         for (let c = 0; c < AU_COLS; c++) {
-            let id = occ[r][c], key = r * AU_COLS + c, cls = 'c', sty = 'grid-area:' + (r + 2) + '/' + (c + 2) + ';', tt = '', da = '', shown = id >= 0 && (rev.has(id) || (!open && K.qual.has(id)));
-            if (shown) { let e = items[id], q = AUG.res && rev.has(id) && open ? e.q : e.q; cls += ' k' + (e.up ? ' upg' : ''); sty += 'background:' + AU_QCOL[q] + ';' + auCellStyle(id, r, c, occ, '#1d1a17'); tt = rev.has(id) || K.full.has(id) ? auEName(e) + ' ' + auFmt(e.v) : auQL(e.q) + (K.val.has(id) ? ' ' + auFmt(e.v) : ''); da = ' data-a="dexs" data-v="' + id + '"'; }
+            let id = occ[r][c], key = r * AU_COLS + c, cls = 'c', sty = 'grid-area:' + (r + 2) + '/' + (c + 2) + ';', tt = '', da = '', shown = id >= 0 && (rev.has(id) || (!open && K.qual.has(id)) || id === G.spot);
+            if (shown) { let e = items[id], q = e.q; cls += ' k' + (e.up ? ' upg' : '') + (q >= 8 ? ' qs' : q >= 7 ? ' qd' : '') + (id === G.spot ? ' spl' : ''); sty += (q >= 7 ? '' : 'background:' + AU_QCOL[q] + ';') + auCellStyle(id, r, c, occ, '#1d1a17'); tt = rev.has(id) || K.full.has(id) ? auEName(e) + ' ' + auFmt(e.v) : auQL(e.q) + (K.val.has(id) ? ' ' + auFmt(e.v) : ''); da = ' data-a="dexs" data-v="' + id + '"'; }
             else if (id >= 0 && K.outline.has(id)) { cls += ' out'; sty += auCellStyle(id, r, c, occ, '#f4efe7'); tt = K.val.has(id) ? '值 ' + auFmt(items[id].v) : '点一下查图鉴'; da = ' data-a="dexs" data-v="' + id + '"'; }
             else if (K.empty.has(key) || (open && G.stage !== 'reveal' && id < 0)) cls += ' emp';
             h += '<div class="' + cls + '"' + (tt ? ' title="' + tt + '"' : '') + ' style="' + sty + '"' + da + '></div>';
         }
     }
     items.forEach(function (e, i) {
-        if (!(rev.has(i) || (!open && K.full.has(i)))) return;
+        if (!(rev.has(i) || i === G.spot || (!open && K.full.has(i)))) return;
         let it = AU_BY_ID[e.id], r0 = e.r, c0 = e.c, r1 = e.r + it.shape.length - 1, c1 = e.c + it.shape[0].length - 1;
-        ic += '<div class="ico pop" data-i="' + i + '" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true) + '</div>';
+        ic += '<div class="ico pop' + (i === G.spot ? ' spi' : '') + '" data-i="' + i + '" style="grid-area:' + (r0 + 2) + '/' + (c0 + 2) + '/' + (r1 + 3) + '/' + (c1 + 3) + ';">' + auSvgOf(it, true, e.q) + '</div>';
     });
-    return '<div class="boxw"><div class="box">' + h + ic + '</div></div><div class="legend">' + AU_QN.slice(0, 7).map(function (q, i) { return '<span><i style="background:' + AU_QCOL[i] + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点了查图鉴</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
+    return '<div class="boxw"><div class="box' + (G.spot !== undefined && G.spot !== null ? ' spot' : '') + '">' + h + ic + '</div></div><div class="legend">' + AU_QN.map(function (q, i) { return '<span><i class="' + (i >= 8 ? 'qs' : i >= 7 ? 'qd' : '') + '" style="' + (i >= 7 ? '' : 'background:' + AU_QCOL[i]) + '"></i>' + q + '</span>'; }).join('') + '<span><i style="background:#4a453e;outline:2px solid #f4efe7;outline-offset:-2px"></i>只知道轮廓，点了查图鉴</span><span><i style="background:repeating-linear-gradient(45deg,#24211e 0 3px,#34302a 3px 6px)"></i>确定是空的</span></div>';
 }
 // 开箱一开始就盖章：箱盖掀开，盖上成交、碾压或流拍。重画时按已过去的时间接着播，不重来
 function auOv() {
@@ -674,8 +750,11 @@ function auVWh() {
         let i = g[r][c]; if (i < 0) { h += '<div class="c"></div>'; continue; }
         let p = a.wh[i], it = AU_BY_ID[p.id], e = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]].map(function (x) { return x[0] < 0 || x[0] >= AU_WH_ROWS || x[1] < 0 || x[1] >= cols || g[x[0]][x[1]] !== i; });
         let sh = [e[0] ? 'inset 0 2px 0 #1d1a17' : '', e[1] ? 'inset -2px 0 0 #1d1a17' : '', e[2] ? 'inset 0 -2px 0 #1d1a17' : '', e[3] ? 'inset 2px 0 0 #1d1a17' : ''].filter(Boolean).join(',');
-        h += '<div class="c it" data-a="unplace" data-v="' + i + '" title="' + it.name + '" style="background:' + AU_QCOL[auWhQ(p.id)] + ';box-shadow:' + (sh || 'none') + '"></div>';
+        let wq = auWhQ(p.id);
+        h += '<div class="c it' + (wq >= 8 ? ' qs' : wq >= 7 ? ' qd' : '') + '" data-a="unplace" data-v="' + i + '" title="' + it.name + (wq !== it.q ? '，' + AU_QN[wq] : '') + '" style="' + (wq >= 7 ? '' : 'background:' + AU_QCOL[wq] + ';') + 'box-shadow:' + (sh || 'none') + '"></div>';
     }
+    // 没转方向的东西把画叠在格子上，钻石和极光钻的光效也在这里
+    a.wh.forEach(function (p) { if (p.rot) return; let d = AU_BY_ID[p.id]; h += '<div class="ico" style="grid-area:' + (p.r + 1) + '/' + (p.c + 1) + '/' + (p.r + 1 + d.shape.length) + '/' + (p.c + 1 + d.shape[0].length) + ';">' + auSvgOf(d, true, auWhQ(p.id)) + '</div>'; });
     let ts = auTaskList(), left = ts.filter(function (t) { return !t.done; });
     let per = auIdlePerHour();
     let sers = AU_SERIES.map(function (s, k) {

@@ -535,6 +535,7 @@
             let fresh = ACH_LIST.filter(function (a) { return !A.done[a.id] && achStat(a.stat) >= a.goal; });
             fresh.forEach(function (a) { A.done[a.id] = 1; });
             if (fresh.length) {
+                fresh.forEach(function (a2) { if ((a2.id === 'auD' || a2.id === 'auS') && typeof auLuxBanner === 'function') auLuxBanner('成就：' + a2.name, a2.desc, a2.id === 'auS' ? 8 : 7); });
                 setTimeout(function () { blazeFlash('成就：' + fresh.map(function (a) { return a.name; }).join('、') + ' · 去大厅领猫盾币'); }, 1600);
                 sfxChime(2);
             }

@@ -376,7 +376,7 @@ function auRollUp(box, rnd) {
     box.total = t;
 }
 // 亮开的节奏：品质越高，这一件亮得越慢（毫秒）。界面按这个排期一件件扫过去，从上到下
-const AU_REVEAL_MS = [150, 250, 400, 650, 1000, 1600, 2400, 3200, 4500];
+const AU_REVEAL_MS = [150, 250, 400, 650, 1000, 1600, 2400, 3200, 5200];
 function auRevealPlan(items) {
     let t = 0, list = items.map(function (e, i) { return { i: i, r: e.r, c: e.c, q: AU_BY_ID[e.id].fx ? 0 : e.q, up: !!e.up }; });
     list.sort(function (a, b) { return a.r - b.r || a.c - b.c; });
@@ -630,6 +630,10 @@ function auCatalogOpen(opts) {
             let i = AU_ITEMS.indexOf(it), n = a.seen[it.id];
             h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx || it.gift ? it.desc : '值 ' + auFmt(it.vmin) + ' 到 ' + auFmt(it.vmax)) + (it.winter ? '　只在 12 月到 2 月出现' : '') + '</div></div>';
         });
+        if (f.q < 0 && !f.cat && !f.shape && !(f.text || '').trim() && typeof auArt === 'function') {
+            let rs = AU_ITEMS.filter(function (i) { return i.q === 6 && !i.fx; })[0];
+            [7, 8].forEach(function (q) { h += '<div style="background:#1a2244; border-radius:10px; padding:8px;">' + auArt(rs, 120, 80, 40, q) + '<div><b>' + AU_QN[q] + '</b></div><div style="font-size:12px; color:' + AU_QCOL[q] + ';">任何东西升品都可能变成，红色的升两次最高</div><div style="font-size:12px; color:#9aa6cf;">价值比红色高得多，挂机收益跟着涨</div></div>'; });
+        }
         listEl.innerHTML = h;
         list.forEach(function (it) { let cv = document.getElementById('au-c' + AU_ITEMS.indexOf(it)); if (cv) auDrawItem(cv.getContext('2d'), it, 2, 2, 32); });
     };
