@@ -46,10 +46,17 @@ canvas{touch-action:none;border-radius:4px;box-shadow:0 2px 10px #0008;max-width
 #pal button.on{border-color:var(--g);transform:scale(1.12)}
 .row{display:flex;gap:6px;padding:6px 10px 12px;justify-content:center;flex-wrap:wrap}
 .row button.on{border-color:var(--g);background:#3a2f0c}
+#wrap{position:relative;background:linear-gradient(#27346e,#4b5d9a 55%,#6a8a5a 55.2%,#4a6a3c);border-radius:12px;margin:0 8px;overflow:hidden}
+#wrap::before{content:"";position:absolute;left:0;right:0;top:0;height:55%;background:radial-gradient(circle at 80% 25%,rgba(255,240,180,.9) 0 18px,transparent 20px),radial-gradient(circle at 15% 20%,rgba(255,255,255,.5) 0 2px,transparent 3px),radial-gradient(circle at 40% 10%,rgba(255,255,255,.5) 0 1.5px,transparent 3px);pointer-events:none}
+#wrap canvas{border:6px solid #7a5230;border-radius:6px;box-shadow:0 6px 0 #4a2f18,0 12px 20px #0007;position:relative;z-index:1}
+#painter{position:absolute;right:8px;bottom:4px;width:104px;z-index:2;pointer-events:none}
+#painter .brush{transform-origin:70px 62px;animation:pb 1.2s ease-in-out infinite}
+@keyframes pb{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}}
+#bub{position:absolute;right:6px;bottom:104px;max-width:110px;white-space:nowrap;background:#fff;color:#1a1f3d;border-radius:12px;padding:6px 10px;font-size:13px;z-index:2;display:none;pointer-events:none}
 </style></head><body>
 <div id="top"><b>凭记忆画国旗</b><span id="st" class="mut" style="font-size:13px"></span></div>
 <div id="task"></div><div id="sub">凭记忆画出来，画好了点对答案</div>
-<div id="wrap"><canvas id="c"></canvas><canvas id="ans" style="display:none"></canvas></div>
+<div id="wrap"><canvas id="c"></canvas><canvas id="ans" style="display:none"></canvas><div id="bub"></div><svg id="painter" viewBox="0 0 104 110"><ellipse cx="52" cy="82" rx="30" ry="26" fill="#e8964a"/><circle cx="52" cy="44" r="26" fill="#e8964a"/><path d="M30 30 L34 8 L48 24Z M74 30 L70 8 L56 24Z" fill="#e8964a"/><ellipse cx="52" cy="52" rx="14" ry="10" fill="#f6c98a"/><circle cx="42" cy="42" r="3.2" fill="#222"/><circle cx="62" cy="42" r="3.2" fill="#222"/><circle cx="52" cy="49" r="2.4" fill="#e07a5a"/><path d="M20 36 q-10 20 -2 34 M84 36 q10 20 2 34" stroke="#e8964a" stroke-width="0" fill="none"/><g class="brush"><rect x="68" y="58" width="5" height="34" rx="2" fill="#a8742c"/><ellipse cx="70.5" cy="56" rx="6" ry="9" fill="#d52b1e"/><ellipse cx="78" cy="94" rx="11" ry="7" fill="#e8964a"/></g><ellipse cx="30" cy="100" rx="12" ry="7" fill="#e8964a"/></svg></div>
 <div id="pal"></div>
 <div class="row"><button id="pen" class="on">画笔</button><button id="fill">倒颜料</button><button id="clr">清空</button><button id="done" class="y">对答案</button><button id="skip">换一个</button></div>
 <script>
@@ -83,5 +90,5 @@ $('clr').onclick=function(){if(!shown){G.fill(0);draw()}};$('skip').onclick=next
 $('done').onclick=function(){if(shown){next();return}var T=truth(),ok=0;for(var k=0;k<G.length;k++)if(eq(G[k],T[k]))ok++;var pct=Math.round(ok/G.length*100);var nb=!best[cur[0]]||pct>best[cur[0]];if(nb){best[cur[0]]=pct;LS.set('flag',best)}
  shown=true;av.style.display='block';size();$('sub').textContent=pct+'% 画对了'+(pct>=98?'，满分':pct>=85?'，记得很清楚':pct>=60?'，差一点':'，再看一眼记住它')+'。下面是正确答案，红叉是画错的格子。';$('done').textContent='下一面';stat();
  S.tone(pct>=85?784:330,.2,'triangle',.08)};
-addEventListener('resize',size);sndBtn();next();
+addEventListener('resize',size);sndBtn();(function(){var sub=$('sub'),b=$('bub');new MutationObserver(function(){var t=sub.textContent;if(shown&&t){b.textContent=t.split('，')[0].slice(0,14);b.style.display='block'}else b.style.display='none'}).observe(sub,{childList:true,characterData:true,subtree:true})})();next();
 </script></body></html>
