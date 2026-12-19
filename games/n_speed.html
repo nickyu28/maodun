@@ -34,36 +34,63 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-#ask{text-align:center;font-size:17px;margin:12px 0}#ask em{font-style:normal;color:var(--g)}
-.lane{background:var(--p);border:1px solid var(--l);border-radius:14px;margin:8px 0;padding:10px 12px;position:relative;overflow:hidden}
-.lane button{width:100%;padding:12px;font-size:17px}.lane .bar{height:6px;border-radius:3px;background:#0b0f22;margin-top:8px;overflow:hidden}.lane .bar i{display:block;height:100%;width:0;background:var(--g)}
-.lane .t{font-size:13px;color:var(--d);margin-top:4px;min-height:18px}.lane.ok button{border-color:var(--ok);background:#1f4a35}.lane.no button{border-color:var(--r);background:#4a1f26}
-#say{min-height:50px;text-align:center;font-size:14px;margin:10px 0}#nx{width:100%;padding:12px;display:none}#st{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
-</style></head><body><div id="app">
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:10px;align-items:baseline;padding:8px 12px;padding-right:80px}#top b{color:var(--g);font-size:17px}
+#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body>
 <div id="top"><b>比比谁快</b><span id="sc" class="mut" style="font-size:13px"></span></div>
-<div id="ask"></div>
-<div class="lane" id="l0"><button id="b0"></button><div class="bar"><i></i></div><div class="t"></div></div>
-<div class="lane" id="l1"><button id="b1"></button><div class="bar"><i></i></div><div class="t"></div></div>
-<div id="say"></div><button id="nx" class="y">下一场</button><div id="st"></div>
-</div>
+<div id="wrap"><canvas id="c"></canvas></div>
 <script>
 var D=[['100 米跑道',100],['绕操场一圈',400],['北京到上海',1.2e6],['绕地球一圈',4.0075e7],['到月亮',3.844e8],['到太阳',1.496e11]];
 var R=[['蜗牛',.001,'#c9a27a'],['乌龟',.075,'#6a9a5a'],['人走路',1.4,'#eef1fb'],['博尔特',10.44,'#ffc857'],['家猫',13,'#f39a3c'],['猎豹',29,'#e8c060'],['游隼俯冲',89,'#9aa6cf'],['高铁',97,'#ffffff'],['客机',250,'#6fb6ff'],['声音',343,'#b48cff'],['步枪子弹',900,'#c0c0c0'],['空间站',7660,'#6fe0a0'],['地球公转',29800,'#4aa3df'],['帕克探测器',192000,'#ff7a6b'],['光',299792458,'#fff7c2']];
 var NOTE={'博尔特,家猫':'家猫冲刺比博尔特还快。可惜它跑不了几秒就躺下了。','光,绕地球一圈':'光一秒钟能绕地球七圈半。','蜗牛,绕地球一圈':'蜗牛绕地球一圈，要爬一千二百多年。','声音,到月亮':'可是太空里没有空气，声音根本传不过去。','声音,到太阳':'可是太空里没有空气，声音根本传不过去。','高铁,到月亮':'坐高铁去月亮，不停站也要一个半月。','客机,到太阳':'坐飞机去太阳，要飞将近二十年。','光,到太阳':'你现在看到的阳光，是八分多钟以前出发的。','光,到月亮':'月光到地球只要一秒多。','人走路,北京到上海':'一直不停地走，也要走十天左右。','空间站,绕地球一圈':'空间站大约一个半小时绕地球一圈。','乌龟,100 米跑道':'乌龟走一百米，大概要二十分钟。','帕克探测器,到月亮':'人造的东西里，它跑得最快，去月亮只要半个多小时。'};
-var total=0,streak=0,best=LS.get('speed2',0),pair=null,dist=null,locked=false;
+var total=0,best=LS.get('speed2',0),pair=null,dist=null,hs=.4,phase=0,t=0,res=null,round=0,last=0,W,H,drag=false,cv=document.getElementById('c'),cx=cv.getContext('2d'),parts=[],msg='';
 function $(x){return document.getElementById(x)}
 function tm(s){if(s<1)return (s*1000<10?(s*1000).toFixed(1):Math.round(s*1000))+' 毫秒';if(s<60)return (s<10?s.toFixed(1):Math.round(s))+' 秒';if(s<3600)return Math.round(s/60)+' 分钟';if(s<86400)return (s/3600).toFixed(1)+' 小时';if(s<86400*365)return Math.round(s/86400)+' 天';return fmt(Math.round(s/86400/365))+' 年'}
-function newR(){locked=false;var a,b,g=0;do{a=R[ri(R.length)];b=R[ri(R.length)]}while((a===b||Math.max(a[1],b[1])/Math.min(a[1],b[1])<1.25)&&g++<100);pair=[a,b];dist=D[ri(D.length)];
- $('ask').innerHTML='<em>'+dist[0]+'</em>，谁先到？';[0,1].forEach(function(i){var l=$('l'+i);l.className='lane';$('b'+i).textContent=pair[i][0];l.querySelector('i').style.width='0';l.querySelector('.t').textContent=''});$('say').textContent='';$('nx').style.display='none';st()}
-function st(){$('sc').textContent='连胜 '+streak+' · 得分 '+total+(best?' · 最高 '+best:'')}
-function bet(i){if(locked)return;locked=true;var t=pair.map(function(r){return dist[1]/r[1]}),win=t[0]<t[1]?0:1,tmax=Math.max(t[0],t[1]),dur=2600;
- var t0=performance.now();(function f(n){var k=Math.min(1,(n-t0)/dur);[0,1].forEach(function(j){var p=Math.min(1,k*tmax/t[j]);$('l'+j).querySelector('i').style.width=(p*100)+'%'});if(k<1)requestAnimationFrame(f);else fin()})(t0);
- function fin(){[0,1].forEach(function(j){$('l'+j).querySelector('.t').textContent='用时 '+tm(t[j])});$('l'+win).classList.add('ok');if(i!==win)$('l'+i).classList.add('no');
-  var ratio=Math.max(t[0],t[1])/Math.min(t[0],t[1]);
-  if(i===win){streak++;var pts=10+Math.min(40,streak*5);total+=pts;if(total>best){best=total;LS.set('speed2',best)}$('say').textContent='押对了，快了 '+fmt(Math.round(ratio*10)/10)+' 倍。+'+pts+' 分';S.tone(700,.12,'triangle',.07)}
-  else{$('say').textContent='押错了。'+pair[win][0]+'更快，是 '+fmt(Math.round(ratio*10)/10)+' 倍。连胜清零。';streak=0;S.tone(200,.25,'sawtooth',.07)}
-  var extra=NOTE[pair[0][0]+','+dist[0]]||NOTE[pair[1][0]+','+dist[0]];if(extra)$('say').textContent+=' '+extra;st();$('nx').style.display='block'}}
-$('b0').onclick=function(){bet(0)};$('b1').onclick=function(){bet(1)};$('nx').onclick=newR;sndBtn();newR();
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function sc(){$('sc').textContent='第 '+round+' 场 · 得分 '+total+(best?' · 最高 '+best:'')}
+function newR(){round++;phase=0;hs=.35;var a,b,g=0;do{a=R[ri(R.length)];b=R[ri(R.length)];var rt=Math.max(a[1],b[1])/Math.min(a[1],b[1])}while((a===b||rt<1.4||rt>8)&&g++<300);if(a[1]>b[1]){var q=a;a=b;b=q}pair=[a,b];dist=D[ri(D.length)];msg='';parts=[];sc()}
+// pair[0] 是慢的，pair[1] 是快的。拖慢的那条的起跑线，让两个同时到终点。
+function need(){return 1-pair[0][1]/pair[1][1]}
+var LX=70,RX;
+function laneY(i){return H*(.32+i*.26)}
+function trackX(f){return LX+f*(RX-LX)}
+cv.onpointerdown=function(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(phase===2){newR();return}if(phase===1)return;
+ // 点“开跑”按钮
+ if(x>W/2-60&&x<W/2+60&&y>H-70&&y<H-26){go();return}
+ drag=true;cv.setPointerCapture(e.pointerId);hs=cl((x-LX)/(RX-LX),0,.95)};
+cv.onpointermove=function(e){if(!drag)return;var r=cv.getBoundingClientRect();hs=cl((e.clientX-r.left-LX)/(RX-LX),0,.95)};
+cv.onpointerup=function(){drag=false};
+addEventListener('keydown',function(e){if(phase===0){if(e.key==='ArrowLeft')hs=cl(hs-.01,0,.95);if(e.key==='ArrowRight')hs=cl(hs+.01,0,.95);if(e.key===' '||e.key==='Enter')go()}else if(phase===2&&(e.key===' '||e.key==='Enter'))newR()});
+var tS,tF;
+function go(){phase=1;t=0;S.tone(500,.12,'square',.05);
+ tS=dist[1]*(1-hs)/pair[0][1];tF=dist[1]/pair[1][1];
+ var err=Math.abs(Math.log(tS/tF));res={tS:tS,tF:tF,err:err,pts:Math.max(0,Math.round(50*Math.exp(-err*5)))}}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function runner(x,y,col,name,run,tt){cx.save();cx.translate(x,y);cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(0,18,16,5,0,0,7);cx.fill();var b=run?Math.sin(tt*14)*3:0;cx.translate(0,b);
+ cx.fillStyle=col;cx.beginPath();cx.ellipse(0,4,15,11,0,0,7);cx.fill();cx.beginPath();cx.arc(10,-8,10,0,7);cx.fill();cx.beginPath();cx.moveTo(4,-14);cx.lineTo(6,-24);cx.lineTo(11,-16);cx.moveTo(14,-15);cx.lineTo(18,-23);cx.lineTo(18,-12);cx.fill();
+ cx.fillStyle='#222';cx.beginPath();cx.arc(13,-9,1.8,0,7);cx.fill();cx.strokeStyle=col;cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.moveTo(-14,2);cx.quadraticCurveTo(-26,-4,-22,-16);cx.stroke();
+ if(run){cx.beginPath();cx.moveTo(-6,13);cx.lineTo(-6+Math.sin(tt*14)*8,19);cx.moveTo(8,13);cx.lineTo(8-Math.sin(tt*14)*8,19);cx.stroke()}else{cx.fillRect(-8,12,5,7);cx.fillRect(6,12,5,7)}
+ cx.restore();cx.fillStyle='#fff';cx.font='bold 12px system-ui';cx.textAlign='center';cx.fillText(name,x,y-30)}
+function draw(dt){RX=W-84;cx.fillStyle='#16204a';cx.fillRect(0,0,W,H);var g=cx.createLinearGradient(0,0,0,H*.3);g.addColorStop(0,'#2a2f66');g.addColorStop(1,'#16204a');cx.fillStyle=g;cx.fillRect(0,0,W,H*.3);
+ cx.fillStyle='#fff';cx.font='bold 17px system-ui';cx.textAlign='center';cx.fillText(dist[0]+'，让两个同时到终点',W/2,26);cx.font='13px system-ui';cx.fillStyle='#9aa6cf';cx.fillText(phase===0?'慢的那条可以先跑一段，拖它的起跑线，放在你觉得刚好追平的位置':'',W/2,46);
+ var fT=phase===1?Math.min(t/Math.max(res.tS,res.tF)*1,1):phase===2?1:0;
+ for(var i=0;i<2;i++){var y=laneY(i)+10,slow=i===0,col=slow?pair[0][2]:pair[1][2];cx.fillStyle=i?'#2a3a5a':'#33305a';rr(LX-30,y-22,RX-LX+80,48,10);cx.fill();cx.fillStyle='#ffffff10';for(var k=0;k<12;k++)cx.fillRect(LX+k*(RX-LX)/12,y-22,2,48);
+  // 终点
+  for(var f=0;f<4;f++){cx.fillStyle=f%2?'#111':'#fff';cx.fillRect(RX,y-22+f*12,8,12);cx.fillStyle=f%2?'#fff':'#111';cx.fillRect(RX+8,y-22+f*12,8,12)}
+  var sx=slow?trackX(hs):LX;cx.fillStyle='#ffc857';cx.fillRect(sx-2,y-26,4,56);if(slow&&phase===0){cx.fillStyle='#ffc857';cx.beginPath();cx.moveTo(sx-8,y-30);cx.lineTo(sx+8,y-30);cx.lineTo(sx,y-18);cx.fill()}
+  var prog;if(phase===0)prog=0;else{var tt=Math.min(t,slow?res.tS:res.tF);prog=slow?hs+(1-hs)*(tt/res.tS):tt/res.tF}
+  var rx=trackX(prog);if(slow&&phase===0)rx=trackX(hs);
+  var running=phase===1&&t<(slow?res.tS:res.tF);runner(rx-6,y-2,col,(slow?'慢 ':'快 ')+(slow?pair[0][0]:pair[1][0]),running,performance.now()/1000);
+  if(phase>=1&&t>=(slow?res.tS:res.tF)||phase===2){cx.fillStyle='#ffc857';cx.font='12px system-ui';cx.textAlign='left';cx.fillText(tm(slow?res.tS:res.tF),RX+22,y+4)}}
+ if(phase===0){cx.fillStyle='#ffc857';rr(W/2-60,H-70,120,44,14);cx.fill();cx.fillStyle='#2a1d00';cx.font='bold 18px system-ui';cx.textAlign='center';cx.fillText('开跑',W/2,H-42);cx.fillStyle='#9aa6cf';cx.font='12px system-ui';cx.fillText('慢的先跑 '+Math.round(hs*100)+'%',W/2,H-80)}
+ if(phase===1){t+=dt*Math.max(res.tS,res.tF)/2.8;if(t>=Math.max(res.tS,res.tF)){phase=2;t=Math.max(res.tS,res.tF);finish()}}
+ if(phase===2){cx.fillStyle='rgba(10,14,34,.85)';rr(16,H*.69,W-32,H*.29,14);cx.fill();cx.fillStyle=res.pts>=40?'#6fe0a0':'#ffc857';cx.font='bold 18px system-ui';cx.textAlign='center';cx.fillText(msg.split('|')[0],W/2,H*.69+28);cx.fillStyle='#e0e6ff';cx.font='13px system-ui';var parts2=msg.split('|')[1];wrap(parts2,W/2,H*.69+52,W-60,19);cx.fillStyle='#ffc857';cx.fillText('点一下下一场',W/2,H*.98-8)}
+ parts=parts.filter(function(q){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=300*dt;return q.t>0});parts.forEach(function(q){cx.fillStyle=q.c;cx.globalAlpha=Math.min(1,q.t*2);cx.fillRect(q.x,q.y,4,4)});cx.globalAlpha=1}
+function wrap(txt,x,y,w,lh){var line='';for(var i=0;i<txt.length;i++){line+=txt[i];if(cx.measureText(line).width>w){cx.fillText(line,x,y);y+=lh;line=''}}cx.fillText(line,x,y)}
+function finish(){var d=Math.round(Math.abs(hs-need())*100);var tie=res.pts>=40;total+=res.pts;if(total>best){best=total;LS.set('speed2',best)}sc();S.tone(res.pts>=40?784:300,.15,'triangle',.08);
+ msg=(res.pts>=45?'几乎同时到':res.pts>=25?'差一点':'差得多')+'，+'+res.pts+' 分|刚好追平要先跑 '+Math.round(need()*100)+'%，你放了 '+Math.round(hs*100)+'%。慢的 '+tm(res.tS)+'，快的 '+tm(res.tF)+'。';
+ if(res.pts>=40)for(var i=0;i<24;i++)parts.push({x:W/2,y:H*.5,vx:rnd(-200,200),vy:rnd(-280,-60),t:1.2,c:['#ffc857','#6fe0a0','#6fb6ff'][i%3]})}
+function frame(ts){var dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;draw(dt);requestAnimationFrame(frame)}
+size();addEventListener('resize',size);sndBtn();newR();requestAnimationFrame(frame);
 </script></body></html>

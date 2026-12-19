@@ -35,44 +35,73 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 
 <style>
 body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
-#top{display:flex;gap:10px;align-items:baseline;padding:10px 12px 0;padding-right:80px}#top b{color:var(--g);font-size:17px}
-#alt{font-size:30px;font-weight:700;text-align:center;margin-top:4px}
-#info{min-height:46px;text-align:center;padding:0 14px;font-size:14px;color:var(--d)}#info b{color:var(--g)}
-#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%}
-#bars{padding:4px 14px;font-size:12px;color:var(--d)}.bar{height:8px;border-radius:4px;background:#0b0f22;border:1px solid var(--l);overflow:hidden;margin:2px 0 6px}.bar i{display:block;height:100%;width:0}
-#pw{display:flex;gap:10px;padding:6px 12px 14px}#pw button{flex:1;height:84px;font-size:20px;touch-action:manipulation}
-#pw button.n{border-color:var(--g);background:#3a2f0c}
+#top{display:flex;gap:10px;align-items:baseline;padding:8px 12px;padding-right:80px}#top b{color:var(--g);font-size:17px}
+#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 </style></head><body>
 <div id="top"><b>太空电梯</b><span id="log" class="mut" style="font-size:13px"></span></div>
-<div id="alt">0 米</div><div id="info">左右爪轮流按，猫沿着缆绳往上爬。</div>
 <div id="wrap"><canvas id="c"></canvas></div>
-<div id="bars">力气<div class="bar"><i id="eb" style="background:#6fe0a0"></i></div></div>
-<div id="pw"><button id="pl">左爪</button><button id="pr">右爪</button></div>
 <script>
 var M=[[.05,'屋顶','爬过屋顶，鸟都比你低。'],[.5,'高楼的顶层','风比地上大。'],[3,'云','毛有点湿。'],[10,'客机的高度','窗边的人挥手。'],[30,'气球的天花板','再高气球就胀破了。'],[100,'太空的门槛','出了地球。'],[400,'空间站','一天十六个日出。'],[2000,'低轨的上沿','卫星少了。'],[12000,'导航星座','给地面报时间的卫星。'],[35786,'停在天上','卫星转得和地球一样快。'],[150000,'地球缩小了','像一个蓝色的皮球。'],[376300,'月亮','到了。猫踩了一个脚印。']];
-var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,seen=LS.get('elev2',{}),km=0,E=100,last=0,lastT=0,rate=0,cur=-1,tgt=0,fin=false,stars=[];
-for(var i=0;i<120;i++)stars.push([Math.random(),Math.random(),Math.random()*1.3+.3]);
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),W,H,seen=LS.get('elev2',{}),p=0,side=0,sx=0,hp=3,stun=0,items=[],spawn=1,last=0,fin=false,started=false,over=false,stars=[],clouds=[],info='',infoT=0,score=0,parts=[],climbT=0,inv=0,flash=0;
+for(var i=0;i<120;i++)stars.push([Math.random(),Math.random(),Math.random()*1.3+.3]);for(i=0;i<8;i++)clouds.push([Math.random(),Math.random(),.6+Math.random()]);
 function $(i){return document.getElementById(i)}
 function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function km(){return Math.pow(10,-2.3+p*7.9)}
 function alt(k){if(k<1)return Math.round(k*1000)+' 米';if(k<10)return k.toFixed(1)+' 公里';return fmt(Math.round(k))+' 公里'}
-function stage(){for(var i=0;i<M.length;i++)if(km<M[i][0])return i;return M.length-1}
-function paw(side){if(fin)return;var now=performance.now();if(side===last){E=Math.max(0,E-6);toast('同一只爪不行，换一只',700);S.tone(150,.1,'sawtooth',.05);return}
- if(E<=0){toast('没力气了，歇一会儿',800);return}
- last=side;var dt=now-lastT;lastT=now;var q=dt<260?1.6:dt<520?1:.6;E=Math.max(0,E-2.2);var st=stage(),step=Math.max(M[st][0]-(st?M[st-1][0]:0),.01)/26*q;km=Math.min(376300,km+step);S.tone(300+st*40+(side?60:0),.05,'triangle',.05);$('pl').classList.toggle('n',!side);$('pr').classList.toggle('n',!!side)}
-$('pl').onpointerdown=function(e){e.preventDefault();paw(0)};$('pr').onpointerdown=function(e){e.preventDefault();paw(1)};
-addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='a')paw(0);if(e.key==='ArrowRight'||e.key==='d')paw(1)});
+function stage(){var k=km();for(var i=0;i<M.length;i++)if(k<M[i][0])return i;return M.length-1}
+function cabX(i){return W*(i?.68:.32)}
+function swap(){if(over)return;if(!started){started=true;return}side=1-side;S.tone(side?520:440,.05,'triangle',.05)}
+cv.onpointerdown=function(){if(over){reset();return}swap()};
+addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='a'){if(side)swap()}else if(e.key==='ArrowRight'||e.key==='d'){if(!side)swap()}else if(e.key===' '||e.key==='Enter'){if(over)reset();else swap()}});
+function reset(){p=0;hp=3;stun=0;items=[];spawn=1;over=false;fin=false;started=false;score=0;side=0;sx=cabX(0)}
+function kindFor(){var st=stage();return st<3?['bird','kite']:st<5?['plane','balloon']:st<8?['sat','junk']:['rock','junk']}
+function addItem(){var ks=kindFor(),star=Math.random()<.28;items.push({l:Math.random()<.5?0:1,y:-40,t:star?'star':ks[ri(2)]});if(Math.random()<.35){items.push({l:items[items.length-1].l?0:1,y:-40-rnd(60,160),t:Math.random()<.5?'star':ks[ri(2)]})}}
+function say(t){info=t;infoT=3.2}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 function sky(k){var t=cl(Math.log10(k+.01)/2.2+.9,0,1);return[Math.round(110-t*108),Math.round(180-t*176),Math.round(240-t*226)]}
-function draw(){E=Math.min(100,E+.1+(performance.now()-lastT>700?.35:0));$('eb').style.width=E+'%';
- var c=sky(km);cx.fillStyle='rgb('+c+')';cx.fillRect(0,0,W,H);var sa=cl(Math.log10(km+.01)/2.2-.1,0,1);cx.fillStyle='rgba(255,255,255,'+sa+')';stars.forEach(function(s){cx.fillRect(s[0]*W,s[1]*H,s[2],s[2])});
- var sc=cl(Math.log10(km+.01)+2.5,0,5.5)/5.5,ly=H*(.8-.62*sc);
- cx.strokeStyle='rgba(235,235,245,.8)';cx.lineWidth=3;cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke();
- var s=stage();cx.fillStyle='rgba(255,255,255,.7)';cx.font='13px system-ui';cx.textAlign='left';cx.fillText('下一站 '+M[s][1]+'，'+alt(M[s][0]),12,22);
- for(var i=0;i<M.length;i++){var y=H*(.8-.62*cl(Math.log10(M[i][0]+.01)+2.5,0,5.5)/5.5)+0;if(y<0||y>H)continue;cx.fillStyle=seen[i]?'#ffc857':'rgba(255,255,255,.5)';cx.fillRect(W/2+8,y,26,2)}
- var ph=(last?1:0)*3;cx.fillStyle='#f39a3c';cx.beginPath();cx.arc(W/2+ph,ly,12,0,7);cx.fill();cx.beginPath();cx.moveTo(W/2-8+ph,ly-8);cx.lineTo(W/2-6+ph,ly-18);cx.lineTo(W/2-1+ph,ly-11);cx.moveTo(W/2+1+ph,ly-11);cx.lineTo(W/2+6+ph,ly-18);cx.lineTo(W/2+8+ph,ly-8);cx.fill();cx.fillStyle='#223';cx.fillRect(W/2-5+ph,ly-3,2,3);cx.fillRect(W/2+3+ph,ly-3,2,3);
- $('alt').textContent=alt(km);
- for(var j=0;j<M.length;j++)if(km>=M[j][0]&&!seen[j]){seen[j]=1;LS.set('elev2',seen);$('info').innerHTML='<b>'+M[j][1]+'</b> '+alt(M[j][0])+'<br>'+M[j][2];[523,659,784].forEach(function(f,i){S.tone(f,.15,'triangle',.07,i*.08)});upLog();if(j===M.length-1&&!fin){fin=true;setTimeout(function(){panel('<h3>到月亮了</h3><p>爬了三十多万公里，猫的爪子都酸了。</p><p>看到了 '+Object.keys(seen).length+' / '+M.length+' 站。</p>')},500)}}
- requestAnimationFrame(draw)}
+function drawItem(it){var x=cabX(it.l),y=it.y;cx.save();cx.translate(x,y);
+ if(it.t==='star'){cx.fillStyle='rgba(255,230,120,.35)';cx.beginPath();cx.arc(0,0,20,0,7);cx.fill();cx.fillStyle='#ffd23f';cx.beginPath();for(var k=0;k<10;k++){var a=-Math.PI/2+k*Math.PI/5,r=k%2?6:13;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.fill()}
+ else if(it.t==='bird'){cx.strokeStyle='#223';cx.lineWidth=3;cx.beginPath();cx.moveTo(-14,0);cx.quadraticCurveTo(-7,-10+Math.sin(performance.now()/90)*5,0,0);cx.quadraticCurveTo(7,-10+Math.sin(performance.now()/90)*5,14,0);cx.stroke()}
+ else if(it.t==='kite'){cx.fillStyle='#ff6b6b';cx.beginPath();cx.moveTo(0,-16);cx.lineTo(12,0);cx.lineTo(0,16);cx.lineTo(-12,0);cx.fill()}
+ else if(it.t==='plane'){cx.fillStyle='#e8eef8';rr(-22,-5,44,10,5);cx.fill();cx.fillStyle='#6a8ab8';cx.fillRect(-4,-14,8,28);cx.fillRect(-22,-8,6,6)}
+ else if(it.t==='balloon'){cx.fillStyle='#ff8a5b';cx.beginPath();cx.ellipse(0,-6,13,16,0,0,7);cx.fill();cx.strokeStyle='#fff8';cx.beginPath();cx.moveTo(0,10);cx.lineTo(0,22);cx.stroke()}
+ else if(it.t==='sat'){cx.fillStyle='#cfd6e8';cx.fillRect(-8,-8,16,16);cx.fillStyle='#3a6ad8';cx.fillRect(-28,-5,16,10);cx.fillRect(12,-5,16,10);cx.fillStyle='#ff6b6b';cx.fillRect(-2,-12,4,5)}
+ else if(it.t==='junk'){cx.fillStyle='#8a8f9e';cx.beginPath();cx.moveTo(-14,6);cx.lineTo(-8,-12);cx.lineTo(10,-8);cx.lineTo(14,8);cx.closePath();cx.fill();cx.strokeStyle='#40445a';cx.lineWidth=2;cx.stroke()}
+ else{var g=cx.createRadialGradient(-4,-4,2,0,0,16);g.addColorStop(0,'#b8a090');g.addColorStop(1,'#5a4a40');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,15,0,7);cx.fill()}
+ cx.restore()}
+function draw(dt){
+ var k=km(),c=sky(k);cx.fillStyle='rgb('+c+')';cx.fillRect(0,0,W,H);var sa=cl(Math.log10(k+.01)/2.2-.1,0,1);cx.fillStyle='rgba(255,255,255,'+sa+')';stars.forEach(function(s,i){cx.fillRect(s[0]*W,((s[1]*H+p*H*3*s[2])%H),s[2],s[2])});
+ var ca=cl(1-Math.log10(k+.01)/1.6,0,1);if(ca>0){cx.fillStyle='rgba(255,255,255,'+ca*.8+')';clouds.forEach(function(q){var y=(q[1]*H+p*H*30*q[2])%(H+60)-30;cx.beginPath();cx.ellipse(q[0]*W,y,50*q[2],14*q[2],0,0,7);cx.ellipse(q[0]*W+30*q[2],y-8*q[2],34*q[2],12*q[2],0,0,7);cx.fill()})}
+ // 月亮
+ if(p>.82){var my=H*.12+(1-cl((p-.82)/.18,0,1))*H*.6;var mg=cx.createRadialGradient(W*.5-14,my-14,8,W*.5,my,70);mg.addColorStop(0,'#fff');mg.addColorStop(1,'#a8a8b8');cx.fillStyle=mg;cx.beginPath();cx.arc(W*.5,my,70,0,7);cx.fill()}
+ // 缆绳
+ for(var i=0;i<2;i++){var x=cabX(i);cx.strokeStyle='rgba(235,235,245,.85)';cx.lineWidth=4;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke();cx.strokeStyle='rgba(120,130,160,.6)';cx.lineWidth=2;var off=(p*H*40)%24;for(var y=-24+off;y<H;y+=24){cx.beginPath();cx.moveTo(x-6,y);cx.lineTo(x+6,y+8);cx.stroke()}}
+ items.forEach(drawItem);
+ // 猫：爬在绳上，爪子左右交替
+ sx+=(cabX(side)-sx)*Math.min(1,dt*16);var cy=H*.74,tt=performance.now()/1000,pw=Math.sin(climbT*10);
+ if(!(inv>0&&Math.floor(tt*14)%2)){cx.save();cx.translate(sx,cy);cx.fillStyle='#f39a3c';cx.beginPath();cx.ellipse(0,6,13,18,0,0,7);cx.fill();cx.beginPath();cx.arc(0,-16,12,0,7);cx.fill();cx.beginPath();cx.moveTo(-9,-24);cx.lineTo(-7,-36);cx.lineTo(-1,-26);cx.moveTo(9,-24);cx.lineTo(7,-36);cx.lineTo(1,-26);cx.fill();
+  cx.fillStyle='#223';cx.beginPath();cx.arc(-4,-17,2,0,7);cx.arc(4,-17,2,0,7);cx.fill();cx.strokeStyle='#f39a3c';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(-10,-4+pw*5);cx.lineTo(-4,-14-pw*4);cx.moveTo(10,-4-pw*5);cx.lineTo(4,-14+pw*4);cx.stroke();
+  cx.beginPath();cx.moveTo(0,22);cx.quadraticCurveTo(-24,26,-18,40+Math.sin(tt*5)*4);cx.stroke();
+  if(k>100){cx.fillStyle='rgba(200,230,255,.3)';cx.strokeStyle='#cfe8ff';cx.lineWidth=2;cx.beginPath();cx.arc(0,-16,20,0,7);cx.fill();cx.stroke()}cx.restore()}
+ // 顶栏信息
+ cx.fillStyle='rgba(10,14,34,.55)';cx.fillRect(0,0,W,50);cx.fillStyle='#fff';cx.font='bold 22px system-ui';cx.textAlign='left';cx.fillText(alt(k),12,32);cx.font='13px system-ui';cx.textAlign='right';cx.fillStyle='#ffd23f';cx.fillText('命 '+hp+'　星 '+score,W-12,30);
+ var st=stage();cx.fillStyle='rgba(255,255,255,.7)';cx.textAlign='center';cx.font='12px system-ui';cx.fillText('下一站 '+M[st][1]+'，'+alt(M[st][0]),W/2,46);
+ // 进度条：右边一条竖的高度尺
+ cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(W-10,60,4,H-120);cx.fillStyle='#ffd23f';cx.fillRect(W-10,H-60-(H-120)*p,4,(H-120)*p);
+ if(infoT>0){infoT-=dt;cx.globalAlpha=Math.min(1,infoT);cx.fillStyle='rgba(10,14,34,.8)';rr(W/2-150,H*.3,300,64,12);cx.fill();cx.fillStyle='#ffc857';cx.font='bold 15px system-ui';cx.textAlign='center';cx.fillText(info.split('|')[0],W/2,H*.3+26);cx.fillStyle='#e0e6ff';cx.font='13px system-ui';cx.fillText(info.split('|')[1]||'',W/2,H*.3+48);cx.globalAlpha=1}
+ parts=parts.filter(function(q){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=300*dt;return q.t>0});parts.forEach(function(q){cx.fillStyle=q.c;cx.globalAlpha=Math.min(1,q.t*2);cx.fillRect(q.x,q.y,4,4)});cx.globalAlpha=1;
+ if(flash>0){cx.fillStyle='rgba(255,60,60,'+flash+')';cx.fillRect(0,0,W,H)}
+ if(!started&&!over){cx.fillStyle='rgba(10,14,34,.7)';cx.fillRect(0,H*.28,W,120);cx.fillStyle='#fff';cx.font='bold 20px system-ui';cx.textAlign='center';cx.fillText('猫顺着缆绳往月亮爬',W/2,H*.28+36);cx.font='14px system-ui';cx.fillStyle='#c0c8e8';cx.fillText('点屏幕换到另一根绳，躲开东西，吃星星',W/2,H*.28+64);cx.fillText('点一下开始',W/2,H*.28+90)}
+ if(over){cx.fillStyle='rgba(10,14,34,.78)';cx.fillRect(0,H*.28,W,130);cx.fillStyle=fin?'#ffd23f':'#ff8a8a';cx.font='bold 22px system-ui';cx.textAlign='center';cx.fillText(fin?'到月亮了':'爪子松了',W/2,H*.28+40);cx.fillStyle='#c0c8e8';cx.font='14px system-ui';cx.fillText('爬到 '+alt(k)+'，星 '+score,W/2,H*.28+70);cx.fillText('点一下再爬',W/2,H*.28+100)}}
+function frame(ts){var dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
+ if(started&&!over){stun=Math.max(0,stun-dt);inv=Math.max(0,inv-dt);flash=Math.max(0,flash-dt*2);var sp=stun>0?.002:.0105+p*.006;p=Math.min(1,p+sp*dt);climbT+=dt*(stun>0?.3:1);
+  spawn-=dt;if(spawn<=0){spawn=rnd(.55,1.0)*(1.2-p*.5);addItem()}
+  var v=H*(.45+p*.5);items.forEach(function(it){it.y+=v*dt;var x=cabX(it.l);if(!it.done&&Math.abs(it.y-H*.74)<26&&it.l===side){it.done=true;if(it.t==='star'){score++;p=Math.min(1,p+.01);S.tone(880,.08,'triangle',.06);for(var q=0;q<10;q++)parts.push({x:x,y:it.y,vx:rnd(-120,120),vy:rnd(-200,-40),t:.6,c:'#ffd23f'})}else if(inv<=0){hp--;stun=1;inv=1.6;flash=.5;p=Math.max(0,p-.015);S.tone(150,.25,'sawtooth',.08);for(var q2=0;q2<12;q2++)parts.push({x:x,y:it.y,vx:rnd(-140,140),vy:rnd(-180,-20),t:.6,c:'#ffb090'});if(hp<=0){over=true}}}});
+  items=items.filter(function(it){return it.y<H+60&&!(it.done&&it.t==='star')});
+  var k=km();for(var j=0;j<M.length;j++)if(k>=M[j][0]&&!seen[j]){seen[j]=1;LS.set('elev2',seen);say(M[j][1]+' '+alt(M[j][0])+'|'+M[j][2]);[523,659,784].forEach(function(f,i){S.tone(f,.15,'triangle',.07,i*.08)});upLog()}
+  if(p>=1&&!fin){fin=true;over=true;S.tone(880,.4,'triangle',.08)}}
+ draw(dt);requestAnimationFrame(frame)}
 function upLog(){$('log').textContent='到过 '+Object.keys(seen).length+' / '+M.length+' 站'}
 $('log').onclick=function(){panel('<h3>到过 '+Object.keys(seen).length+' / '+M.length+'</h3>'+M.map(function(m,i){return '<p class="'+(seen[i]?'':'mut')+'">'+(seen[i]?m[1]+'，'+alt(m[0]):'还没到')+'</p>'}).join(''))};
-size();addEventListener('resize',size);sndBtn();upLog();draw();
+size();sx=cabX(0);addEventListener('resize',size);sndBtn();upLog();requestAnimationFrame(frame);
 </script></body></html>

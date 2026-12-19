@@ -44,9 +44,14 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden}
 .ev{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:14px;font-size:16px;line-height:1.6}
 .c{display:block;width:100%;text-align:left;padding:12px 14px;line-height:1.5}
 .c small{display:block;color:var(--d);font-size:12px}
-</style></head><body>
+.stt div:nth-child(1) b{color:#ff8fb0}.stt div:nth-child(2) b{color:#6fb6ff}.stt div:nth-child(3) b{color:#6fe0a0}
+.stt div{background:linear-gradient(#262f5c,#1c2347)!important}
+.ev{background:#fff!important;color:#1a1f3d!important;border:0!important;border-radius:16px!important}
+#stg{display:block;width:100%;height:130px}
+</style></head><body><canvas id="stg"></canvas>
 <div id="top"><b>人生清单</b><span id="hud" class="mut" style="font-size:13px"></span></div>
 <div id="main"></div>
+<script src="stage.js"></script>
 <script>
 // 每个事件两个选项，数值是 [开心, 鱼干, 健康] 的变化
 var E=[
@@ -67,11 +72,11 @@ function $(i){return document.getElementById(i)}
 function hud(){$('hud').textContent='最好 '+best}
 function bar(){return'<div class="stt"><div>开心<b>'+st[0]+'</b></div><div>鱼干<b>'+st[1]+'</b></div><div>健康<b>'+st[2]+'</b></div></div>'}
 function home(){$('main').innerHTML='<p class="q">你是一只小猫，要过 10 个岁月。每次碰到一件事，选一个做法，开心、鱼干、健康会变。任何一项掉到零以下，猫生就结束了。</p><button class="y c" id="st" style="text-align:center">开始过日子</button>';$('st').onclick=start;hud()}
-function start(){st=[5,4,5];ord=E.map(function(e,i){return i}).sort(function(){return Math.random()-.5}).slice(0,10);idx=0;started=true;ask()}
+function start(){Stage.set(0);Stage.mood('idle');st=[5,4,5];ord=E.map(function(e,i){return i}).sort(function(){return Math.random()-.5}).slice(0,10);idx=0;started=true;ask()}
 function ask(){if(idx>=ord.length){finish(true);return}var e=E[ord[idx]];$('main').innerHTML=bar()+'<p class="q">第 '+(idx+1)+' / 10 个岁月</p><div class="ev">'+e[0]+'</div><button class="c" data-i="0">'+e[1]+'</button><button class="c" data-i="1">'+e[3]+'</button>';
  document.querySelectorAll('.c').forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}})}
-function pick(i){var e=E[ord[idx]],d=i?e[4]:e[2];for(var k=0;k<3;k++)st[k]+=d[k];S.tone(500,.08,'triangle',.06);if(st.some(function(v){return v<0})){finish(false);return}idx++;ask()}
+function pick(i){var e=E[ord[idx]],d=i?e[4]:e[2];for(var k=0;k<3;k++)st[k]+=d[k];S.tone(500,.08,'triangle',.06);var good=d[0]+d[1]+d[2]>=1;Stage.mood(good?'happy':'sad');if(st.some(function(v){return v<0})){finish(false);return}idx++;Stage.set(idx/10);ask()}
 function finish(ok){started=false;var sc=ok?st[0]+st[1]+st[2]+idx*3:idx*3;var nb=sc>best;if(nb){best=sc;LS.set('life2',best)}hud();
  $('main').innerHTML=bar()+'<div class="ev">'+(ok?'你平平安安过完了 10 个岁月，得 '+sc+' 分。':'猫生提前结束，只过了 '+idx+' 个岁月，得 '+sc+' 分。')+(nb?'新纪录。':'')+'</div><button class="y c" id="st" style="text-align:center">再过一次</button>';$('st').onclick=start}
-home();sndBtn();
+Stage.init($('stg'),'road');home();sndBtn();
 </script></body></html>

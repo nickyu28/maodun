@@ -34,36 +34,56 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:16px;text-align:center;margin-top:10px}
-#q{font-size:18px;line-height:1.6}#q em{font-style:normal;color:var(--g)}#q small{display:block;color:var(--d);font-size:13px;margin-top:4px}
-#g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#g button{padding:10px 6px;font-size:15px}
-#g button.on{border-color:var(--g);background:#3a2f0c}#g button.ok{border-color:var(--ok);background:#1f4a35}#g button.no{border-color:var(--r);background:#4a1f26}#g button.miss{border-color:var(--g);border-style:dashed}
-#g small{display:block;color:var(--d);font-size:11px}
-#go{width:100%;padding:12px;margin-top:12px}#say{min-height:40px;margin-top:10px;font-size:14px}#st{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
-</style></head><body><div id="app">
+body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:10px;align-items:baseline;padding:8px 12px;padding-right:80px}#top b{color:var(--g);font-size:17px}
+#q{text-align:center;font-size:15px;padding:0 12px;line-height:1.5}#q em{font-style:normal;color:var(--g);font-weight:700}#q small{display:block;color:var(--d);font-size:12px}
+#room{flex:1;position:relative;min-height:0;max-width:560px;width:100%;margin:0 auto}
+#table{position:absolute;left:50%;top:14px;width:min(290px,70vw);height:min(190px,28vh);transform:translateX(-50%);border-radius:50%;background:radial-gradient(#8a5a2e,#5a3a1c);border:5px solid #3a2410;box-shadow:0 10px 0 #2a1a0c,inset 0 0 30px #0006;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:20px 30px;align-content:center}
+#table.over{box-shadow:0 10px 0 #2a1a0c,0 0 0 4px #ffc857,inset 0 0 30px #0006}
+#host{position:absolute;left:50%;top:-30px;transform:translateX(-50%);z-index:2}
+.chip{display:flex;align-items:center;gap:6px;background:#fff;color:#1a1f3d;border-radius:20px;padding:3px 10px 3px 3px;font-size:13px;font-weight:600;touch-action:none;cursor:grab;box-shadow:0 2px 0 #0006;position:relative}
+.chip .av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.chip.drag{position:fixed;z-index:20;pointer-events:none;box-shadow:0 8px 16px #0009}
+.chip.ok{background:#bff0cf}.chip.no{background:#f5c0c0}.chip.miss{outline:2px dashed #ffc857}
+#bench{position:absolute;left:8px;right:8px;top:min(250px,38vh);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:60px}
+#gantt{position:absolute;left:8px;right:8px;bottom:70px;top:min(250px,38vh);display:none;overflow:hidden}
+#gantt .row{position:relative;height:22px;margin:3px 0;font-size:11px}#gantt .bar{position:absolute;top:2px;height:16px;border-radius:8px;background:#4a5590;color:#fff;padding:0 6px;white-space:nowrap;overflow:hidden;line-height:16px}
+#gantt .hostzone{position:absolute;top:0;bottom:0;background:rgba(255,200,87,.15);border-left:2px dashed #ffc857;border-right:2px dashed #ffc857}
+#bot{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;align-items:center;gap:10px;padding:0 12px}#say{flex:1;font-size:13px;color:#e0e6ff;line-height:1.4}#go{padding:12px 16px;white-space:nowrap}
+</style></head><body>
 <div id="top"><b>谁同时活着</b><span id="sc" class="mut" style="font-size:13px"></span></div>
-<div class="card"><div id="q"></div><div id="g"></div><button id="go" class="y">请他们入座</button><div id="say"></div></div><div id="st"></div>
-</div>
+<div id="q"></div>
+<div id="room"><div id="table"><svg id="host" width="64" height="60" viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="20" ry="14" fill="#e8964a"/><circle cx="32" cy="28" r="17" fill="#e8964a"/><path d="M17 20 L20 4 L29 14Z M47 20 L44 4 L35 14Z" fill="#e8964a"/><circle cx="26" cy="27" r="2.6" fill="#222"/><circle cx="38" cy="27" r="2.6" fill="#222"/><path d="M28 34 q4 3 8 0" stroke="#222" stroke-width="1.8" fill="none"/><path d="M20 10 h24 v-4 h-24z" fill="#fff"/></svg></div><div id="bench"></div><div id="gantt"></div>
+<div id="bot"><div id="say">把能和他同时活着的人拖到桌子上。</div><button id="go" class="y">开饭</button></div></div>
 <script>
 var P=[['孔子',-551,-479],['苏格拉底',-470,-399],['柏拉图',-427,-347],['亚里士多德',-384,-322],['孟子',-372,-289],['亚历山大大帝',-356,-323],['阿基米德',-287,-212],['秦始皇',-259,-210],['汉尼拔',-247,-183],['汉武帝',-156,-87],['凯撒',-100,-44],['埃及艳后',-69,-30],['张衡',78,139],['曹操',155,220],['诸葛亮',181,234],
 ['唐太宗',598,649],['玄奘',602,664],['武则天',624,705],['李白',701,762],['杜甫',712,770],['苏轼',1037,1101],['岳飞',1103,1142],['成吉思汗',1162,1227],['忽必烈',1215,1294],['马可·波罗',1254,1324],['朱元璋',1328,1398],['郑和',1371,1433],['哥伦布',1451,1506],['达·芬奇',1452,1519],['王阳明',1472,1529],['哥白尼',1473,1543],['米开朗基罗',1475,1564],
 ['汤显祖',1550,1616],['徐光启',1562,1633],['莎士比亚',1564,1616],['伽利略',1564,1642],['路易十四',1638,1715],['牛顿',1643,1727],['康熙',1654,1722],['巴赫',1685,1750],['富兰克林',1706,1790],['乾隆',1711,1799],['曹雪芹',1715,1763],['华盛顿',1732,1799],['莫扎特',1756,1791],['拿破仑',1769,1821],['贝多芬',1770,1827],['林则徐',1785,1850],
 ['安徒生',1805,1875],['达尔文',1809,1882],['林肯',1809,1865],['曾国藩',1811,1872],['维多利亚女王',1819,1901],['南丁格尔',1820,1910],['慈禧',1835,1908],['马克·吐温',1835,1910],['爱迪生',1847,1931],['梵高',1853,1890],['特斯拉',1856,1943],['詹天佑',1861,1919],['齐白石',1864,1957],['孙中山',1866,1925],['居里夫人',1867,1934],['奥维尔·莱特',1871,1948],
 ['爱因斯坦',1879,1955],['鲁迅',1881,1936],['毕加索',1881,1973],['卓别林',1889,1977],['钱学森',1911,2009],['图灵',1912,1954],['金庸',1924,2018],['袁隆平',1930,2021],['阿姆斯特朗',1930,2012],['李小龙',1940,1973],['霍金',1942,2018],['乔布斯',1955,2011]];
-var total=0,best=LS.get('alive2',0),round=0,host=null,cand=[],pick={},done=false;
+var total=0,best=LS.get('alive2',0),round=0,host=null,cand=[],seated={},done=false;
 function $(i){return document.getElementById(i)}
 function yr(y){return y<0?'公元前 '+(-y)+' 年':y+' 年'}
 function ov(a,b){return Math.max(a[1],b[1])<=Math.min(a[2],b[2])}
-function newR(){round++;done=false;pick={};var g=0;do{host=P[ri(P.length)];var ok=P.filter(function(p){return p!==host&&ov(p,host)}),no=P.filter(function(p){return p!==host&&!ov(p,host)});
+var AVC=['#d8782a','#3a8a5a','#4a6ad8','#a84a8a','#8a6a2a','#2a8a9a','#c04a4a','#6a4ad8'];
+function newR(){round++;done=false;seated={};var g=0;do{host=P[ri(P.length)];var ok=P.filter(function(p){return p!==host&&ov(p,host)}),no=P.filter(function(p){return p!==host&&!ov(p,host)});
  if(ok.length<3||no.length<3)continue;cand=[];while(cand.length<3){var x=ok[ri(ok.length)];if(cand.indexOf(x)<0)cand.push(x)}while(cand.length<8){var y=no[ri(no.length)];if(cand.indexOf(y)<0)cand.push(y)}cand.sort(function(){return Math.random()-.5});break}while(g++<100);
- $('q').innerHTML='请 <em>'+host[0]+'</em> 吃饭<small>'+yr(host[1])+' 到 '+yr(host[2])+'</small>想请的人，要和他活在同一段时间里。点名字选人。';
- $('g').innerHTML=cand.map(function(c,i){return '<button data-i="'+i+'">'+c[0]+'</button>'}).join('');$('g').querySelectorAll('button').forEach(function(b){b.onclick=function(){if(done)return;var i=+b.dataset.i;pick[i]=!pick[i];b.classList.toggle('on',!!pick[i]);S.tone(500,.04,'triangle',.05)}});
- $('go').textContent='请他们入座';$('say').textContent='';$('sc').textContent='第 '+round+' 桌 · 得分 '+total+(best?' · 最高 '+best:'')}
+ $('q').innerHTML='请 <em>'+host[0]+'</em> 吃饭<small>'+yr(host[1])+' 到 '+yr(host[2])+'。把和他活在同一段时间里的人拖上桌。</small>';
+ $('gantt').style.display='none';$('bench').style.display='flex';$('table').querySelectorAll('.chip').forEach(function(c){c.remove()});$('bench').innerHTML='';
+ cand.forEach(function(c,i){var ch=document.createElement('div');ch.className='chip';ch.dataset.i=i;ch.innerHTML='<span class="av" style="background:'+AVC[i%8]+'">'+c[0][0]+'</span>'+c[0];$('bench').appendChild(ch);bind(ch,i)});
+ $('go').textContent='开饭';$('say').textContent='把能和他同时活着的人拖到桌子上。';sc()}
+function sc(){$('sc').textContent='第 '+round+' 桌 · 得分 '+total+(best?' · 最高 '+best:'')}
+function bind(ch,i){ch.onpointerdown=function(e){if(done)return;ch.setPointerCapture(e.pointerId);var r=ch.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,w=r.width;ch.classList.add('drag');ch.style.left=r.left+'px';ch.style.top=r.top+'px';ch.style.width=w+'px';S.tone(500,.04,'triangle',.05);
+ ch.onpointermove=function(ev){ch.style.left=(ev.clientX-ox)+'px';ch.style.top=(ev.clientY-oy)+'px';var t=$('table').getBoundingClientRect();$('table').classList.toggle('over',ev.clientX>t.left&&ev.clientX<t.right&&ev.clientY>t.top&&ev.clientY<t.bottom)};
+ ch.onpointerup=ch.onpointercancel=function(ev){ch.onpointermove=null;ch.classList.remove('drag');ch.style.left=ch.style.top=ch.style.width='';var t=$('table').getBoundingClientRect(),on=ev.clientX>t.left&&ev.clientX<t.right&&ev.clientY>t.top&&ev.clientY<t.bottom;$('table').classList.remove('over');seated[i]=on;(on?$('table'):$('bench')).appendChild(ch);S.tone(on?700:400,.05,'triangle',.05)}}}
 $('go').onclick=function(){if(done){newR();return}done=true;var gain=0,hit=0,wrong=0,missed=0;
- $('g').querySelectorAll('button').forEach(function(b,i){var c=cand[i],real=ov(c,host);b.innerHTML=c[0]+'<small>'+c[1]+' 到 '+c[2]+'</small>';b.classList.remove('on');if(pick[i]&&real){b.classList.add('ok');hit++}else if(pick[i]&&!real){b.classList.add('no');wrong++}else if(!pick[i]&&real){b.classList.add('miss');missed++}});
+ document.querySelectorAll('.chip').forEach(function(b){var i=+b.dataset.i,c=cand[i],real=ov(c,host);if(seated[i]&&real){b.classList.add('ok');hit++}else if(seated[i]&&!real){b.classList.add('no');wrong++}else if(!seated[i]&&real){b.classList.add('miss');missed++}});
  gain=Math.max(0,hit*10-wrong*8-missed*4);total+=gain;if(total>best){best=total;LS.set('alive2',best)}
- $('say').textContent='坐对 '+hit+' 位，坐错 '+wrong+' 位，漏请 '+missed+' 位，得 '+gain+' 分。绿色是请对的，红色是不该请的，虚线是漏掉的。';S.tone(gain>=20?784:300,.15,'triangle',.07);$('go').textContent='换一桌';$('sc').textContent='第 '+round+' 桌 · 得分 '+total+(best?' · 最高 '+best:'')};
+ // 生卒年条：主人那一段用金色虚线框起来
+ var all=cand.concat([host]),mn=Math.min.apply(0,all.map(function(a){return a[1]})),mx=Math.max.apply(0,all.map(function(a){return a[2]})),sp=Math.max(1,mx-mn);
+ var h='<div style="position:relative">'+'<div class="hostzone" style="left:'+((host[1]-mn)/sp*100)+'%;width:'+((host[2]-host[1])/sp*100)+'%"></div>';
+ all.sort(function(a,b){return a[1]-b[1]}).forEach(function(a){var real=a===host||ov(a,host);var L=(a[1]-mn)/sp*100,Wd=Math.max(1.2,(a[2]-a[1])/sp*100),right=L+Wd>70;h+='<div class="row"><div class="bar" style="left:'+L+'%;width:'+Wd+'%;background:'+(a===host?'#ffc857':real?'#3a8a5a':'#6a4a5a')+'"></div><span style="position:absolute;top:3px;white-space:nowrap;'+(right?'right:'+(100-L+1)+'%':'left:'+(L+Wd+1)+'%')+';color:'+(a===host?'#ffc857':real?'#8fe0a8':'#b89aa8')+'">'+a[0]+'</span></div>'});
+ $('gantt').innerHTML=h+'</div>';$('bench').style.display='none';$('gantt').style.display='block';$('table').querySelectorAll('.chip').forEach(function(c){c.style.fontSize='11px'});
+ $('say').textContent='坐对 '+hit+'，坐错 '+wrong+'，漏请 '+missed+'，得 '+gain+' 分。金框里是他在世的时间，绿条是同时活着的人。';S.tone(gain>=20?784:300,.15,'triangle',.07);$('go').textContent='换一桌';sc()};
 sndBtn();newR();
 </script></body></html>

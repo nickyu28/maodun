@@ -56,13 +56,35 @@ function end(){over=true;var sc=fish*10+Math.floor(dist/50);var nb=sc>best;if(nb
 function loop(ts){dt=Math.min(.05,(ts-last)/1000);last=ts;
  if(started&&!over){var sp=220+dist*.02;dist+=sp*dt;lx+=(laneX(lane)-lx)*Math.min(1,dt*14);spT-=dt;
   if(spT<=0){spT=rnd(.35,.7)*(260/sp)*1.6;var n=1+(Math.random()<.35?1:0),free=[0,1,2].sort(function(){return Math.random()-.5});for(var i=0;i<n;i++)items.push({l:free[i],y:-30,t:Math.random()<.55?'rock':'fish'});if(n===2&&items[items.length-1].t==='rock'&&items[items.length-2].t==='rock')items[items.length-1].t='fish'}
-  items.forEach(function(it){it.y+=sp*dt;if(!it.done&&it.y>H*.74&&it.y<H*.74+40&&Math.abs(laneX(it.l)-lx)<W*.1){it.done=true;if(it.t==='fish'){fish++;S.tone(760,.08,'triangle',.06)}else{hp--;flash=.3;S.tone(150,.2,'sawtooth',.07);if(hp<=0)end()}hud()}});
+  items.forEach(function(it){it.y+=sp*dt;if(!it.done&&it.y>H*.74&&it.y<H*.74+40&&Math.abs(laneX(it.l)-lx)<W*.1){it.done=true;if(it.t==='fish'){fish++;puff(laneX(it.l),it.y,'#ffe08a',10);S.tone(760,.08,'triangle',.06)}else{hp--;flash=.3;puff(laneX(it.l),it.y,'#b0b4c4',16);S.tone(150,.2,'sawtooth',.07);if(hp<=0)end()}hud()}});
   items=items.filter(function(it){return it.y<H+40&&!it.done})}
  draw();requestAnimationFrame(loop)}
-function draw(){cx.fillStyle=flash>0?'#35161b':'#0d1126';flash=Math.max(0,flash-dt);cx.fillRect(0,0,W,H);
- if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='18px system-ui';cx.fillText('开电车换道，吃鱼干，躲石头',W/2,H/2-10);cx.fillStyle='#9aa6cf';cx.font='14px system-ui';cx.fillText('点左半屏往左，点右半屏往右，也能用方向键。点一下开始',W/2,H/2+18);return}
- for(var i=0;i<3;i++){cx.strokeStyle='#34407a';cx.lineWidth=3;[-14,14].forEach(function(o){cx.beginPath();cx.moveTo(laneX(i)+o,0);cx.lineTo(laneX(i)+o,H);cx.stroke()});cx.strokeStyle='#262f5c';cx.lineWidth=2;for(var y=(dist%40)-40;y<H;y+=40){cx.beginPath();cx.moveTo(laneX(i)-16,y);cx.lineTo(laneX(i)+16,y);cx.stroke()}}
- items.forEach(function(it){var x=laneX(it.l);if(it.t==='rock'){cx.fillStyle='#8a8f9e';cx.beginPath();cx.arc(x,it.y,16,0,7);cx.fill();cx.fillStyle='#6a6f7e';cx.beginPath();cx.arc(x-5,it.y-4,5,0,7);cx.fill()}else{cx.fillStyle='#6fb6ff';cx.beginPath();cx.ellipse(x,it.y,15,8,0,0,7);cx.fill();cx.beginPath();cx.moveTo(x+12,it.y);cx.lineTo(x+22,it.y-7);cx.lineTo(x+22,it.y+7);cx.fill()}});
- var y=H*.74;cx.fillStyle='#f0a64a';cx.fillRect(lx-18,y,36,56);cx.fillStyle='#262f5c';cx.fillRect(lx-12,y+8,24,16);cx.fillStyle='#ffc857';cx.beginPath();cx.arc(lx,y-4,10,0,7);cx.fill()}
+var parts=[],px0=0;
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function puff(x,y,c,n){for(var q=0;q<n;q++)parts.push({x:x,y:y,vx:rnd(-90,90),vy:rnd(-140,40),t:.6+Math.random()*.3,c:c})}
+function side(){var d=dist||0;
+ // 路两边：草地、房子、树，随电车向下滚
+ cx.fillStyle='#3d7a4a';cx.fillRect(0,0,W,H);var rw=W*.62,rx=(W-rw)/2;cx.fillStyle='#4a4f66';cx.fillRect(rx,0,rw,H);
+ cx.fillStyle='#585d78';cx.fillRect(rx,0,rw,H);cx.fillStyle='#3b3f58';for(var y=(d%60)-60;y<H;y+=60)cx.fillRect(rx,y,rw,2);
+ for(var k=0;k<2;k++){var ox=k?rx+rw:0,ow=k?W-rx-rw:rx;for(var y2=(d%140)-140;y2<H+140;y2+=140){var idx=Math.floor((d-(d%140)+(H-y2))/140);var h=(idx*7+k*3)%3;var cxp=ox+ow/2;
+   if(h===0){cx.fillStyle='#e0a050';rr(cxp-ow*.32,y2,ow*.64,56,4);cx.fill();cx.fillStyle='#a8442a';cx.beginPath();cx.moveTo(cxp-ow*.38,y2);cx.lineTo(cxp,y2-22);cx.lineTo(cxp+ow*.38,y2);cx.fill();cx.fillStyle='#ffe9a0';cx.fillRect(cxp-ow*.18,y2+14,ow*.14,14);cx.fillRect(cxp+ow*.04,y2+14,ow*.14,14)}
+   else{cx.fillStyle='#5a3a1a';cx.fillRect(cxp-3,y2+20,6,22);cx.fillStyle='#2a6a3a';cx.beginPath();cx.arc(cxp,y2+14,Math.min(26,ow*.35),0,7);cx.fill();cx.fillStyle='#3a8a4a';cx.beginPath();cx.arc(cxp-6,y2+8,Math.min(16,ow*.22),0,7);cx.fill()}}}}
+function draw(){flash=Math.max(0,flash-dt);
+ if(!started){side();cx.fillStyle='rgba(8,10,24,.65)';cx.fillRect(0,0,W,H)}
+ else side();
+ for(var i=0;i<3;i++){var x=laneX(i);cx.fillStyle='#6a5a4a';for(var y=((dist||0)%36)-36;y<H;y+=36)cx.fillRect(x-20,y,40,6);cx.strokeStyle='#c8ccd8';cx.lineWidth=3;[-13,13].forEach(function(o){cx.beginPath();cx.moveTo(x+o,0);cx.lineTo(x+o,H);cx.stroke()})}
+ if(!started){cx.fillStyle='#eef1fb';cx.textAlign='center';cx.font='bold 22px system-ui';cx.fillText('开电车换道，吃鱼干，躲石头',W/2,H/2-10);cx.fillStyle='#c0c8e8';cx.font='14px system-ui';cx.fillText('点左半屏往左，点右半屏往右，也能用方向键。点一下开始',W/2,H/2+18);
+  var yy=H*.74;lx=lx||laneX(1);tram(lx,yy);return}
+ items.forEach(function(it){var x=laneX(it.l);cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(x,it.y+14,16,6,0,0,7);cx.fill();
+  if(it.t==='rock'){var g=cx.createRadialGradient(x-6,it.y-6,2,x,it.y,18);g.addColorStop(0,'#b0b4c4');g.addColorStop(1,'#5a5f70');cx.fillStyle=g;cx.beginPath();cx.moveTo(x-18,it.y+8);cx.lineTo(x-14,it.y-10);cx.lineTo(x-2,it.y-17);cx.lineTo(x+12,it.y-12);cx.lineTo(x+18,it.y+6);cx.lineTo(x+4,it.y+13);cx.closePath();cx.fill();cx.strokeStyle='#40445a';cx.lineWidth=1.5;cx.stroke()}
+  else{var gl=cx.createRadialGradient(x,it.y,2,x,it.y,26);gl.addColorStop(0,'rgba(255,230,140,.7)');gl.addColorStop(1,'rgba(255,230,140,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(x,it.y,26,0,7);cx.fill();cx.fillStyle='#ffd88a';cx.beginPath();cx.ellipse(x,it.y,15,7,0,0,7);cx.fill();cx.beginPath();cx.moveTo(x+12,it.y);cx.lineTo(x+22,it.y-7);cx.lineTo(x+22,it.y+7);cx.fill();cx.fillStyle='#8a5a20';cx.beginPath();cx.arc(x-8,it.y-1,1.8,0,7);cx.fill();cx.strokeStyle='#c08a3a';cx.lineWidth=1;cx.beginPath();cx.moveTo(x-3,it.y-5);cx.lineTo(x+1,it.y+5);cx.moveTo(x+3,it.y-5);cx.lineTo(x+7,it.y+5);cx.stroke()}});
+ tram(lx,H*.74);
+ parts=parts.filter(function(q){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=300*dt;return q.t>0});parts.forEach(function(q){cx.fillStyle=q.c;cx.globalAlpha=Math.min(1,q.t*2);cx.fillRect(q.x,q.y,4,4)});cx.globalAlpha=1;
+ if(flash>0){cx.fillStyle='rgba(255,60,60,'+flash*.9+')';cx.fillRect(0,0,W,H)}}
+function tram(x,y){cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(x,y+60,26,8,0,0,7);cx.fill();
+ cx.strokeStyle='#444';cx.lineWidth=3;cx.beginPath();cx.moveTo(x,y+8);cx.lineTo(x-8,y-14);cx.lineTo(x+8,y-14);cx.stroke();
+ var g=cx.createLinearGradient(x-20,0,x+20,0);g.addColorStop(0,'#d8782a');g.addColorStop(.5,'#ffb04a');g.addColorStop(1,'#d8782a');cx.fillStyle=g;rr(x-20,y,40,60,8);cx.fill();
+ cx.fillStyle='#fff3d0';rr(x-14,y+6,28,16,4);cx.fill();cx.fillStyle='#f0a64a';cx.beginPath();cx.arc(x,y+18,7,0,7);cx.fill();cx.beginPath();cx.moveTo(x-7,y+14);cx.lineTo(x-5,y+7);cx.lineTo(x-1,y+12);cx.moveTo(x+7,y+14);cx.lineTo(x+5,y+7);cx.lineTo(x+1,y+12);cx.fill();cx.fillStyle='#222';cx.fillRect(x-4,y+17,2,2);cx.fillRect(x+2,y+17,2,2);
+ cx.fillStyle='#262f5c';cx.fillRect(x-14,y+28,28,12);cx.fillStyle='#ffe9a0';cx.beginPath();cx.arc(x-12,y+54,3,0,7);cx.arc(x+12,y+54,3,0,7);cx.fill()}
 size();sndBtn();hud();addEventListener('resize',size);requestAnimationFrame(loop);
 </script></body></html>

@@ -34,29 +34,69 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:18px 16px;text-align:center;margin-top:12px}
-#q{font-size:19px;line-height:1.6}#q em{font-style:normal;color:var(--g)}
-.st{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0 4px}.st button{width:52px;height:52px;font-size:24px}#nn{font-size:34px;font-weight:700;min-width:80px}
-#th{color:var(--d);font-size:14px;min-height:22px}#go{width:100%;padding:12px;margin-top:12px}#res{margin-top:12px;font-size:15px;min-height:40px}#stt{text-align:center;font-size:13px;color:var(--d);margin-top:10px}
-</style></head><body><div id="app">
+body{display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:10px;align-items:baseline;padding:8px 10px;padding-right:80px}#top b{color:var(--g);font-size:18px}
+#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body>
 <div id="top"><b>对折一张纸</b><span id="sc" class="mut" style="font-size:13px"></span></div>
-<div class="card"><div id="q"></div><div class="st"><button id="mn">-</button><div id="nn">0</div><button id="pl">+</button></div><div id="th"></div>
-<button id="go" class="y">就折这么多次</button><div id="res"></div></div><div id="stt">一张纸 0.1 毫米厚，每折一次厚度翻一倍。</div>
-</div>
+<div id="wrap"><canvas id="c"></canvas></div>
 <script>
 var MS=[[.0001,'一张纸','0.1 毫米，很薄'],[.00076,'一张银行卡',''],[.008,'一部手机','差不多和手机一样厚了'],[.03,'一本书',''],[.1,'一个手掌宽','现实里，到这里你已经折不动了'],[.3,'一只坐着的猫','猫看着你，觉得你在浪费纸'],[1.7,'一个人','比你还高了'],[3.2,'一头大象',''],[13,'四层楼',''],[56,'比萨斜塔',''],[330,'埃菲尔铁塔',''],[828,'哈利法塔','世界最高的楼'],[8849,'珠穆朗玛峰','纸比世界最高的山还高了'],[11000,'飞机飞的高度','可以和窗外的飞行员打招呼'],[100000,'太空的边界','纸伸进太空了'],[408000,'空间站','宇航员可以摸到你的纸'],[12742000,'地球的直径','把地球竖着放都没它高'],[384400000,'月亮','纸碰到月亮了'],[1.496e11,'太阳','从地球一直到太阳'],[4.5e12,'海王星','穿过了整个太阳系'],[9.46e15,'一光年','光要走一年才能从一头走到另一头'],[4.01e16,'最近的恒星比邻星',''],[2.5e20,'银河系的中心',''],[9.5e20,'整个银河系','银河系有十万光年宽'],[2.4e22,'仙女座星系','离我们 250 万光年'],[8.8e26,'可观测的宇宙','整个能看到的宇宙都装下了']];
-var best=LS.get('fold2',0),total=0,round=0,target=null,n=0,done=false;
+var best=LS.get('fold2',0),total=0,round=0,target=null,n=0,phase=0,rise=0,foldA=-1,res='',last=0,W,H,cv=document.getElementById('c'),cx=cv.getContext('2d'),parts=[],pts=0,K=0;
 function $(i){return document.getElementById(i)}
 function T(k){return 1e-4*Math.pow(2,k)}
 function len(m){if(m<.01)return (m*1000).toFixed(m<.001?2:1)+' 毫米';if(m<1)return (m*100).toFixed(1)+' 厘米';if(m<1000)return m.toFixed(m<10?2:0)+' 米';var km=m/1000;if(km<1e8)return fmt(Math.round(km))+' 公里';var ly=m/9.46e15;if(ly>=.1)return fmt(Math.round(ly*10)/10)+' 光年';return fmt(Math.round(km))+' 公里'}
 function need(t){var k=0;while(T(k)<t)k++;return k}
-function show(){$('nn').textContent=n;$('th').textContent='折 '+n+' 次，厚 '+len(T(n))}
-function newQ(){round++;done=false;var g=0;do{target=MS[ri(MS.length)]}while((target[0]<.02||target[0]>1e22)&&g++<100);n=0;$('q').innerHTML='折几次，纸才能叠到比 <em>'+target[1]+'</em> 还高？<br><span class="mut" style="font-size:14px">它高 '+len(target[0])+'</span>';$('res').textContent='';$('go').textContent='就折这么多次';show();sc()}
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function newQ(){round++;phase=0;var g=0;do{target=MS[ri(MS.length)]}while((target[0]<.02||target[0]>1e22)&&g++<100);n=0;K=need(target[0]);rise=0;foldA=-1;res='';sc()}
 function sc(){$('sc').textContent='第 '+round+' 题 · 得分 '+total+(best?' · 最高 '+best:'')}
-$('pl').onclick=function(){if(!done&&n<110){n++;show();S.tone(300+n*8,.04,'triangle',.05)}};$('mn').onclick=function(){if(!done&&n>0){n--;show()}};
-$('go').onclick=function(){if(done){newQ();return}done=true;var k=need(target[0]),d=Math.abs(k-n),pts=d===0?30:d===1?18:d<=3?8:0;total+=pts;if(total>best){best=total;LS.set('fold2',best)}
- $('res').innerHTML='至少要折 <b style="color:var(--g)">'+k+'</b> 次，那时候厚 '+len(T(k))+'。'+(d===0?'一次不差。':d===1?'差一次。':'你差了 '+d+' 次。')+' +'+pts+' 分'+(target[2]?'<br><span class="mut" style="font-size:13px">'+target[2]+'</span>':'');S.tone(pts>=18?784:300,.15,'triangle',.07);$('go').textContent='下一题';sc()};
-sndBtn();newQ();
+var LO=-4,HI=27;function ly(h){return (Math.log10(h)-LO)/(HI-LO)}
+var btns=[];
+function fold(){if(phase!==0||n>=110)return;n++;foldA=0;S.tone(300+Math.min(n,40)*10,.05,'triangle',.06)}
+function unfold(){if(phase===0&&n>0){n--;foldA=-1}}
+function submit(){if(phase!==0)return;phase=1;rise=0;S.tone(500,.2,'triangle',.06)}
+function after(){var d=Math.abs(K-n);pts=d===0?30:d===1?18:d<=3?8:0;total+=pts;if(total>best){best=total;LS.set('fold2',best)}
+ res='至少要折 '+K+' 次，那时候厚 '+len(T(K))+'。'+(d===0?'一次不差。':d===1?'差一次。':'你差了 '+d+' 次。')+' +'+pts+' 分。'+(target[2]||'');phase=2;S.tone(pts>=18?784:300,.15,'triangle',.07);
+ if(pts>=18)for(var i=0;i<30;i++)parts.push({x:W*.25,y:H*.45,vx:rnd(-200,200),vy:rnd(-300,-50),t:1.2,c:['#ffc857','#6fe0a0','#6fb6ff'][i%3]})}
+cv.onpointerdown=function(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ for(var i=0;i<btns.length;i++){var b=btns[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){b.f();return}}
+ if(phase===2){newQ();return}if(x<W*.55&&y>80&&y<H-90)fold()};
+addEventListener('keydown',function(e){if(e.key===' '){if(phase===2)newQ();else fold()}if(e.key==='Backspace')unfold();if(e.key==='Enter'){if(phase===0)submit();else if(phase===2)newQ()}});
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function btn(label,x,y,w,h,f,col){rr(x,y,w,h,12);cx.fillStyle=col||'#262f5c';cx.fill();cx.strokeStyle='#4a5590';cx.lineWidth=1.5;cx.stroke();cx.fillStyle=col?'#2a1d00':'#eef1fb';cx.font='bold 14px system-ui';cx.textAlign='center';cx.fillText(label,x+w/2,y+h/2+5);btns.push({x:x,y:y,w:w,h:h,f:f})}
+function draw(dt){btns=[];
+ var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#10173a');g.addColorStop(1,'#2b2f5c');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='rgba(255,255,255,.6)';for(var s=0;s<25;s++)cx.fillRect((s*91)%W,(s*47)%(H*.5),1.5,1.5);
+ cx.fillStyle='#eef1fb';cx.font='bold 17px system-ui';cx.textAlign='left';var tl='折几次，纸才能叠到比「'+target[1]+'」还高？';cx.fillText(tl,16,30);cx.fillStyle='#9aa6cf';cx.font='13px system-ui';cx.fillText('它高 '+len(target[0])+'。点纸折一下，折够了点「量一量」。',16,52);
+ // 左：桌子、纸、猫
+ var tx=W*.27,ty=H-120;cx.fillStyle='#5a3f2a';cx.fillRect(10,ty+30,W*.55,16);cx.fillStyle='#7a5a3a';cx.fillRect(10,ty+30,W*.55,4);
+ var pw=Math.min(150,W*.3),ph=Math.min(110,H*.2);
+ // 纸叠：折了几次就显示几层（最多 8 层），宽度跟着折
+ var layers=Math.min(8,n+1),sw=pw*Math.max(.2,Math.pow(.86,Math.min(n,8)));
+ var flip=foldA>=0?Math.min(1,foldA):1;if(foldA>=0){foldA+=dt*4;if(foldA>=1)foldA=-1}
+ for(var L=0;L<layers;L++){var yy=ty+30-6-L*3.2;cx.fillStyle=L%2?'#f2f2f8':'#ffffff';cx.strokeStyle='#b8bcd8';cx.lineWidth=1;rr(tx-sw/2,yy-ph*.1,sw,ph*.1+3,2);cx.fill();cx.stroke()}
+ var topY=ty+30-6-(layers-1)*3.2-ph*.1;
+ // 桌面上的平放纸（俯视的假象）：用一张斜的纸片表示
+ cx.save();cx.translate(tx,topY);cx.fillStyle='#fff';cx.strokeStyle='#b8bcd8';cx.beginPath();cx.moveTo(-sw/2,0);cx.lineTo(sw/2,0);cx.lineTo(sw/2-8,-ph*.45*(foldA>=0?1-Math.sin(flip*Math.PI)*.8:1));cx.lineTo(-sw/2+8,-ph*.45*(foldA>=0?1-Math.sin(flip*Math.PI)*.8:1));cx.closePath();cx.fill();cx.stroke();cx.restore();
+ cx.fillStyle='#ffc857';cx.font='bold 34px system-ui';cx.textAlign='center';cx.fillText(n+' 次',tx,topY-ph*.6-12);
+ // 猫
+ var cxp=W*.5-10,cyp=ty+30;cx.fillStyle='#f0a64a';cx.beginPath();cx.ellipse(cxp,cyp-16,18,15,0,0,7);cx.fill();cx.beginPath();cx.arc(cxp,cyp-40,15,0,7);cx.fill();cx.beginPath();cx.moveTo(cxp-14,cyp-48);cx.lineTo(cxp-10,cyp-64);cx.lineTo(cxp-3,cyp-52);cx.moveTo(cxp+14,cyp-48);cx.lineTo(cxp+10,cyp-64);cx.lineTo(cxp+3,cyp-52);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(cxp-5,cyp-41,2,0,7);cx.arc(cxp+5,cyp-41,2,0,7);cx.fill();
+ var bubble=phase===0?(n===0?'点纸折一下':'这么多次够了吗'):phase===1?'看好了':(pts>=18?'厉害':'差点');cx.fillStyle='#fff';rr(cxp-46,cyp-100,92,22,9);cx.fill();cx.fillStyle='#1a1f3d';cx.font='12px system-ui';cx.fillText(bubble,cxp,cyp-85);
+ // 右：对数高度尺
+ var rx=W*.72,rt=70,rb=H-100,rh=rb-rt;cx.fillStyle='rgba(10,14,34,.55)';rr(W*.6,rt-14,W*.38,rh+28,12);cx.fill();
+ cx.strokeStyle='#4a5590';cx.lineWidth=2;cx.beginPath();cx.moveTo(rx,rt);cx.lineTo(rx,rb);cx.stroke();
+ function Y(h){return rb-ly(h)*rh}
+ var tY=Y(target[0]);var showH=phase>=1?(phase===1?T(0)*Math.pow(T(n)/T(0),Math.min(1,rise)):T(n)):T(0);
+ MS.forEach(function(m){var y=Y(m[0]);if(y<rt||y>rb)return;var near=Math.abs(y-tY)<46||(phase>=1&&Math.abs(y-Y(showH))<26);cx.strokeStyle=near?'#9aa6cf':'#3a4478';cx.lineWidth=1;cx.beginPath();cx.moveTo(rx-6,y);cx.lineTo(rx+6,y);cx.stroke();if(near){cx.fillStyle='#9aa6cf';cx.font='11px system-ui';cx.textAlign='left';cx.fillText(m[1],rx+10,y+4)}});
+ cx.strokeStyle='#ffc857';cx.lineWidth=2;cx.setLineDash([5,4]);cx.beginPath();cx.moveTo(rx-30,tY);cx.lineTo(rx+30,tY);cx.stroke();cx.setLineDash([]);cx.fillStyle='#ffc857';cx.font='bold 12px system-ui';cx.textAlign='right';cx.fillText('目标',rx-34,tY+4);
+ if(phase>=1){var sy=Y(showH);cx.fillStyle=phase===2?(n>=K?'#6fe0a0':'#ff7a6b'):'#6fb6ff';cx.fillRect(rx-5,sy,10,rb-sy);cx.beginPath();cx.arc(rx,sy,8,0,7);cx.fill();cx.fillStyle='#eef1fb';cx.font='bold 13px system-ui';cx.textAlign='right';cx.fillText(len(showH),rx-14,sy-12);
+  if(phase===1){rise+=dt*.55;if(rise>=1){rise=1;after()}}}
+ else{cx.fillStyle='#9aa6cf';cx.font='13px system-ui';cx.textAlign='center';cx.fillText('量完才知道',rx,rt+30)}
+ // 提示和按钮
+ cx.fillStyle='rgba(10,14,34,.6)';cx.fillRect(0,H-84,W,84);
+ if(phase===0){btn('折回去',16,H-62,90,40,unfold);btn('量一量',W-130,H-62,114,40,submit,'#ffc857');cx.fillStyle='#9aa6cf';cx.font='13px system-ui';cx.textAlign='center';cx.fillText('一张纸 0.1 毫米厚，每折一次翻一倍',W/2,H-38)}
+ else if(phase===2){cx.fillStyle='#eef1fb';cx.font='14px system-ui';cx.textAlign='center';var lines=[],line='',t=res;for(var q=0;q<t.length;q++){line+=t[q];if(cx.measureText(line).width>W-40){lines.push(line);line=''}}lines.push(line);lines.forEach(function(l,i){cx.fillText(l,W/2,H-60+i*19)});cx.fillStyle='#ffc857';cx.fillText('点一下下一题',W/2,H-60+lines.length*19+4)}
+ parts=parts.filter(function(q){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=400*dt;return q.t>0});parts.forEach(function(q){cx.fillStyle=q.c;cx.globalAlpha=Math.min(1,q.t*2);cx.fillRect(q.x,q.y,4,4)});cx.globalAlpha=1}
+function frame(ts){var dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;draw(dt);requestAnimationFrame(frame)}
+size();addEventListener('resize',size);sndBtn();newQ();requestAnimationFrame(frame);
 </script></body></html>

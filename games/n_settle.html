@@ -41,9 +41,13 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden}
 .c{display:block;width:100%;text-align:left;padding:12px 14px;font-size:15px;line-height:1.5}
 .c.ok{border-color:var(--ok);background:#173a2a}.c.no{border-color:var(--r);background:#3a1a1f}
 #bar{height:6px;background:var(--p2);border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;background:var(--g);width:100%}
-</style></head><body>
+.c{background:linear-gradient(#fff8e0,#f1e2bd)!important;color:#3a2a14!important;border:2px solid #b8904c!important;border-radius:10px!important;box-shadow:0 3px 0 #8a6a30}
+.c.ok{background:#bff0cf!important;border-color:#2a9a5a!important}.c.no{background:#f5c0c0!important;border-color:#c03a3a!important}
+#stg{display:block;width:100%;height:130px}
+</style></head><body><canvas id="stg"></canvas>
 <div id="top"><b>来评评理</b><span id="hud" class="mut" style="font-size:13px"></span></div>
 <div id="main"></div>
+<script src="stage.js"></script>
 <script>
 var Q=[
 ['猫每天大概睡多久','猫一天睡 12 到 16 小时','猫一天只睡 4 小时',1],
@@ -76,7 +80,7 @@ function ask(){if(idx>=order.length){finish();return}var q=Q[order[idx]],a=Math.
  tl=8;ans=false;clearInterval(tk);tk=setInterval(function(){tl-=.1;$('bi').style.width=Math.max(0,tl/8*100)+'%';if(tl<=0){clearInterval(tk);pick(-1)}},100);
  document.querySelectorAll('.c').forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}});hud()}
 function pick(i){if(ans)return;ans=true;clearInterval(tk);var ok=i===cur.right;document.querySelectorAll('.c').forEach(function(b,k){if(k===cur.right)b.classList.add('ok');else if(k===i)b.classList.add('no')});
- if(ok){combo++;score+=10+Math.min(combo-1,5)*3+Math.round(tl);S.tone(700,.1,'triangle',.07)}else{combo=0;S.tone(180,.2,'sawtooth',.06)}hud();idx++;setTimeout(ask,900)}
+ Stage.mood(ok?'happy':'sad');if(ok){combo++;score+=10+Math.min(combo-1,5)*3+Math.round(tl);S.tone(700,.1,'triangle',.07)}else{combo=0;S.tone(180,.2,'sawtooth',.06)}hud();idx++;setTimeout(ask,900)}
 function finish(){started=false;var nb=score>best;if(nb){best=score;LS.set('judge2',best)}hud();$('main').innerHTML='<p class="q">退庭。这次得 '+score+' 分。'+(nb?'新纪录。':'')+'</p><button class="y c" id="st">再开一庭</button>';$('st').onclick=start}
-home();sndBtn();
+Stage.init($('stg'),'court');home();sndBtn();
 </script></body></html>

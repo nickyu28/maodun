@@ -34,16 +34,12 @@ addEventListener('keydown',function(e){if(e.key==='Escape'&&parent!==window){try
 </script>
 
 <style>
-body{overflow-y:auto}#app{max-width:520px;margin:0 auto;padding:10px 14px 30px}
-#top{display:flex;justify-content:space-between;align-items:baseline;padding-right:70px}#top b{color:var(--g);font-size:18px}
-.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:18px 16px;text-align:center;margin-top:12px}
-#q{font-size:19px;line-height:1.6;margin-bottom:10px}.in{display:flex;gap:8px;justify-content:center}.in input{width:150px;font-size:18px;text-align:center}
-#hist{margin-top:12px;font-size:14px;text-align:left;line-height:1.9}#hist .h{color:#ffc857}#hist .l{color:#6fb6ff}#left{color:var(--d);font-size:13px;margin-top:8px}
-#res{margin-top:10px;font-size:15px;min-height:40px}#nx{width:100%;padding:12px;margin-top:8px;display:none}
-</style></head><body><div id="app">
+body{display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{display:flex;gap:10px;align-items:baseline;padding:8px 10px;padding-right:80px}#top b{color:var(--g);font-size:18px}
+#wrap{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body>
 <div id="top"><b>猜数字</b><span id="sc" class="mut" style="font-size:13px"></span></div>
-<div class="card"><div id="q"></div><div class="in"><input type="number" id="v" inputmode="decimal" placeholder="填一个数"><button id="go" class="y">猜</button></div><div id="left"></div><div id="hist"></div><div id="res"></div><button id="nx" class="y">下一题</button></div>
-</div>
+<div id="wrap"><canvas id="c"></canvas></div>
 <script>
 var Q=[
 ['一只家猫一天大概睡几个小时',14,'小时','猫一天要睡 12 到 16 个小时。','lin',1,24,5],
@@ -86,16 +82,60 @@ var Q=[
 ['胡夫金字塔刚建成时有多高',146,'米','后来顶上的石头掉了，现在大约 138 米。'],
 ['猎豹跑起来时速大约多少公里',100,'公里','但它只能冲刺几百米，跑久了会太热。'],
 ['地球上测到过最冷的气温是多少度',-89.2,'度','1983 年在南极的东方站。','lin',-120,0,20]];
-var best=LS.get('guess2',0),total=0,round=0,cur=null,tries=0,over=false,MAX=7;
+var best=LS.get('guess2',0),total=0,round=0,cur=null,tries=0,over=false,MAX=7,marks=[],lo,hi,lin,px=.5,drag=false,flyT=-1,flyX=0,parts=[],ans=false,note='',last=0,W,H,cv=document.getElementById('c'),cx=cv.getContext('2d'),catJump=0,win=false;
 function $(i){return document.getElementById(i)}
 function fm(n){return (Math.abs(n)>=1e4?fmt(n):(+n.toPrecision(4)).toString())}
-function newQ(){round++;over=false;tries=0;var a=Q[ri(Q.length)];cur=a;$('q').innerHTML=a[0]+'？<br><span class="mut" style="font-size:14px">单位：'+a[2]+'。每次猜完，猫会告诉你大了还是小了。</span>';$('v').value='';$('v').disabled=false;$('hist').innerHTML='';$('res').textContent='';$('nx').style.display='none';$('go').disabled=false;left();sc()}
-function left(){$('left').textContent='还能猜 '+(MAX-tries)+' 次'}
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function v2x(v){var t=lin?(v-lo)/(hi-lo):Math.log(v/lo)/Math.log(hi/lo);return t}
+function t2v(t){return lin?lo+t*(hi-lo):lo*Math.pow(hi/lo,t)}
+function newQ(){round++;over=false;tries=0;marks=[];ans=false;win=false;note='拖着猫选个数，松手扔鱼。';var a=Q[ri(Q.length)];cur=a;
+ if(a[4]==='lin'){lin=true;lo=a[5];hi=a[6]}else{lin=false;var real=Math.abs(a[1]);var k=1+ri(2);lo=real/Math.pow(10,k+.5*Math.random());hi=lo*1000;if(a[1]<0){lin=true;lo=a[5];hi=a[6]}}
+ px=.5;flyT=-1;sc()}
 function sc(){$('sc').textContent='第 '+round+' 题 · 得分 '+total+(best?' · 最高 '+best:'')}
-function guess(){if(over)return;var g=parseFloat($('v').value);if(!isFinite(g)){toast('填一个数',900);return}tries++;var real=cur[1],r=Math.abs(g-real)/Math.max(Math.abs(real),1e-9);
- if(r<=.05){over=true;var pts=Math.max(5,(MAX-tries+1)*8);total+=pts;if(total>best){best=total;LS.set('guess2',best)}$('hist').innerHTML+='<div class="h">'+fm(g)+'：猜中了</div>';$('res').innerHTML='答案大约是 <b style="color:var(--g)">'+fm(real)+' '+cur[2]+'</b>，用了 '+tries+' 次，+'+pts+' 分。<br><span class="mut" style="font-size:13px">'+(cur[3]||'')+'</span>';S.tone(784,.15,'triangle',.08);fin()}
- else{$('hist').innerHTML+='<div class="'+(g<real?'l':'h')+'">'+fm(g)+'：'+(g<real?'小了':'大了')+'</div>';S.tone(g<real?400:300,.06,'triangle',.05);if(tries>=MAX){over=true;$('res').innerHTML='次数用完了。答案是 <b style="color:var(--g)">'+fm(real)+' '+cur[2]+'</b>。<br><span class="mut" style="font-size:13px">'+(cur[3]||'')+'</span>';fin()}else left()}
- $('v').value='';sc()}
-function fin(){$('v').disabled=true;$('go').disabled=true;$('nx').style.display='block';$('left').textContent='';sc()}
-$('go').onclick=guess;$('v').onkeydown=function(e){if(e.key==='Enter')guess()};$('nx').onclick=newQ;sndBtn();newQ();
+function ratio(g,real){return Math.abs(g-real)/Math.max(Math.abs(real),1e-9)}
+function throwFish(){if(over||flyT>=0)return;flyT=0;flyX=px;S.tone(500,.08,'triangle',.05)}
+function land(){var g=t2v(flyX),real=cur[1];tries++;var tol=lin?(hi-lo)*.03:.1,ok=lin?Math.abs(g-real)<=tol:ratio(g,real)<=tol;
+ if(ok){over=true;ans=true;win=true;var pts=Math.max(5,(MAX-tries+1)*8);total+=pts;if(total>best){best=total;LS.set('guess2',best)}note='中了。答案 '+fm(real)+' '+cur[2]+'，+'+pts+' 分。'+(cur[3]||'');catJump=1;S.tone(784,.15,'triangle',.08);for(var i=0;i<26;i++)parts.push({x:flyX*(W-80)+40,y:H*.62,vx:rnd(-160,160),vy:rnd(-260,-60),t:1,c:['#ffc857','#6fe0a0','#6fb6ff'][i%3]})}
+ else{marks.push({t:flyX,hi:g>real,g:g});note=fm(g)+' '+(g<real?'小了':'大了')+'，还有 '+(MAX-tries)+' 次。';S.tone(g<real?400:300,.08,'triangle',.05);for(var j=0;j<8;j++)parts.push({x:flyX*(W-80)+40,y:H*.64,vx:rnd(-60,60),vy:rnd(-120,-30),t:.6,c:'#9aa6cf'});
+  if(tries>=MAX){over=true;ans=true;note='次数用完了。答案 '+fm(real)+' '+cur[2]+'。'+(cur[3]||'')}}
+ flyT=-1;sc()}
+function ptr(e){var r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+cv.onpointerdown=function(e){if(over){if(e.timeStamp-lastOver>350)newQ();return}drag=true;cv.setPointerCapture(e.pointerId);var p=ptr(e);px=cl((p[0]-40)/(W-80),0,1)};
+cv.onpointermove=function(e){if(!drag)return;var p=ptr(e);px=cl((p[0]-40)/(W-80),0,1)};
+cv.onpointerup=function(){if(drag){drag=false;throwFish()}};
+var lastOver=0;
+addEventListener('keydown',function(e){if(over&&(e.key===' '||e.key==='Enter')){newQ();return}if(e.key==='ArrowLeft')px=cl(px-.01,0,1);if(e.key==='ArrowRight')px=cl(px+.01,0,1);if(e.key===' '||e.key==='Enter')throwFish()});
+function wrapText(t,x,y,w,lh){var line='';for(var i=0;i<t.length;i++){var n=line+t[i];if(cx.measureText(n).width>w&&line){cx.fillText(line,x,y);y+=lh;line=t[i]}else line=n}cx.fillText(line,x,y);return y}
+function draw(dt){
+ var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16204a');g.addColorStop(.6,'#3a3f7a');g.addColorStop(1,'#5a4a6a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='rgba(255,255,255,.7)';for(var s=0;s<30;s++)cx.fillRect((s*97)%W,(s*53)%(H*.4),1.5,1.5);
+ // 题目牌
+ cx.fillStyle='rgba(10,14,34,.55)';cx.beginPath();cx.roundRect?cx.roundRect(14,10,W-28,78,14):cx.rect(14,10,W-28,78);cx.fill();
+ cx.fillStyle='#eef1fb';cx.font='bold 18px system-ui';cx.textAlign='center';cx.fillText(cur[0]+'？',W/2,38);cx.font='13px system-ui';cx.fillStyle='#9aa6cf';cx.fillText('单位：'+cur[2]+(lin?'　刻度均匀':'　刻度每格是上一格的 10 倍'),W/2,60);
+ for(var q=0;q<MAX;q++){cx.fillStyle=q<MAX-tries?'#ffc857':'rgba(255,255,255,.2)';cx.beginPath();cx.arc(W/2-(MAX-1)*9+q*18,77,4,0,7);cx.fill()}
+ // 地面和尺子
+ var ry=H*.68;cx.fillStyle='#2b2548';cx.fillRect(0,ry+34,W,H);
+ cx.fillStyle='#d9b26a';cx.fillRect(30,ry-6,W-60,36);cx.fillStyle='#b8904c';cx.fillRect(30,ry+24,W-60,6);
+ cx.strokeStyle='#6a4a1c';cx.fillStyle='#4a3010';cx.font='11px system-ui';cx.textAlign='center';cx.lineWidth=1.5;
+ var ticks=[];if(lin){var step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4)));for(var v=Math.ceil(lo/step)*step;v<=hi;v+=step)ticks.push(v)}else{for(var e2=Math.ceil(Math.log10(lo));Math.pow(10,e2)<=hi;e2++)ticks.push(Math.pow(10,e2));if(ticks.length<2){ticks=[lo,hi]}}
+ ticks.forEach(function(v){var x=40+v2x(v)*(W-80);cx.beginPath();cx.moveTo(x,ry-6);cx.lineTo(x,ry+14);cx.stroke();cx.fillText(fm(v),x,ry+27)});
+ if(!lin){for(var e3=Math.floor(Math.log10(lo));e3<=Math.ceil(Math.log10(hi));e3++)for(var m=2;m<10;m++){var v3=m*Math.pow(10,e3);if(v3<lo||v3>hi)continue;var x3=40+v2x(v3)*(W-80);cx.beginPath();cx.moveTo(x3,ry-6);cx.lineTo(x3,ry+4);cx.stroke()}}
+ // 标记旗
+ marks.forEach(function(m){var x=40+m.t*(W-80);cx.fillStyle='#4a3010';cx.fillRect(x-1,ry-44,2,40);cx.fillStyle=m.hi?'#ff8a5b':'#6fb6ff';cx.beginPath();cx.moveTo(x+1,ry-44);cx.lineTo(x+(m.hi?-26:26),ry-36);cx.lineTo(x+1,ry-28);cx.fill();var cxn=40+(flyT>=0?flyX:px)*(W-80);if(over||Math.abs(x-cxn)>70){cx.fillStyle='#fff';cx.font='10px system-ui';cx.textAlign=m.hi?'right':'left';cx.fillText(fm(m.g),x+(m.hi?-3:3),ry-52)}});
+ // 答案铃铛
+ if(ans){var ax=40+cl(v2x(cur[1]),0,1)*(W-80);cx.fillStyle='rgba(255,200,87,.25)';cx.beginPath();cx.arc(ax,ry-90,26+Math.sin(performance.now()/200)*3,0,7);cx.fill();cx.fillStyle='#ffc857';cx.beginPath();cx.arc(ax,ry-90,12,Math.PI,0);cx.lineTo(ax+14,ry-78);cx.lineTo(ax-14,ry-78);cx.fill();cx.beginPath();cx.arc(ax,ry-76,3,0,7);cx.fill();cx.strokeStyle="rgba(255,200,87,.5)";cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(ax,ry-72);cx.lineTo(ax,ry-6);cx.stroke();cx.setLineDash([]);cx.fillStyle='#fff';cx.font='bold 12px system-ui';cx.textAlign='center';cx.fillText(fm(cur[1]),ax,ry-122)}
+ // 猫
+ var catx=40+(flyT>=0?flyX:px)*(W-80),caty=ry-8;catJump=Math.max(0,catJump-dt*1.5);var jy=win?-Math.abs(Math.sin(performance.now()/160))*14:0;
+ cx.save();cx.translate(catx,caty+jy);cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(0,6,18,5,0,0,7);cx.fill();
+ cx.fillStyle='#f0a64a';cx.beginPath();cx.ellipse(0,-12,17,14,0,0,7);cx.fill();cx.beginPath();cx.arc(0,-34,15,0,7);cx.fill();cx.beginPath();cx.moveTo(-14,-42);cx.lineTo(-10,-58);cx.lineTo(-3,-46);cx.moveTo(14,-42);cx.lineTo(10,-58);cx.lineTo(3,-46);cx.fill();
+ cx.fillStyle='#222';cx.beginPath();cx.arc(-5,-35,2,0,7);cx.arc(5,-35,2,0,7);cx.fill();cx.fillStyle='#e07a5a';cx.beginPath();cx.arc(0,-30,2,0,7);cx.fill();cx.strokeStyle='#f0a64a';cx.lineWidth=5;cx.beginPath();cx.moveTo(15,-8);cx.quadraticCurveTo(32,-12+Math.sin(performance.now()/300)*6,28,-30);cx.stroke();cx.restore();
+ // 当前数字泡
+ if(!over){var vv=t2v(flyT>=0?flyX:px);cx.fillStyle='#fff';cx.beginPath();cx.roundRect?cx.roundRect(catx-34,caty-96,68,24,10):cx.rect(catx-34,caty-96,68,24);cx.fill();cx.fillStyle='#1a1f3d';cx.font='bold 13px system-ui';cx.textAlign='center';cx.fillText(fm(vv),catx,caty-79)}
+ // 飞鱼
+ if(flyT>=0){flyT+=dt*2.4;var t=Math.min(1,flyT),fx=40+flyX*(W-80),fy=caty-70+Math.pow(t,2)*70-Math.sin(t*Math.PI)*60;cx.save();cx.translate(fx,fy);cx.rotate(t*2);cx.fillStyle='#6fb6ff';cx.beginPath();cx.ellipse(0,0,12,5,0,0,7);cx.fill();cx.beginPath();cx.moveTo(10,0);cx.lineTo(18,-5);cx.lineTo(18,5);cx.fill();cx.restore();if(t>=1)land()}
+ parts=parts.filter(function(q){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;return q.t>0});parts.forEach(function(q){cx.fillStyle=q.c;cx.globalAlpha=Math.min(1,q.t*2);cx.fillRect(q.x,q.y,4,4)});cx.globalAlpha=1;
+ // 提示
+ cx.fillStyle='rgba(10,14,34,.6)';cx.fillRect(0,H-64,W,64);cx.fillStyle='#eef1fb';cx.font='14px system-ui';cx.textAlign='center';wrapText(note+(over?' 点一下下一题。':''),W/2,H-38,W-40,20)}
+function frame(ts){var dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;if(over&&!lastOver)lastOver=performance.now?ts:0;if(!over)lastOver=0;draw(dt);requestAnimationFrame(frame)}
+size();addEventListener('resize',size);sndBtn();newQ();requestAnimationFrame(frame);
 </script></body></html>
