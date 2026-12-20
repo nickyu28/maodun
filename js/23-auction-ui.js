@@ -481,7 +481,7 @@ function auAiBid(a, need) {
     bid = Math.min(bid, max); bid = bid >= 1e4 ? Math.floor(bid / 100) * 100 : Math.floor(bid / 10) * 10;
     return Math.max(need, bid);
 }
-function auSay(b, t) { b.say = t; b.sayAt = Date.now(); b.flash = true; }
+function auSay(b, t) { b.say = t; b.sayAt = Date.now(); b.flash = true; if (typeof auHallSay === 'function') auHallSay(b, t); }
 function auResolve(my) {
     let G = AUG, need = G.bidders.map(auNeed);
     G.bidders[0].act = my; G.bidders.slice(1).forEach(function (a, i) { a.act = auAiBid(a, need[i + 1]); });
@@ -530,6 +530,7 @@ function auOpenBox() {
     let G = AUG; if (G.timer) clearInterval(G.timer);
     let a = auA(), top = auRankList()[0], w = top.bid > 0 ? top : null;
     G.winner = w; G.phase = 'open'; G.hideAssets = true; G.assetsBefore = a.assets;
+    if (typeof auHallGavel === 'function') auHallGavel(w);
     let bx = { seed: G.box.seed, items: G.box.items }, res = auSettleBox(bx);
     G.res = res; G.revSet = new Set(); G.fxN = 0; G.stage = 'reveal';
     G.box.items.forEach(function (e) { a.seen[e.id] = (a.seen[e.id] || 0) + 1; });

@@ -17622,6 +17622,11 @@ async function enterExit(tab, key) {
                 if (!(await until(N, `AUG.hall && AUG.hall.meas && AUG.K.facts.length === ${f0} + 2`, 8000))) bad.push('用爪子量没出结果');
                 await N.eval(`auHallAct('ear'); true;`);
                 if (await N.eval(`AUH.act`)) bad.push('竖耳朵一局只能听一次');
+                // 第 3 步：有人出价就举牌冒气泡，落槌盖章
+                await N.eval(`auSay(AUG.bidders[1], '加 100'); true;`);
+                if (!(await N.eval(`AUH.S.cats[1].upT === 1 && !!AUH.S.cats[1].bub`))) bad.push('有人出价该举牌冒气泡');
+                await N.eval(`auHallGavel(AUG.bidders[1]); true;`);
+                if (!(await until(N, `!!AUH.S.stamp && AUH.S.conf.length > 0`, 6000))) bad.push('落槌后该盖章撒彩带');
                 await N.eval(`auHallToggle(); true;`);
                 if (!(await N.eval(`!AUH && !document.querySelector('#au-hallhost canvas')`))) bad.push('关大厅没拆干净');
                 await N.eval(`auHallToggle(); true;`);

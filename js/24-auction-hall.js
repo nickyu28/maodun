@@ -160,11 +160,11 @@ function auHallBuild(G, host) {
         let m = raceMakeBody(col, 0, true, bd.acc || null, bd.face || 'cat');
         let seat = new THREE.Vector3(seatX[k === 0 ? 1 : (k === 1 ? 0 : k)], 4, seatZ - 1);
         m.position.copy(seat); m.rotation.y = Math.PI; auhSit(m, 1); scene.add(m);
-        let pd = auhPaddle(k + 1); pd.position.set(0, 0, 0); m.userData.paddle = pd; m.add(pd); pd.position.set(5.2, 3, 3.2); pd.rotation.x = -0.15; pd.scale.setScalar(0.9);
+        let pd = auhPaddle(k + 1); pd.position.set(0, 0, 0); m.userData.paddle = pd; m.add(pd); pd.position.set(5.2, 3, 3.2); pd.rotation.x = -0.15; pd.scale.setScalar(0.9); pd.userData.rest = pd.position.clone();
         let pl = auhPlaque(bd.me ? '你' : bd.name, bd.me); pl.position.set(seat.x, 9.5, seatZ + 5.5); scene.add(pl);
-        cats.push({ m: m, bd: bd, seat: seat, sit: 1, ph: Math.random() * 6, walk: 0 });
+        cats.push({ up: 0, upT: 0, bub: null, m: m, bd: bd, seat: seat, sit: 1, ph: Math.random() * 6, walk: 0 });
     });
-    return { renderer: renderer, scene: scene, cam: cam, lamps: lamps, bulbs: bulbs, cats: cats, crowd: crowd, auct: auct, gavel: gavel, spot: spot, crate: crate, W: W, H: H, host: host };
+    return { renderer: renderer, scene: scene, cam: cam, stamp: null, conf: [], gv: null, shake: 0, lamps: lamps, bulbs: bulbs, cats: cats, crowd: crowd, auct: auct, gavel: gavel, spot: spot, crate: crate, W: W, H: H, host: host };
 }
 // 坐下的姿势：腿往前平伸，身子落低一点
 function auhSit(m, f) {
@@ -235,6 +235,7 @@ function auhLoop(now) {
     if (m.userData.paddle) m.userData.paddle.rotation.z = Math.sin(t * 2 + 1) * 0.05;
     // 其他猫：坐着，耳朵抖、身子微微晃
     S.cats.forEach(function (c, i) {
+        auhCatSay(c, t, dt, i === 0);
         if (i === 0) return; c.m.position.y = 4 + Math.sin(t * 1.6 + c.ph) * 0.25; let ears = c.m.userData.ears || []; if (ears[0] && Math.sin(t * 0.7 + c.ph * 3) > 0.96) { ears[0].rotation.z = 0.35; } else if (ears[0]) { ears[0].rotation.z *= 0.9; }
     });
     S.crowd.forEach(function (c) { c.m.position.y = 4 + Math.sin(t * 1.4 + c.ph) * 0.2; });
@@ -242,10 +243,10 @@ function auhLoop(now) {
     S.gavel.rotation.z = -0.5 + Math.max(0, Math.sin(t * 1.3)) * -0.7; S.auct.rotation.y = Math.sin(t * 0.5) * 0.2;
     S.lamps.forEach(function (l, i) { l.rotation.z = Math.sin(t * 0.8 + i) * 0.03; });
     S.spot.material.opacity = 0.09 + Math.sin(t * 2) * 0.015; S.crate.rotation.y = Math.sin(t * 0.6) * 0.12;
-    auhActTick(A, S, m, t, dt);
+    auhActTick(A, S, m, t, dt); auhGavelTick(A, S, t, dt);
     // 镜头：在猫身后、略高，慢慢跟
     let cp = new THREE.Vector3(A.pos.x * 0.8, 28 + (moving ? 2 : 0), A.pos.z + 44), cl = new THREE.Vector3(A.pos.x * 0.55, 12, A.pos.z - 70);
-    A.camP.lerp(cp, Math.min(1, dt * 3.5)); A.camL.lerp(cl, Math.min(1, dt * 3.5)); S.cam.position.copy(A.camP); S.cam.lookAt(A.camL);
+    A.camP.lerp(cp, Math.min(1, dt * 3.5)); A.camL.lerp(cl, Math.min(1, dt * 3.5)); S.cam.position.copy(A.camP); if (S.shake > 0.01) { S.cam.position.x += (Math.random() - 0.5) * S.shake; S.cam.position.y += (Math.random() - 0.5) * S.shake; S.shake *= 0.88; } S.cam.lookAt(A.camL);
     S.renderer.render(S.scene, S.cam);
     A.raf = requestAnimationFrame(auhLoop);
 }
@@ -312,4 +313,61 @@ function auhActDone(k) {
     let sp = auhBubble(txt); sp.position.set(0, 24, 0); A.me.m.add(sp); A.bub = { sp: sp, t0: performance.now() };
     if (typeof sfxPlay === 'function') sfxPlay([660, 880], 0.12, 0.06, 'sine');
     if (typeof auRender === 'function') auRender();
+}
+
+// ---- 第 3 步：举牌、气泡、落槌 ----
+function auhCatOf(b) { if (!AUH) return null; let r = null; AUH.S.cats.forEach(function (c) { if (c.bd === b) r = c; }); return r; }
+function auHallSay(b, text) {
+    let c = auhCatOf(b); if (!c) return; let S = AUH.S;
+    if (c.bub) { c.m.remove(c.bub.sp); c.bub.sp.material.map.dispose(); c.bub.sp.material.dispose(); c.bub = null; }
+    let pass = text === '不出';
+    let sp = auhBubble(text); sp.position.set(0, 25, 0); sp.scale.set(19, 4.8, 1); c.m.add(sp); c.bub = { sp: sp, t0: performance.now(), life: pass ? 1.6 : 2.6 };
+    if (!pass) { c.upT = 1; c.upUntil = performance.now() + 1700; if (typeof sfxPlay === 'function') sfxPlay([520 + Math.random() * 80], 0.06, 0.04, 'triangle'); }
+}
+function auhCatSay(c, t, dt, isMe) {
+    let now = performance.now();
+    if (c.upUntil && now > c.upUntil && !(AUH.gv && AUH.gv.win === c)) { c.upT = 0; c.upUntil = 0; }
+    c.up += (c.upT - c.up) * Math.min(1, dt * 10);
+    let pd = c.m.userData.paddle, arms = c.m.userData.arms || [];
+    if (pd && pd.userData.rest) {
+        if (isMe && AUH.act) { }
+        let u = c.up; pd.position.set(pd.userData.rest.x, pd.userData.rest.y + u * 12, pd.userData.rest.z + u * 1.5); pd.rotation.x = -0.15 * (1 - u); pd.rotation.z = Math.sin(t * 2 + 1) * 0.05 + u * Math.sin(t * 16) * 0.12;
+        if (!(isMe && AUH.act)) arms[1] && (arms[1].rotation.x = -2.5 * u);
+    }
+    if (c.bub) { let l = (now - c.bub.t0) / 1000; c.bub.sp.position.y = 25 + Math.min(1, l * 4) * 1.5; c.bub.sp.material.opacity = l > c.bub.life - 0.5 ? Math.max(0, (c.bub.life - l) * 2) : 1; if (l > c.bub.life) { c.m.remove(c.bub.sp); c.bub.sp.material.map.dispose(); c.bub.sp.material.dispose(); c.bub = null; } }
+}
+function auHallGavel(w) {
+    if (!AUH) return; let S = AUH.S, win = w ? auhCatOf(w) : null;
+    S.cats.forEach(function (c) { c.upT = 0; c.upUntil = 0; });
+    AUH.gv = { t0: performance.now(), win: win, hits: 0, w: w };
+    if (win) { win.upT = 1; win.upUntil = 0; }
+    // 回到座位看台子：你要是在台前就走回去
+    if (AUH.act) { } else { AUH.goal = null; AUH.after = null; AUH.auto = true; AUH.keys = {}; }
+}
+function auhStampTex(text, col) {
+    return auhTex(256, 128, function (c, w, h) {
+        c.translate(w / 2, h / 2); c.rotate(-0.22); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 10; c.strokeRect(-110, -42, 220, 84);
+        c.lineWidth = 3; c.strokeRect(-100, -33, 200, 66); c.font = 'bold 60px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, 4);
+    });
+}
+function auhGavelTick(A, S, t, dt) {
+    let gv = A.gv; if (!gv) return; let el = (performance.now() - gv.t0) / 1000;
+    // 槌：抬起落下三次，第三次盖章
+    let phase = (el % 0.55) / 0.55, n = Math.floor(el / 0.55);
+    if (n < 3) {
+        let ang = phase < 0.6 ? -0.5 - (phase / 0.6) * 0.9 : -1.4 + ((phase - 0.6) / 0.4) * 1.4; S.gavel.rotation.z = ang;
+        if (phase > 0.95 || (n > gv.hits - 0 && phase < 0.05 && gv.hits < n)) { }
+        if (gv.hits <= n && phase > 0.96) { gv.hits = n + 1; S.shake = 2.2 + n * 0.8; if (typeof sfxNoise === 'function') sfxNoise(0.1, 0.12, 900, 200, 1); if (typeof sfxPlay === 'function') sfxPlay([140, 90], 0.14, 0.14, 'square'); }
+    } else {
+        S.gavel.rotation.z = -0.5;
+        if (!gv.stamped) {
+            gv.stamped = true; S.shake = 4;
+            let st = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), new THREE.MeshBasicMaterial({ map: auhStampTex(gv.w ? '成交' : '流拍', gv.w ? '#e53935' : '#6d6d6d'), transparent: true, depthTest: false }));
+            st.position.set(24, 24, -88); st.renderOrder = 14; st.scale.setScalar(3); S.scene.add(st); S.stamp = st;
+            if (gv.w) { for (let i = 0; i < 46; i++) { let col = [0xff5252, 0xffd740, 0x69f0ae, 0x40c4ff, 0xe040fb][i % 5]; let p = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.6), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); p.position.set(gv.win ? gv.win.m.position.x : 0, 30, gv.win ? gv.win.m.position.z : -20); p.userData.v = new THREE.Vector3((Math.random() - 0.5) * 30, 18 + Math.random() * 22, (Math.random() - 0.5) * 30); p.userData.r = new THREE.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9); S.scene.add(p); S.conf.push(p); } if (typeof sfxPlay === 'function') sfxPlay([523, 659, 784, 1046], 0.4, 0.07, 'triangle'); }
+        }
+        let k = Math.min(1, (el - 1.65) * 5); if (S.stamp) { S.stamp.scale.setScalar(3 - 2 * Math.min(1, k * 1.1) + (k >= 1 ? Math.sin((el - 1.85) * 9) * 0.03 : 0)); }
+    }
+    if (S.conf.length) { S.conf.forEach(function (p) { p.userData.v.y -= 40 * dt; p.position.addScaledVector(p.userData.v, dt); p.rotation.x += p.userData.r.x * dt; p.rotation.y += p.userData.r.y * dt; if (p.position.y < 0.3) { p.position.y = 0.3; p.userData.v.set(0, 0, 0); p.userData.r.set(0, 0, 0); } }); }
+    if (gv.win) { gv.win.m.position.y = 4 + Math.abs(Math.sin(el * 7)) * 1.2 * (el < 4 ? 1 : 0); }
 }
