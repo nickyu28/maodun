@@ -79,15 +79,18 @@ function auLuxFx(it, w, h, cells, sup, rm, cid) {
     }
     return o;
 }
+// 细画：每块颜色描一圈深一点的边，画出来有轮廓；带透明度的颜色（高光、影子）不描
+function auDark(c, k) { let m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return null; let n = parseInt(m[1], 16); return '#' + [16, 8, 0].map(function (sh) { return ('0' + Math.round(((n >> sh) & 255) * k).toString(16)).slice(-2); }).join(''); }
 function auSvgOf(it, fill, q, whole) {
     q = q === undefined ? it.q : q; let lux = q >= 7 && !it.fx, sup = q >= 8 && !it.fx, rm = auRM();
     let w = it.shape[0].length * 18, h = it.shape.length * 18, m = Math.min(w, h), f = function (v) { return (+v).toFixed(1); }, X = function (v) { return f(v * w); }, Y = function (v) { return f(v * h); }, C = function (n) { return AU_AC[n] || n; }, cid = 'aucl' + (auClipN++), g = '';
     it.draw.forEach(function (p) {
         let t = p[0];
-        if (t === 'r') g += '<rect x="' + X(p[1]) + '" y="' + Y(p[2]) + '" width="' + X(p[3]) + '" height="' + Y(p[4]) + '" fill="' + C(p[5]) + '"/>';
-        else if (t === 'c') g += '<circle cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" r="' + f(p[3] * m) + '" fill="' + C(p[4]) + '"/>';
-        else if (t === 'e') g += '<ellipse cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" rx="' + X(p[3]) + '" ry="' + Y(p[4]) + '" fill="' + C(p[5]) + '"/>';
-        else if (t === 'p') { let pts = []; for (let i = 2; i + 1 < p.length; i += 2) pts.push(X(p[i]) + ',' + Y(p[i + 1])); g += '<polygon points="' + pts.join(' ') + '" fill="' + C(p[1]) + '"/>'; }
+        let so = function (c) { let d = auDark(C(c), 0.55); return d ? ' stroke="' + d + '" stroke-width="1" stroke-linejoin="round"' : ''; };
+        if (t === 'r') g += '<rect x="' + X(p[1]) + '" y="' + Y(p[2]) + '" width="' + X(p[3]) + '" height="' + Y(p[4]) + '" fill="' + C(p[5]) + '"' + so(p[5]) + '/>';
+        else if (t === 'c') g += '<circle cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" r="' + f(p[3] * m) + '" fill="' + C(p[4]) + '"' + so(p[4]) + '/>';
+        else if (t === 'e') g += '<ellipse cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" rx="' + X(p[3]) + '" ry="' + Y(p[4]) + '" fill="' + C(p[5]) + '"' + so(p[5]) + '/>';
+        else if (t === 'p') { let pts = []; for (let i = 2; i + 1 < p.length; i += 2) pts.push(X(p[i]) + ',' + Y(p[i + 1])); g += '<polygon points="' + pts.join(' ') + '" fill="' + C(p[1]) + '"' + so(p[1]) + '/>'; }
         else if (t === 'l') g += '<line x1="' + X(p[3]) + '" y1="' + Y(p[4]) + '" x2="' + X(p[5]) + '" y2="' + Y(p[6]) + '" stroke="' + C(p[1]) + '" stroke-width="' + p[2] + '" stroke-linecap="round"/>';
         else if (t === 'a') {
             let cx = p[3] * w, cy = p[4] * h, r = p[5] * m, a0 = p[6], a1 = p[7];
