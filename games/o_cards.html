@@ -160,12 +160,15 @@ const _win=win;win=function(){A.die=.001;return _win()};
 A.cast=0;A.sparkle=0;
 const _st=startTurn;
 startTurn=function(){_st();if(G.fight>=3&&G.turn>=3&&G.turn%3===0&&!G.over&&G.e.hpc>0){G.e.poison+=4;const h=Math.min(G.max-G.hp,3);G.hp+=h;say('猫巫扔来一瓶药，对手中毒，你回了 '+h+' 血。');A.cast=.001}};
-function witch(x,y,t){const f=Math.sin(t*2)*4;cx.save();cx.translate(x,y+f);
- cx.fillStyle='#5b2b78';cx.beginPath();cx.moveTo(-14,26);cx.lineTo(0,2);cx.lineTo(14,26);cx.fill();
- cx.fillStyle='#b9a0d8';cx.beginPath();cx.arc(0,-6,10,0,7);cx.fill();cx.beginPath();cx.moveTo(-10,-10);cx.lineTo(-9,-19);cx.lineTo(-3,-13);cx.moveTo(10,-10);cx.lineTo(9,-19);cx.lineTo(3,-13);cx.fill();
- cx.fillStyle='#3d1a52';cx.beginPath();cx.moveTo(-13,-10);cx.lineTo(0,-34);cx.lineTo(13,-10);cx.fill();cx.fillRect(-15,-12,30,3);
- cx.fillStyle='#111';cx.fillRect(-5,-8,2,2.4);cx.fillRect(3,-8,2,2.4);
- cx.fillStyle='#7fd38d';cx.beginPath();cx.arc(14,10,5+(A.cast>0?3:0),0,7);cx.fill();cx.restore()}
+function witch(x,y,t){const f=Math.sin(t*2)*4;cx.save();cx.translate(x,y+f);cx.scale(1.5,1.5);cx.rotate(Math.sin(t*1.5)*.06);
+ cx.fillStyle='#6b4a2a';cx.fillRect(-26,16,52,3);cx.strokeStyle='#d9b45a';cx.lineWidth=2;for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(26,17+i-1.5);cx.lineTo(34,14+i*1.6);cx.stroke()}
+ cx.strokeStyle='#2b2b3a';cx.lineWidth=5;cx.beginPath();cx.moveTo(-8,10);cx.quadraticCurveTo(-24,8+Math.sin(t*4)*5,-20,-4);cx.stroke();
+ cx.fillStyle='#2b2b3a';cx.beginPath();cx.ellipse(0,8,10,9,0,0,7);cx.fill();
+ cx.beginPath();cx.arc(0,-6,10,0,7);cx.fill();cx.beginPath();cx.moveTo(-10,-8);cx.lineTo(-12,-19);cx.lineTo(-4,-13);cx.moveTo(10,-8);cx.lineTo(12,-19);cx.lineTo(4,-13);cx.fill();
+ cx.fillStyle='#3d1a52';cx.beginPath();cx.moveTo(-9,-13);cx.lineTo(1,-33);cx.lineTo(9,-13);cx.fill();cx.fillRect(-11,-14,22,3);cx.fillStyle='#e8c16a';cx.fillRect(-9,-14,18,1.5);
+ cx.fillStyle='#fbe05a';cx.beginPath();cx.arc(-4,-6,2,0,7);cx.arc(4,-6,2,0,7);cx.fill();cx.fillStyle='#111';cx.fillRect(-4.6,-8,1.2,4);cx.fillRect(3.4,-8,1.2,4);
+ cx.fillStyle='#e87a9a';cx.fillRect(-1,-3,2,1.5);cx.strokeStyle='#ddd';cx.lineWidth=.8;cx.beginPath();cx.moveTo(-3,-2);cx.lineTo(-11,-3);cx.moveTo(-3,-1);cx.lineTo(-11,1);cx.moveTo(3,-2);cx.lineTo(11,-3);cx.moveTo(3,-1);cx.lineTo(11,1);cx.stroke();
+ cx.fillStyle='#7fd38d';cx.beginPath();cx.arc(12,10,4+(A.cast>0?3:0),0,7);cx.fill();cx.restore()}
 function cat(x,y,k,hit,atk,blk){cx.save();cx.translate(x+atk*40-(hit?Math.sin(hit*30)*6:0),y+Math.sin(A.ph*3)*1.5);cx.scale(k,k);
  if(hit>0)cx.globalAlpha=.55+.45*Math.pow(Math.sin(hit*40),2);
  cx.fillStyle='#e9a24f';cx.beginPath();cx.ellipse(0,18,26,22,0,0,7);cx.fill();
@@ -202,7 +205,7 @@ function frame(t){requestAnimationFrame(frame);if(!G||!G.e)return;A.ph=t/1000;co
  const atkOff=A.atk>0?Math.sin(A.atk*Math.PI):0,eOff=A.eAtk>0?Math.sin(A.eAtk*Math.PI):0;
  cat(W*.24,H-62,1.05,A.pHit,atkOff,G.p.block);
  mon(ei,W*.74,H-64,ei===7?1.15:1,A.eHit,eOff,A.die);
- if(G.fight>=3){witch(W*.5,34,A.ph);if(A.cast>0){A.cast+=.02;const q=Math.min(1,A.cast/.6),px=W*.5+(W*.74-W*.5)*q,py=40+(H-100-40)*q-Math.sin(q*Math.PI)*30;if(A.cast<.6){cx.fillStyle='#7fd38d';cx.beginPath();cx.arc(px,py,7,0,7);cx.fill()}else if(A.cast<.62){A.eHit=.6;for(let i=0;i<8;i++)pop('*',W*.74+(Math.random()-.5)*50,60+Math.random()*40,'#7fd38d');pop('+3',W*.26,70,'#7fd38d');A.sparkle=1}if(A.cast>1)A.cast=0}}
+ if(G.fight>=3){witch(W*.5,62,A.ph);if(A.cast>0){A.cast+=.02;const q=Math.min(1,A.cast/.6),px=W*.5+(W*.74-W*.5)*q,py=70+(H-100-70)*q-Math.sin(q*Math.PI)*30;if(A.cast<.6){cx.fillStyle='#7fd38d';cx.beginPath();cx.arc(px,py,7,0,7);cx.fill()}else if(A.cast<.62){A.eHit=.6;for(let i=0;i<8;i++)pop('*',W*.74+(Math.random()-.5)*50,60+Math.random()*40,'#7fd38d');pop('+3',W*.26,70,'#7fd38d');A.sparkle=1}if(A.cast>1)A.cast=0}}
  if(A.sparkle>0){A.sparkle-=.02;cx.fillStyle='rgba(127,211,141,'+A.sparkle+')';for(let i=0;i<6;i++){const a=A.ph*3+i,rr=20+(1-A.sparkle)*40;cx.fillRect(W*.24+Math.cos(a)*rr,H-62+Math.sin(a)*rr*.8,3,3)}}
  hb(W*.24,G.hp,G.max,'#7fd38d');hb(W*.74,e.hpc,e.hp,'#e8715f');
  cx.font='bold 18px system-ui';cx.textAlign='center';A.pop=A.pop.filter(o=>(o.a+=.02)<1);A.pop.forEach(o=>{cx.globalAlpha=1-o.a;cx.fillStyle=o.c;cx.fillText(o.t,o.x,o.y-o.a*40)});cx.globalAlpha=1}
