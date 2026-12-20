@@ -53,7 +53,7 @@ canvas{width:100%;max-width:340px;aspect-ratio:3/4;background:#0a1117;border-rad
 const $=id=>document.getElementById(id);
 const RN=['炼气境','筑基境','金丹期','元婴境','化神期'];
 const BASEC=[40,9000,1.4e6,2.2e8,4e10];
-const GONG=[{n:'吐纳诀',b:.6,c:12},{n:'聚灵诀',b:20,c:500},{n:'天罡诀',b:700,c:20000},{n:'太虚诀',b:25000,c:8e5},{n:'混元诀',b:9e5,c:3.2e7}];
+const GONG=[{n:'小喵诀',b:.6,c:12},{n:'中喵诀',b:20,c:500},{n:'大喵诀',b:700,c:20000},{n:'超大喵诀',b:25000,c:8e5},{n:'喵神诀',b:9e5,c:3.2e7}];
 const SMULT=[1,25,625,15000,4e5];
 const GROW=1.15;
 function fmt(n){if(!isFinite(n))return '无穷';if(n<1e4)return n<100?(Math.round(n*10)/10)+'':String(Math.floor(n));const U=['','万','亿','兆','京','垓'];let i=0;while(n>=1e4&&i<U.length-1){n/=1e4;i++}return (n<100?n.toFixed(2):n<1000?n.toFixed(1):Math.floor(n))+U[i]}

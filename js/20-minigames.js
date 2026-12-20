@@ -101,7 +101,7 @@ MG.reg({id:'n_now',name:'守护地球',cat:'数据',desc:'三十秒里接住地�
 MG.reg({id:'n_army',name:'点兵布阵',cat:'策略',desc:'在格子里摆猫兵，打赢对面。',how:'点格子招兵，再点一下收回，点开打。',ctl:'',btns:['',''],frame:'games/n_army.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_stock',name:'猫股市',cat:'策略',desc:'三十天买卖股票，和两只猫比。',how:'点买卖，点下一天。',ctl:'',btns:['',''],frame:'games/n_stock.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_td',name:'猫守家塔防',cat:'策略',desc:'炮台挨着放有组合技，守住二十波。',how:'点空地放炮台，守住家。',ctl:'',btns:['',''],frame:'games/o_td.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
-MG.reg({id:'o_cards',name:'猫猫卡牌',cat:'策略',desc:'回合制卡牌，体力能存，捡宝贝一路打到巨像。',how:'点牌打出去，点结束回合。',ctl:'',btns:['',''],frame:'games/o_cards.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
+MG.reg({id:'o_cards',name:'猫猫卡牌',cat:'策略',desc:'回合制卡牌，体力能存，捡宝贝一路打到石头人。',how:'点牌打出去，点结束回合。',ctl:'',btns:['',''],frame:'games/o_cards.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'o_dungeon',name:'猫猫地牢',cat:'策略',desc:'回合制地牢，油桶能点着，火会烧开。',how:'点方向走，碰到怪就打。',ctl:'',btns:['',''],frame:'games/o_dungeon.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_stars',name:'记星座',cat:'安静',desc:'星座亮三秒就消失，凭记忆把星连回去。',how:'先看三秒，再点两颗星连一条线。',ctl:'',btns:['',''],frame:'games/n_stars.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
 MG.reg({id:'n_ambient',name:'听声辨景',cat:'安静',desc:'听一段混在一起的声音，猜这是哪儿。',how:'先点开始，听完选一个地方。',ctl:'',btns:['',''],frame:'games/n_ambient.html',make:function(h){return{score:0,update:function(){},draw:function(c){}}}});
