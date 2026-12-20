@@ -42,7 +42,7 @@ const IT={P:{c:'#4fc3f7',n:'火力升级'},B:{c:'#ff8a65',n:'炸弹加一'},S:{c
 const UP=[{id:'dmg',n:'火力',d:'子弹伤害加 25%'},{id:'rate',n:'射速',d:'开火更快'},{id:'spd',n:'机动',d:'飞得更快'},{id:'bomb',n:'炸弹',d:'多 2 颗炸弹'},{id:'life',n:'装甲',d:'多一条命'},{id:'mag',n:'吸附',d:'自动吸附道具和金币'}];
 const WB=['spread','laser','missile','yarn'],WCH={spread:'散',laser:'光',missile:'雷',yarn:'毛'},WCOL={spread:'#4fc3f7',laser:'#ff5d8f',missile:'#7bd66a',yarn:'#ff9fd1'};
 const WEAP={spread:{n:'鱼刺散射',d:'一次打出一排鱼刺',rate:.07},laser:{n:'猫眼激光',d:'一道光一直往上照，能穿过去',beam:1},missile:{n:'追踪鱼雷',d:'自己会去找敌人',rate:.28},yarn:{n:'毛线球',d:'碰到墙和敌人会弹开',rate:.22},
-'laser+spread':{n:'扇形激光',d:'散射加激光，好几道光扇开',beam:1},'missile+spread':{n:'蜂群鱼雷',d:'散射加鱼雷，一大群小鱼雷',rate:.22},'spread+yarn':{n:'毛线雨',d:'散射加毛线，满屏小毛线乱弹',rate:.12},
+'laser+spread':{n:'扇形激光',d:'散射加激光，好几道光扇开',beam:1},'missile+spread':{n:'鱼雷雨',d:'散射加鱼雷，一大群小鱼雷',rate:.22},'spread+yarn':{n:'毛线雨',d:'散射加毛线，满屏小毛线乱弹',rate:.12},
 'laser+missile':{n:'追踪光束',d:'激光加鱼雷，光会拐弯连着打',beam:1},'laser+yarn':{n:'折射激光',d:'激光加毛线，光在墙上来回反射',beam:1},'missile+yarn':{n:'毛线炸弹',d:'鱼雷加毛线，大毛线团追上去炸开',rate:.5}};
 let G,best=0,state='menu',wfound={spread:1};try{best=+localStorage.getItem('spaceBest')||0;wfound=Object.assign(wfound,JSON.parse(localStorage.getItem('spaceWeap')||'{}'))}catch(e){}
 function wkey(){return G.wb?[G.wa,G.wb].sort().join('+'):G.wa}

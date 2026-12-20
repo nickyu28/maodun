@@ -65,7 +65,7 @@ meteor:['陨石砸向敌人堆','多几颗','爆炸更大','再多几颗','更�
 const PN={spd:['疾风','跑得更快'],hp:['厚毛','最大生命加 40 并回满'],mag:['吸星','吸经验的范围更大'],dmg:['利爪','所有伤害加 30%'],cdr:['灵巧','所有武器快 18%'],reg:['舔毛','每秒回血更多'],crit:['暴击','暴击率加 15%，暴击伤害三倍'],area:['巨大化','所有范围加 20%']};
 // 进化：武器练满以后再撑 EVT 秒，升级时就能选，不用配别的东西
 const EVT=45;
-const EVN={claw:'猫王爪',fish:'鲨鱼群',orbit:'骨头风暴',bolt:'连锁闪电',nova:'回春波',beam:'光之轮',meteor:'天火',spin:'吸怪回旋',frost:'绝对冰原',mine:'核弹地雷',shield:'不倒猫盾'};
+const EVN={claw:'超级猫爪',fish:'鲨鱼群',orbit:'很多骨头',bolt:'连锁闪电',nova:'回春波',beam:'光圈',meteor:'天火',spin:'吸怪回旋',frost:'绝对冰原',mine:'核弹地雷',shield:'不倒猫盾'};
 const EVD={claw:'一爪扫到的全挨打，伤害更高',fish:'鱼能一直穿过去，飞得更远',orbit:'骨环一胀一缩，打到怪还回血',bolt:'每道雷再跳到旁边三个怪',nova:'冲击波更大，每次还回一点血',beam:'光束翻倍',meteor:'陨石翻倍，炸得更大',spin:'回旋鱼把路上的怪都吸过来',frost:'圈里的怪几乎冻住，冰伤翻倍',mine:'地雷炸得更大，圈里的怪全炸',shield:'多挡三发，回得更快，挨打更少'};
 let EVO={};try{EVO=JSON.parse(localStorage.getItem('mowEvo')||'{}')||{}}catch(e){}
 function nEvo(){return Object.keys(EVN).filter(k=>EVO[k]).length}

@@ -56,12 +56,12 @@ archer:{n:'弓手',g:'弓',hp:3,dmg:2,c:'#e39a3c',rule:'跟你同行或同列且
 knight:{n:'骑士',g:'骑',hp:6,dmg:3,c:'#9aa6b3',rule:'每两回合才动一次，动的那回合有白框。白框之前贴上去打两下。'},
 boss:{n:'巨像',g:'巨',hp:18,dmg:4,c:'#d9503c',rule:'你到身边两格内就蓄力，下一回合砸周围一圈。蓄力时退开，再打。'}};
 const OFFERS=[
-{id:'berserk',n:'狂战之血',d:'攻击加 1，最大血减 3',f:R=>{R.atk++;R.max=Math.max(4,R.max-3);R.hp=Math.min(R.hp,R.max)}},
+{id:'berserk',n:'狂暴猫',d:'攻击加 1，最大血减 3',f:R=>{R.atk++;R.max=Math.max(4,R.max-3);R.hp=Math.min(R.hp,R.max)}},
 {id:'iron',n:'铁壁',d:'受到的伤害减 1，每 5 步敌人多动一次',f:R=>{R.armor++;R.slow=true}},
 {id:'wind',n:'疾风',d:'每 3 步有一步敌人不动，受到的伤害加 1',f:R=>{R.fast=true;R.extra++}},
-{id:'pact',n:'血契',d:'血回满，最大血减 2',f:R=>{R.max=Math.max(4,R.max-2);R.hp=R.max}},
+{id:'pact',n:'牺牲',d:'血回满，最大血减 2',f:R=>{R.max=Math.max(4,R.max-2);R.hp=R.max}},
 {id:'greed',n:'贪魂',d:'本局得魂加五成，之后敌人多 1 点血',f:R=>{R.soulMul+=.5;R.ehp++}},
-{id:'vital',n:'强身',d:'最大血加 3，攻击减 1，最低 1',f:R=>{R.max+=3;R.hp+=3;R.atk=Math.max(1,R.atk-1)}}];
+{id:'vital',n:'肉盾',d:'最大血加 3，攻击减 1，最低 1',f:R=>{R.max+=3;R.hp+=3;R.atk=Math.max(1,R.atk-1)}}];
 const DSC={barrel:'把桶推到怪身上，炸了',chain:'一个桶把旁边的桶也引爆了',oilfire:'油烧起来了，一大片',burnkill:'怪自己走进火里烧死了',shatter:'打碎冻住的怪，伤害翻倍',thaw:'火把冻住的怪化开了'};
 if(!META.disc)META.disc={};
 function disc(k){if(META.disc[k])return;META.disc[k]=1;saveMeta();log('新发现：'+DSC[k]+'。')}
@@ -147,7 +147,7 @@ $('cd').innerHTML='<h2>祭坛</h2><p>三选一，有得有失，选了不能退�
 $('cd')._c=c;document.querySelectorAll('#cd .opt').forEach(b=>b.onclick=()=>altarPick(+b.dataset.i));$('skip').onclick=()=>altarPick(-1)}
 function altarPick(i){const c=$('cd')._c;if(i>=0&&c&&c[i]){c[i].f(G.R);log('得到：'+c[i].n+'。')}$('ov').classList.remove('on');state='play';ui();draw()}
 function endRun(win){state='over';const gain=Math.floor((G.floor*4+G.kills+(win?30:0))*G.R.soulMul);META.souls+=gain;META.runs++;if(G.floor>META.best)META.best=G.floor;saveMeta();menu(win?'你打倒了巨像':'你死了','到第 '+G.floor+' 层，打倒 '+G.kills+' 个，得魂 '+gain+'。')}
-const UPG=[{k:'hp',n:'体魄',d:'开局最大血加 2',m:5,c:l=>10+l*10},{k:'atk',n:'利刃',d:'开局攻击加 1',m:2,c:l=>30+l*40},{k:'pot',n:'药囊',d:'开局多一瓶药',m:3,c:l=>12+l*14},{k:'bomb',n:'炸弹袋',d:'开局带一颗炸弹',m:1,c:l=>25},{k:'map',n:'识路',d:'开局就知道每层楼梯在哪，只对第一层',m:1,c:l=>40}];
+const UPG=[{k:'hp',n:'加血',d:'开局最大血加 2',m:5,c:l=>10+l*10},{k:'atk',n:'利刃',d:'开局攻击加 1',m:2,c:l=>30+l*40},{k:'pot',n:'药囊',d:'开局多一瓶药',m:3,c:l=>12+l*14},{k:'bomb',n:'炸弹袋',d:'开局带一颗炸弹',m:1,c:l=>25},{k:'map',n:'识路',d:'开局就知道每层楼梯在哪，只对第一层',m:1,c:l=>40}];
 function menu(title,sub){state='menu';let h='<h1>'+(title||'猫猫地牢')+'</h1><p>'+(sub||'回合制，你走一步敌人走一步。往下打 8 层，最底层有巨像。死了就重来，魂能换永久强化。')+'</p>';
 h+='<canvas id="ban" width="400" height="110" style="width:100%;aspect-ratio:400/110;border-radius:10px;margin:6px 0;display:block"></canvas><button class="btn" id="go">下去</button>';h+='<div class="sec">魂 <b style="color:var(--gold)">'+META.souls+'</b>　最深 '+META.best+' 层　已玩 '+META.runs+' 局</div>';
 h+='<div class="ug">';UPG.forEach(u=>{const l=META[u.k]||0;const full=l>=u.m;const c=u.c(l);h+='<button class="opt" data-u="'+u.k+'"'+(full||META.souls<c?' disabled':'')+'><span><b>'+u.n+' '+l+'/'+u.m+'</b><small>'+u.d+'</small></span><span>'+(full?'满':c+' 魂')+'</span></button>'});
