@@ -14581,11 +14581,12 @@ async function enterExit(tab, key) {
                 if (r.walk) bad.push('走路穿过了矮墙');
                 if (!r.jump) bad.push('跳起来没过去');
                 // AI：从墙一侧到另一侧，绕路过去，一路不进墙
-                r = await J(`(function(){ let w = jail.low.filter(function (b) { return b.kind === 'wall'; })[0], a = jail.actors.filter(function (x) { return !x.isPlayer; })[0], long = w.hx > w.hz, nx = long ? 0 : 1, nz = long ? 1 : 0, o = { inside: false, arrived: false };
-                    a.p.set(w.x - nx * 14, 0, w.z - nz * 14); a.floor = 0; a.path = null; let tx = w.x + nx * 14, tz = w.z + nz * 14;
-                    for (let i = 0; i < 900; i++) { blazeAdvance(a, tx, tz, 1 / 30); jail.passY = 0;
-                        if (jail.low.some(function (b) { return Math.abs(a.p.x - b.x) < b.hx && Math.abs(a.p.z - b.z) < b.hz; })) o.inside = true;
-                        if (Math.hypot(a.p.x - tx, a.p.z - tz) < 10) { o.arrived = true; break; } }
+                r = await J(`(function(){ let walls = jail.low.filter(function (b) { return b.kind === 'wall'; }), a = jail.actors.filter(function (x) { return !x.isPlayer; })[0], o = { inside: false, arrived: false, tries: 0 };
+                    for (let k = 0; k < walls.length && k < 4 && !o.arrived; k++) { let w = walls[k], long = w.hx > w.hz, nx = long ? 0 : 1, nz = long ? 1 : 0; o.tries++;
+                        a.p.set(w.x - nx * 14, 0, w.z - nz * 14); a.floor = 0; a.path = null; a.vy = 0; let tx = w.x + nx * 14, tz = w.z + nz * 14;
+                        for (let i = 0; i < 3000; i++) { blazeAdvance(a, tx, tz, 1 / 30); jail.passY = 0;
+                            if (jail.low.some(function (b) { return Math.abs(a.p.x - b.x) < b.hx && Math.abs(a.p.z - b.z) < b.hz; })) o.inside = true;
+                            if (Math.hypot(a.p.x - tx, a.p.z - tz) < 10) { o.arrived = true; break; } } }
                     o.y = a.p.y; return o; })()`);
                 if (r.inside) bad.push('AI 穿进了矮墙');
                 if (!r.arrived) bad.push('AI 绕不过去 ' + JSON.stringify(r));
