@@ -1861,7 +1861,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('CR1')) {
-            // CR1 合成：丰饶圣餐在正常开局（箱子里的大金不占合成名额）能合；多个合成同时成立时先合产物价值高的、一样高选消耗原料总价值少的，每次结果一样；所有配方都合得出来
+            // CR1 合成：豪华大餐在正常开局（箱子里的大金不占合成名额）能合；多个合成同时成立时先合产物价值高的、一样高选消耗原料总价值少的，每次结果一样；所有配方都合得出来
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`);
@@ -1871,13 +1871,13 @@ async function enterExit(tab, key) {
                 window.__has = function (n) { return groundItems.some(function (g) { return g.userData.n === n; }); };
                 window.__cnt = function (n) { return groundItems.filter(function (g) { return g.userData.n === n; }).length; };
                 window.__clear = function () { groundItems.slice().forEach(function (g) { scene.remove(g); }); groundItems.length = 0; }; true;`);
-            // 1) 丰饶圣餐回归：正常开局（不改任何名额），真把金苹果和黄金圣杯扔到地上（走真实的扔东西），要合出来；开局的箱子大金名额有多少都不影响
+            // 1) 豪华大餐回归：正常开局（不改任何名额），真把金苹果和黄金圣杯扔到地上（走真实的扔东西），要合出来；开局的箱子大金名额有多少都不影响
             const open0 = JSON.parse(await T.eval(`JSON.stringify({ chest: huntBigLeft, craft: huntCraftBigLeft })`));
             if (open0.craft !== 4) bad.push('正常开局合成名额应该是 4 ' + JSON.stringify(open0));
             for (const left of [null]) {
                 await T.eval(`window.__clear(); gState.inv[0] = Object.assign({}, itemPool.gold.filter(function (i) { return i.n === '金苹果'; })[0]); gState.inv[1] = Object.assign({}, itemPool.gold.filter(function (i) { return i.n === '黄金圣杯'; })[0]); executeThrow(0); executeThrow(1); true;`);
                 // 合大金要等 5 秒（游戏时间；一帧最多算 0.08 秒，机器慢时真实时间会长很多，所以最多等 3 分钟）
-                if (!(await until(T, `window.__has('丰饶圣餐')`, 180000))) bad.push('正常开局扔金苹果 + 黄金圣杯合不出丰饶圣餐 ' + JSON.stringify(open0) + ' ' + await T.eval(`JSON.stringify({ pend: huntMergePend.size, items: groundItems.map(function (g) { return g.userData.n; }), left: huntCraftBigLeft })`));
+                if (!(await until(T, `window.__has('豪华大餐')`, 180000))) bad.push('正常开局扔金苹果 + 黄金圣杯合不出豪华大餐 ' + JSON.stringify(open0) + ' ' + await T.eval(`JSON.stringify({ pend: huntMergePend.size, items: groundItems.map(function (g) { return g.userData.n; }), left: huntCraftBigLeft })`));
                 else if (await T.eval(`window.__has('金苹果') || window.__has('黄金圣杯')`)) bad.push('合成后原料还在');
             }
             // 2) 优先级：造三个互相竞争的配方（都要"甲"）
@@ -1926,7 +1926,7 @@ async function enterExit(tab, key) {
             if (!chain) bad.push('猫盾 + 小鱼干 + 黄金小鱼干 应该一路合成至臻猫盾');
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('CR1 合成：丰饶圣餐正常开局合得出来、竞争配方先合产物价值高的（一样高选原料便宜的、结果固定）、所有配方都合得出来', bad.length === 0, bad.join(' / '));
+            report('CR1 合成：豪华大餐正常开局合得出来、竞争配方先合产物价值高的（一样高选原料便宜的、结果固定）、所有配方都合得出来', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('LT1')) {
@@ -1943,7 +1943,7 @@ async function enterExit(tab, key) {
                 GROUND_RECIPES.forEach(function (r) { add('合成物 ' + r.out.n, { n: r.out.n, v: r.out.v, w: r.out.w, tex: r.out.tex, c: r.out.c, type: r.out.type }); });
                 itemPool.ultra.concat(itemPool.god).forEach(function (u) { add('大金 ' + u.n, Object.assign({}, u)); });
                 add('宝石', huntGemItem(HUNT_GEMS[0])); add('皇冠底座', crownBaseItem());
-                add('猫神护身符', { n: '猫神护身符', v: GODCAT_V, w: 1, tex: 'generic', c: 0xffd54f, type: 'godcat' });
+                add('猫猫护身符', { n: '猫猫护身符', v: GODCAT_V, w: 1, tex: 'generic', c: 0xffd54f, type: 'godcat' });
                 window.__lt = items; return JSON.stringify(items.map(function (x) { return [x[0], huntLotteryKind(x[1])]; })); })()`));
             if (names.some((x) => x[1] !== 'purple' && x[1] !== 'gold')) bad.push('有东西归不了档 ' + JSON.stringify(names.filter((x) => x[1] !== 'purple' && x[1] !== 'gold')));
             const kind = Object.fromEntries(names);
@@ -2072,7 +2072,7 @@ async function enterExit(tab, key) {
         }
 
                 if (want('H22')) {
-            // H22：开箱非大金的结果木箱 6% / 银箱 8% / 金箱 10% 换成药水（掉出来，手上按用道具才生效）；猫神护身符每张图 25% 藏在桌面或顶楼死角，带着它死亡 = 满血站起来、5 米内的怪全死、护身符碎（血量上限不再 −40）；能从仓库带进下一局；每局最多生效一个
+            // H22：开箱非大金的结果木箱 6% / 银箱 8% / 金箱 10% 换成药水（掉出来，手上按用道具才生效）；猫猫护身符每张图 25% 藏在桌面或顶楼死角，带着它死亡 = 满血站起来、5 米内的怪全死、护身符碎（血量上限不再 −40）；能从仓库带进下一局；每局最多生效一个
             const bad = [];
             const T = await openTab(chrome, url);
             await T.eval(`${HIDE} selectGameMode('hunt'); ${MODES.hunt.start}; true;`); await W(3000); await T.eval(`${HIDE} true;`);
@@ -2108,7 +2108,7 @@ async function enterExit(tab, key) {
             if (!near(r.place[0], 0.25, 0.06) || r.place[1].other !== 0 || r.place[1].table + r.place[1].top === 0) bad.push('护身符摆放 ' + JSON.stringify(r.place));
             // 死亡：背包里有护身符 → 站起来
             const d = JSON.parse(await T.eval(`(function(){
-                let o = {}, am = function () { return { n: '猫神护身符', v: GODCAT_V, w: 1, type: 'godcat' }; };
+                let o = {}, am = function () { return { n: '猫猫护身符', v: GODCAT_V, w: 1, type: 'godcat' }; };
                 let mob = function (type, dx) { let m = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshLambertMaterial()); m.position.copy(camera.position); m.position.x += dx; m.userData = { type: type, hp: 10, maxHp: 10, speed: 0, dmg: 0, atkCd: 0, name: 'x' }; scene.add(m); entities.push(m); return m; };
                 gState.godcatUsed = false; gState.isDead = false; gState.inv[3] = am(); let near1 = mob('angel', 10), far1 = mob('puppet', 80);
                 gState.hp = 0; triggerAgentDeath();
@@ -2140,7 +2140,7 @@ async function enterExit(tab, key) {
             await until(T, `chatActiveModeKey() === 'hub'`, 30000);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('H22 开箱药水（6/8/10%，掉出来）；猫神护身符 25% 藏在桌面或顶楼死角，带着死亡满血站起来、5 米内怪全死、不再扣上限；能从仓库带进图；每局只生效一个', bad.length === 0, bad.join(' / '));
+            report('H22 开箱药水（6/8/10%，掉出来）；猫猫护身符 25% 藏在桌面或顶楼死角，带着死亡满血站起来、5 米内怪全死、不再扣上限；能从仓库带进图；每局只生效一个', bad.length === 0, bad.join(' / '));
         }
 
                 if (want('H23')) {
@@ -2576,7 +2576,7 @@ async function enterExit(tab, key) {
                 // 射线打得中本体（互动/攻击靠它）
                 let hit = 0; mobs.forEach(function (e) { e.position.set(camera.position.x, 9, camera.position.z - 12); e.updateMatrixWorld(true); let rc = new THREE.Raycaster(camera.position, new THREE.Vector3(0, 0, -1), 0, 30); if (rc.intersectObjects([e], false)[0]) hit++; });
                 o.hit = hit;
-                // 分裂者越分越小：模型跟着碰撞半径缩
+                // 分裂怪越分越小：模型跟着碰撞半径缩
                 let s1 = huntMobMesh('splitter', { radius: 4.5 * 0.7 }), s2 = huntMobMesh('splitter', { radius: 4.5 * 0.49 });
                 o.split = [+s1.geometry.parameters.radius.toFixed(2), +s1.userData.model.scale.x.toFixed(2), +s2.geometry.parameters.radius.toFixed(2), +s2.userData.model.scale.x.toFixed(2)];
                 o.levels = HUNT_MOB_ORDER.map(function (k) { let M = HUNT_MOBS[k]; return k + ':' + huntMobLevel('hp', M.hp) + huntMobLevel('speed', M.speed) + huntMobLevel('dmg', M.dmg); }).join(' ');
@@ -2585,14 +2585,14 @@ async function enterExit(tab, key) {
             const want = { angel: ['SphereGeometry', 4.5, 0], puppet: ['CylinderGeometry', 2, 10], high: ['SphereGeometry', 4.5, 0], splitter: ['SphereGeometry', 4.5, 0], curser: ['SphereGeometry', 5, 0] };
             r.geo.forEach((g) => { const w = want[g[0]]; if (g[1] !== w[0] || g[2] !== w[1] || (g[3] || 0) !== w[2] || g[4] !== false || !g[5]) bad.push('碰撞体 ' + JSON.stringify(g)); });
             if (new Set(r.parts.map((p) => p[1])).size < 3 || r.parts.some((p) => !p[2] || p[1] < 6)) bad.push('模型太简单或没有关键部件 ' + JSON.stringify(r.parts));
-            const wantStats = JSON.stringify([['angel', '凝视者', 10, 63, 40, true, true], ['puppet', '伪装者', 15, 30, 40, true, true], ['high', '高空者', 10, 25, 20, true, true], ['splitter', '分裂者', 10, 20, 40, true, true], ['curser', '诅咒之灵', 80, 20, 0, true, true]]);
+            const wantStats = JSON.stringify([['angel', '凝视怪', 10, 63, 40, true, true], ['puppet', '伪装怪', 15, 30, 40, true, true], ['high', '屋顶怪', 10, 25, 20, true, true], ['splitter', '分裂怪', 10, 20, 40, true, true], ['curser', '诅咒怪', 80, 20, 0, true, true]]);
             if (JSON.stringify(r.stats) !== wantStats) bad.push('刷出来的怪 ' + JSON.stringify(r.stats));
             if (r.hit !== 5) bad.push('射线只打中 ' + r.hit + ' 个');
             if (r.split.join() !== '3.15,0.7,2.21,0.49') bad.push('分裂缩放 ' + r.split.join());
             if (r.levels !== 'angel:低高高 puppet:中中高 high:低中中 splitter:低低高 curser:高低低') bad.push('高中低 ' + r.levels);
             // 第一次出现在视野里就解锁：背对看不见，转过来看见
             await N.eval(`(function(){ gState.huntMobSeen = {}; gState.huntMobKills = {}; gState.introSeen = Object.assign(gState.introSeen || {}, { 'hunt.mob.angel': 1 }); camera.position.set(TILE * 4, 9, TILE * 4); camera.rotation.set(0, 0, 0); pVel.set(0, 0, 0);
-                let e = huntMobMesh('angel'); e.userData = { type: 'angel', name: '凝视者', hp: 10, maxHp: 10, speed: 0, dmg: 0, atkCd: 0, split: 0, model: e.userData.model }; e.position.set(camera.position.x, 9, camera.position.z + 40); scene.add(e); entities.push(e); window.__ang = e; return true; })()`);
+                let e = huntMobMesh('angel'); e.userData = { type: 'angel', name: '凝视怪', hp: 10, maxHp: 10, speed: 0, dmg: 0, atkCd: 0, split: 0, model: e.userData.model }; e.position.set(camera.position.x, 9, camera.position.z + 40); scene.add(e); entities.push(e); window.__ang = e; return true; })()`);
             await W(1200);
             const behind = await N.eval('!!gState.huntMobSeen.angel');
             await N.eval(`camera.rotation.set(0, Math.PI, 0); true;`); await W(1200);
@@ -2608,7 +2608,7 @@ async function enterExit(tab, key) {
             const d = JSON.parse(await N.eval(`JSON.stringify({ cards: document.querySelectorAll('#book-body .mobcard').length, unknown: (document.getElementById('book-body').innerText.match(/？？？/g) || []).length,
                 text: document.getElementById('book-body').innerText, tabs: [document.getElementById('book-tab-recipe').innerText, document.getElementById('book-tab-mob').innerText] })`));
             if (d.cards !== 5 || d.unknown !== 4 || d.tabs.join() !== '配方,怪物') bad.push('图鉴页 ' + JSON.stringify([d.cards, d.unknown, d.tabs]));
-            ['凝视者', '你看着它，它就不动；一转身它就冲过来。', '血量 低', '速度 高', '伤害 高', '怎么对付', '打死过 2 只', '已发现 1 / 5'].forEach((t) => { if (d.text.indexOf(t) < 0) bad.push('图鉴里没有“' + t + '”'); });
+            ['凝视怪', '你看着它，它就不动；一转身它就冲过来。', '血量 低', '速度 高', '伤害 高', '怎么对付', '打死过 2 只', '已发现 1 / 5'].forEach((t) => { if (d.text.indexOf(t) < 0) bad.push('图鉴里没有“' + t + '”'); });
             // 画布：5 个都画出东西了（没见过的是剪影），并且在转
             const px = () => N.eval(`JSON.stringify(Array.prototype.map.call(document.querySelectorAll('#book-body canvas[data-mob]'), function (c) { let d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; }))`).then(JSON.parse);
             const p1 = await px(); await W(500); const p2 = await px();
@@ -2766,7 +2766,7 @@ async function enterExit(tab, key) {
             const bad = [];
             const T = await openTab(chrome, url);
             const d = JSON.parse(await T.eval(`JSON.stringify({ n: RACE_MAPS.length, names: RACE_MAPS.map(function (m) { return m.no + m.name; }), badSeg: RACE_MAPS.filter(function (m) { return m.segs[0] !== 'straight' || m.segs.some(function (id) { return !RACE_SEGS.some(function (s) { return s.id === id; }); }); }).length, btns: document.querySelectorAll('#race-maps button').length })`));
-            if (d.n !== 10 || d.names.join() !== '1新手草坪,2老宅走廊,3地窖迷宫,4雾中墓园,5废弃工厂,6钟楼,7花园迷阵,8河湾,9山顶,10终局大厅' || d.badSeg || d.btns !== 10) bad.push('地图表 ' + JSON.stringify(d));
+            if (d.n !== 10 || d.names.join() !== '1新手草坪,2老宅走廊,3地窖迷宫,4迷雾坟地,5废弃工厂,6钟楼,7花园迷阵,8河湾,9山顶,10最后一关' || d.badSeg || d.btns !== 10) bad.push('地图表 ' + JSON.stringify(d));
             // 大厅里点「记录榜」看得见
             await T.eval(`selectGameMode('race'); document.querySelector('#race-only button[onclick="raceBoardOpen(1)"]').click(); true;`);
             const b = JSON.parse(await T.eval(`(function(){ let r = document.getElementById('race-board').getBoundingClientRect(); return JSON.stringify({ w: r.width, h: r.height, rows: document.querySelectorAll('#race-board-body span').length, tabs: document.querySelectorAll('#race-board-body button').length }); })()`));
@@ -2781,7 +2781,7 @@ async function enterExit(tab, key) {
             if (!sg) bad.push('段落不是这张图定好的 ' + await T.eval(`race.segs.join()`));
             // 完赛：记进这张图的榜、标题带编号名字、不淘汰
             await T.eval(`(function(){ let me = race.racers[0]; me.finished = true; me.time = 33.3; race.finishOrder.push(me); raceRoundOver(); })(); true;`);
-            if (!(await until(T, `/4 雾中墓园 · 第 1 名/.test(${MODAL} || '')`, 10000))) bad.push('结果标题 ' + await T.eval(MODAL));
+            if (!(await until(T, `/4 迷雾坟地 · 第 1 名/.test(${MODAL} || '')`, 10000))) bad.push('结果标题 ' + await T.eval(MODAL));
             const rec = await T.eval(`(raceRecords()['m4'] || []).filter(function (e) { return e.me; }).map(function (e) { return e.t; }).join()`);
             if (rec !== '33.3') bad.push('没记进第 4 张图的榜 ' + rec);
             if (await T.eval(`race.racers.some(function (r) { return r.out; })`)) bad.push('固定地图不该淘汰人');
@@ -2965,7 +2965,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('BS2')) {
-            // BS2 Boss 出场：开关记在本机（?bossdebug=1 开、=0 关）；中等图 1 个伪装者头目（2.2 倍、200 血）、困难图 1 个凝视者头目（2.8 倍、速度 40、600 血），
+            // BS2 Boss 出场：开关记在本机（?bossdebug=1 开、=0 关）；中等图 1 个伪装怪头目（2.2 倍、200 血）、困难图 1 个凝视怪头目（2.8 倍、速度 40、600 血），
             // 站在离出生点最远的金箱子旁边一格、同一层，不在出生点的安全区；血量按真人数 ×1.0／×1.5／×2.0
             const bad = [];
             const F1 = await openTab(chrome, url, { query: 'bossdebug=1', keepStorage: true });
@@ -3003,7 +3003,7 @@ async function enterExit(tab, key) {
             if (hc !== '1,2,3') bad.push('真人数 ' + hc);
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
-            report('BS2 Boss 出场：开关记在本机；中等 1 个伪装者头目、困难 1 个凝视者头目，数值对，在最远金箱旁、不在安全区；血量 ×1／×1.5／×2', bad.length === 0, bad.join(' / '));
+            report('BS2 Boss 出场：开关记在本机；中等 1 个伪装怪头目、困难 1 个凝视怪头目，数值对，在最远金箱旁、不在安全区；血量 ×1／×1.5／×2', bad.length === 0, bad.join(' / '));
         }
 
         if (want('BS3')) {
@@ -3135,7 +3135,7 @@ async function enterExit(tab, key) {
                 await until(G, `huntBoss.userData.hp === 295`, 5000);
                 if ((await hp(H)) !== '295/300' || (await hp(G)) !== '295/300') bad.push('队员打一下没同步 ' + (await hp(H)) + ' ' + (await hp(G)));
                 const bar = await G.eval(`document.getElementById('boss-bar').style.display + '|' + document.getElementById('boss-bar-name').innerText`);
-                if (!/^block\|伪装者头目　295 \/ 300$/.test(bar)) bad.push('队员血条 ' + bar);
+                if (!/^block\|伪装怪头目　295 \/ 300$/.test(bar)) bad.push('队员血条 ' + bar);
                 // 冒充房主发 BOSS_HP、队外的人发 BOSS_HIT：不认
                 await G.eval(`bc.onmessage({ data: { type: 'BOSS_HP', target: '*', sender: 'stranger', hp: 1, by: 'stranger' } }); true;`);
                 await H.eval(`bc.onmessage({ data: { type: 'BOSS_HIT', target: gState.id, sender: 'stranger', dmg: 100 } }); true;`);
@@ -3510,7 +3510,7 @@ async function enterExit(tab, key) {
         }
 
         if (want('H28')) {
-            // H28 合成大金每张图最多 4 个（只算合成产出的，跟箱子/保险柜/信号接收器/抽奖的大金名额分开）：原料里没大金、产物是大金（至臻猫盾、丰饶圣餐、皇冠）占 1 个；
+            // H28 合成大金每张图最多 4 个（只算合成产出的，跟箱子/保险柜/信号接收器/抽奖的大金名额分开）：原料里没大金、产物是大金（至臻猫盾、豪华大餐、皇冠）占 1 个；
             // 骑士剑（原料已有大金）不另算；4 个用完第 5 个不合成、材料不动、提示"本局合成大金已达上限"（同一对只提示一次）；开局箱子里的大金不占这个名额
             const bad = [];
             const T = await openTab(chrome, url);
@@ -3527,8 +3527,8 @@ async function enterExit(tab, key) {
             const st = async (names) => JSON.parse(await T.eval(`JSON.stringify({ craft: huntCraftBigLeft, chest: huntBigLeft, has: ${JSON.stringify(names)}.map(window.__has), flash: window.__flash.slice() })`));
             // 合成大金和箱子的大金名额互不影响：箱子名额 0 时照样能合
             await T.eval(`huntBigLeft = 0; huntCraftBigLeft = 4; true;`);
-            // 连着合 4 个大金：至臻猫盾、丰饶圣餐、至臻猫盾、丰饶圣餐，名额 4 → 0
-            const pairs = [['黄金猫盾', '黄金小鱼干', '至臻猫盾'], ['金苹果', '黄金圣杯', '丰饶圣餐'], ['黄金猫盾', '黄金小鱼干', '至臻猫盾'], ['金苹果', '黄金圣杯', '丰饶圣餐']];
+            // 连着合 4 个大金：至臻猫盾、豪华大餐、至臻猫盾、豪华大餐，名额 4 → 0
+            const pairs = [['黄金猫盾', '黄金小鱼干', '至臻猫盾'], ['金苹果', '黄金圣杯', '豪华大餐'], ['黄金猫盾', '黄金小鱼干', '至臻猫盾'], ['金苹果', '黄金圣杯', '豪华大餐']];
             for (let i = 0; i < pairs.length; i++) {
                 const p = pairs[i];
                 await run(`window.__mk({ n: '${p[0]}', v: 50000, w: 1 }, 0); window.__mk({ n: '${p[1]}', v: 50000, w: 1 }, 2)`);
@@ -3537,16 +3537,16 @@ async function enterExit(tab, key) {
             }
             // 第 5 个：不合成，材料都还在，提示一次（多跑几轮也只提示一次）
             await run(`window.__mk({ n: '金苹果', v: 50000, w: 2 }, 0); window.__mk({ n: '黄金圣杯', v: 60000, w: 4 }, 2); executeGroundCombinationsLogic(); executeGroundCombinationsLogic()`);
-            let r5 = await st(['金苹果', '黄金圣杯', '丰饶圣餐']);
+            let r5 = await st(['金苹果', '黄金圣杯', '豪华大餐']);
             if (r5.has.join() !== 'true,true,false' || r5.craft !== 0) bad.push('第 5 个合成大金该被拒、材料不动 ' + JSON.stringify(r5));
             if (r5.flash.filter((t) => t === '本局合成大金已达上限').length !== 1) bad.push('满了该提示一次"本局合成大金已达上限" ' + JSON.stringify(r5.flash));
             // 满了的时候，不是大金的配方照合：猫盾 + 小鱼干 = 黄金猫盾
             await run(`window.__mk({ n: '猫盾', v: 15000, w: 1 }, 0); window.__mk({ n: '小鱼干', v: 5000, w: 1 }, 2)`);
             let rn = await st(['猫盾', '小鱼干', '黄金猫盾']);
             if (rn.has.join() !== 'false,false,true' || rn.craft !== 0) bad.push('普通配方不该受上限 ' + JSON.stringify(rn));
-            // 原料里已有大金（骑士团圣剑 + 至臻猫盾 → 骑士剑）不另算，名额 0 也合
-            await run(`window.__mk({ n: '骑士团圣剑', v: 400000, w: 5 }, 0); window.__mk({ n: '至臻猫盾', v: 800000, w: 2 }, 2)`);
-            let rs = await st(['骑士团圣剑', '至臻猫盾', '猫盾骑士剑']);
+            // 原料里已有大金（骑士圣剑 + 至臻猫盾 → 骑士剑）不另算，名额 0 也合
+            await run(`window.__mk({ n: '骑士圣剑', v: 400000, w: 5 }, 0); window.__mk({ n: '至臻猫盾', v: 800000, w: 2 }, 2)`);
+            let rs = await st(['骑士圣剑', '至臻猫盾', '猫盾骑士剑']);
             if (rs.has.join() !== 'false,false,true' || rs.craft !== 0) bad.push('骑士剑不该占名额 ' + JSON.stringify(rs));
             // 皇冠：镶最后一颗宝石算一个；名额 0 时最后一颗不镶、宝石还在、提示
             const crown = (left) => T.eval(`(function(){ huntCraftBigLeft = ${left}; window.__clear(); let b = crownBaseItem(); HUNT_GEMS.slice(0, 5).forEach(function (g) { crownSocketGem(b, g.id); }); window.__mk(b, 0); window.__mk(huntGemItem(HUNT_GEMS[5]), 2); executeGroundCombinationsLogic(); executeGroundCombinationsLogic();
@@ -18128,12 +18128,12 @@ async function enterExit(tab, key) {
         await A.eval(`${HIDE} gState.inv = Array(6).fill(null); gState.garage = Array(200).fill(null); gState.money = 0; nav('screen-lobby'); true;`);
 
         {
-            // T1：塔按每日效果生成，6 种效果都 0 块上不去；举步维艰下岩浆比例和平常接近
+            // T1：塔按每日效果生成，6 种效果都 0 块上不去；速度减慢下岩浆比例和平常接近
             const before = A.errors.length, t0 = Date.now();
             const o = JSON.parse(await A.eval(`${HIDE} (${TOWER_SIM.toString()})(20)`));
             const bad = Object.keys(o).filter((k) => o[k].bad > 0).map((k) => k + ' ' + o[k].bad);
             const near = Math.abs(o.slow.frac - o.normal.frac) < 0.05;
-            report('T1 6 种每日效果各 20 座塔 0 块上不去，举步维艰岩浆比例接近平常', bad.length === 0 && near && A.errors.length === before,
+            report('T1 6 种每日效果各 20 座塔 0 块上不去，速度减慢岩浆比例接近平常', bad.length === 0 && near && A.errors.length === before,
                 Object.keys(o).map((k) => k + ' ' + o[k].bad + '/' + o[k].frac).join(' ') + ' 用时 ' + Math.round((Date.now() - t0) / 1000) + 's');
         }
 

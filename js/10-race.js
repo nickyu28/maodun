@@ -63,13 +63,13 @@
             { no: 1, name: '新手草坪', segs: ['straight', 'boost', 'gaps', 'bounce', 'straight', 'boost'] },
             { no: 2, name: '老宅走廊', segs: ['straight', 'zigzag', 'narrow', 'gaps', 'zigzag', 'crumble'] },
             { no: 3, name: '地窖迷宫', segs: ['straight', 'zigzag', 'crumble', 'narrow', 'lift', 'zigzag', 'gaps'] },
-            { no: 4, name: '雾中墓园', segs: ['straight', 'narrow', 'gaps', 'spinner', 'chasm', 'bounce', 'narrow'] },
+            { no: 4, name: '迷雾坟地', segs: ['straight', 'narrow', 'gaps', 'spinner', 'chasm', 'bounce', 'narrow'] },
             { no: 5, name: '废弃工厂', segs: ['straight', 'spinner', 'lift', 'gate', 'crumble', 'boost', 'spinner', 'gaps'] },
             { no: 6, name: '钟楼', segs: ['straight', 'lift', 'narrow', 'spinner', 'bounce', 'lift', 'chasm', 'narrow'] },
             { no: 7, name: '花园迷阵', segs: ['straight', 'zigzag', 'bounce', 'zigzag', 'gaps', 'boost', 'zigzag', 'narrow'] },
             { no: 8, name: '河湾', segs: ['straight', 'gaps', 'chasm', 'boost', 'gaps', 'narrow', 'chasm', 'bounce', 'gaps'] },
             { no: 9, name: '山顶', segs: ['straight', 'bounce', 'chasm', 'spinner', 'crumble', 'lift', 'gate', 'narrow', 'chasm'] },
-            { no: 10, name: '终局大厅', segs: ['straight', 'gate', 'spinner', 'chasm', 'crumble', 'lift', 'narrow', 'gaps', 'zigzag', 'bounce', 'boost', 'gate'] }
+            { no: 10, name: '最后一关', segs: ['straight', 'gate', 'spinner', 'chasm', 'crumble', 'lift', 'narrow', 'gaps', 'zigzag', 'bounce', 'boost', 'gate'] }
         ];
         // 当前这局的记录榜 key：固定地图是 'm编号'，淘汰赛是 'r轮次'
         function raceRecKey() { return race && race.fixedMap != null ? 'm' + RACE_MAPS[race.fixedMap].no : 'r' + (race.round + 1); }

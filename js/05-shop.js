@@ -645,7 +645,7 @@
                 stages: [
                     { day: 0, label: '火星', hp: 5, dmg: 2, scale: 0.8 },
                     { day: 3, label: '小焰', hp: 10, dmg: 4, scale: 1.0 },
-                    { day: 7, label: '烈焰', hp: 20, dmg: 7, scale: 1.25 }
+                    { day: 7, label: '太阳', hp: 20, dmg: 7, scale: 1.25 }
                 ]
             },
             pebble: {
@@ -653,7 +653,7 @@
                 stages: [
                     { day: 0, label: '碎石', hp: 20, dmg: 0, scale: 0.8 },
                     { day: 3, label: '顽石', hp: 45, dmg: 1, scale: 1.0 },
-                    { day: 7, label: '磐石', hp: 80, dmg: 2, scale: 1.25 }
+                    { day: 7, label: '巨石', hp: 80, dmg: 2, scale: 1.25 }
                 ]
             },
             iron: {
@@ -667,7 +667,7 @@
                 name: '灵光', price: 45, css: '#26c6da', shape: 'octa',
                 stages: [
                     { day: 0, label: '微光', hp: 8, dmg: 1, scale: 0.7 },
-                    { day: 5, label: '流光', hp: 20, dmg: 3, scale: 1.0 },
+                    { day: 5, label: '亮光', hp: 20, dmg: 3, scale: 1.0 },
                     { day: 12, label: '极光', hp: 40, dmg: 6, scale: 1.3 }
                 ]
             }

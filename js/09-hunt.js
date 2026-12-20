@@ -284,6 +284,16 @@
                         box(iron, 0, -1.04, -0.26, 0.25, 0.23, 1.48);
                         for (const x of [-0.35, 0, 0.35]) gem(light, x, -1.02, -1.12, 0.26, 0.19, 1.16);
                     }
+                } else if (key === 'scepter') {
+                    // 红心权杖：一根长杖，顶上一颗红心，杖头有金环
+                    const hp = [[0, -0.98], [-1.17, -0.24], [-1.21, 0.29], [-0.81, 0.63], [-0.37, 0.65], [0, 0.40], [0.37, 0.65], [0.81, 0.63], [1.21, 0.29], [1.17, -0.24]];
+                    const hshape = new THREE.Shape(hp.map(p => new THREE.Vector2(...p)));
+                    const hl = { depth: 0.28, bevelSegments: 1, bevelThickness: 0.05, bevelSize: 0.07 };
+                    box(brass, 0, -1.0, 0.45, 0.3, 0.3, 2.9);
+                    gem(brass, 0, -1.0, -1.0, 0.5, 0.42, 0.34);
+                    gem(brass, 0, -1.0, 1.95, 0.34, 0.3, 0.34);
+                    part(new THREE.ExtrudeGeometry(hshape, hl).scale(0.85, 0.85, 0.85).rotateX(-0.65), tint, 0, -0.78, -1.62);
+                    gem(light, -0.2, -0.62, -1.75, 0.2, 0.12, 0.2);
                 } else if (key === 'cat_shield' || key === 'heart') {
                     const points = key === 'heart' ? [[0, -0.98], [-1.17, -0.24], [-1.21, 0.29], [-0.81, 0.63], [-0.37, 0.65], [0, 0.40],
                         [0.37, 0.65], [0.81, 0.63], [1.21, 0.29], [1.17, -0.24]]
@@ -1043,7 +1053,7 @@
 
         function triggerAgentDeath() {
             if (gState.isDead) return;
-            if (!gState.leavingAlive && huntGodCatSave()) return;   // H22：带着猫神护身符，这次不死
+            if (!gState.leavingAlive && huntGodCatSave()) return;   // H22：带着猫猫护身符，这次不死
             gState.isDead = true;
 
             gState.deathPos = camera.position.clone(); gState.spectating = null; gState.spectateIdx = -1;
@@ -1463,11 +1473,11 @@
         // 一个函数造模型（huntMobModel），游戏里和图鉴里共用。模型朝 +z，体型对着原来的碰撞球/圆柱（半径 4.5 左右），碰撞和判定不变：
         // 游戏里的怪本体还是原来那个看不见的球/圆柱（huntMobMesh），模型挂在它下面。
         const HUNT_MOBS = {
-            angel: { n: 1, name: '凝视者', hp: 10, speed: 63, dmg: 40, tip: '盯着它，它就不动；别背对它，贴脸用武器打。' },
-            puppet: { n: 2, name: '伪装者', hp: 15, speed: 30, dmg: 40, tip: '它在你视野里不会动，背过去才追。看到不对劲的柜子、灯柱，多看两眼再靠近，用武器打。' },
-            high: { n: 3, name: '高空者', hp: 10, speed: 25, dmg: 20, tip: '隔着楼层也能打到你，别在楼梯井下面停；它血少，贴上去打。' },
-            splitter: { n: 4, name: '分裂者', hp: 10, speed: 20, dmg: 40, tip: '打死会分成两个小的，小的还会再分一次。一只一只来，别被围住。' },
-            curser: { n: 5, name: '诅咒之灵', hp: 80, speed: 20, dmg: 0, tip: '血没满时被它看到就中诅咒。先躲开视线，或者带着武器把它打掉；永恒誓言能让它不靠近。' }
+            angel: { n: 1, name: '凝视怪', hp: 10, speed: 63, dmg: 40, tip: '盯着它，它就不动；别背对它，贴脸用武器打。' },
+            puppet: { n: 2, name: '伪装怪', hp: 15, speed: 30, dmg: 40, tip: '它在你视野里不会动，背过去才追。看到不对劲的柜子、灯柱，多看两眼再靠近，用武器打。' },
+            high: { n: 3, name: '屋顶怪', hp: 10, speed: 25, dmg: 20, tip: '隔着楼层也能打到你，别在楼梯井下面停；它血少，贴上去打。' },
+            splitter: { n: 4, name: '分裂怪', hp: 10, speed: 20, dmg: 40, tip: '打死会分成两个小的，小的还会再分一次。一只一只来，别被围住。' },
+            curser: { n: 5, name: '诅咒怪', hp: 80, speed: 20, dmg: 0, tip: '血没满时被它看到就中诅咒。先躲开视线，或者带着武器把它打掉；保护钻石能让它不靠近。' }
         };
         const HUNT_MOB_ORDER = ['angel', 'puppet', 'high', 'splitter', 'curser'];
         // 血量、速度、伤害写成高中低
@@ -1496,7 +1506,7 @@
                 (parent || g).add(e); return e;
             };
             if (type === 'angel') {
-                // 凝视者：灰色圆石球，圆疙瘩，正中一只发光的大眼睛（瞳孔大、带高光）
+                // 凝视怪：灰色圆石球，圆疙瘩，正中一只发光的大眼睛（瞳孔大、带高光）
                 let stone = new THREE.MeshPhongMaterial({ color: 0x8d959c, flatShading: false, shininess: 4, specular: 0x222222 });
                 add(new THREE.IcosahedronGeometry(4.5, 2), stone, 0, 0, 0);
                 let lump = new THREE.MeshPhongMaterial({ color: 0x7a838a, shininess: 4, specular: 0x222222 });
@@ -1510,7 +1520,7 @@
                 add(new THREE.CircleGeometry(0.2, 10), bas(0xffffff), -0.4, -0.2, 5.5);
                 g.userData.eye = { halo: halo, iris: iris, pupil: pupil };
             } else if (type === 'puppet') {
-                // 伪装者：平时像柜子或灯柱，靠近时只冒出一对圆圆的大眼睛，像偷看的小猫
+                // 伪装怪：平时像柜子或灯柱，靠近时只冒出一对圆圆的大眼睛，像偷看的小猫
                 let variant = opt.variant !== undefined ? opt.variant : Math.floor(Math.random() * 2);
                 g.userData.variant = variant;
                 let eyes = new THREE.Group(); g.add(eyes);
@@ -1537,7 +1547,7 @@
                 }
                 g.userData.eyes = eyes;
             } else if (type === 'high') {
-                // 高空者：紫色球，带蝙蝠翅膀
+                // 屋顶怪：紫色球，带蝙蝠翅膀
                 add(new THREE.SphereGeometry(4.0, 22, 16), lam(0x8e44ad), 0, 0, 0);
                 add(new THREE.SphereGeometry(2.6, 16, 12), lam(0xb57edc), 0, -1.0, 1.9);   // 肚皮
                 [-1, 1].forEach(function (s) {
@@ -1558,7 +1568,7 @@
                 });
                 g.userData.wings = wings;
             } else if (type === 'splitter') {
-                // 分裂者：绿色史莱姆（每分裂一次变小：游戏里按碰撞半径缩放整个模型）
+                // 分裂怪：绿色史莱姆（每分裂一次变小：游戏里按碰撞半径缩放整个模型）
                 let slime = lam(0x3ddc84, { transparent: true, opacity: 0.86 });
                 let blob = add(new THREE.SphereGeometry(4.5, 24, 16), slime, 0, -0.7, 0); blob.scale.set(1, 0.8, 1);
                 add(new THREE.SphereGeometry(2.1, 14, 10), lam(0x1b9a56, { transparent: true, opacity: 0.55 }), 0, -1.0, -0.2);
@@ -1571,7 +1581,7 @@
                 let shine = add(new THREE.SphereGeometry(1.0, 10, 8), bas(0xffffff, { transparent: true, opacity: 0.55 }), -2.0, 2.4, 2.5); shine.scale.set(1.3, 0.6, 0.6); shine.rotation.z = 0.5;
                 g.userData.blob = blob;
             } else if (type === 'curser') {
-                // 诅咒之灵：圆滚滚的深紫小幽灵，大黑眼睛带高光、小“o”嘴、腮红，拖一条越来越细的飘带
+                // 诅咒怪：圆滚滚的深紫小幽灵，大黑眼睛带高光、小“o”嘴、腮红，拖一条越来越细的飘带
                 let ghost = lam(0x2f1a58, { transparent: true, opacity: 0.9, emissive: 0x120826, depthWrite: false });
                 let profPts = [[0.01, 5.2], [1.8, 5.0], [3.2, 4.0], [3.9, 2.4], [4.0, 0.6], [3.6, -1.3], [2.8, -2.9], [1.6, -3.9], [0.01, -4.2]];
                 add(new THREE.LatheGeometry(profPts.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 24), ghost, 0, 0, 0);
@@ -1619,7 +1629,7 @@
             }
             r.geo.attributes.position.needsUpdate = true; r.geo.computeVertexNormals();
         }
-        // 每帧动一动：t 是秒，dist 是离玩家多远（伪装者靠近时冒眼睛）。force 给图鉴用：直接指定冒出来多少（0~1）
+        // 每帧动一动：t 是秒，dist 是离玩家多远（伪装怪靠近时冒眼睛）。force 给图鉴用：直接指定冒出来多少（0~1）
         function huntMobAnim(model, t, dist, popForce) {
             let u = model.userData, type = u.mobType;
             if (type === 'angel') {
@@ -1903,7 +1913,7 @@
         // ══════════════ Boss 测试版（docs/boss.md 方案 A，排队第 8 条）══════════════
         // 开关：网址带 ?bossdebug=1 才有（记在本机 TH_bossdebug，?bossdebug=0 清掉）；不带的时候猫盾寻宝跟原来一模一样（不多取随机数、宝箱照旧）。
         // 联机时以房主开局时的开关为准（START_MAP 里的 boss 字段），各端造出来的图才一样。
-        // 中等图：伪装者放大 2.2 倍（扑击）；困难图：凝视者放大 2.8 倍、速度 40（冲撞）。简单图、地图 4、教程、化学寻宝没有 Boss。
+        // 中等图：伪装怪放大 2.2 倍（扑击）；困难图：凝视怪放大 2.8 倍、速度 40（冲撞）。简单图、地图 4、教程、化学寻宝没有 Boss。
         // Boss 本体各端各自跑（只追本地玩家），只有血量归房主：队员打到发 BOSS_HIT，房主扣血广播 BOSS_HP（带最后一击的人 by），房主以外发的不认。
         // 掉落只给最后一击的人；掉什么造图时就按种子定好（huntAssignLoot 里，箱子之后、信号接收器之前），另带 1 个大金（占每图大金上限）。
         const BOSS_DBG_KEY = 'TH_bossdebug';
@@ -1919,9 +1929,9 @@
         let huntBossRun = false;   // 这一局开着 Boss 测试版（房主开局时定）
         // 数值（作者定的）。冒烟会读这些数，别写死在别处
         const HUNT_BOSS = {
-            med: { mob: 'puppet', name: '伪装者头目', scale: 2.2, hp: 200, speed: 30, move: 'pounce', wind: 1.2, radius: 12, dmg: 30, cd: 6, baseP: 0.10,
+            med: { mob: 'puppet', name: '伪装怪头目', scale: 2.2, hp: 200, speed: 30, move: 'pounce', wind: 1.2, radius: 12, dmg: 30, cd: 6, baseP: 0.10,
                 gems: [['b_amet', 50], ['b_ruby', 30], ['b_sapph', 20]] },
-            hard: { mob: 'angel', name: '凝视者头目', scale: 2.8, hp: 600, speed: 40, move: 'charge', wind: 1.5, len: 70, dmg: 50, cd: 8, stun: 2, dashSpeed: 140, baseP: 0.25,
+            hard: { mob: 'angel', name: '凝视怪头目', scale: 2.8, hp: 600, speed: 40, move: 'charge', wind: 1.5, len: 70, dmg: 50, cd: 8, stun: 2, dashSpeed: 140, baseP: 0.25,
                 gems: [['b_ruby', 40], ['b_sapph', 30], ['b_emer', 20], ['b_dia', 10]] }
         };
         const HUNT_BOSS_LEASH = 5 * TILE;    // 离守点超过这么远就回去
@@ -2037,7 +2047,7 @@
             mapExtraAdd(fx); huntBossFx = fx;
             huntBossBar();
         }
-        // 老怪的模型零件太多（伪装者 12 个网格），Boss 只要几个 draw：按材质把零件合并成几块（不再动眼睛这些小动画，转身还在）
+        // 老怪的模型零件太多（伪装怪 12 个网格），Boss 只要几个 draw：按材质把零件合并成几块（不再动眼睛这些小动画，转身还在）
         function huntBossMergeModel(model) {
             model.updateMatrixWorld(true);
             let inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), groups = {}, order = [];
@@ -2173,7 +2183,7 @@
             if (ok && d < 60) introOnce('hunt.boss', '头目', '它守着最远的金箱子，血很厚。<br>地上变红就快躲开。打倒它会掉好东西。');
             let inView = viewFrustum.containsPoint(e.position) && d < 130 && playerFloor() === u.fl;
             huntBossBarSync(inView || u.seenT > 0);
-            // 被看着就不能走（伪装者：在视野里；凝视者：正对着看），但招式照出
+            // 被看着就不能走（伪装怪：在视野里；凝视怪：正对着看），但招式照出
             let seen = u.mob === 'puppet' ? viewFrustum.containsPoint(e.position) : (function () { let cd = new THREE.Vector3(); camera.getWorldDirection(cd); return cd.dot(e.position.clone().sub(p).normalize()) > 0.5 && d < 150; })();
             let far = e.position.distanceTo(u.home) > HUNT_BOSS_LEASH || (ok && huntBossFlat(p, u.home) > HUNT_BOSS_LEASH + 60);
             let blink = false;

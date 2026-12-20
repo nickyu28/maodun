@@ -3697,7 +3697,7 @@
 
         // 地上的合成表。两件东西扔到一块儿（靠得够近）就自动合。
         // 加新配方就是在这里添一行。
-        // H18：合成物必须比原料加起来值钱。骑士团圣剑（40 万）+ 至臻猫盾（80 万）= 120 万，原来的剑才 100 万，亏了。
+        // H18：合成物必须比原料加起来值钱。骑士圣剑（40 万）+ 至臻猫盾（80 万）= 120 万，原来的剑才 100 万，亏了。
         const SWORD_V = 2000000, SWORD_HP = 200;
         const GROUND_RECIPES = [
             {
@@ -3710,10 +3710,10 @@
             },
             {
                 id: 'feast', a: '金苹果', b: '黄金圣杯',
-                out: { n: '丰饶圣餐', v: 250000, w: 5, tex: 'cup', c: 0xffb300, main: '#ffb300', detail: '#e65100' }
+                out: { n: '豪华大餐', v: 250000, w: 5, tex: 'cup', c: 0xffb300, main: '#ffb300', detail: '#e65100' }
             },
             {
-                id: 'catblade', a: '骑士团圣剑', b: '至臻猫盾',
+                id: 'catblade', a: '骑士圣剑', b: '至臻猫盾',
                 // spd/hp 是装备这把剑时的加成（移动速度倍率、额外生命上限）——
                 // 不是随便加在这就生效的，ground-merge 生成物、捡进背包两处都是
                 // 显式一个个字段复制过去的，两边都要照着加，不然装备了也没用。
@@ -3868,9 +3868,9 @@
             if (k) k.innerText = padOn() ? '技能' : 'R';
         }
 
-        // ── 药水和猫神护身符（H22）──
+        // ── 药水和猫猫护身符（H22）──
         // 开箱时非大金的结果，木箱 6%、银箱 8%、金箱 10% 换成下面三样之一。药水跟别的宝物一样掉在地上、捡进背包（重量 1、值多少钱照旧），
-        // 拿在手上按“用道具”（电脑右键、平板“道具”）才生效，没有读条，按一下马上起效。是宝物，带不进下一局，撤离了进仓库按价值卖。猫神护身符例外：能从仓库带进下一局。
+        // 拿在手上按“用道具”（电脑右键、平板“道具”）才生效，没有读条，按一下马上起效。是宝物，带不进下一局，撤离了进仓库按价值卖。猫猫护身符例外：能从仓库带进下一局。
         const HUNT_POTION_P = { wood: 0.06, silver: 0.08, gold: 0.10 };
         const HUNT_POTIONS = [
             { id: 'heal', n: '治疗药剂', v: 80000, w: 1, tex: 'generic', c: 0xe53935, type: 'potion', heal: 50 },
@@ -3922,7 +3922,7 @@
         }
         function huntSpeedPotionMul() { return gState.speedT > 0 ? 1.5 : 1; }
         function huntJumpVel() { return gState.springT > 0 ? 44 * Math.SQRT2 : 44; }   // 跳得高度 ×2 → 起跳速度 ×√2
-        // 每张图 25% 概率把一个猫神护身符藏在桌面或顶楼死角。造图时用种子定（各端一样）
+        // 每张图 25% 概率把一个猫猫护身符藏在桌面或顶楼死角。造图时用种子定（各端一样）
         function huntPlaceGodCat() {
             groundItems = groundItems.filter(function (g) { if (g.userData.type === 'godcat') { scene.remove(g); return false; } return true; });
             if (gState.tutorial || gState.chemHunt || seededRandom() >= 0.25) return null;
@@ -3934,7 +3934,7 @@
             }
             if (!spots.length) return null;
             let s = spots[Math.floor(seededRandom() * spots.length)];
-            let it = { n: '猫神护身符', v: GODCAT_V, w: 1, tex: 'cat_shield', c: 0xfff176, type: 'godcat' };
+            let it = { n: '猫猫护身符', v: GODCAT_V, w: 1, tex: 'cat_shield', c: 0xfff176, type: 'godcat' };
             let m = huntGroundMesh(it);
             m.position.set(s.x * TILE, s.y, s.z * TILE);
             m.userData = Object.assign({}, it, { isItem: true, vel: new THREE.Vector3(0, 0, 0) });
@@ -3955,7 +3955,7 @@
                 if (e.position.distanceTo(camera.position) > r) return true;
                 scene.remove(e); killed++; return false;
             });
-            updateHUD(); blazeFlash('猫神护身符碎了——你站了起来' + (killed ? '，身边的怪都被震死了' : ''));
+            updateHUD(); blazeFlash('猫猫护身符碎了——你站了起来' + (killed ? '，身边的怪都被震死了' : ''));
             sfxPlay([392, 523, 784, 1046], 0.5, 0.07, 'triangle');
             return true;
         }
@@ -4599,7 +4599,7 @@
                                     for (let i = 0; i < 2; i++) {
                                         let f = huntMobMesh('splitter', { radius: 4.5 * (0.7 ** (activeObj.userData.split + 1)) });
                                         f.position.copy(activeObj.position); f.position.x += (Math.random() - 0.5) * 5; f.position.z += (Math.random() - 0.5) * 5;
-                                        f.userData = { type: 'splitter', name: "分裂者", hp: 10, maxHp: 10, speed: 20, dmg: 40, atkCd: 0, split: activeObj.userData.split + 1, model: f.userData.model };
+                                        f.userData = { type: 'splitter', name: "分裂怪", hp: 10, maxHp: 10, speed: 20, dmg: 40, atkCd: 0, split: activeObj.userData.split + 1, model: f.userData.model };
                                         scene.add(f); entities.push(f);
                                     }
                                 }
@@ -4691,7 +4691,7 @@
             wep: ['武器', '拿在手上，' + '对着怪物「互动」就能打它。'],
             signal: ['信号接收器', '拿在手上用一下，图上会出现一件好东西，跟着蓝线就能走过去，换楼层也认路。'],
             time_stop: ['时空沙漏', '用了以后怪物会停住一会儿。'],
-            amulet: ['永恒誓言', '带在身上，凝视者和伪装者就不会靠近你。'],
+            amulet: ['保护钻石', '带在身上，凝视怪和伪装怪就不会靠近你。'],
             badge: ['回家哨', '站着吹 3 秒回到起点，走动或者挨打就断了。吹成一次要回仓库充能。'],
             revive: ['猫薄荷', '队友倒下了，隔着 3 格以内也能救：拿着它按住互动 3 秒。']
         };
@@ -4749,7 +4749,7 @@
 
             if (gState.timeStop > 0) return;
 
-            let hasOath = gState.inv.some(i => i && i.n === '永恒誓言');
+            let hasOath = gState.inv.some(i => i && i.n === '保护钻石');
 
             // AI 队友打死的怪等这一圈走完再从 entities 里拿掉：边遍历边 splice 会跳过下一个怪这一帧的更新
             let aiKillTargets = [];

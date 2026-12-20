@@ -6,7 +6,7 @@
             // E1（10-06 作者定）：幅度都改小了，地图不用为每日效果另做一套
             { id: 'turbo', name: '风驰电掣', desc: '所有人跑得快一点', speedMul: 1.15, jumpMul: 1 },
             { id: 'moon', name: '月球重力', desc: '跳得更高更远', speedMul: 1, jumpMul: 1.25 },
-            { id: 'slow', name: '举步维艰', desc: '所有人都慢了一点', speedMul: 0.9, jumpMul: 0.95 },
+            { id: 'slow', name: '速度减慢', desc: '所有人都慢了一点', speedMul: 0.9, jumpMul: 0.95 },
             { id: 'hop', name: '弹簧腿', desc: '走路照常，跳得更高', speedMul: 1, jumpMul: 1.35 },
             { id: 'rush', name: '全员疾跑', desc: '速度和跳跃都往上提一点', speedMul: 1.1, jumpMul: 1.1 },
             { id: 'normal', name: '平常日子', desc: '今天没有特殊效果', speedMul: 1, jumpMul: 1 }

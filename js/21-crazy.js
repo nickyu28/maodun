@@ -7,7 +7,7 @@ var CRAZY_PLAYS = [
       set: function () { return [[SUMO, 'pushPower', SUMO.pushPower * 7], [SUMO, 'pushCd', 0.4], [SUMO, 'chargeTap', 0.1]]; } },
     { key: 'sumoTiny', name: '推推乐秒缩台', desc: '台子一开始就在缩，缩得飞快，站稳别掉。', mode: 'sumo',
       set: function () { return [[SUMO, 'shrinkAt', 2], [SUMO, 'shrinkRate', 4], [SUMO, 'r0', 70]]; } },
-    { key: 'raceFast', name: '竞速狂飙', desc: '跑得快三倍，跳得更高，赛道一晃就过。', mode: 'race',
+    { key: 'raceFast', name: '竞速赛跑', desc: '跑得快三倍，跳得更高，赛道一晃就过。', mode: 'race',
       set: function () { return [[RACE, 'moveSpeed', RACE.moveSpeed * 3], [RACE, 'jumpV', RACE.jumpV * 1.4]]; } }
 ];
 function crazyOpen() {

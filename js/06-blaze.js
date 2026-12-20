@@ -664,11 +664,11 @@
         // 所以不存在叠加，也不存在越滚越强 —— 每轮大家都是干净的一张牌。
         // buff 是被动数值；技能是主动的，按 E（平板点「技能」）放，有自己的冷却，一轮里能反复用。
         const RACE_CARDS = [
-            { id: 'speed', kind: 'buff', name: '疾风', desc: '移速 +10%' },
+            { id: 'speed', kind: 'buff', name: '移速+', desc: '移速 +10%' },
             { id: 'jump', kind: 'buff', name: '弹跳', desc: '跳跃高度 +15%' },
             { id: 'air', kind: 'buff', name: '悬浮', desc: '空中操控 +40%' },
-            { id: 'dashcd', kind: 'buff', name: '疾冲', desc: '冲刺冷却 −35%' },
-            { id: 'respawn', kind: 'buff', name: '回魂', desc: '掉下去后复位快 50%' },
+            { id: 'dashcd', kind: 'buff', name: '充能速度+', desc: '冲刺冷却 −35%' },
+            { id: 'respawn', kind: 'buff', name: '复活速度+', desc: '掉下去后复位快 50%' },
             { id: 'accel', kind: 'buff', name: '起步', desc: '加速到满速快 35%' },
             { id: 'brake', kind: 'buff', name: '抓地', desc: '松手刹得住，滑行少 40%' },
             { id: 'sturdy', kind: 'buff', name: '沉身', desc: '被撞飞的力度 −40%' },
@@ -684,7 +684,7 @@
         // 每轮开跑前公布，全场统一生效，所有人都知道，可以据此挑卡。
         // 好事多、坏事少（6 : 2）—— 它是用来制造变数的，不是用来恶心人的。
         const RACE_EVENTS = [
-            { id: 'none', good: 1, name: '风平浪静', desc: '本轮没有特殊情况' },
+            { id: 'none', good: 1, name: '正常', desc: '本轮没有特殊情况' },
             { id: 'dashfree', good: 1, name: '无限冲刺', desc: '本轮冲刺冷却减半' },
             { id: 'boxrain', good: 1, name: '道具雨', desc: '本轮道具箱翻倍' },
             { id: 'moonjump', good: 1, name: '低重力', desc: '全员跳跃高度 +20%' },

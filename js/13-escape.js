@@ -187,7 +187,7 @@
                 ]
             },
             {
-                name: '激光迷阵', time: 300, stars: [55, 100], finish: 270,
+                name: '躲激光', time: 300, stars: [55, 100], finish: 270,
                 gates: [{ id: 'g1', z: 70 }, { id: 'g2', z: 174 }, { id: 'g3', z: 230 }],
                 mechs: [
                     { type: 'seq', gate: 'g1', plates: escSeqPlates(33), order: [1, 3, 0, 2] },
@@ -197,7 +197,7 @@
                 lasers: [{ z: 86, w: 20, speed: 30 }, { z: 104, w: 36, speed: 26, low: true }, { z: 124, w: 24, speed: 36, phase: 0.3 }, { z: 144, w: 36, speed: 32, low: true, phase: 0.6 }]
             },
             {
-                name: '滚石大逃亡', time: 330, stars: [65, 120], finish: 300,
+                name: '躲避滚石', time: 330, stars: [65, 120], finish: 300,
                 gates: [{ id: 'g1', z: 55 }, { id: 'g2', z: 110 }, { id: 'g3', z: 165 }],
                 walls: [{ x: -21.5, z: 222, w: 14, d: 108 }, { x: 21.5, z: 222, w: 14, d: 108 }],
                 boards: [

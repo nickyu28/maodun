@@ -947,13 +947,13 @@
         const itemPool = {
             purple: [{ n: "彩窗圆盘", v: 10000, w: 3, tex: 'disc', c: 0x9c27b0 }, { n: "镀金怀表", v: 12000, w: 5, tex: 'watch', c: 0x9c27b0 }, { n: "水晶沙漏", v: 15000, w: 8, tex: 'glass', c: 0x9c27b0 }, { n: "猫盾", v: 15000, w: 1, tex: 'cat_shield', c: 0x9c27b0 }, { n: "猫盾", v: 15000, w: 1, tex: 'cat_shield', c: 0x9c27b0 }, { n: "猫盾", v: 15000, w: 1, tex: 'cat_shield', c: 0x9c27b0 }, { n: "小鱼干", v: 10000, w: 1, tex: 'fish_chip', c: 0x9c27b0 }, { n: "小鱼干", v: 10000, w: 1, tex: 'fish_chip', c: 0x9c27b0 }, { n: "小鱼干", v: 10000, w: 1, tex: 'fish_chip', c: 0x9c27b0 }],
             // 黄金猫盾不在这个池子里——它是配方 gcat（猫盾+小鱼干）的合成产物，跟至臻
-            // 猫盾/丰饶圣餐/猫盾骑士剑/皇冠一样，只能合成，宝箱/保险柜不会直接开出来。
+            // 猫盾/豪华大餐/猫盾骑士剑/皇冠一样，只能合成，宝箱/保险柜不会直接开出来。
             // 之前它跟黄金小鱼干一样也在池子里放了 3 份，等于宝箱+合成两条路都能拿，
             // 而猫盾/小鱼干两样原料又是紫色池子里最常见的东西，导致黄金猫盾比黄金
             // 小鱼干好拿得多（反馈：一局合出 5 个黄金猫盾，一个黄金小鱼干都没见到）。
             gold: [{ n: "黄金书", v: 30000, w: 3, tex: 'book', c: 0xffeb3b }, { n: "金苹果", v: 50000, w: 2, tex: 'apple', c: 0xffeb3b }, { n: "黄金圣杯", v: 60000, w: 4, tex: 'cup', c: 0xffeb3b }, { n: "黄金小鱼干", v: 50000, w: 1, tex: 'fish_chip', c: 0xffeb3b }, { n: "黄金小鱼干", v: 50000, w: 1, tex: 'fish_chip', c: 0xffeb3b }, { n: "黄金小鱼干", v: 50000, w: 1, tex: 'fish_chip', c: 0xffeb3b }, { n: "外星信号接收器", v: 30000, w: 2, tex: 'signal', c: 0xffeb3b, type: 'signal', uses: 1, maxUses: 1 }],
-            ultra: [{ n: "凤凰金雕", v: 200000, w: 10, tex: 'statue', c: 0xffb300 }, { n: "骑士团圣剑", v: 400000, w: 5, tex: 'sword', c: 0xffb300, type: 'wep', dmg: 100 }, { n: "星光圣诞树", v: 600000, w: 3, tex: 'tree', c: 0xffb300 }, { n: "皇家马车", v: 2026888, w: 1, tex: 'carriage', c: 0xff6b6b, type: 'carriage' }],
-            god: [{ n: "帝王翡翠", v: 800000, w: 3, tex: 'jade', c: 0x00e676 }, { n: "王权之心", v: 1000000, w: 4, tex: 'heart', c: 0xff1744 }, { n: "eggy金条", v: 200000, w: 10, tex: 'statue', c: 0xffb300 }, { n: "永恒誓言", v: 2000000, w: 1, tex: 'heart', c: 0xffffff, type: 'amulet' }, { n: "时空沙漏", v: 1000000, w: 4, tex: 'glass', c: 0x00ffff, type: 'time_stop', uses: 3, maxUses: 3 }]
+            ultra: [{ n: "凤凰金雕", v: 200000, w: 10, tex: 'statue', c: 0xffb300 }, { n: "骑士圣剑", v: 400000, w: 5, tex: 'sword', c: 0xffb300, type: 'wep', dmg: 100 }, { n: "星光圣诞树", v: 600000, w: 3, tex: 'tree', c: 0xffb300 }, { n: "皇家马车", v: 2026888, w: 1, tex: 'carriage', c: 0xff6b6b, type: 'carriage' }],
+            god: [{ n: "碧绿翡翠", v: 800000, w: 3, tex: 'jade', c: 0x00e676 }, { n: "红心权杖", v: 1000000, w: 4, tex: 'scepter', c: 0xff1744 }, { n: "eggy金条", v: 200000, w: 10, tex: 'statue', c: 0xffb300 }, { n: "保护钻石", v: 2000000, w: 1, tex: 'heart', c: 0xffffff, type: 'amulet' }, { n: "时空沙漏", v: 1000000, w: 4, tex: 'glass', c: 0x00ffff, type: 'time_stop', uses: 3, maxUses: 3 }]
         };
 
         // H12：保底局简单图的大金概率倍数（buildProceduralMaze 里定，H13 的大金概率常量乘上它）
@@ -1017,9 +1017,9 @@
             bc.postMessage({ type: 'HUNT_BIG_REQ', target: huntBigLeader(), sender: gState.id, rid: rid });
         }
         // H28：合成出来的大金每张图最多 HUNT_CRAFT_BIG_CAP（4）个，用完了不让合成，材料不动，弹一句"本局合成大金已达上限"。
-        // 原料里没有大金、产物是大金（大金物品，或合成产物 v ≥ 20 万：至臻猫盾、丰饶圣餐、皇冠）就占 1 个；原料里已经有大金的（猫盾骑士剑）不另算。
+        // 原料里没有大金、产物是大金（大金物品，或合成产物 v ≥ 20 万：至臻猫盾、豪华大餐、皇冠）就占 1 个；原料里已经有大金的（猫盾骑士剑）不另算。
         // 这个名额只算合成产出的，跟箱子／保险柜／信号接收器／抽奖用的 huntBigLeft 分开——以前两边共用一个数，造图时箱子里预先定好的大金
-        // 就把 4 个占掉了（开局常常只剩 0～2 个），丰饶圣餐因此经常合不出来。
+        // 就把 4 个占掉了（开局常常只剩 0～2 个），豪华大餐因此经常合不出来。
         // 组队时每个人各算各的（不走队长计数：那要新的联机消息，NET_PROTO 不动）。
         const HUNT_CRAFT_BIG_CAP = 4;
         let huntCraftBigLeft = HUNT_CRAFT_BIG_CAP;
@@ -1126,9 +1126,9 @@
         // 六颗稀有宝石：当金色物品掉，各自有一条藏品记录
         const HUNT_GEMS = [
             { id: 'ruby', n: '红榴石', c: 0xe53935, v: 50000 },
-            { id: 'sapph', n: '深海蓝晶', c: 0x1e88e5, v: 60000 },
-            { id: 'emer', n: '苔藓翠玉', c: 0x43a047, v: 72000 },
-            { id: 'amet', n: '黄昏紫晶', c: 0x8e24aa, v: 86000 },
+            { id: 'sapph', n: '蓝水晶', c: 0x1e88e5, v: 60000 },
+            { id: 'emer', n: '青苔玉', c: 0x43a047, v: 72000 },
+            { id: 'amet', n: '葡萄晶', c: 0x8e24aa, v: 86000 },
             { id: 'amber', n: '虫琥珀', c: 0xfb8c00, v: 104000 },
             { id: 'moon', n: '月光石', c: 0xb0bec5, v: 130000 }
         ];
@@ -1235,11 +1235,14 @@
             fix(gState.inv); fix(gState.garage); fix(gState.submittedItems);
         }
         // 寻宝商店道具改名（作者 12-13，防侵权）：老存档里的旧名字换成新的，背包、仓库、挎包里的、上交寄存的都换。存档格式不变
-        const SHOP_RENAME = { '地窖徽章': '回家哨', '返魂药水': '猫薄荷', '鱼叉': '鱼骨棒', '医疗包': '猫罐头', '肾上腺素': '能量糖', '腰包': '挎包' };
+        const SHOP_RENAME = { '地窖徽章': '回家哨', '返魂药水': '猫薄荷', '鱼叉': '鱼骨棒', '医疗包': '猫罐头', '肾上腺素': '能量糖', '腰包': '挎包',
+            // 12-20 宝物改名：老存档里仓库、背包、已上交的东西存的是旧名字，读档时换成新的
+            '王权之心': '红心权杖', '永恒誓言': '保护钻石', '帝王翡翠': '碧绿翡翠', '骑士团圣剑': '骑士圣剑', '深海蓝晶': '蓝水晶', '黄昏紫晶': '葡萄晶', '苔藓翠玉': '青苔玉', '丰饶圣餐': '豪华大餐', '猫神护身符': '猫猫护身符' };
         function huntRenameShopItems() {
             let fix = function (arr) {
                 (arr || []).forEach(function (it) {
                     if (!it) return;
+                    if (it.n === '王权之心') it.tex = 'scepter';   // 红心权杖换了模型
                     if (SHOP_RENAME[it.n]) it.n = SHOP_RENAME[it.n];
                     if (Array.isArray(it.bag)) fix(it.bag);
                 });
