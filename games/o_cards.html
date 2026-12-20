@@ -84,7 +84,7 @@ const EN=[
 {n:'石像鬼',g:'石',hp:60,mv:[{k:'d',v:14},{k:'a',v:14},{k:'a',v:5,x:3}],elite:1},
 {n:'流浪狗',g:'狗',hp:52,mv:[{k:'a',v:8},{k:'w',v:2},{k:'a',v:6,x:2},{k:'a',v:12}]},
 {n:'黑骑士',g:'骑',hp:72,mv:[{k:'b',v:2},{k:'a',v:12},{k:'d',v:12},{k:'a',v:7,x:3}],elite:1},
-{n:'巨像',g:'巨',hp:100,mv:[{k:'a',v:18},{k:'d',v:16},{k:'a',v:6,x:3},{k:'b',v:3},{k:'a',v:14}],boss:1}];
+{n:'石头人',g:'巨',hp:100,mv:[{k:'a',v:18},{k:'d',v:16},{k:'a',v:6,x:3},{k:'b',v:3},{k:'a',v:14}],boss:1}];
 const RL={bell:{n:'猫铃铛',d:'每战第一回合多摸两张'},yarn:{n:'毛线团',d:'每回合第一张攻击牌多打 4'},fish:{n:'小鱼干',d:'每打赢一战多回 5 血'},box:{n:'纸箱',d:'每回合开始护盾加 3'},catnip:{n:'猫薄荷',d:'每战开始多 2 点体力'},collar:{n:'项圈',d:'最大生命加 12'},bowl:{n:'大饭碗',d:'每回合多回 1 点体力，但手牌少一张'},tooth:{n:'毒牙坠',d:'让敌人中毒时多 2 层'},mirror:{n:'小镜子',d:'对手每回合第一下打你，伤害减半'},clock:{n:'闹钟',d:'每三回合多回 1 点体力'},scratch:{n:'猫抓板',d:'打出能力牌后摸两张'},crown:{n:'小王冠',d:'对手一上来就有 3 层破绽'},pillow:{n:'软枕头',d:'猫窝睡觉多回 10 血'}};
 let RF={};try{RF=JSON.parse(localStorage.getItem('cardRelic')||'{}')||{}}catch(e){}
 function hasR(k){return G.rel.includes(k)}
@@ -128,7 +128,7 @@ function pick(i){if(i>=0)G.deck.push(G.picks[i]);G.picks=null;const f=G.fight,go
 function next(){G.fight++;close();startFight()}
 function camp(){const heal=Math.floor(G.max*.35)+(hasR('pillow')?10:0);bx('<h2>猫窝</h2><p>歇一晚，二选一。</p><button class="btn" id="c1" style="width:100%;margin:6px 0">睡觉，回 '+heal+' 血</button><button class="btn g" id="c2" style="width:100%">扔掉一张牌，牌组越薄越稳</button>');$('c1').onclick=()=>{G.hp=Math.min(G.max,G.hp+heal);next()};$('c2').onclick=()=>drop()}
 function drop(){const d=G.deck.map((k,i)=>[k,i]);bx('<h2>扔一张</h2><div class="picks" style="grid-template-columns:repeat(3,1fr)">'+d.map(([k,i])=>cardHTML(k,'data-r="'+i+'"')).join('')+'</div><p>牌组 '+G.deck.length+' 张。</p>');document.querySelectorAll('#bx [data-r]').forEach(b=>b.onclick=()=>{G.deck.splice(+b.dataset.r,1);next()})}
-function over(win){G.over=true;bx('<h1>'+(win?'打倒巨像':'你倒下了')+'</h1><p>'+(win?'八战全胜，牌组 '+G.deck.length+' 张。':'倒在第 '+(G.fight+1)+' 战，对手是'+G.e.n+'。')+'</p><p>这局的宝贝：'+(G.rel.map(k=>RL[k].n).join('、')||'没有')+'</p><h2 style="margin-top:10px">宝贝图鉴 '+nRF()+' / '+Object.keys(RL).length+'</h2>'+relHTML()+'<button class="btn" id="go" style="margin-top:10px">再来一局</button>');$('go').onclick=()=>{close();newRun()};$('go').focus()}
+function over(win){G.over=true;bx('<h1>'+(win?'打倒石头人':'你倒下了')+'</h1><p>'+(win?'八战全胜，牌组 '+G.deck.length+' 张。':'倒在第 '+(G.fight+1)+' 战，对手是'+G.e.n+'。')+'</p><p>这局的宝贝：'+(G.rel.map(k=>RL[k].n).join('、')||'没有')+'</p><h2 style="margin-top:10px">宝贝图鉴 '+nRF()+' / '+Object.keys(RL).length+'</h2>'+relHTML()+'<button class="btn" id="go" style="margin-top:10px">再来一局</button>');$('go').onclick=()=>{close();newRun()};$('go').focus()}
 function bx(h){$('bx').innerHTML=h;$('ov').classList.add('on')}
 function close(){$('ov').classList.remove('on')}
 function shake(id){const e=$(id);if(!e)return;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
@@ -143,7 +143,7 @@ $('hand').innerHTML=G.hand.map((k,i)=>cardHTML(k,'data-h="'+i+'"',!canPlay(i))).
 $('end').disabled=G.phase!=='player'}
 $('end').onclick=endTurn;
 addEventListener('keydown',e=>{if($('ov').classList.contains('on'))return;if(e.key==='Enter'||e.key==='e'){endTurn()}else if(/^[1-9]$/.test(e.key)){play(+e.key-1)}});
-function menu(){bx('<h1>猫猫卡牌</h1><p>回合制，一共 8 战，最后是巨像。点牌出牌，结束回合后对手出手。</p><div class="rule"><b>体力</b> 每回合回 2 点，用不完的留着，最多存 6 点。</div><div class="rule"><b>手牌</b> 没出的牌留在手里，每回合补到 6 张。</div><div class="rule"><b>下一手</b> 对手头上写着，先看再出牌。</div><div class="rule"><b>护盾</b> 先挡伤害，每到自己的回合剩下的减一半，对手也一样。</div><div class="rule"><b>破绽</b> 每层让下一下挨打多 3。<b>发抖</b> 每层让下一下出手少 3。</div><div class="rule"><b>跳蚤</b> 每回合咬掉层数的血，然后减一半。</div><div class="rule"><b>消耗</b> 这局只能用一次。</div><div class="rule">每战赢了选一张新牌，也可以不拿，牌太杂会抽不到好牌。第 3、6 战后能回猫窝歇一晚。</div><div class="rule"><b>宝贝</b> 开局挑一件，打赢精英再挑一件。一共 '+Object.keys(RL).length+' 件，拿到过 '+nRF()+' 件。</div><button class="btn" id="go" style="margin-top:12px">开始</button>');$('go').onclick=()=>{close();newRun()};$('go').focus()}
+function menu(){bx('<h1>猫猫卡牌</h1><p>回合制，一共 8 战，最后是石头人。点牌出牌，结束回合后对手出手。</p><div class="rule"><b>体力</b> 每回合回 2 点，用不完的留着，最多存 6 点。</div><div class="rule"><b>手牌</b> 没出的牌留在手里，每回合补到 6 张。</div><div class="rule"><b>下一手</b> 对手头上写着，先看再出牌。</div><div class="rule"><b>护盾</b> 先挡伤害，每到自己的回合剩下的减一半，对手也一样。</div><div class="rule"><b>破绽</b> 每层让下一下挨打多 3。<b>发抖</b> 每层让下一下出手少 3。</div><div class="rule"><b>跳蚤</b> 每回合咬掉层数的血，然后减一半。</div><div class="rule"><b>消耗</b> 这局只能用一次。</div><div class="rule">每战赢了选一张新牌，也可以不拿，牌太杂会抽不到好牌。第 3、6 战后能回猫窝歇一晚。</div><div class="rule"><b>宝贝</b> 开局挑一件，打赢精英再挑一件。一共 '+Object.keys(RL).length+' 件，拿到过 '+nRF()+' 件。</div><button class="btn" id="go" style="margin-top:12px">开始</button>');$('go').onclick=()=>{close();newRun()};$('go').focus()}
 
 // ---- 战斗画面：猫和对手面对面，出牌挥爪、挨打会闪和抖 ----
 (function(){
