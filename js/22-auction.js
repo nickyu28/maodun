@@ -614,7 +614,7 @@ function auCatalogOpen(opts) {
     let f = { q: opts.q === undefined || opts.q === null ? -1 : opts.q, cat: opts.cat || '', shape: opts.shape || '', text: opts.text || '' };
     if (opts.qk !== undefined && opts.qk !== null) f.q = opts.qk;
     let a = auState(), d = document.createElement('div'); d.id = 'au-cat';
-    d.style.cssText = 'position:fixed; inset:0; z-index:95; background:rgba(8,10,20,.94); color:#e8ecfb; overflow:auto; padding:14px; font:14px/1.5 system-ui,sans-serif;';
+    d.style.cssText = 'position:fixed; inset:0; z-index:95; background:#0a0c16; color:#e8ecfb; overflow:auto; padding:14px; font:14px/1.5 system-ui,sans-serif;';
     let seenN = Object.keys(a.seen).length, shapes = {};
     AU_ITEMS.forEach(function (it) { let k = it.shape.join('/'); if (!shapes[k]) shapes[k] = { k: k, w: it.shape[0].length, h: it.shape.length, cells: it.cells }; });
     let sl = Object.keys(shapes).map(function (k) { return shapes[k]; }).sort(function (x, y) { return x.cells - y.cells || x.w - y.w; });
