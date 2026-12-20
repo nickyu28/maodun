@@ -269,9 +269,9 @@ const AU_ITEMS = (function () {
     let a = AU_DEF.map(function (d, i) {
         let shape = auShapeOf(d[2]), cells = auCells(shape), base = auQBase(d[1], cells);
         let r = AU_QRANGE[d[1]], exc = d[5] === 1, base2 = exc ? auQBase(d[1] + 1, Math.max(1, cells - 4)) : base;
-        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)), vmax: auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2)), series: d[3], draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[d[0]]) || d[4], cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
+        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)), vmax: auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2)), series: d[3], draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[d[0]]) ? auFit(AU_ART2[d[0]], shape) : d[4], cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
     });
-    AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[f.name]) || f.d, fx: true, desc: f.desc, cat: '特效' }); });
+    AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[f.name]) ? auFit(AU_ART2[f.name], shape) : f.d, fx: true, desc: f.desc, cat: '特效' }); });
     return a;
 })();
 const AU_BY_ID = (function () { let m = {}; AU_ITEMS.forEach(function (i) { m[i.id] = i; }); return m; })();
