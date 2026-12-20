@@ -85,14 +85,14 @@ function canAdvance(){return S.qi>=cost()&&!(S.realm===4&&S.layer===12&&S.ascend
 function advance(){if(!canAdvance())return 'no';if(S.layer<12){S.qi-=cost();S.layer++;check();return 'ok'}return 'trib'}
 function nextRealm(){if(S.realm<4){S.realm++;S.layer=1}else{S.ascended=true;S.layer=12}S.wins++;check()}
 const ACH=[
-{n:'初入山门',d:'打坐 50 次',t:()=>S.clicks>=50},{n:'勤修苦练',d:'打坐 1000 次',t:()=>S.clicks>=1000},
-{n:'小有家当',d:'洞府到 5 级',t:()=>S.cave>=5},{n:'洞天福地',d:'洞府到 25 级',t:()=>S.cave>=25},
+{n:'初入山门',d:'打坐 50 次',t:()=>S.clicks>=50},{n:'勤快猫',d:'打坐 1000 次',t:()=>S.clicks>=1000},
+{n:'小有家当',d:'洞府到 5 级',t:()=>S.cave>=5},{n:'猫窝',d:'洞府到 25 级',t:()=>S.cave>=25},
 {n:'功法入门',d:'任一功法 10 级',t:()=>S.gong.some(x=>x>=10)},{n:'功法大成',d:'任一功法 50 级',t:()=>S.gong.some(x=>x>=50)},
 {n:'丹香',d:'吃 10 颗丹药',t:()=>S.eaten>=10},
 {n:'炼气圆满',d:'到炼气境 12 层',t:()=>S.realm>0||S.layer>=12},{n:'筑基成功',d:'进入筑基境',t:()=>S.realm>=1},
 {n:'结丹',d:'进入金丹期',t:()=>S.realm>=2},{n:'元婴出窍',d:'进入元婴境',t:()=>S.realm>=3},{n:'化神',d:'进入化神期',t:()=>S.realm>=4},
 {n:'屡败屡战',d:'渡劫失败 3 次',t:()=>S.fails>=3},{n:'飞升',d:'化神期大圆满渡劫成功',t:()=>S.ascended},
-{n:'再世为人',d:'转世一次',t:()=>S.rb>=1},{n:'奇遇连连',d:'遇到 10 次奇遇',t:()=>S.qn>=10},{n:'有猫相伴',d:'收留一只小猫',t:()=>S.cat}];
+{n:'再世为人',d:'转世一次',t:()=>S.rb>=1},{n:'好运猫',d:'遇到 10 次奇遇',t:()=>S.qn>=10},{n:'有猫相伴',d:'收留一只小猫',t:()=>S.cat}];
 function check(){for(let i=0;i<ACH.length;i++){if(!S.ach[i]&&ACH[i].t()){S.ach[i]=1;toast('成就：'+ACH[i].n)}}}
 function toast(s){const e=document.createElement('span');e.textContent=s;const m=$('msg');while(m.children.length>=3)m.firstChild.remove();m.appendChild(e);setTimeout(()=>e.remove(),2600)}
 // tribulation
