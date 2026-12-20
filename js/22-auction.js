@@ -239,13 +239,13 @@ const AU_FX = [
     { id: 'fx_gold', name: '点金猫爪', desc: '箱里随机一件升一档', shape: '#', d: [['p', 'D', .5, .1, .85, .4, .7, .85, .3, .85, .15, .4], ['p', 'Y', .5, .1, .3, .4, .7, .4]] },
     { id: 'fx_luck', name: '招财猫符', desc: '每件有小机会升一档', shape: '##', d: [['c', .3, .35, .12, 'G'], ['c', .5, .35, .12, 'G'], ['c', .3, .6, .12, 'G'], ['c', .5, .6, .12, 'G'], ['l', 'G', 2, .4, .6, .55, .9]] },
     { id: 'fx_spray', name: '掉毛喷雾', desc: '箱里随机一件降一档', shape: '#/#', d: [['r', .3, .35, .4, .55, 'Z'], ['r', .38, .2, .24, .18, 'S'], ['r', .44, .1, .12, .12, 'R'], ['c', .75, .15, .04, 'W'], ['c', .85, .25, .03, 'W']] },
-    { id: 'fx_hammer', name: '估价猫槌', desc: '随机一列里的东西都涨三成', shape: '##/##', d: [['l', 'N', 4, .3, .85, .65, .35], ['p', 'S', .5, .2, .85, .1, .92, .3, .57, .4]] },
+    { id: 'fx_hammer', name: '估价猫槌', desc: '随机一列里的东西各有机会升一档', shape: '##/##', d: [['l', 'N', 4, .3, .85, .65, .35], ['p', 'S', .5, .2, .85, .1, .92, .3, .57, .4]] },
     { id: 'fx_cert', name: '猫爪证书', desc: '箱里最贵那件价值翻倍', shape: '##/##', d: [['r', .12, .15, .76, .7, 'E'], ['l', 'K', 2, .22, .32, .7, .32], ['l', 'K', 2, .22, .46, .7, .46], ['c', .68, .7, .1, 'R']] },
     { id: 'fx_sieve', name: '淘鱼筛', desc: '箱里最便宜那件升一档', shape: '##/##', d: [['c', .5, .5, .38, 'N'], ['c', .5, .5, .28, 'E'], ['l', 'N', 1.5, .25, .5, .75, .5], ['l', 'N', 1.5, .5, .25, .5, .75]] },
     { id: 'fx_lens', name: '猫眼放大镜', desc: '箱里最小那件涨五成', shape: '##/##', d: [['a', 'N', 3, .42, .42, .28, 0, 6.3], ['c', .42, .42, .22, 'C'], ['l', 'N', 5, .62, .62, .88, .88]] },
-    { id: 'fx_table', name: '行情猫册', desc: '随机三件各涨两成', shape: '##/##', d: [['r', .12, .12, .76, .76, 'W'], ['l', 'B', 2, .2, .7, .4, .5], ['l', 'B', 2, .4, .5, .55, .6], ['l', 'B', 2, .55, .6, .8, .25]] },
+    { id: 'fx_table', name: '行情猫册', desc: '随机三件价值变 1.5 倍', shape: '##/##', d: [['r', .12, .12, .76, .76, 'W'], ['l', 'B', 2, .2, .7, .4, .5], ['l', 'B', 2, .4, .5, .55, .6], ['l', 'B', 2, .55, .6, .8, .25]] },
     { id: 'fx_stain', name: '打翻的水碗', desc: '箱里最贵那件降一档', shape: '##', d: [['e', .5, .55, .38, .3, 'C'], ['e', .4, .5, .15, .12, 'W'], ['c', .8, .25, .05, 'C']] },
-    { id: 'fx_thread', name: '红线逗猫绳', desc: '随机一行里的东西都涨两成', shape: '###', d: [['a', 'R', 3, .25, .5, .18, 0, 6.3], ['a', 'R', 3, .5, .5, .18, 3.14, 9.4], ['a', 'R', 3, .75, .5, .18, 0, 6.3]] }
+    { id: 'fx_thread', name: '红线逗猫绳', desc: '随机一行里最便宜的两件升一档', shape: '###', d: [['a', 'R', 3, .25, .5, .18, 0, 6.3], ['a', 'R', 3, .5, .5, .18, 3.14, 9.4], ['a', 'R', 3, .75, .5, .18, 0, 6.3]] }
 ];
 // 每件东西的价值只能是两种数：两位有效数字的整数，比如 500、1200、25 万；或者重复数字，比如 666、8888。随机出来的价值吸到最近的这种数上
 const AU_NICE = (function () {
@@ -411,10 +411,10 @@ function auSettleBox(box, rnd) {
             else if (f.id === 'fx_spray') { t = pick(pool); if (shift(t, -1)) hit.push(t); }
             else if (f.id === 'fx_sieve') { t = low(pool); if (shift(t, 1)) hit.push(t); }
             else if (f.id === 'fx_stain') { t = top(pool); if (shift(t, -1)) hit.push(t); }
-            else if (f.id === 'fx_hammer') { let c = pick(pool).c; pool.forEach(function (r) { let d = AU_BY_ID[r.id]; if (r.c <= c && c < r.c + d.shape[0].length) { mul(r, 1.3, '涨三成'); hit.push(r); } }); }
+            else if (f.id === 'fx_hammer') { let c = pick(pool).c, colIt = []; pool.forEach(function (r) { let d = AU_BY_ID[r.id]; if (r.c <= c && c < r.c + d.shape[0].length) colIt.push(r); }); colIt.forEach(function (r) { if (rnd() < 0.35 && shift(r, 1)) hit.push(r); }); }
             else if (f.id === 'fx_lens') { t = pool.reduce(function (a, b) { return AU_BY_ID[b.id].cells < AU_BY_ID[a.id].cells ? b : a; }); mul(t, 1.5, '涨五成'); hit.push(t); }
-            else if (f.id === 'fx_table') { let a3 = pool.slice(); while (a3.length && hit.length < 3) { let k = Math.floor(rnd() * a3.length), r = a3.splice(k, 1)[0]; mul(r, 1.2, '涨两成'); hit.push(r); } }
-            else if (f.id === 'fx_thread') { let w = pick(pool).r; pool.forEach(function (r) { let d = AU_BY_ID[r.id]; if (r.r <= w && w < r.r + d.shape.length) { mul(r, 1.2, '涨两成'); hit.push(r); } }); }
+            else if (f.id === 'fx_table') { let a3 = pool.slice(); while (a3.length && hit.length < 3) { let k = Math.floor(rnd() * a3.length), r = a3.splice(k, 1)[0]; mul(r, 1.5, '涨五成'); hit.push(r); } }
+            else if (f.id === 'fx_thread') { let w = pick(pool).r, rowIt = pool.filter(function (r) { return r.r <= w && w < r.r + AU_BY_ID[r.id].shape.length; }).sort(function (a, b) { return a.v - b.v; }); rowIt.slice(0, 2).forEach(function (r) { if (shift(r, 1)) hit.push(r); }); }
             else if (f.id === 'fx_cert') { t = top(pool); mul(t, 2, '翻倍'); hit.push(t); }
         }
         hit.forEach(function (r) { r.used[f.id] = 1; });
