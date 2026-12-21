@@ -12056,10 +12056,16 @@ async function enterExit(tab, key) {
             const tpU = (type, p) => A.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] });
             // 游戏的长按计时器是 300 毫秒真实时间：按下后第一下移动要紧接着发（超过 10 像素就取消长按），不能先等帧，否则机器忙时拖过 300 毫秒就变成"拿起来"、不滚动。
             // 后面的移动每步等 2 帧；滚动由浏览器处理，等 scrollTop 真的变了（最多 20 秒），不靠固定等待。
-            await tpU('touchStart', swipe[0]); await tpU('touchMove', swipe[1]);
-            for (let i = 2; i < swipe.length; i++) { await frames(A, 2); await tpU('touchMove', swipe[i]); }
-            await tpU('touchEnd', null);
-            const scrolled = await until(A, `document.getElementById('garage-stash-container').scrollTop > 20`, 20000);
+            // 机器忙（CI 六份并行）时按下到第一次移动可能超过 300 毫秒，游戏的长按先触发就滑不动：那一次作废，重来，最多 3 次。
+            let scrolled = false;
+            for (let tryN = 0; tryN < 3 && !scrolled; tryN++) {
+                await A.eval(`document.getElementById('garage-stash-container').scrollTop = 0; true;`);
+                await tpU('touchStart', swipe[0]); await tpU('touchMove', swipe[1]);
+                for (let i = 2; i < swipe.length; i++) { await frames(A, 2); await tpU('touchMove', swipe[i]); }
+                await tpU('touchEnd', null);
+                scrolled = await until(A, `document.getElementById('garage-stash-container').scrollTop > 20`, tryN < 2 ? 6000 : 20000);
+                if (!scrolled) await frames(A, 5);
+            }
             const st = await A.eval(`document.getElementById('garage-stash-container').scrollTop`);
             if (!scrolled) bad.push('上滑没滚动 scrollTop=' + st);
             if ((await A.eval(names)) !== n0) bad.push('上滑把物品挪了');
