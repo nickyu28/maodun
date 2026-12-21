@@ -34,7 +34,8 @@
             let txt = function (str, x, y, px, c) { g.font = 'bold ' + Math.max(7, Math.round(px * t)) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; IC_TXT[str] = 1; IC_LAST = str; g.lineWidth = 2 * t; g.strokeStyle = 'rgba(0,0,0,.65)'; g.strokeText(str, x, y); g.fillStyle = c || '#fff'; g.fillText(str, x, y); };
             g.lineJoin = 'round'; g.lineWidth = 1.5 * t; g.strokeStyle = '#263238';
             let suffix = k.replace(/^(ore|ingot|hot)_/, '').replace(/@.*/, '');
-            if (k === 'clay' || k === 'clay_fire') {   // 黏土是一团棕灰的泥；耐火黏土是浅灰白的块，带淡黄斑和细纹，字也不同（作者 11-19）
+            if (typeof icArt === 'function' && icArt(k, g, t, col, d)) {   // 画好形状的物品（看图猜，js/19-industry-art.js）
+            } else if (k === 'clay' || k === 'clay_fire') {   // 黏土是一团棕灰的泥；耐火黏土是浅灰白的块，带淡黄斑和细纹，字也不同（作者 11-19）
                 let fire = k === 'clay_fire';
                 g.fillStyle = col; g.beginPath(); g.moveTo(4 * t, 22 * t); g.quadraticCurveTo(3 * t, 10 * t, 14 * t, 8 * t); g.quadraticCurveTo(26 * t, 5 * t, 28 * t, 16 * t); g.quadraticCurveTo(30 * t, 26 * t, 16 * t, 27 * t); g.quadraticCurveTo(6 * t, 28 * t, 4 * t, 22 * t); g.closePath(); g.fill(); g.stroke();
                 if (fire) {
@@ -56,22 +57,7 @@
                 let sy = kind === 'hot' ? (d.hot || suffix).replace(/^ingot_/, '') : suffix; txt(IC_SYM[sy] || icZh(k), 17 * t, 19 * t, 13);
             } else if (kind === 'tool') {
                 let bk = /^broken_/.test(k), kk = bk ? k.replace(/^broken_/, '') : k, tier = (typeof TL_TOOL !== 'undefined' && TL_TOOL[kk] && TL_TOOL[kk].tier) || (kk.split('_')[1] || 'stone'), hc = IC_TIER[tier] || col, kd = (typeof tlKind === 'function' && tlKind(kk)) || kk.split('_')[0];
-                g.strokeStyle = '#4e342e'; g.lineWidth = 3 * t; g.beginPath(); g.moveTo(8 * t, 27 * t); g.lineTo(22 * t, 8 * t); g.stroke();
-                g.fillStyle = hc; g.strokeStyle = '#263238'; g.lineWidth = 1.5 * t;
-                if (kd === 'pick') { g.beginPath(); g.moveTo(10 * t, 9 * t); g.quadraticCurveTo(22 * t, 2 * t, 29 * t, 14 * t); g.lineTo(26 * t, 15 * t); g.quadraticCurveTo(21 * t, 8 * t, 13 * t, 12 * t); g.closePath(); g.fill(); g.stroke(); }
-                else if (kd === 'axe') { g.beginPath(); g.moveTo(15 * t, 6 * t); g.lineTo(27 * t, 8 * t); g.lineTo(26 * t, 19 * t); g.lineTo(18 * t, 14 * t); g.closePath(); g.fill(); g.stroke(); }
-                else if (kd === 'shovel') { g.beginPath(); g.moveTo(19 * t, 4 * t); g.lineTo(28 * t, 10 * t); g.lineTo(23 * t, 17 * t); g.lineTo(16 * t, 11 * t); g.closePath(); g.fill(); g.stroke(); }
-                else if (kd === 'shears') { g.beginPath(); g.moveTo(8 * t, 6 * t); g.lineTo(24 * t, 26 * t); g.moveTo(24 * t, 6 * t); g.lineTo(8 * t, 26 * t); g.lineWidth = 3 * t; g.strokeStyle = hc; g.stroke(); }
-                else if (kd === 'shield') { g.beginPath(); g.moveTo(6 * t, 6 * t); g.lineTo(26 * t, 6 * t); g.lineTo(24 * t, 20 * t); g.lineTo(16 * t, 28 * t); g.lineTo(8 * t, 20 * t); g.closePath(); g.fill(); g.stroke(); }
-                else if (kd === 'knife') { g.beginPath(); g.moveTo(14 * t, 18 * t); g.lineTo(26 * t, 5 * t); g.lineTo(24 * t, 17 * t); g.closePath(); g.fill(); g.stroke(); }
-                else if (kd === 'tongs') {   // 钳子：两条臂在中间铰在一起，前端往里弯夹住
-                    g.beginPath(); g.moveTo(6 * t, 28 * t); g.lineTo(15 * t, 17 * t); g.lineTo(22 * t, 7 * t); g.lineTo(27 * t, 8 * t); g.lineWidth = 3 * t; g.strokeStyle = hc; g.stroke();
-                    g.beginPath(); g.moveTo(14 * t, 29 * t); g.lineTo(15 * t, 17 * t); g.lineTo(26 * t, 14 * t); g.lineTo(28 * t, 10 * t); g.stroke();
-                    g.fillStyle = '#263238'; g.beginPath(); g.arc(15 * t, 17 * t, 2.2 * t, 0, 7); g.fill();
-                }
-                else if (kd === 'hammer') { g.beginPath(); g.moveTo(11 * t, 5 * t); g.lineTo(28 * t, 11 * t); g.lineTo(25 * t, 18 * t); g.lineTo(8 * t, 12 * t); g.closePath(); g.fill(); g.stroke(); }   // 锤子：方头
-                else { g.beginPath(); g.arc(21 * t, 10 * t, 6 * t, 0, 7); g.fill(); g.stroke(); }
-                if (bk) { g.strokeStyle = '#c62828'; g.beginPath(); g.moveTo(4 * t, 6 * t); g.lineTo(28 * t, 28 * t); g.stroke(); }
+                if (typeof icTool === 'function') icTool(g, t, kd, hc, bk);
             } else if (kind === 'bucket' || kind === 'bottle' || kind === 'cyl') {
                 let c = typeof indContOf === 'function' ? indContOf(k) : null, liq = c && c.base ? (IC_LIQ[c.base] || col) : null, mat = c ? c.mat : 'wood', body = { wood: '#8d6e63', jar: '#bf6b3c', fe: '#607d8b', cu: '#d4a017' }[mat] || col;
                 if (kind === 'bucket') { g.fillStyle = body; g.beginPath(); g.moveTo(7 * t, 8 * t); g.lineTo(25 * t, 8 * t); g.lineTo(22 * t, 28 * t); g.lineTo(10 * t, 28 * t); g.closePath(); g.fill(); g.stroke(); if (liq) { g.fillStyle = liq; g.fillRect(8 * t, 9 * t, 16 * t, 5 * t); } }
