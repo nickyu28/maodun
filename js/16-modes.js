@@ -28,7 +28,7 @@
                 if (plan.length > 1) bc.postMessage({ type: 'NM_START', target: '*', sender: gState.id, mode: mode, plan: plan, host: gState.id, seed: seed, opt: opt });
                 nmBegin(mode, plan, gState.id, seed, opt);
             };
-            if (cap <= 1) { go([gState.id]); return; }
+            if (cap <= 1 || def.solo) { go([gState.id]); return; }
             if (lobbyParty.length > 0) { go([gState.id].concat(lobbyParty)); return; }
             mmStart(mode, cap, go);
         }
@@ -120,7 +120,7 @@
             let ib = document.getElementById('race-item-btn');
             if (ib) {
                 let show = on && pad && nm && nm.def.useItem;
-                ib.innerText = '道具'; ib.style.display = show ? 'flex' : 'none';
+                ib.innerText = (nm && nm.def.itemLabel) || '道具'; ib.style.display = show ? 'flex' : 'none';
                 if (show) { ib.style.bottom = '290px'; ib.style.right = '30px'; }   // 躲开“推”那颗键
             }
             ['blaze-stats-btn'].forEach(function (id) { let e = document.getElementById(id); if (e) e.style.display = 'none'; });
@@ -183,10 +183,11 @@
             let g = def.groundAt(nm, a.p.x, a.p.z, prevY);
             let onG = g > -1e8 && a.p.y <= g + 0.05;
             if (w.jump && (onG || a.coyote > 0)) { a.vy = def.jumpV * DAILY_MOD.jumpMul * (def.jumpMul ? def.jumpMul(nm, a) : 1); onG = false; a.coyote = 0; }
+            else if (w.jump && def.airJumps && !onG && (a.airJ || 0) < def.airJumps) { a.vy = def.jumpV * 0.92; a.airJ = (a.airJ || 0) + 1; }   // 二段跳（对战丑版用）
             a.vy -= def.gravity * dt;
             a.p.y += a.vy * dt;
             g = def.groundAt(nm, a.p.x, a.p.z, prevY);
-            if (g > -1e8 && a.p.y <= g && prevY >= g - 0.8) { a.p.y = g; a.vy = 0; a.onGround = true; a.coyote = 0.1; }
+            if (g > -1e8 && a.p.y <= g && prevY >= g - 0.8) { a.p.y = g; a.vy = 0; a.onGround = true; a.coyote = 0.1; a.airJ = 0; }
             else { if (a.onGround) a.coyote = 0.1; a.onGround = false; if (a.coyote > 0) a.coyote -= dt; }
             if (def.charge) {
                 // 蓄力：按住攒力（最多 def.charge 秒），松手才推；按一下就是普通推
@@ -385,8 +386,7 @@
             let won = def.didWin(nm, res, me);
             let text = def.resultText(nm, res);
             if (def.afterEnd) def.afterEnd(nm, res, won);   // 先记最好成绩，成就才能马上算到
-            coinsSettle(nm.mode, won);
-            text += coinsLine();
+            if (!def.noCoins) { coinsSettle(nm.mode, won); text += coinsLine(); }
             let mode = nm.mode, opt = nm.opt;
             let btns = [];
             if (!nm.net) btns.push({ label: '再来一局', color: '#1e88e5', onClick: function () { nmTeardown(); nmStartGo(mode, opt); } });
