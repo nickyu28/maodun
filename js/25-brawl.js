@@ -202,7 +202,7 @@
                 if (!lobby || document.getElementById('btn-proto-brawl')) return;
                 let b = document.createElement('button');
                 b.id = 'btn-proto-brawl'; b.innerText = '对战 丑版';
-                b.style.cssText = 'position:fixed; top:8px; right:8px; z-index:50; background:#e53935; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-size:14px;';
+                b.style.cssText = 'position:fixed; top:84px; left:50%; transform:translateX(-50%); z-index:50; background:#e53935; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-size:14px;';
                 b.onclick = function () { nmBegin('brawl', [{ id: gState.id }], gState.id, Math.floor(Math.random() * 1000000) || 1, {}); };
                 lobby.appendChild(b);
             };
