@@ -752,6 +752,18 @@
             return '<div style="background:#eee; border-radius:6px; padding:9px 11px; margin-bottom:7px; text-align:left;">' + inner + '</div>';
         }
 
+        // 商店里每只宠物的小图，轻轻上下飘
+        function shopPetSvg(k, size) {
+            let eyes = function (y, c) { return '<circle cx="15" cy="' + y + '" r="2.2" fill="' + (c || '#263238') + '"/><circle cx="25" cy="' + y + '" r="2.2" fill="' + (c || '#263238') + '"/>'; };
+            let body = '';
+            if (k === 'bud') body = '<path d="M20 12 C20 6 16 4 12 5 C12 9 15 12 20 12 Z" fill="#9ccc65" stroke="#33691e" stroke-width="1"/><path d="M20 12 C20 7 24 5 28 6 C28 10 25 12 20 12 Z" fill="#7cb342" stroke="#33691e" stroke-width="1"/><circle cx="20" cy="24" r="12" fill="#7cb342" stroke="#33691e" stroke-width="1.2"/><ellipse cx="15" cy="19" rx="3.4" ry="2.2" fill="rgba(255,255,255,.4)"/>' + eyes(24) + '<path d="M17 29 Q20 31.5 23 29" fill="none" stroke="#263238" stroke-width="1.2" stroke-linecap="round"/>';
+            else if (k === 'ember') body = '<path d="M20 3 C23 10 31 14 31 24 C31 32 26 36 20 36 C14 36 9 32 9 24 C9 18 13 15 14 10 C16 13 17 14 18 14 C18 10 19 7 20 3 Z" fill="#ef6c00" stroke="#bf360c" stroke-width="1.2"/><path d="M20 16 C22 20 26 22 26 27 C26 31 23 33 20 33 C17 33 14 31 14 27 C14 23 18 21 20 16 Z" fill="#ffca28"/>' + eyes(27) + '<path d="M18 31 Q20 32.6 22 31" fill="none" stroke="#263238" stroke-width="1.1" stroke-linecap="round"/>';
+            else if (k === 'pebble') body = '<path d="M8 28 C6 20 10 12 18 10 C26 8 33 14 33 22 C33 30 28 34 20 34 C14 34 9 32 8 28 Z" fill="#90a4ae" stroke="#455a64" stroke-width="1.2"/><path d="M12 16 C14 13 18 12 21 12" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"/><path d="M26 26 L29 22 M24 31 L28 29" stroke="#607d8b" stroke-width="1" stroke-linecap="round"/>' + eyes(23) + '<path d="M17 28 Q20 30 23 28" fill="none" stroke="#263238" stroke-width="1.2" stroke-linecap="round"/>';
+            else if (k === 'iron') body = '<circle cx="20" cy="23" r="12.5" fill="#6d4c41" stroke="#3e2723" stroke-width="1.2"/><ellipse cx="15.5" cy="18" rx="4" ry="2.6" fill="rgba(255,255,255,.35)"/><path d="M8 23 H32 M20 10.5 V35.5" stroke="#4e342e" stroke-width="1"/><circle cx="14" cy="28" r="1.3" fill="#a1887f"/><circle cx="27" cy="28" r="1.3" fill="#a1887f"/><circle cx="27" cy="18" r="1.3" fill="#a1887f"/><circle cx="20" cy="7" r="3.4" fill="none" stroke="#9e9e9e" stroke-width="1.8"/>';
+            else body = '<path d="M20 3 L32 20 L20 37 L8 20 Z" fill="#26c6da" stroke="#00838f" stroke-width="1.2"/><path d="M20 3 L26 20 L20 37 L14 20 Z" fill="#80deea"/><path d="M8 20 H32" stroke="#00838f" stroke-width="1"/><path d="M13 14 L17 10" stroke="rgba(255,255,255,.8)" stroke-width="1.6" stroke-linecap="round"/><path d="M33 8 l1.2 2.6 2.6 1.2 -2.6 1.2 -1.2 2.6 -1.2 -2.6 -2.6 -1.2 2.6 -1.2 Z" fill="#fff59d"/>' + eyes(21, '#004d40');
+            return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 40 40" style="flex:none"><g>' + body + '<animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="2.2s" repeatCount="indefinite"/></g></svg>';
+        }
+
         function shopPetHtml() {
             let sh = shopState();
             let out = '<div style="font-size:12px; color:#888; margin-bottom:8px; text-align:left;">' +
@@ -763,7 +775,7 @@
                     let f = d.stages[0];
                     out += shopRow(
                         '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-                        '<b style="color:' + d.css + ';">' + d.name + '</b>' +
+                        '<span style="display:flex; align-items:center; gap:8px;">' + shopPetSvg(k, 38) + '<b style="color:' + d.css + ';">' + d.name + '</b></span>' +
                         (owned
                             ? '<button onclick="shopEquipPet(\'' + k + '\')" style="margin:0; font-size:12px; padding:4px 12px; background:' + (on ? '#5cb85c' : '#999') + '; color:#fff; border:none;">' + (on ? '使用中' : '装备') + '</button>'
                             : '<button onclick="shopBuyPet(\'' + k + '\')" style="margin:0; font-size:12px; padding:4px 12px; background:#e6a23c; color:#fff; border:none;">' + coinBadgeHtml(d.price, 14) + '</button>') +
@@ -778,7 +790,7 @@
                 }).join(' → ');
                 out += shopRow(
                     '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-                    '<b style="color:' + d.css + ';">' + d.name + '</b>' +
+                    '<span style="display:flex; align-items:center; gap:8px;">' + shopPetSvg(k, 38) + '<b style="color:' + d.css + ';">' + d.name + '</b></span>' +
                     (owned
                         ? '<button onclick="shopEquipPet(\'' + k + '\')" style="margin:0; font-size:12px; padding:4px 12px; background:' + (on ? '#5cb85c' : '#999') + '; color:#fff; border:none;">' + (on ? '使用中' : '装备') + '</button>'
                         : '<button onclick="shopBuyPet(\'' + k + '\')" style="margin:0; font-size:12px; padding:4px 12px; background:#e6a23c; color:#fff; border:none;">' + coinBadgeHtml(d.price, 14) + '</button>') +
@@ -851,6 +863,24 @@
             try { return cv.toDataURL(); } catch (e) { return ''; }
         }
 
+        // 猫盾竞技角色小图：猫头加一个本事的小徽章
+        function shopCharSvg(k, css) {
+            let w = '#fff', e = {
+                bow: '<path d="M26 22 Q34 30 26 38" fill="none" stroke="#5d4037" stroke-width="2"/><path d="M26 30 H40" stroke="#5d4037" stroke-width="1.6"/><path d="M40 30 l-4 -2.4 v4.8 z" fill="#5d4037"/>',
+                sword: '<path d="M38 20 L28 36" stroke="#cfd8dc" stroke-width="3.2" stroke-linecap="round"/><path d="M25 30 L33 36" stroke="#8d6e63" stroke-width="2.4"/><circle cx="27" cy="37" r="2" fill="#5d4037"/>',
+                heal: '<path d="M33 24 v14 M26 31 h14" stroke="#e53935" stroke-width="4.4" stroke-linecap="round"/>',
+                tank: '<path d="M33 21 L41 24 V32 C41 37 37 40 33 41 C29 40 25 37 25 32 V24 Z" fill="#90a4ae" stroke="#37474f" stroke-width="1.4"/><path d="M33 24 V38" stroke="#cfd8dc" stroke-width="1.4"/>',
+                guard: '<path d="M33 40 C24 33 24 25 29 24 C31 24 33 26 33 27 C33 26 35 24 37 24 C42 25 42 33 33 40 Z" fill="#e91e63" stroke="#880e4f" stroke-width="1.2"/>',
+                control: '<path d="M33 31 m-2 0 a2 2 0 1 1 4 0 a5 5 0 1 1 -10 0 a8 8 0 1 1 16 0" fill="none" stroke="#00bcd4" stroke-width="2.2" stroke-linecap="round"/>',
+                assassin: '<path d="M40 22 L28 36" stroke="#b0bec5" stroke-width="2.6" stroke-linecap="round"/><path d="M27 33 L31 38" stroke="#263238" stroke-width="3" stroke-linecap="round"/><path d="M24 24 L26 28 M22 28 L26 29" stroke="#78909c" stroke-width="1.4"/>',
+                mage: '<path d="M33 20 L35.4 27 L43 27.4 L37 32 L39 39 L33 35 L27 39 L29 32 L23 27.4 L30.6 27 Z" fill="#ffd54f" stroke="#f57f17" stroke-width="1.2" stroke-linejoin="round"/>',
+                shift: '<path d="M24 26 H38 M34 22 L39 26 L34 30 M42 36 H28 M32 32 L27 36 L32 40" fill="none" stroke="#26a69a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+                engineer: '<path d="M38 22 a5 5 0 0 0 -6 6 L25 36 a2.2 2.2 0 0 0 3 3 L35 31 a5 5 0 0 0 6 -6 l-3 3 -3 -1 -1 -3 Z" fill="#a1887f" stroke="#4e342e" stroke-width="1.2"/>',
+                mirror: '<ellipse cx="33" cy="31" rx="7" ry="9" fill="#e3f2fd" stroke="#3949ab" stroke-width="2"/><path d="M29 26 L33 23" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M33 40 V43" stroke="#3949ab" stroke-width="2.4"/>'
+            }[k] || '';
+            return '<svg width="44" height="44" viewBox="0 0 44 44" style="flex:none"><path d="M5 20 L7 6 L15 12 Z M25 12 L33 6 L35 20 Z" fill="' + css + '" stroke="rgba(0,0,0,.3)" stroke-width="1"/><ellipse cx="20" cy="24" rx="15" ry="13" fill="' + css + '" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><circle cx="14" cy="22" r="2" fill="#263238"/><circle cx="26" cy="22" r="2" fill="#263238"/><path d="M18 27 Q20 29 22 27" fill="none" stroke="#263238" stroke-width="1.2" stroke-linecap="round"/><circle cx="33" cy="31" r="10.5" fill="rgba(255,255,255,.88)" stroke="rgba(0,0,0,.2)" stroke-width="1"/>' + e + '</svg>';
+        }
+
         function shopCharHtml() {
             let modes = [{ m: 'blaze', n: '猫盾竞技', list: BLAZE_ORDER, def: BLAZE_CHARS }];
             let out = '';
@@ -860,7 +890,7 @@
                     let c = g.def[k], owned = charOwned(g.m, k);
                     out += shopRow(
                         '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-                        '<b style="color:' + c.css + ';">' + c.name + '</b>' +
+                        '<span style="display:flex; align-items:center; gap:8px;">' + shopCharSvg(k, c.css) + '<b style="color:' + c.css + ';">' + c.name + '</b></span>' +
                         (owned ? '<span style="font-size:12px; color:#5cb85c;">已拥有</span>'
                             : '<button onclick="shopBuyChar(\'' + g.m + '\',\'' + k + '\')" style="margin:0; font-size:12px; padding:4px 12px; background:#e6a23c; color:#fff; border:none;">' + coinBadgeHtml(COIN_PRICE, 14) + '</button>') +
                         '</div>' +

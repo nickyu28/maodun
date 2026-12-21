@@ -478,6 +478,22 @@
             ]
         };
         const ACC_SLOT_NAME = { head: '头饰', waist: '腰饰' };
+        // 配饰小图，商店按钮上用
+        function accIconSvg(id) {
+            let o = {
+                cap: '<path d="M7 24 C7 13 14 8 20 8 C26 8 33 13 33 24 Z" fill="#42a5f5" stroke="#1565c0" stroke-width="1.2"/><path d="M5 24 H35 C35 27 32 28 28 28 H12 C8 28 5 27 5 24 Z" fill="#1e88e5" stroke="#1565c0" stroke-width="1.2"/><circle cx="20" cy="8" r="2.4" fill="#fff"/>',
+                party: '<path d="M20 4 L31 32 H9 Z" fill="#ec407a" stroke="#ad1457" stroke-width="1.2"/><path d="M15 20 L25 20 M12 27 L28 27" stroke="#ffee58" stroke-width="2.4"/><circle cx="20" cy="4" r="3" fill="#ffee58"/><ellipse cx="20" cy="32" rx="11" ry="2.4" fill="#f8bbd0" stroke="#ad1457" stroke-width="1"/>',
+                crown: '<path d="M6 30 L8 12 L15 21 L20 9 L25 21 L32 12 L34 30 Z" fill="#fdd835" stroke="#f57f17" stroke-width="1.2"/><rect x="6" y="28" width="28" height="5" fill="#fbc02d" stroke="#f57f17" stroke-width="1.2"/><circle cx="20" cy="9" r="2.2" fill="#e53935"/><circle cx="8" cy="12" r="2" fill="#e53935"/><circle cx="32" cy="12" r="2" fill="#e53935"/>',
+                glasses: '<circle cx="12" cy="21" r="7" fill="rgba(179,229,252,.5)" stroke="#37474f" stroke-width="2"/><circle cx="28" cy="21" r="7" fill="rgba(179,229,252,.5)" stroke="#37474f" stroke-width="2"/><path d="M19 20 Q20 18 21 20 M5 19 L2 16 M35 19 L38 16" fill="none" stroke="#37474f" stroke-width="2"/>',
+                shades: '<path d="M5 16 H35 V22 C35 28 31 30 27 30 C23 30 21 27 20 24 C19 27 17 30 13 30 C9 30 5 28 5 22 Z" fill="#263238"/><path d="M8 19 L14 19 M24 19 L30 19" stroke="rgba(255,255,255,.4)" stroke-width="1.6"/><path d="M5 16 L2 13 M35 16 L38 13" stroke="#263238" stroke-width="2"/>',
+                star: '<path d="M20 4 L24.5 15 L36 16 L27.5 24 L30 35 L20 29 L10 35 L12.5 24 L4 16 L15.5 15 Z" fill="#ffd54f" stroke="#f57f17" stroke-width="1.4" stroke-linejoin="round"/><path d="M15 14 L19 8" stroke="rgba(255,255,255,.8)" stroke-width="2" stroke-linecap="round"/>',
+                fish: '<path d="M6 20 C12 10 24 10 30 20 C24 30 12 30 6 20 Z" fill="#ffb74d" stroke="#e65100" stroke-width="1.2"/><path d="M30 20 L37 13 L37 27 Z" fill="#fb8c00" stroke="#e65100" stroke-width="1.2"/><circle cx="12" cy="18" r="1.8" fill="#263238"/><path d="M17 15 Q19 20 17 25 M22 14 Q24 20 22 26" fill="none" stroke="#e65100" stroke-width="1"/>',
+                coin: '<circle cx="20" cy="23" r="12" fill="#fdd835" stroke="#f57f17" stroke-width="1.6"/><circle cx="20" cy="23" r="8" fill="none" stroke="#f9a825" stroke-width="1.2"/><path d="M20 10 V4 M16 6 H24" stroke="#78909c" stroke-width="1.8"/><path d="M15 21 L17 17 L20 21 L23 17 L25 21 L24 28 H16 Z" fill="#f57f17"/>',
+                bell: '<path d="M20 5 a2.6 2.6 0 0 1 0 5.2" fill="none" stroke="#8d6e63" stroke-width="1.6"/><path d="M9 29 C9 17 12 11 20 11 C28 11 31 17 31 29 Z" fill="#ffca28" stroke="#f57f17" stroke-width="1.4"/><rect x="8" y="28" width="24" height="3.4" rx="1.6" fill="#f9a825" stroke="#f57f17" stroke-width="1"/><circle cx="20" cy="34" r="2.6" fill="#795548"/><path d="M14 17 C14 15 16 13.5 18 13" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-linecap="round"/>',
+                yarn: '<circle cx="20" cy="21" r="13" fill="#ef5350" stroke="#b71c1c" stroke-width="1.4"/><path d="M9 16 C16 22 24 22 31 15 M8 23 C16 28 25 28 32 22 M14 9 C19 16 19 26 15 33 M25 9 C21 16 21 26 25 33" fill="none" stroke="#ffcdd2" stroke-width="1.2"/><path d="M30 28 C36 30 36 35 30 36" fill="none" stroke="#ef5350" stroke-width="2" stroke-linecap="round"/>'
+            }[id] || '';
+            return '<svg width="30" height="30" viewBox="0 0 40 40" style="display:block; margin:0 auto 2px">' + o + '</svg>';
+        }
         function accDefOf(id) {
             for (let slot in ACCESSORY_DEFS) {
                 let hit = ACCESSORY_DEFS[slot].find(function (a) { return a.id === id; });
@@ -594,7 +610,7 @@
                     let on = gState.acc && gState.acc[slot] === a.id;
                     out += '<button onclick="accBuy(\'' + slot + '\',\'' + a.id + '\')" style="margin:0; font-size:11px; padding:8px 2px; background:' +
                         (on ? '#5cb85c' : (owned ? '#eceff1' : '#fff')) + '; color:' + (on ? '#fff' : '#555') + '; border:1px solid ' + (on ? '#4a9c4a' : '#ddd') + ';">' +
-                        a.n + '<br>' + (owned ? (on ? '已装备' : '点击装备') : (a.price + ' 猫盾币')) + '</button>';
+                        accIconSvg(a.id) + a.n + '<br>' + (owned ? (on ? '已装备' : '点击装备') : (a.price + ' 猫盾币')) + '</button>';
                 });
                 out += '</div>';
             });
