@@ -64,7 +64,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 <div id="coach" hidden><h2>先练一下，别的猫还没开打</h2><div class="t" id="t0"><i></i><span></span></div><div class="t" id="t1"><i></i><span></span></div><div class="t" id="t2"><i></i><span></span></div><div class="t" id="t3"><i></i><span></span></div><div class="t" id="t4"><i></i><span></span></div><button id="skip">不练了，开打</button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="lhint">左半边屏幕按住拖动就能走</div>
-<button class="tb" id="bD">闪<small>躲开</small></button><button class="tb" id="bJ">跳<small>按两下</small></button><button class="tb" id="bS">技<small id="bSn">飞扑</small><i class="cd" id="bSc"></i></button><button class="tb" id="bA">爪<small>按住攒力</small></button>
+<button class="tb" id="bD">闪<small>冲一段</small></button><button class="tb" id="bJ">跳<small>按两下</small></button><button class="tb" id="bS">技<small id="bSn">飞扑</small><i class="cd" id="bSc"></i></button><button class="tb" id="bA">爪<small>按住攒力</small></button>
 <div id="hint"><span>WASD 走　空格跳　左键或 E 挥爪，按住攒力　Q 闪避　R 放技能　右键拖动转镜头</span></div>
 <div class="ov" id="intro"><div class="card">
 <h1>猫猫对战 丑版</h1>
@@ -334,8 +334,13 @@ function swing(a,power){
     const lt=power>0?.16:.1;a.lunge=lt;a.lv=Ld/lt;a.lD=dmg;a.lK=kb;a.lHam=hm}
   if(hm&&any)a.ham--;
 }
-function jump(a){if(a.stun>0||a.jumps<=0)return;if(a===A[0]&&!a.ground)done(2);a.v.y=a.ground?13:11;a.jumps--;a.ground=false;a.gp=null}
-function dodge(a){if(a.dcd>0||a.stun>0)return;a.dash=.28;a.dcd=1;const s=a.ai?13:17;a.v.x=Math.sin(a.face)*s;a.v.z=Math.cos(a.face)*s;a.v.y=Math.max(a.v.y,0)}
+function jump(a){if(a.stun>0){a.jbuf=.35;return}if(a.jumps<=0)return;
+  const coy=!a.ground&&a.offT<.4&&a.jumps===2;// just walked or got knocked off: still a full jump
+  if(a===A[0]&&!a.ground&&!coy)done(2);a.v.y=a.ground||coy?13:11;a.jumps--;a.ground=false;a.gp=null;a.jbuf=0}
+function dodge(a){if(a.dcd>0||a.stun>0)return;if(!a.ground){if(a.airDash)return;a.airDash=1}
+  let dx=Math.sin(a.face),dz=Math.cos(a.face);if(!a.ai&&Math.hypot(a.inX||0,a.inZ||0)>.3){const l=Math.hypot(a.inX,a.inZ);dx=a.inX/l;dz=a.inZ/l;a.face=Math.atan2(dx,dz)}
+  a.dash=.3;a.dcd=1.1;const s=a.ai?19:24;a.v.x=dx*s;a.v.z=dz*s;a.v.y=a.ground?Math.max(a.v.y,0):Math.max(a.v.y,7);
+  burst(a.p.x,a.p.y+.4,a.p.z,8,['#ffffff',a.col],3,2,6,.2,.35)}
 // input
 const K={};let drag=null,stickV={x:0,y:0};
 const canAct=()=>!over&&$('intro').hidden;
@@ -430,7 +435,7 @@ function frame(now){
     let mx=0,mz=0;
     if(a.ai){if(phase==='fight')aiTick(a,dt);else a.want.set(0,0,0);mx=a.want.x;mz=a.want.z}
     else{let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-stickV.y,s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+stickV.x;
-      const sy=Math.sin(yaw),cy=Math.cos(yaw);mx=f*sy-s*cy;mz=f*cy+s*sy;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+      const sy=Math.sin(yaw),cy=Math.cos(yaw);mx=f*sy-s*cy;mz=f*cy+s*sy;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}a.inX=mx;a.inZ=mz;
       if(l>.3&&phase==='warm'){a.walk=(a.walk||0)+dt;if(a.walk>1)done(0)}}
     if(a.lunge>0){a.lunge-=dt;a.v.x=Math.sin(a.face)*a.lv;a.v.z=Math.cos(a.face)*a.lv;a.v.y=Math.max(a.v.y,0);
       A.forEach(b=>{if(b===a||!b.alive||a.hitSet.has(b))return;if(Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.9*a.bigK&&Math.abs(b.p.y-a.p.y)<2){a.hitSet.add(b);hit(a,b,a.lD,a.lK);if(a.lHam&&a.ham>0)a.ham--}});
@@ -447,6 +452,12 @@ function frame(now){
     if(phase==='fight'&&wind.lengthSq()>0){a.p.x+=wind.x*dt*(a.ground?.35:1);a.p.z+=wind.z*dt*(a.ground?.35:1)}
     const py=a.p.y;a.p.addScaledVector(a.v,dt);a.ground=false;
     for(const p of PL){if(a.v.y<=0&&py>=p[1]-.05&&a.p.y<=p[1]&&Math.abs(a.p.x-p[0])<p[3]/2+.3&&Math.abs(a.p.z-p[2])<p[4]/2+.3){a.p.y=p[1];a.v.y=0;a.ground=true;a.jumps=2;a.gp=p;if(a.pounce>0&&a.v.y<=0){slam(a);a.v.x*=.2;a.v.z*=.2}break}}
+    if(!a.ground){// almost made it onto a platform, or clipped into its side: put the cat on top
+      if(a.v.y<8)for(const p of PL){const ex=Math.abs(a.p.x-p[0])-p[3]/2,ez=Math.abs(a.p.z-p[2])-p[4]/2;
+        if(ex<.9&&ez<.9&&a.p.y<p[1]&&a.p.y>p[1]-1.7){a.p.x=Math.max(p[0]-p[3]/2+.4,Math.min(p[0]+p[3]/2-.4,a.p.x));a.p.z=Math.max(p[2]-p[4]/2+.4,Math.min(p[2]+p[4]/2-.4,a.p.z));
+          a.p.y=p[1];a.v.y=0;a.v.x*=.3;a.v.z*=.3;a.ground=true;a.jumps=2;a.gp=p;burst(a.p.x,a.p.y+.2,a.p.z,6,'#ffffff',2,2,8,.18,.3);break}}}
+    if(a.ground){a.offT=0;a.airDash=0}else a.offT=(a.offT||0)+dt;
+    if(a.jbuf>0){a.jbuf-=dt;if(a.stun<=0)jump(a)}
     if(!a.ground)a.gp=null;
     if(a.ground&&a.stun>0){const k=Math.pow(.02,dt);a.v.x*=k;a.v.z*=k}
     if(!a.ground&&a.stun>0&&a.lunge<=0){const k=Math.pow(.45,dt);a.v.x*=k;a.v.z*=k}
