@@ -48,7 +48,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 #bS{width:76px;height:76px;right:calc(150px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));background:#fb8c00;font-size:22px}
 .tb .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0b1030cc var(--p,0%),transparent 0);pointer-events:none}
 .pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-.sk b.ke{font-size:11px;color:#c62828;font-weight:800}
+.sk b.ke{font-size:11px;color:#c62828;font-weight:800}.sk b.ul{font-size:11px;color:#b26a00;font-weight:800}
 #combo{position:fixed;right:5%;top:28%;font-size:50px;font-weight:900;color:#fff;text-align:center;line-height:1;text-shadow:0 4px 0 #c62828,0 8px 18px #000a;opacity:0;transition:opacity .35s;pointer-events:none}
 #combo small{display:block;font-size:17px;margin-top:6px;text-shadow:0 2px 0 #c62828,0 4px 10px #000a}
 #combo.pop{animation:pop .18s ease-out}@keyframes pop{0%{transform:scale(1.45)}100%{transform:scale(1)}}
@@ -71,7 +71,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 <div id="coach" hidden><h2>先练一下，别的猫还没开打</h2><div class="t" id="t0"><i></i><span></span></div><div class="t" id="t1"><i></i><span></span></div><div class="t" id="t2"><i></i><span></span></div><div class="t" id="t3"><i></i><span></span></div><div class="t" id="t4"><i></i><span></span></div><button id="skip">不练了，开打</button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="lhint">左半边屏幕按住拖动就能走</div>
-<button class="tb" id="bU">大<small>大招</small></button><button class="tb" id="bD">闪<small>冲一段</small></button><button class="tb" id="bJ">跳<small>按两下</small></button><button class="tb" id="bS">技<small id="bSn">飞扑</small><i class="cd" id="bSc"></i></button><button class="tb" id="bA">爪<small>按住攒力</small></button>
+<button class="tb" id="bU">大<small id="bUn">大招</small></button><button class="tb" id="bD">闪<small>冲一段</small></button><button class="tb" id="bJ">跳<small>按两下</small></button><button class="tb" id="bS">技<small id="bSn">飞扑</small><i class="cd" id="bSc"></i></button><button class="tb" id="bA">爪<small>按住攒力</small></button>
 <div id="hint"><span>WASD 走　空格跳　左键或 E 挥爪，按住攒力　Q 闪避　R 技能，按住攒力　F 大招　右键拖动转镜头</span></div>
 <div class="ov" id="intro"><div class="card">
 <h1>猫猫对战 丑版</h1>
@@ -81,10 +81,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 <p>每过一阵会来个怪事，比如低重力、刮大风。</p>
 <p>连着打伤害越打越高。地上第三爪把猫挑飞，跳起来接着打，空中第三爪把它打出去。冲刺能马上接下一爪。</p>
 <p>攒力打会冲出去，还会自己瞄准最近的猫。</p>
-<p>打中和挨打都会攒能量，攒满按 F 放大招，手机上点 大。</p>
+<p>打中和挨打都会攒能量，攒满按 F 放大招，手机上点 大。每个技能的大招都不一样，都能接着打。</p>
+<p>连招例子：爪爪爪 技能 爪爪爪 大招 爪爪爪。</p>
 <p>技能互相克，卡片上写着克谁。按住技能键能攒力，松开放出更强的，炸毛和连环爪按下就放。</p>
 <p>灵感来自任天堂的大乱斗。</p>
-<p style="border:0;margin-bottom:0;text-align:center;font-weight:800">选一个技能</p><div class="pick"><button class="sk" data-k="pounce"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40 Q18 4 40 20" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linecap="round"/><path d="M33 12 L41 20 L31 25" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="39" r="5" fill="#4a4f5c"/><circle cx="31" cy="32" r="2.6" fill="#4a4f5c"/><circle cx="38" cy="30" r="2.6" fill="#4a4f5c"/><circle cx="45" cy="32" r="2.6" fill="#4a4f5c"/></svg>飞扑<span>扑过去砸一圈</span><b class="ke">克 大吼 勾爪</b></button><button class="sk" data-k="ball"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 18h7M0 26h8M3 34h6" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="25" r="14" fill="#b08968"/><path d="M18 21q5-6 10 0t10 0M17 29q5-6 10 0t10 0" stroke="#7a5638" stroke-width="2.5" fill="none"/></svg>毛球<span>会拐弯，打中变慢</span><b class="ke">克 飞扑 炸毛</b></button><button class="sk" data-k="roar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 19 L7 7 L14 14 Z M23 19 L21 7 L14 14 Z" fill="#ff9f43"/><circle cx="14" cy="24" r="10" fill="#ff9f43"/><circle cx="10" cy="21" r="1.6" fill="#222"/><circle cx="18" cy="21" r="1.6" fill="#222"/><ellipse cx="14" cy="28" rx="3.5" ry="3" fill="#5a2a00"/><path d="M28 17q5 7 0 14M34 11q8 13 0 26M40 5q11 19 0 38" stroke="#e53935" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>大吼<span>憋一下往前吼飞一片</span><b class="ke">克 毛球 炸毛</b></button><button class="sk" data-k="fluff"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L28 13 L38 7 L35 18 L45 20 L36 27 L43 36 L32 35 L30 45 L24 37 L18 45 L16 35 L5 36 L12 27 L3 20 L13 18 L10 7 L20 13Z" fill="#ffd36b" stroke="#c98f10" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="9" fill="#e8913a"/><circle cx="21" cy="24" r="1.7" fill="#222"/><circle cx="27" cy="24" r="1.7" fill="#222"/></svg>炸毛<span>近身打你的被弹飞</span><b class="ke">克 飞扑 勾爪</b></button><button class="sk" data-k="hook"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 7 Q13 12 23 9" stroke="#8d6e63" stroke-width="3" fill="none" stroke-dasharray="3 3"/><path d="M23 9 L29 15" stroke="#607d8b" stroke-width="4" stroke-linecap="round"/><path d="M29 15 C41 21 41 38 28 40 C19 41 15 33 20 27" fill="none" stroke="#607d8b" stroke-width="5" stroke-linecap="round"/><path d="M21 25 L13 30 L23 33Z" fill="#607d8b"/></svg>勾爪<span>把远处的猫拽过来</span><b class="ke">克 毛球 大吼</b></button><button class="sk" data-k="rush"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 15h12M1 24h14M3 33h12" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/><path d="M19 10 L45 24 L19 38 L24 24Z" fill="#e53935" stroke="#9b1c1c" stroke-width="2" stroke-linejoin="round"/></svg>冲撞<span>按住攒劲，松开撞过去</span><b class="ke">克 毛球 大吼</b></button><button class="sk" data-k="blink"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="12" cy="30" r="8" fill="none" stroke="#7e57c2" stroke-width="3" stroke-dasharray="3 3"/><path d="M13 18 Q23 4 33 17" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round"/><path d="M28 13 L34 18 L36 11" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="31" r="9" fill="#7e57c2"/><path d="M44 22l-3 3M45 32h-4M26 42l3-3" stroke="#b39ddb" stroke-width="2.5" stroke-linecap="round"/></svg>瞬移<span>闪到猫背后，下一爪挑飞</span><b class="ke">克 毛球 勾爪</b></button><button class="sk" data-k="yarn"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#e53935"/><path d="M8 15q13 4 26-4M7 24q15 4 28-6M12 33q11-2 20-15" stroke="#9b1c1c" stroke-width="2.5" fill="none"/><path d="M33 31q9 6 3 11q-4 4 9 3" stroke="#e53935" stroke-width="3" fill="none" stroke-linecap="round"/></svg>毛线<span>扔个线团，踩到的被缠住</span><b class="ke">克 冲撞 飞扑</b></button><button class="sk" data-k="stomp"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 43h42" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/><path d="M5 36l-3-4M43 36l3-4M11 46l-3 2M37 46l3 2" stroke="#ffb300" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="30" rx="9" ry="7" fill="#6d4c41"/><circle cx="12" cy="19" r="4" fill="#6d4c41"/><circle cx="20" cy="13" r="4" fill="#6d4c41"/><circle cx="28" cy="13" r="4" fill="#6d4c41"/><circle cx="36" cy="19" r="4" fill="#6d4c41"/></svg>跺脚<span>跳起来砸地，震一大圈</span><b class="ke">克 炸毛 毛线</b></button><button class="sk" data-k="disc"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="27" cy="17" rx="15" ry="6" fill="#26a69a" stroke="#00796b" stroke-width="2.5"/><ellipse cx="27" cy="16" rx="6" ry="2.2" fill="#80cbc4"/><path d="M12 28 Q22 44 39 34" fill="none" stroke="#26a69a" stroke-width="3" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M34 30 L40 34 L34 39" fill="none" stroke="#26a69a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>飞盘<span>扔出去，再按一下收回来</span><b class="ke">克 毛线 飞扑</b></button><button class="sk" data-k="flurry"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 6 L21 42M21 5 L31 41M31 6 L40 38" stroke="#d32f2f" stroke-width="4.5" stroke-linecap="round"/><path d="M3 22h5M40 20h6M4 32h4" stroke="#ff8a65" stroke-width="3" stroke-linecap="round"/></svg>连环爪<span>连招里用，抓住猫连挠</span><b class="ke">克 大吼 冲撞</b></button></div>
+<p style="border:0;margin-bottom:0;text-align:center;font-weight:800">选一个技能</p><div class="pick"><button class="sk" data-k="pounce"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40 Q18 4 40 20" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linecap="round"/><path d="M33 12 L41 20 L31 25" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="39" r="5" fill="#4a4f5c"/><circle cx="31" cy="32" r="2.6" fill="#4a4f5c"/><circle cx="38" cy="30" r="2.6" fill="#4a4f5c"/><circle cx="45" cy="32" r="2.6" fill="#4a4f5c"/></svg>飞扑<span>扑过去砸一圈</span><b class="ke">克 大吼 勾爪</b><b class="ul">大招 连扑三下</b></button><button class="sk" data-k="ball"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 18h7M0 26h8M3 34h6" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="25" r="14" fill="#b08968"/><path d="M18 21q5-6 10 0t10 0M17 29q5-6 10 0t10 0" stroke="#7a5638" stroke-width="2.5" fill="none"/></svg>毛球<span>会拐弯，打中变慢</span><b class="ke">克 飞扑 炸毛</b><b class="ul">大招 毛球乱飞</b></button><button class="sk" data-k="roar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 19 L7 7 L14 14 Z M23 19 L21 7 L14 14 Z" fill="#ff9f43"/><circle cx="14" cy="24" r="10" fill="#ff9f43"/><circle cx="10" cy="21" r="1.6" fill="#222"/><circle cx="18" cy="21" r="1.6" fill="#222"/><ellipse cx="14" cy="28" rx="3.5" ry="3" fill="#5a2a00"/><path d="M28 17q5 7 0 14M34 11q8 13 0 26M40 5q11 19 0 38" stroke="#e53935" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>大吼<span>憋一下往前吼飞一片</span><b class="ke">克 毛球 炸毛</b><b class="ul">大招 吓呆</b></button><button class="sk" data-k="fluff"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L28 13 L38 7 L35 18 L45 20 L36 27 L43 36 L32 35 L30 45 L24 37 L18 45 L16 35 L5 36 L12 27 L3 20 L13 18 L10 7 L20 13Z" fill="#ffd36b" stroke="#c98f10" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="9" fill="#e8913a"/><circle cx="21" cy="24" r="1.7" fill="#222"/><circle cx="27" cy="24" r="1.7" fill="#222"/></svg>炸毛<span>近身打你的被弹飞</span><b class="ke">克 飞扑 勾爪</b><b class="ul">大招 刺猬</b></button><button class="sk" data-k="hook"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 7 Q13 12 23 9" stroke="#8d6e63" stroke-width="3" fill="none" stroke-dasharray="3 3"/><path d="M23 9 L29 15" stroke="#607d8b" stroke-width="4" stroke-linecap="round"/><path d="M29 15 C41 21 41 38 28 40 C19 41 15 33 20 27" fill="none" stroke="#607d8b" stroke-width="5" stroke-linecap="round"/><path d="M21 25 L13 30 L23 33Z" fill="#607d8b"/></svg>勾爪<span>把远处的猫拽过来</span><b class="ke">克 毛球 大吼</b><b class="ul">大招 全拽过来</b></button><button class="sk" data-k="rush"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 15h12M1 24h14M3 33h12" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/><path d="M19 10 L45 24 L19 38 L24 24Z" fill="#e53935" stroke="#9b1c1c" stroke-width="2" stroke-linejoin="round"/></svg>冲撞<span>按住攒劲，松开撞过去</span><b class="ke">克 毛球 大吼</b><b class="ul">大招 撞三下</b></button><button class="sk" data-k="blink"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="12" cy="30" r="8" fill="none" stroke="#7e57c2" stroke-width="3" stroke-dasharray="3 3"/><path d="M13 18 Q23 4 33 17" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round"/><path d="M28 13 L34 18 L36 11" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="31" r="9" fill="#7e57c2"/><path d="M44 22l-3 3M45 32h-4M26 42l3-3" stroke="#b39ddb" stroke-width="2.5" stroke-linecap="round"/></svg>瞬移<span>闪到猫背后，下一爪挑飞</span><b class="ke">克 毛球 勾爪</b><b class="ul">大招 闪来闪去</b></button><button class="sk" data-k="yarn"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#e53935"/><path d="M8 15q13 4 26-4M7 24q15 4 28-6M12 33q11-2 20-15" stroke="#9b1c1c" stroke-width="2.5" fill="none"/><path d="M33 31q9 6 3 11q-4 4 9 3" stroke="#e53935" stroke-width="3" fill="none" stroke-linecap="round"/></svg>毛线<span>扔个线团，踩到的被缠住</span><b class="ke">克 冲撞 飞扑</b><b class="ul">大招 大网</b></button><button class="sk" data-k="stomp"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 43h42" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/><path d="M5 36l-3-4M43 36l3-4M11 46l-3 2M37 46l3 2" stroke="#ffb300" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="30" rx="9" ry="7" fill="#6d4c41"/><circle cx="12" cy="19" r="4" fill="#6d4c41"/><circle cx="20" cy="13" r="4" fill="#6d4c41"/><circle cx="28" cy="13" r="4" fill="#6d4c41"/><circle cx="36" cy="19" r="4" fill="#6d4c41"/></svg>跺脚<span>跳起来砸地，震一大圈</span><b class="ke">克 炸毛 毛线</b><b class="ul">大招 地震</b></button><button class="sk" data-k="disc"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="27" cy="17" rx="15" ry="6" fill="#26a69a" stroke="#00796b" stroke-width="2.5"/><ellipse cx="27" cy="16" rx="6" ry="2.2" fill="#80cbc4"/><path d="M12 28 Q22 44 39 34" fill="none" stroke="#26a69a" stroke-width="3" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M34 30 L40 34 L34 39" fill="none" stroke="#26a69a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>飞盘<span>扔出去，再按一下收回来</span><b class="ke">克 毛线 飞扑</b><b class="ul">大招 四个飞盘</b></button><button class="sk" data-k="flurry"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 6 L21 42M21 5 L31 41M31 6 L40 38" stroke="#d32f2f" stroke-width="4.5" stroke-linecap="round"/><path d="M3 22h5M40 20h6M4 32h4" stroke="#ff8a65" stroke-width="3" stroke-linecap="round"/></svg>连环爪<span>连招里用，抓住猫连挠</span><b class="ke">克 大吼 冲撞</b><b class="ul">大招 乱抓</b></button></div>
 <button id="go">开始</button>
 </div></div>
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT">你赢了</h1><p id="endP"></p><div class="row"><button id="again">再来一局</button><button id="chg" class="gray">换技能</button></div></div></div>
@@ -201,6 +202,7 @@ drawPick();
 const CH=.6,pw=c=>c>.3?Math.min(1,(c-.3)/CH):0;
 const hookMat=L('#607d8b'),ropeGeo=new THREE.BoxGeometry(.07,.07,1),ropeMat=L('#8d6e63');
 const PJ=[],ballGeo=new THREE.SphereGeometry(.46,12,10),ballMat=L('#b08968'),tuftMat=L('#7a5638');
+const UN={"pounce": "连扑三下", "ball": "毛球乱飞", "roar": "吓呆", "fluff": "刺猬", "hook": "全拽过来", "rush": "撞三下", "blink": "闪来闪去", "yarn": "大网", "stomp": "地震", "disc": "四个飞盘", "flurry": "乱抓"},UD={"pounce": "连着扑三只猫，扑中弹起来", "ball": "喷一串毛球，打中定住", "roar": "前面的猫吓呆 2 秒", "fluff": "2 秒刺猬，靠近的被扎住", "hook": "把附近的猫全拽到面前", "rush": "连撞三次，撞到的被推着走", "blink": "在猫之间闪，每只都挑飞", "yarn": "扔一张大网，网住一片", "stomp": "连跺三下，把猫往中间吸", "disc": "扔四个飞盘，回来全拽过来", "flurry": "抓住一只猫狂挠再挑飞"};
 const SKR={pounce:12,ball:15,roar:7,hook:14,rush:12,blink:11,yarn:9,fluff:0,stomp:0,disc:12,flurry:5};
 const skP=c=>c<.12?0:Math.min(1,(c-.12)/.6);
 function skillTarget(a,pw){return nearest(a,SKR[a.sk]+5*(pw===undefined?skP(Math.max(0,a.skCh)):pw))}
@@ -211,13 +213,20 @@ function yarnMesh(){const g=new THREE.Group();g.add(new THREE.Mesh(trapGeo,trapM
 const fanMat=new THREE.MeshBasicMaterial({color:'#ff7043',transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide});
 function fanMesh(R){const m=new THREE.Mesh(new THREE.CircleGeometry(1,24,Math.PI/2-.75,1.5),fanMat.clone());m.rotation.x=-Math.PI/2;m.scale.setScalar(R);S.add(m);return m}
 const FX=[];const skRing=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));skRing.rotation.x=-Math.PI/2;skRing.visible=false;S.add(skRing);
+function pounceTo(a,tg,d,dx,dz,pw){const G=32*gravK,T=tg?Math.max(.38,Math.min(.6,d/16)):.45,L2=tg?d:6,dy=tg?tg.p.y-a.p.y:0;
+  a.v.set(dx*L2/T,Math.max(7,(dy+.5*G*T*T)/T),dz*L2/T);a.pounce=T+.45;a.ptg=tg;a.pPow=pw;a.pHit=null;a.ground=false;a.gp=null;a.charge=-1;a.jumps=1;
+  burst(a.p.x,a.p.y+.2,a.p.z,10,['#d9c7a0','#ffffff'],4,3,12,.22,.5)}
+function aimAt(a,t){const x=t.p.x-a.p.x,z=t.p.z-a.p.z,d=Math.hypot(x,z)||1;a.face=Math.atan2(x,z);return [d,x/d,z/d]}
+function foes(a,r){return A.filter(b=>b!==a&&b.alive&&b.inv<=0&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<r&&Math.abs(b.p.y-a.p.y)<4).sort((u,v)=>u.p.distanceTo(a.p)-v.p.distanceTo(a.p))}
+function shootBall(a,tg,ult){const dx=Math.sin(a.face),dz=Math.cos(a.face);const g=new THREE.Group();g.add(new THREE.Mesh(ballGeo,ballMat));g.scale.setScalar(.75);
+  g.position.set(a.p.x+dx,a.p.y+1.2,a.p.z+dz);S.add(g);PJ.push({g,o:a,tg,dir:Math.atan2(dx,dz),sp:20,y:a.p.y+1.2,life:1.2,pw:0,ult})}
 function useSkill(a,pw){pw=pw||0;
   if(!a.alive||a.scd>0||a.stun>0||a.roar>0||phase==='count')return;
   a.scd=SK[a.sk].cd;if(a===A[0])done(4);
   const tg=a.sk==='fluff'?null:skillTarget(a,pw);let dx=Math.sin(a.face),dz=Math.cos(a.face),d=6;
   if(tg){const x=tg.p.x-a.p.x,z=tg.p.z-a.p.z;d=Math.hypot(x,z)||1;dx=x/d;dz=z/d;a.face=Math.atan2(dx,dz)}
-  if(a.sk==='pounce'){// leap that keeps steering at the target
-    const G=32*gravK,T=tg?Math.max(.38,Math.min(.6,d/16)):.45,L2=tg?d:6,dy=tg?tg.p.y-a.p.y:0;
+  if(a.sk==='pounce'){pounceTo(a,tg,d,dx,dz,pw)}
+  else if(0){const G=32*gravK,T=tg?Math.max(.38,Math.min(.6,d/16)):.45,L2=tg?d:6,dy=tg?tg.p.y-a.p.y:0;
     a.v.set(dx*L2/T,Math.max(7,(dy+.5*G*T*T)/T),dz*L2/T);a.pounce=T+.45;a.ptg=tg;a.pPow=pw;a.pHit=null;a.ground=false;a.gp=null;a.charge=-1;a.jumps=1;
     burst(a.p.x,a.p.y+.2,a.p.z,10,['#d9c7a0','#ffffff'],4,3,12,.22,.5)}
   else if(a.sk==='ball'){const g=new THREE.Group();g.add(new THREE.Mesh(ballGeo,ballMat));
@@ -254,14 +263,36 @@ function recallDisc(a){const q=a.discQ;if(!q||q.st==='back')return;q.st='back';q
 function stompBlast(a){a.stompT=0;const R=a.stompR||4.5,x=a.p.x,y=a.p.y,z=a.p.z;wave(x,y,z,R,'#ffb300',.45);wave(x,y,z,R*.6,'#ffffff',.35);pow(a.p,2.4,'#ffb300');if(a===A[0])shake=Math.max(shake,.4);
   burst(x,y+.3,z,30,['#d9c7a0','#a98b5f','#ffb300','#ffffff'],9,6,20,.3,.6);
   for(let i=TR.length-1;i>=0;i--){const t=TR[i];if(t.o!==a&&Math.hypot(t.x-x,t.z-z)<R&&Math.abs(t.y-y)<2.2){kz(a,t.o,'跺脚 踩烂了毛线');killTrap(i)}}
-  A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>R*a.bigK||Math.abs(b.p.y-y)>2.2)return;const f=b.fluff>0;if(hit(a,b,10+5*(a.stompP||0),9+4*(a.stompP||0),'stomp')&&f){b.fluff=0;kz(a,b,'跺脚 震穿了炸毛')}})}
-function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0)return;a.en=0;a.ult=1.8;a.ultTick=0;bigText(a===A[0]?'大招':a.name+' 放大招');pow(a.p,3,'#ffd36b');shake=Math.max(shake,.3)}
-function ultTick(a,dt){a.ultTick-=dt;const x=a.p.x,y=a.p.y,z=a.p.z;
-  for(let k=0;k<3;k++){const an=simT*12+k*2.1+Math.random()*.4,r=1+Math.random()*4.5;burst(x+Math.cos(an)*r,y+.4+Math.random()*1.6,z+Math.sin(an)*r,1,k%2?'#ffd36b':'#ffffff',1,1,0,.26,.35)}
-  if(a.ultTick<=0){a.ultTick=.2;wave(x,y,z,5.5,'#ffd36b',.25,false);
-    A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>5.5||Math.abs(b.p.y-y)>3)return;hit(a,b,3,0,'ult','pull')})}
-  if(a.ult<=0){wave(x,y,z,6,'#ffd36b',.5);wave(x,y,z,3.5,'#ffffff',.4);pow(a.p,3.4,'#ffd36b');burst(x,y+1,z,40,['#ffd36b','#ff8a3d','#ffffff'],12,8,14,.34,.7);if(a===A[0]||Math.hypot(A[0].p.x-x,A[0].p.z-z)<10)shake=Math.max(shake,.5);
-    A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>6||Math.abs(b.p.y-y)>3)return;hit(a,b,12,15,'ult')})}}
+  A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>R*a.bigK||Math.abs(b.p.y-y)>2.2)return;const f=b.fluff>0;if((a.stompM?hit(a,b,7,0,'stomp',a.stompM):hit(a,b,10+5*(a.stompP||0),9+4*(a.stompP||0),'stomp'))&&f){b.fluff=0;kz(a,b,'跺脚 震穿了炸毛')}})}
+const UDUR={pounce:1.6,ball:1.3,roar:.45,fluff:2,hook:.5,rush:1.4,blink:1.3,yarn:.5,stomp:1.6,disc:1.6,flurry:1.6};
+function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0||a.flurry>0)return;a.en=0;const k=a.sk;a.ultK=k;a.ult=UDUR[k];a.ultTick=0;a.uN=0;a.uLast=null;
+  bigText(a===A[0]?UN[k]:a.name+' '+UN[k]);pow(a.p,2.6,'#ffd36b');wave(a.p.x,a.p.y,a.p.z,3,'#ffd36b',.4);a.charge=-1;a.skCh=-1;
+  const P=a.p,fs=foes(a,14);
+  if(k==='roar'){a.roar=0;const m=fanMesh(10);m.position.set(P.x,P.y+.1,P.z);if(fs[0])aimAt(a,fs[0]);m.rotation.z=a.face-Math.PI;m.material.opacity=.25;FX.push({m,t:.45,T:.45,pre:1,o:null})}
+  if(k==='hook'){fs.forEach(b=>{if(hit(a,b,6,0,'hook')){pullTo(b,a);const r=new THREE.Mesh(ropeGeo,ropeMat);r.position.set((P.x+b.p.x)/2,P.y+1.1,(P.z+b.p.z)/2);r.lookAt(b.p.x,P.y+1.1,b.p.z);r.scale.z=b.p.distanceTo(P);S.add(r);FX.push({m:r,t:.25,T:.25,bolt:1})}})}
+  if(k==='yarn'){const t=fs[0];const c=t?t.p:P;wave(c.x,c.y,c.z,4,'#e53935',.5);wave(c.x,c.y,c.z,2.5,'#ffffff',.4);for(let i=0;i<16;i++){const an=i/16*6.28;burst(c.x+Math.cos(an)*3.5,c.y+.5,c.z+Math.sin(an)*3.5,2,['#e53935','#9b1c1c'],1,2,4,.24,.5)}
+    A.forEach(b=>{if(b!==a&&b.alive&&Math.hypot(b.p.x-c.x,b.p.z-c.z)<4&&Math.abs(b.p.y-c.y)<2.5&&hit(a,b,5,0,'yarn','hold')){b.stun=2;b.tangle=2}})}
+  if(k==='fluff'){a.fluff=2}
+  if(k==='disc'){const b0=fs[0];if(b0)aimAt(a,b0);for(let i=0;i<4;i++){const an=a.face+i*Math.PI/2,dx=Math.sin(an),dz=Math.cos(an);const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.1,18),L('#26a69a')));g.position.set(P.x+dx,P.y+1.1,P.z+dz);S.add(g);
+    PJ.push({kind:'disc',g,o:a,dx,dz,st:'out',dist:0,max:8,life:.3,hs:new Set(),y:P.y+1.1,ult:1})}}
+  if(k==='flurry'){const t=fs[0];if(t&&t.p.distanceTo(P)<8){const [d,dx,dz]=aimAt(a,t);a.p.set(t.p.x-dx*1.3,t.p.y,t.p.z-dz*1.3);a.ground=t.ground;a.v.set(0,0,0);a.flurry=1.4;a.flTg=t;a.flTick=0;a.flUlt=1}}
+  if(k==='rush'){a.carry=new Set()}
+}
+function ultTick(a,dt){const k=a.ultK;a.ultTick-=dt;const P=a.p;
+  if(Math.random()<.5)burst(P.x,P.y+1.2,P.z,1,'#ffd36b',2,2,0,.2,.35);
+  if(k==='pounce'&&a.ultTick<=0&&a.uN<3){const fs=foes(a,13);const t=fs.find(b=>b!==a.uLast)||fs[0];if(t){a.uN++;a.uLast=t;a.ultTick=.5;const [d,dx,dz]=aimAt(a,t);pounceTo(a,t,d,dx,dz,0)}}
+  if(k==='ball'&&a.ultTick<=0){a.ultTick=.15;const fs=foes(a,15);if(fs.length){const t=fs[a.uN++%fs.length];aimAt(a,t);shootBall(a,t,1);a.swing=.2}}
+  if(k==='fluff'&&a.ultTick<=0){a.ultTick=.25;wave(P.x,P.y,P.z,2.6,'#ffd36b',.2,false);A.forEach(b=>{if(b!==a&&b.alive&&Math.hypot(b.p.x-P.x,b.p.z-P.z)<2.6&&Math.abs(b.p.y-P.y)<2)hit(a,b,3,0,'spike2','hold')});a.fluff=Math.max(a.fluff,.1)}
+  if(k==='rush'&&a.rush<=0&&a.uN<3){const t=foes(a,12).find(b=>!a.carry.has(b))||null;if(t)aimAt(a,t);a.uN++;a.rush=.35;a.rushSet=new Set(a.carry);a.rushD=0;a.rushK=0}
+  if(k==='blink'&&a.ultTick<=0&&a.uN<4){a.ultTick=.3;const fs=foes(a,12);const t=fs.find(b=>b!==a.uLast)||fs[0];if(t){a.uN++;a.uLast=t;blink(a,t);a.blinkT=0;hit(a,t,6,0,0,'up');burst(t.p.x,t.p.y+1,t.p.z,14,['#7e57c2','#ffffff','#ffd36b'],6,5,8,.26,.4)}}
+  if(k==='stomp'&&a.ultTick<=0&&a.uN<3&&a.ground){a.ultTick=.5;a.uN++;a.v.y=8;a.ground=false;a.gp=null;a.stompT=1;a.stompR=6;a.stompM=a.uN<3?'pull':'pop'}
+  if(a.ult<=0){
+    if(k==='roar'){const R=10;roarFx(a,R);A.forEach(b=>{if(b!==a&&b.alive&&Math.abs(b.p.y-P.y)<3&&inCone(a,b.p.x,b.p.z,R)&&hit(a,b,6,0,'roar','hold')){b.stun=2;b.daze=2}})}
+    if(k==='rush'&&a.carry){for(const b of a.carry)if(b.alive)hit(a,b,6,0,0,'pop');a.carry=null}
+    if(k==='stomp')a.stompM=0;
+  }}
+function roarFx(a,R){const m=fanMesh(R);m.position.set(a.p.x,a.p.y+.12,a.p.z);m.rotation.z=a.face-Math.PI;FX.push({m,t:.4,T:.4,R});if(a===A[0])shake=Math.max(shake,.3);
+  for(let k=0;k<30;k++){const ang=a.face+(Math.random()-.5)*1.5,sp=10+Math.random()*12;burst(a.p.x+Math.sin(ang),a.p.y+1+Math.random()*.6,a.p.z+Math.cos(ang),1,k%3?'#ffd36b':'#ffffff',0,0,0,.28,.4);const q=pD[(pI-1)%PN];q.vx=Math.sin(ang)*sp;q.vz=Math.cos(ang)*sp;q.vy=1}}
 function killTrap(i){const t=TR[i];burst(t.x,t.y+.4,t.z,10,['#e53935','#9b1c1c','#ffffff'],4,3,8,.2,.4);S.remove(t.g);TR.splice(i,1)}
 function onPlat(x,y,z){for(const p of PL)if(Math.abs(p[1]-y)<.7&&Math.abs(x-p[0])<p[3]/2-.5&&Math.abs(z-p[2])<p[4]/2-.5)return true;return false}
 function blink(a,tg){const P0=a.p.clone();let x,y,z;
@@ -377,7 +408,7 @@ function landShock(a){if(a.beam)a.beam.visible=false;const x=a.p.x,y=a.p.y,z=a.p
 function safeSpot(a){let best=null,bs=-1;for(let i=0;i<40;i++){const p=Math.random()<.7?PL[0]:PL[1+Math.floor(Math.random()*(PL.length-1))],m=p===PL[0]?4.5:1.2;
   const x=p[0]+(Math.random()-.5)*(p[3]-2*m),z=p[2]+(Math.random()-.5)*(p[4]-2*m);let d=99;for(const b of A)if(b!==a&&b.alive)d=Math.min(d,Math.hypot(b.p.x-x,b.p.z-z)+Math.abs(b.p.y-p[1])*.5);
   if(d>bs){bs=d;best=[x,p[1],z]}}return best}
-function respawn(a){const sp=a.spP||safeSpot(a);a.spP=null;a.p.set(sp[0],sp[1]+5,sp[2]);a.spY=sp[1];a.desc=.5;a.alive=true;a.m.g.visible=true;a.m.sh.visible=true;a.v.set(0,0,0);a.hp=100;a.inv=3;a.fw=0;a.bub=0;a.frozen=0;a.ult=0;a.flurry=0;a.stompT=0;a.discQ=null;a.stun=0;a.charge=-1;a.jumps=2;a.ham=0;a.nip=0;a.pounce=0;a.lunge=0;a.roar=0;a.slow=0;a.bomb=0;a.star=0;a.fluff=0;a.pullT=0;a.cmb=0;a.rush=0;a.skCh=-1;a.tangle=0;a.blinkT=0;drawLabel(a)}
+function respawn(a){const sp=a.spP||safeSpot(a);a.spP=null;a.p.set(sp[0],sp[1]+5,sp[2]);a.spY=sp[1];a.desc=.5;a.alive=true;a.m.g.visible=true;a.m.sh.visible=true;a.v.set(0,0,0);a.hp=100;a.inv=3;a.fw=0;a.bub=0;a.frozen=0;a.ult=0;a.flurry=0;a.stompT=0;a.discQ=null;a.carry=null;a.stompM=0;a.daze=0;a.flUlt=0;a.stun=0;a.charge=-1;a.jumps=2;a.ham=0;a.nip=0;a.pounce=0;a.lunge=0;a.roar=0;a.slow=0;a.bomb=0;a.star=0;a.fluff=0;a.pullT=0;a.cmb=0;a.rush=0;a.skCh=-1;a.tangle=0;a.blinkT=0;drawLabel(a)}
 function loseLife(a,by){
   a.lives--;if(by&&by!==a&&by.alive)by.ko++;
   if(by&&by!==a)feed(by.name==='你'?'把 '+a.name+' 打飞了':a.name==='你'?'被 '+by.name+' 打飞了':by.name+' 把 '+a.name+' 打飞了');
@@ -531,7 +562,7 @@ function aiTick(a,dt){
   if(b.stun>0&&d<2.8*a.bigK&&Math.abs(b.p.y-a.p.y)<2&&a.acd<=0&&a.stun<=0&&a.charge<0&&Math.random()<dt*4){swing(a,0);a.acd=Math.max(a.acd,.32)}
   if(b.stun>0&&b.p.y>a.p.y+1.5&&a.ground&&d<3.5&&Math.random()<dt*4)jump(a);
   if(a.sk==='fluff'&&a.scd<=0&&a.stun<=0&&Math.random()<dt*5&&(A.some(c=>c!==a&&c.alive&&c.rush>0&&c.p.distanceTo(a.p)<6)||PJ.some(q=>q.kind==='hook'&&q.o!==a&&q.g.position.distanceTo(a.p)<6))||a.sk==='fluff'&&a.scd<=0&&a.stun<=0&&Math.random()<dt*5&&A.some(c=>c!==a&&c.alive&&(c.ptg===a&&c.pounce>0||c.charge>.25&&c.p.distanceTo(a.p)<4||c.lunge>0&&c.p.distanceTo(a.p)<4)))useSkill(a);
-  if(a.en>=100&&a.stun<=0&&Math.random()<dt*2&&A.some(c=>c!==a&&c.alive&&c.inv<=0&&c.p.distanceTo(a.p)<4.5))ult(a);
+  if(a.en>=100&&a.stun<=0&&Math.random()<dt*2&&foes(a,{pounce:12,ball:13,hook:13,blink:11,disc:9,yarn:11,rush:10,roar:8}[a.sk]||4.5).length)ult(a);
   if(a.sk==='disc'&&a.discQ&&a.discQ.st!=='back'&&(b.p.distanceTo(a.discQ.g.position)<3||a.discQ.st==='hover'&&Math.random()<dt*1.5))recallDisc(a);
   if(a.sk==='flurry'&&a.scd<=0&&a.stun<=0&&b.stun>0&&d<4.5&&Math.random()<dt*6)useSkill(a);
   if(a.scd<=0&&a.ground&&a.skCh<0&&Math.random()<dt*1.2){const dy=Math.abs(b.p.y-a.p.y),H=Math.random()<.5?Math.random()*.8:0;let near=0;A.forEach(c=>{if(c!==a&&c.alive&&c.inv<=0&&a.p.distanceTo(c.p)<5)near++});
@@ -566,7 +597,7 @@ function frame(now){
     if(a.desc>0){a.desc-=dt;const k=Math.max(0,a.desc/.5);a.p.y=a.spY+5*k*k;a.v.set(0,0,0);a.ground=false;if(Math.random()<.7)burst(a.p.x,a.p.y+.5,a.p.z,1,[a.col,'#ffffff'],1,1,0,.24,.35);if(a.desc<=0){a.p.y=a.spY;landShock(a)}continue}
     if(phase==='fight')a.en=Math.min(100,(a.en||0)+dt*1.5);
     if(a.ult>0){a.ult-=dt;ultTick(a,dt)}
-    if(a.bub>0){a.bubT=(a.bubT||0)-dt;if(a.bubT<=0)a.bub=0}a.frozen=Math.max(0,(a.frozen||0)-dt);
+    if(a.bub>0){a.bubT=(a.bubT||0)-dt;if(a.bubT<=0)a.bub=0}a.frozen=Math.max(0,(a.frozen||0)-dt);a.daze=Math.max(0,(a.daze||0)-dt);if(a.daze>0&&Math.random()<.35)burst(a.p.x+Math.cos(simT*8)*.6,a.p.y+2.4,a.p.z+Math.sin(simT*8)*.6,1,'#ffd600',.2,.3,0,.2,.3);
     if(a.stompT&&!a.ground&&a.v.y<0)a.v.y-=dt*30;
     a.blinkT=(a.blinkT||0)-dt;a.tangle=Math.max(0,(a.tangle||0)-dt);
     if(a.skCh>=0){if(a.stun>0||!a.alive||a.scd>0)a.skCh=-1;else{a.skCh+=dt;if(a.ai&&a.skCh>=a.skHold)skEnd(a)}}
@@ -591,18 +622,20 @@ function frame(now){
     else if(a.flurry>0){a.flurry-=dt;a.flTick-=dt;const t=a.flTg;a.v.set(0,0,0);a.swing=(Math.floor(now/45)%2)*.2;
       if(t&&t.alive&&t.inv<=0&&t.dash<=0){const fx=Math.sin(a.face),fz=Math.cos(a.face),kk=Math.min(1,12*dt);t.p.x+=(a.p.x+fx*1.3-t.p.x)*kk;t.p.z+=(a.p.z+fz*1.3-t.p.z)*kk;t.p.y+=(a.p.y-t.p.y)*kk;t.v.set(0,0,0);t.stun=Math.max(t.stun,.3);
         if(a.flTick<=0){a.flTick=.09;burst(t.p.x,t.p.y+1.1,t.p.z,4,['#ff8a65','#ffffff','#d32f2f'],4,3,6,.2,.25);if(!hit(a,t,2,0,0,'hold'))a.flurry=0}
-        if(a.flurry<=0&&t.alive&&t.inv<=0){if(!a.ground&&a.p.y>.5)hit(a,t,5,0,0,'spike');else hit(a,t,5,0,0,'pop');a.combo=0;a.acd=0;a.lastSw=-9;burst(t.p.x,t.p.y+1,t.p.z,14,['#ff8a65','#ffd36b','#ffffff'],7,4,10,.26,.4)}}
+        if(a.flurry<=0&&t.alive&&t.inv<=0){if(a.flUlt){a.flUlt=0;hit(a,t,8,0,0,'up')}else if(!a.ground&&a.p.y>.5)hit(a,t,5,0,0,'spike');else hit(a,t,5,0,0,'pop');a.combo=0;a.acd=0;a.lastSw=-9;burst(t.p.x,t.p.y+1,t.p.z,14,['#ff8a65','#ffd36b','#ffffff'],7,4,10,.26,.4)}}
       else a.flurry=0}
     else if(a.rush>0){a.rush-=dt;{const t=nearest(a,9);if(t&&Math.abs(t.p.y-a.p.y)<2&&!a.rushSet.has(t)){let df=Math.atan2(t.p.x-a.p.x,t.p.z-a.p.z)-a.face;df=Math.atan2(Math.sin(df),Math.cos(df));a.face+=Math.max(-3*dt,Math.min(3*dt,df))}}const fx=Math.sin(a.face),fz=Math.cos(a.face);a.v.x=fx*24;a.v.z=fz*24;if(a.ground)a.v.y=Math.max(a.v.y,0);
       if(a.ground&&a.gp===PL[0]&&(Math.abs(a.p.x+fx*1.5)>HX-1||Math.abs(a.p.z+fz*1.5)>HZ-1))a.rush=0;
       if(Math.random()<.9)burst(a.p.x,a.p.y+.3,a.p.z,1,['#ffffff','#bdbdbd'][Math.floor(Math.random()*2)],2,1.5,4,.22,.35);
-      for(const b of A){if(b===a||!b.alive||a.rushSet.has(b)||Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)>1.9*a.bigK||Math.abs(b.p.y-a.p.y)>2)continue;a.rushSet.add(b);const wr=b.roar>0;if(hit(a,b,a.rushD,a.rushK)&&wr)kz(a,b,'冲撞 撞断了大吼');if(a.rush<=0)break}
+      for(const b of A){if(b===a||!b.alive||a.rushSet.has(b)||Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)>1.9*a.bigK||Math.abs(b.p.y-a.p.y)>2)continue;a.rushSet.add(b);if(a.ult>0&&a.ultK==='rush'){if(hit(a,b,5,0,0,'hold'))a.carry.add(b);continue}const wr=b.roar>0;if(hit(a,b,a.rushD,a.rushK)&&wr)kz(a,b,'冲撞 撞断了大吼');if(a.rush<=0)break}
+      if(a.carry)for(const b of a.carry)if(b.alive&&b.inv<=0){b.p.x+=(a.p.x+fx*1.5-b.p.x)*Math.min(1,14*dt);b.p.z+=(a.p.z+fz*1.5-b.p.z)*Math.min(1,14*dt);b.v.set(0,0,0);b.stun=Math.max(b.stun,.4)}
       if(a.rush<=0){a.v.x*=.2;a.v.z*=.2}}
     else if(a.roar>0){a.roar-=dt;a.v.x*=Math.pow(.01,dt);a.v.z*=Math.pow(.01,dt);if(a.roar<=0)roarBlast(a)}
     else if(a.pounce>0){a.pounce-=dt;const t=a.ptg;
       if(t&&t.alive&&t.inv<=0){const hx=t.p.x-a.p.x,hz=t.p.z-a.p.z,hd=Math.hypot(hx,hz)||1,sp=Math.min(26,Math.max(10,hd/.25));a.v.x+=(hx/hd*sp-a.v.x)*Math.min(1,7*dt);a.v.z+=(hz/hd*sp-a.v.z)*Math.min(1,7*dt);a.face=Math.atan2(hx,hz)}
       if(Math.random()<.7)burst(a.p.x,a.p.y+.8,a.p.z,1,a.col,.5,.5,0,.35,.3);
-      for(const b of A){if(b!==a&&b.alive&&a.pounce>0&&b.inv<=0&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.8*a.bigK&&Math.abs(b.p.y-a.p.y)<2.2){a.pHit=b;const wr=b.roar>0;if(hit(a,b,14*(1+.5*(a.pPow||0)),12+4*(a.pPow||0))){if(wr)kz(a,b,'飞扑 打断了大吼');slam(a);a.v.x*=.2;a.v.z*=.2}else a.pounce=0;break}}}
+      for(const b of A){if(b!==a&&b.alive&&a.pounce>0&&b.inv<=0&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.8*a.bigK&&Math.abs(b.p.y-a.p.y)<2.2){a.pHit=b;const wr=b.roar>0;if(a.ult>0&&a.ultK==='pounce'){if(hit(a,b,8,0,0,'pop'))wave(b.p.x,b.p.y,b.p.z,2,'#fb8c00',.3);a.pounce=0;a.v.set(0,6,0);break}
+        if(hit(a,b,10*(1+.5*(a.pPow||0)),0,0,'pop')){if(wr)kz(a,b,'飞扑 打断了大吼');slam(a);a.v.x*=.2;a.v.z*=.2}else a.pounce=0;break}}}
     else if(a.stun<=0&&a.dash<=0&&a.fluff<=0){const sp=(a.charge>0||a.skCh>.12?4.5:8.5)*(a.ult>0?.6:1)*(a.ai?.72:1)*(a.nip>0?1.45:1)*(a.star>0?1.2:1)*(a.slow>0?.55:1),acc=a.ground?(ev==='ice'&&a.gp===PL[0]?3:28):9;
       a.v.x+=(mx*sp-a.v.x)*Math.min(1,acc*dt);a.v.z+=(mz*sp-a.v.z)*Math.min(1,acc*dt);
       if(Math.hypot(mx,mz)>.1){let df=Math.atan2(mx,mz)-a.face;df=Math.atan2(Math.sin(df),Math.cos(df));a.face+=df*Math.min(1,18*dt)}}
@@ -636,7 +669,7 @@ function frame(now){
         const sx=Math.cos(ry),sz=-Math.sin(ry);BL.push({o:q.o,x:P.x+sx*2.2,y:P.y-.6,z:P.z+sz*2.2,t:.18,c:['#1e88e5','#8fd8ff']},{o:q.o,x:P.x-sx*2.2,y:P.y-.6,z:P.z-sz*2.2,t:.36,c:['#43c94f','#ffd600']});S.remove(q.g);PJ.splice(i,1)}continue}
     if(q.kind==='disc'){const P=q.g.position,o=q.o;q.g.rotation.y+=dt*18;
       if(q.st==='out'){const st=26*dt;P.x+=q.dx*st;P.z+=q.dz*st;q.dist+=st;P.y=q.y;if(q.dist>=q.max)q.st='hover'}
-      else if(q.st==='hover'){q.life-=dt;P.y=q.y+Math.sin(now/120)*.15;if(q.life<=0){q.st='back';q.pull=false;q.hs=new Set()}}
+      else if(q.st==='hover'){q.life-=dt;P.y=q.y+Math.sin(now/120)*.15;if(q.life<=0){q.st='back';q.pull=!!q.ult;q.hs=new Set()}}
       else{const tx=o.p.x-P.x,ty=o.p.y+1.1-P.y,tz=o.p.z-P.z,l=Math.hypot(tx,ty,tz)||1,st=Math.min(l,30*dt);P.x+=tx/l*st;P.y+=ty/l*st;P.z+=tz/l*st;
         if(l<1.2||!o.alive){S.remove(q.g);PJ.splice(i,1);if(o.discQ===q)o.discQ=null;continue}}
       if(Math.random()<.6)burst(P.x,P.y,P.z,1,q.st==='back'&&q.pull?'#ffd36b':'#80cbc4',.4,.4,0,.2,.3);
@@ -669,7 +702,7 @@ function frame(now){
     let gone=q.life<=0;
     for(let k=TR.length-1;k>=0&&!gone;k--){const t=TR[k];if(t.o!==q.o&&Math.hypot(t.x-q.g.position.x,t.z-q.g.position.z)<1.1&&q.g.position.y-t.y<2.2){kz(q.o,t.o,'毛球 打掉了毛线');killTrap(k);gone=true}}
     for(const b of A){if(gone)break;if(b===q.o||!b.alive)continue;const dx=b.p.x-q.g.position.x,dz=b.p.z-q.g.position.z,dy=b.p.y+1-q.g.position.y,r=1.5*b.bigK*(1+.4*(q.pw||0));
-      if(dx*dx+dz*dz<r*r&&Math.abs(dy)<1.6*b.bigK){const ov=q.o.p;q.o.p=tmp2.set(q.g.position.x-vx*.1,b.p.y,q.g.position.z-vz*.1);const wp=b.pounce>0,wf=b.fluff>0;if(b.rush>0){q.o.p=ov;kz(b,q.o,'冲撞 撞碎了毛球');gone=true;break}if(b.roar>0){q.o.p=ov;kz(b,q.o,'大吼 把毛球吼没了');gone=true;break}if(hit(q.o,b,(wp?14:8)+7*(q.pw||0),(wp?4:10)+4*(q.pw||0),'ball')){b.slow=1.6;if(wp){b.pounce=0;b.stun=1;b.v.set(0,-4,0);kz(q.o,b,'毛球 把飞扑打下来了')}if(wf){b.fluff=0;b.stun=Math.max(b.stun,.8);kz(q.o,b,'毛球 打穿了炸毛')}}q.o.p=ov;gone=true}}
+      if(dx*dx+dz*dz<r*r&&Math.abs(dy)<1.6*b.bigK){const ov=q.o.p;q.o.p=tmp2.set(q.g.position.x-vx*.1,b.p.y,q.g.position.z-vz*.1);const wp=b.pounce>0,wf=b.fluff>0;if(q.ult){if(hit(q.o,b,4,0,'ball','hold')){b.slow=1.6;b.stun=Math.max(b.stun,.6)}q.o.p=ov;gone=true;break}if(b.rush>0){q.o.p=ov;kz(b,q.o,'冲撞 撞碎了毛球');gone=true;break}if(b.roar>0){q.o.p=ov;kz(b,q.o,'大吼 把毛球吼没了');gone=true;break}if(hit(q.o,b,(wp?14:8)+7*(q.pw||0),(wp?4:10)+4*(q.pw||0),'ball')){b.slow=1.6;if(wp){b.pounce=0;b.stun=1;b.v.set(0,-4,0);kz(q.o,b,'毛球 把飞扑打下来了')}if(wf){b.fluff=0;b.stun=Math.max(b.stun,.8);kz(q.o,b,'毛球 打穿了炸毛')}}q.o.p=ov;gone=true}}
     if(gone){const P=q.g.position;burst(P.x,P.y,P.z,18,['#b08968','#e8d3b5','#7a5638'],5,4,10,.24,.6);pow(P,1.4,'#d7b48a');S.remove(q.g);PJ.splice(i,1)}}
   for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(!a.alive||!b.alive)continue;const dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=Math.hypot(dx,dz),r=.55*(a.bigK+b.bigK);if(d<r&&d>0&&Math.abs(a.p.y-b.p.y)<1.5){const k=(r-d)/2/d;a.p.x-=dx*k;a.p.z-=dz*k;b.p.x+=dx*k;b.p.z+=dz*k}}
   for(let i=IT.length-1;i>=0;i--){const it=IT[i];
@@ -716,9 +749,9 @@ let hudS='',subS='';
 function hud(){const m=A[0];
   const s=[Math.floor((m.en||0)/4),m.fw,m.bub,!!m.discQ,Math.ceil(m.bomb),Math.ceil(m.star),m.lives,Math.ceil(m.hp),m.charge>.3?Math.round(pw(m.charge)*10):-1,m.ham,Math.ceil(m.nip),m.inv>0,Math.ceil(m.scd*4)].join();
   if(s!==hudS){hudS=s;const hs=$('hearts').children;for(let i=0;i<3;i++)hs[i].className=i<m.lives?'':'no';
-    $('hpfill').style.width=m.hp+'%';$('enfill').style.width=(m.en||0)+'%';$('enbar').classList.toggle('full',m.en>=100);$('bU').classList.toggle('ready',m.en>=100);$('hpfill').style.background=m.hp>50?'#4cd964':m.hp>25?'#ffc84a':'#ff5a5a';
+    $('hpfill').style.width=m.hp+'%';$('enfill').style.width=(m.en||0)+'%';$('enbar').classList.toggle('full',m.en>=100);$('bU').classList.toggle('ready',m.en>=100);$('bUn').textContent=UN[m.sk];$('hpfill').style.background=m.hp>50?'#4cd964':m.hp>25?'#ffc84a':'#ff5a5a';
     $('bSc').style.setProperty('--p',(m.scd/SK[m.sk].cd*100)+'%');
-    const b=[];if(!touchOn)b.push(SK[m.sk].name+(m.scd>0?' '+Math.ceil(m.scd):' 好了'));if(m.charge>.3)b.push('攒力 '+Math.round(pw(m.charge)*10)*10);if(m.skCh>.12)b.push(SK[m.sk].name+' 攒力 '+Math.round(skP(m.skCh)*10)*10);if(m.en>=100&&!touchOn)b.push('大招好了 按 F');if(m.discQ)b.push('飞盘 再按收回');if(m.fw>0)b.push('烟花 挥爪放');if(m.bub>0)b.push('泡泡 '+m.bub);if(m.bomb>0)b.push('炸弹 '+Math.ceil(m.bomb)+' 秒，挥爪扔');if(m.star>0)b.push('金铃铛 '+Math.ceil(m.star));if(m.ham>0)b.push('大锤 '+m.ham);if(m.nip>0)b.push('猫薄荷 '+Math.ceil(m.nip));if(m.inv>0&&phase==='fight')b.push('无敌中');$('buff').textContent=b.join('　')}
+    const b=[];if(!touchOn)b.push(SK[m.sk].name+(m.scd>0?' '+Math.ceil(m.scd):' 好了'));if(m.charge>.3)b.push('攒力 '+Math.round(pw(m.charge)*10)*10);if(m.skCh>.12)b.push(SK[m.sk].name+' 攒力 '+Math.round(skP(m.skCh)*10)*10);if(m.en>=100&&!touchOn)b.push(UN[m.sk]+' 好了 按 F');if(m.discQ)b.push('飞盘 再按收回');if(m.fw>0)b.push('烟花 挥爪放');if(m.bub>0)b.push('泡泡 '+m.bub);if(m.bomb>0)b.push('炸弹 '+Math.ceil(m.bomb)+' 秒，挥爪扔');if(m.star>0)b.push('金铃铛 '+Math.ceil(m.star));if(m.ham>0)b.push('大锤 '+m.ham);if(m.nip>0)b.push('猫薄荷 '+Math.ceil(m.nip));if(m.inv>0&&phase==='fight')b.push('无敌中');$('buff').textContent=b.join('　')}
   const t=phase==='warm'?'练习中，别的猫不动':'还活着 '+A.filter(a=>a.alive||a.rspT>0).length+' 只　'+Math.ceil(t0)+' 秒'+(ev?'':'　'+(evNext<6?'怪事快来了':''));if(t!==subS){subS=t;$('sub').textContent=t}}
 // camera: behind you, turned toward the nearest cat, pulls back when cats are far
 const camT=new THREE.Vector3(),camP=new THREE.Vector3(),tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let camD=14;
