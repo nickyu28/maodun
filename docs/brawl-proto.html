@@ -46,6 +46,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 #bS{width:76px;height:76px;right:calc(150px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));background:#fb8c00;font-size:22px}
 .tb .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0b1030cc var(--p,0%),transparent 0);pointer-events:none}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.sk b.ke{font-size:11px;color:#c62828;font-weight:800}
+#combo{position:fixed;right:5%;top:28%;font-size:50px;font-weight:900;color:#fff;text-align:center;line-height:1;text-shadow:0 4px 0 #c62828,0 8px 18px #000a;opacity:0;transition:opacity .35s;pointer-events:none}
+#combo small{display:block;font-size:17px;margin-top:6px;text-shadow:0 2px 0 #c62828,0 4px 10px #000a}
+#combo.pop{animation:pop .18s ease-out}@keyframes pop{0%{transform:scale(1.45)}100%{transform:scale(1)}}
+#kz{position:fixed;top:22%;left:0;right:0;text-align:center;font-size:24px;font-weight:900;color:#ffd36b;text-shadow:0 3px 0 #6a1b9a,0 6px 14px #000b;opacity:0;transition:opacity .3s;pointer-events:none}
 .card .sk{margin:0;min-height:0;background:#f1f3f9;border:3px solid transparent;border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#222;font:inherit;font-size:15px;font-weight:800}
 .card .sk.on{border-color:#fb8c00;background:#fff3e0}
 .sk svg{width:46px;height:46px}
@@ -60,7 +65,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="me"><div id="hearts"><span></span><span></span><span></span></div><div id="hpbar"><div id="hpfill"></div></div><span id="buff"></span></div><div id="sub">还活着 4 只　240 秒</div><div id="ev" hidden></div></div>
-<div id="feed"></div><div id="big"></div>
+<div id="feed"></div><div id="combo"></div><div id="kz"></div><div id="big"></div>
 <div id="coach" hidden><h2>先练一下，别的猫还没开打</h2><div class="t" id="t0"><i></i><span></span></div><div class="t" id="t1"><i></i><span></span></div><div class="t" id="t2"><i></i><span></span></div><div class="t" id="t3"><i></i><span></span></div><div class="t" id="t4"><i></i><span></span></div><button id="skip">不练了，开打</button></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="lhint">左半边屏幕按住拖动就能走</div>
@@ -72,9 +77,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 <p>掉出台子或者血到 0，少一条命。每只 3 条命，最后活着的赢。</p>
 <p>打得正热闹的地方会掉道具：鱼、猫薄荷、大锤、炸弹、金铃铛，有光柱的就是，碰到就捡。</p>
 <p>每过一阵会来个怪事，比如低重力、刮大风。</p>
+<p>连着打伤害越打越高。地上第三爪把猫挑飞，跳起来接着打，空中第三爪把它打出去。冲刺能马上接下一爪。</p>
 <p>攒力打会冲出去，还会自己瞄准最近的猫。</p>
+<p>技能互相克，每个克两个、怕两个。</p>
 <p>灵感来自任天堂的大乱斗。</p>
-<p style="border:0;margin-bottom:0;text-align:center;font-weight:800">选一个技能</p><div class="pick"><button class="sk" data-k="pounce"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40 Q18 4 40 20" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linecap="round"/><path d="M33 12 L41 20 L31 25" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="39" r="5" fill="#4a4f5c"/><circle cx="31" cy="32" r="2.6" fill="#4a4f5c"/><circle cx="38" cy="30" r="2.6" fill="#4a4f5c"/><circle cx="45" cy="32" r="2.6" fill="#4a4f5c"/></svg>飞扑<span>自动扑向最近的猫，砸一圈</span></button><button class="sk" data-k="ball"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 18h7M0 26h8M3 34h6" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="25" r="14" fill="#b08968"/><path d="M18 21q5-6 10 0t10 0M17 29q5-6 10 0t10 0" stroke="#7a5638" stroke-width="2.5" fill="none"/></svg>毛球<span>会拐弯，打中变慢</span></button><button class="sk" data-k="roar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 19 L7 7 L14 14 Z M23 19 L21 7 L14 14 Z" fill="#ff9f43"/><circle cx="14" cy="24" r="10" fill="#ff9f43"/><circle cx="10" cy="21" r="1.6" fill="#222"/><circle cx="18" cy="21" r="1.6" fill="#222"/><ellipse cx="14" cy="28" rx="3.5" ry="3" fill="#5a2a00"/><path d="M28 17q5 7 0 14M34 11q8 13 0 26M40 5q11 19 0 38" stroke="#e53935" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>大吼<span>憋一下再吼开身边的猫</span></button></div>
+<p style="border:0;margin-bottom:0;text-align:center;font-weight:800">选一个技能</p><div class="pick"><button class="sk" data-k="pounce"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40 Q18 4 40 20" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linecap="round"/><path d="M33 12 L41 20 L31 25" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="39" r="5" fill="#4a4f5c"/><circle cx="31" cy="32" r="2.6" fill="#4a4f5c"/><circle cx="38" cy="30" r="2.6" fill="#4a4f5c"/><circle cx="45" cy="32" r="2.6" fill="#4a4f5c"/></svg>飞扑<span>扑过去砸一圈</span><b class="ke">克 大吼 勾爪</b></button><button class="sk" data-k="ball"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 18h7M0 26h8M3 34h6" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="25" r="14" fill="#b08968"/><path d="M18 21q5-6 10 0t10 0M17 29q5-6 10 0t10 0" stroke="#7a5638" stroke-width="2.5" fill="none"/></svg>毛球<span>会拐弯，打中变慢</span><b class="ke">克 飞扑 炸毛</b></button><button class="sk" data-k="roar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 19 L7 7 L14 14 Z M23 19 L21 7 L14 14 Z" fill="#ff9f43"/><circle cx="14" cy="24" r="10" fill="#ff9f43"/><circle cx="10" cy="21" r="1.6" fill="#222"/><circle cx="18" cy="21" r="1.6" fill="#222"/><ellipse cx="14" cy="28" rx="3.5" ry="3" fill="#5a2a00"/><path d="M28 17q5 7 0 14M34 11q8 13 0 26M40 5q11 19 0 38" stroke="#e53935" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>大吼<span>憋一下吼飞身边的猫</span><b class="ke">克 毛球 炸毛</b></button><button class="sk" data-k="fluff"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L28 13 L38 7 L35 18 L45 20 L36 27 L43 36 L32 35 L30 45 L24 37 L18 45 L16 35 L5 36 L12 27 L3 20 L13 18 L10 7 L20 13Z" fill="#ffd36b" stroke="#c98f10" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="9" fill="#e8913a"/><circle cx="21" cy="24" r="1.7" fill="#222"/><circle cx="27" cy="24" r="1.7" fill="#222"/></svg>炸毛<span>毛竖起来，近身打你的被弹飞</span><b class="ke">克 飞扑 勾爪</b></button><button class="sk" data-k="hook"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 7 Q13 12 23 9" stroke="#8d6e63" stroke-width="3" fill="none" stroke-dasharray="3 3"/><path d="M23 9 L29 15" stroke="#607d8b" stroke-width="4" stroke-linecap="round"/><path d="M29 15 C41 21 41 38 28 40 C19 41 15 33 20 27" fill="none" stroke="#607d8b" stroke-width="5" stroke-linecap="round"/><path d="M21 25 L13 30 L23 33Z" fill="#607d8b"/></svg>勾爪<span>把远处的猫拽过来接着打</span><b class="ke">克 毛球 大吼</b></button></div>
 <button id="go">开始</button>
 </div></div>
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT">你赢了</h1><p id="endP"></p><div class="row"><button id="again">再来一局</button><button id="chg" class="gray">换技能</button></div></div></div>
@@ -132,13 +139,14 @@ function makeCat(col,me){
   // hammer held when buffed
   const ham=new THREE.Group();const hh=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.1,6),M('#8a5a2e'));hh.rotation.x=Math.PI/2;hh.position.z=.4;ham.add(hh);
   const hd=new THREE.Mesh(new THREE.BoxGeometry(.7,.5,.5),M('#9aa3ad'));hd.position.z=.95;ham.add(hd);ham.position.set(.55,1,.3);ham.visible=false;g.add(ham);
+  const spk=new THREE.Group();for(let i=0;i<14;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.16,.7,5),M('#ffd36b'));const u=i*2.4,w=Math.acos(1-2*(i+.5)/14);const v=new THREE.Vector3(Math.sin(w)*Math.cos(u),Math.cos(w),Math.sin(w)*Math.sin(u));c.position.copy(v).multiplyScalar(.95);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);spk.add(c)}spk.position.y=1;spk.visible=false;g.add(spk);
   const bombH=ITEMS.bomb.make();bombH.scale.setScalar(.75);bombH.position.y=2.55;bombH.visible=false;g.add(bombH);
   let mark=null;if(me){mark=new THREE.Mesh(new THREE.ConeGeometry(.28,.45,4),new THREE.MeshBasicMaterial({color:'#ffd36b'}));mark.rotation.x=Math.PI;mark.position.y=3.75;g.add(mark)}
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.75,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;
   const lab=document.createElement('canvas');lab.width=256;lab.height=96;
   const tex=new THREE.CanvasTexture(lab);const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));spr.scale.set(2.6,.975,1);spr.position.y=2.9;spr.renderOrder=2;g.add(spr);
   S.add(g);S.add(sh);
-  return {g,bm,paw,pm,tail,sh,lab,tex,ham,mark,bombH};
+  return {g,bm,paw,pm,tail,sh,lab,tex,ham,mark,bombH,spk};
 }
 function drawLabel(a){
   const x=a.m.lab.getContext('2d');x.clearRect(0,0,256,96);
@@ -178,14 +186,15 @@ const ITEMS={
     const sp=new THREE.Mesh(new THREE.SphereGeometry(.12,6,4),new THREE.MeshBasicMaterial({color:'#ffd24a'}));sp.position.y=.75;g.add(sp);g.sp=sp;
     const hl=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),L('#8892a6'));hl.position.set(-.18,.2,.33);g.add(hl);return g}},
 };
-const SK={pounce:{name:'飞扑',cd:5},ball:{name:'毛球',cd:2.6},roar:{name:'大吼',cd:8}},SKK=Object.keys(SK);
+const SK={pounce:{name:'飞扑',cd:5},ball:{name:'毛球',cd:2.6},roar:{name:'大吼',cd:8},fluff:{name:'炸毛',cd:4.5},hook:{name:'勾爪',cd:5}},SKK=Object.keys(SK);
 let mySk='pounce';try{const v=localStorage.getItem('brawl_sk');if(SK[v])mySk=v}catch(e){}
 function drawPick(){document.querySelectorAll('.sk').forEach(b=>b.classList.toggle('on',b.dataset.k===mySk));$('bSn').textContent=SK[mySk].name}
 document.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{mySk=b.dataset.k;try{localStorage.setItem('brawl_sk',mySk)}catch(e){}drawPick()});
 drawPick();
 const CH=.6,pw=c=>c>.3?Math.min(1,(c-.3)/CH):0;
+const hookMat=L('#607d8b'),ropeGeo=new THREE.BoxGeometry(.07,.07,1),ropeMat=L('#8d6e63');
 const PJ=[],ballGeo=new THREE.SphereGeometry(.46,12,10),ballMat=L('#b08968'),tuftMat=L('#7a5638');
-function skillTarget(a){return nearest(a,a.sk==='pounce'?12:15)}
+function skillTarget(a){return nearest(a,a.sk==='pounce'?12:a.sk==='hook'?14:15)}
 function useSkill(a){
   if(!a.alive||a.scd>0||a.stun>0||a.roar>0||phase==='count')return;
   a.scd=SK[a.sk].cd;if(a===A[0])done(4);
@@ -199,11 +208,18 @@ function useSkill(a){
     for(let i=0;i<9;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.34),i%2?tuftMat:ballMat);const u=i*2.4,w=Math.acos(1-2*(i+.5)/9);t.position.set(Math.sin(w)*Math.cos(u)*.46,Math.cos(w)*.46,Math.sin(w)*Math.sin(u)*.46);t.lookAt(0,0,0);g.add(t)}
     g.position.set(a.p.x+dx*1,a.p.y+1.2,a.p.z+dz*1);S.add(g);PJ.push({g,o:a,tg,dir:Math.atan2(dx,dz),sp:18,y:a.p.y+1.2,life:1.3});a.swing=.2;
     burst(a.p.x+dx,a.p.y+1.3,a.p.z+dz,6,['#b08968','#e8d3b5'],2.5,1.5,4,.2,.35)}
+  else if(a.sk==='fluff'){a.fluff=.65;a.v.x*=.2;a.v.z*=.2;wave(a.p.x,a.p.y,a.p.z,1.8,'#ffd36b',.25);burst(a.p.x,a.p.y+1,a.p.z,10,['#ffd36b','#ffffff'],3,2,0,.2,.3)}
+  else if(a.sk==='hook'){const g=new THREE.Group();const hb=new THREE.Mesh(new THREE.BoxGeometry(.34,.34,.42),hookMat);g.add(hb);
+    for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,6),hookMat);c.position.set(sx*.2,0,.3);c.rotation.x=Math.PI/2;c.rotation.z=-sx*.5;g.add(c)}
+    const r=new THREE.Mesh(ropeGeo,ropeMat);g.position.set(a.p.x+dx,a.p.y+1.1,a.p.z+dz);g.rotation.y=Math.atan2(dx,dz);S.add(g);S.add(r);
+    PJ.push({kind:'hook',g,r,o:a,dx,dz,y:a.p.y+1.1,life:.46});a.swing=.2}
   else{a.roar=.35;a.v.x*=.3;a.v.z*=.3;wave(a.p.x,a.p.y,a.p.z,4.5,'#ff7043',.35,false)}// wind-up shows the reach
 }
 function roarBlast(a){a.roar=0;if(!a.alive)return;wave(a.p.x,a.p.y,a.p.z,4.5,'#ff7043',.4);wave(a.p.x,a.p.y,a.p.z,2.6,'#ffd36b',.3);if(a===A[0])shake=Math.max(shake,.25);
   for(let k=0;k<24;k++){const ang=k/24*6.28;burst(a.p.x+Math.cos(ang)*.8,a.p.y+1.2,a.p.z+Math.sin(ang)*.8,1,k%2?'#ffd36b':'#ffffff',0,0,0,.25,.35);const q=pD[(pI-1)%PN];q.vx=Math.cos(ang)*13;q.vz=Math.sin(ang)*13;q.vy=1}
-  A.forEach(b=>{if(b!==a&&b.alive&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<4.5*a.bigK&&Math.abs(b.p.y-a.p.y)<3)hit(a,b,4,9,true)})}
+  for(const q of PJ)if(!q.kind&&q.o!==a&&q.life>0&&Math.hypot(q.g.position.x-a.p.x,q.g.position.z-a.p.z)<6){q.life=0;kz(a,q.o,'大吼 把毛球吼没了')}
+  A.forEach(b=>{if(b!==a&&b.alive&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<4.5*a.bigK&&Math.abs(b.p.y-a.p.y)<3){if(b.pounce>0){kz(b,a,'飞扑 跳过了大吼');return}const f=b.fluff>0;if(hit(a,b,4,9,'roar')&&f){b.fluff=0;kz(a,b,'大吼 吼穿了炸毛')}}})}
+function pullTo(b,o){const tx=o.p.x+Math.sin(o.face)*1.6,tz=o.p.z+Math.cos(o.face)*1.6,T=.22;b.v.set((tx-b.p.x)/T,(o.p.y-b.p.y)/T+3.5,(tz-b.p.z)/T);b.pullT=T;b.stun=Math.max(b.stun,.9);b.ground=false;b.pounce=0;b.lunge=0;b.roar=0}
 function slam(a){a.pounce=0;const x=a.p.x,y=a.p.y,z=a.p.z;pow(a.p,2.6,'#ff8a3d');wave(x,y,z,3.4,'#ff8a3d',.4);if(a===A[0])shake=Math.max(shake,.35);
   burst(x,y+.2,z,22,['#d9c7a0','#a98b5f','#ffffff'],7,6,22,.3,.6);
   A.forEach(b=>{if(b!==a&&b.alive&&b!==a.pHit&&Math.hypot(b.p.x-x,b.p.z-z)<3.4*a.bigK&&Math.abs(b.p.y-y)<2.2)hit(a,b,8,9)})}
@@ -238,7 +254,7 @@ function pick(a,it){const P=a.p;burst(P.x,P.y+1,P.z,14,[ICOL[it.kind],'#ffffff']
 function boom(o,x,y,z,self){pow({x,y:y-.5,z},3.4,'#ff5a1f');wave(x,y,z,4.5,'#ff5a1f',.45);wave(x,y,z,2.8,'#ffd24a',.35);shake=Math.max(shake,.5);
   burst(x,y+.5,z,34,['#ff5a1f','#ffd24a','#3a3a3a','#ffffff'],10,8,18,.32,.7);
   if(self&&o.alive){o.hp=Math.max(0,o.hp-15);o.v.set((Math.random()-.5)*10,15,(Math.random()-.5)*10);o.stun=.6;o.ground=false;o.m.bm.emissive.copy(red);o.flash=.14;drawLabel(o);if(o.hp<=0)loseLife(o,o.last)}
-  const ov=o.p;o.p=tmp2.set(x,y-1,z);A.forEach(b=>{if(b.alive&&b!==o&&Math.hypot(b.p.x-x,b.p.z-z)<4.5&&Math.abs(b.p.y-y)<3)hit(o,b,16,14,true)});o.p=ov}
+  const ov=o.p;o.p=tmp2.set(x,y-1,z);A.forEach(b=>{if(b.alive&&b!==o&&Math.hypot(b.p.x-x,b.p.z-z)<4.5&&Math.abs(b.p.y-y)<3)hit(o,b,16,14,'bomb')});o.p=ov}
 function throwBomb(a){const tg=nearest(a,12);let tx=a.p.x+Math.sin(a.face)*8,tz=a.p.z+Math.cos(a.face)*8,ty=a.p.y;if(tg){tx=tg.p.x;tz=tg.p.z;ty=tg.p.y;a.face=Math.atan2(tx-a.p.x,tz-a.p.z)}
   const g=ITEMS.bomb.make();g.position.set(a.p.x,a.p.y+2,a.p.z);S.add(g);const T=.6;PJ.push({kind:'bomb',g,o:a,v:new THREE.Vector3((tx-a.p.x)/T,(ty-a.p.y-2+.5*20*T*T)/T,(tz-a.p.z)/T),life:2});a.bomb=0;a.swing=.2;a.acd=.4}
 function say(a,s){if(a===A[0])feed('你'+s);}
@@ -262,11 +278,11 @@ let bigTT=0;function bigText(s){$('big').textContent=s;$('big').style.opacity=1;
 // game state
 const DEF=[['你','#2f8cff',0],['橘子','#ff9f43',1],['煤球','#4a4f5c',1],['奶盖','#f5ead6',1]];
 const SPAWN=[[-8,0,5],[8,0,-5],[8,0,5],[-8,0,-5]];
-let cntShown=0,A=[],t0,over=false,yaw=0,feedT=0,manualT=0,shake=0,phase='warm',cnt=0,firstGame=true,simT=0;
+let hs=0,kzT=0,cntShown=0,A=[],t0,over=false,yaw=0,feedT=0,manualT=0,shake=0,phase='warm',cnt=0,firstGame=true,simT=0;
 const TS=.82;// whole game a bit slower
 function start(){
   A.forEach(a=>{S.remove(a.m.g);S.remove(a.m.sh)});clearItems();PJ.forEach(q=>S.remove(q.g));PJ.length=0;if(ev)endEvent();evNext=28;itemT=3.5;
-  A=DEF.map((d,i)=>{const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2]),p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?SKK[Math.floor(Math.random()*3)]:mySk,scd:0,roar:0,slow:0,bomb:0,star:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
+  A=DEF.map((d,i)=>{const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2]),p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?SKK[Math.floor(Math.random()*SKK.length)]:mySk,scd:0,roar:0,slow:0,bomb:0,star:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
     a.face=Math.atan2(-a.p.x,-a.p.z);drawLabel(a);return a});
   yaw=A[0].face;camT.copy(A[0].p);t0=240;over=false;$('end').hidden=true;hudS='';
   if(firstGame){phase='warm';tasks=[0,0,0,0,0];$('coach').hidden=false;drawCoach()}else{phase='count';cnt=3;cntShown=0;$('coach').hidden=true}
@@ -280,12 +296,12 @@ function drawCoach(){let cur=tasks.indexOf(0);for(let i=0;i<5;i++){const e=$('t'
   $('lhint').style.display=touch&&phase==='warm'&&cur===0?'block':'none';
   if(cur<0&&phase==='warm')setTimeout(()=>{if(phase==='warm')goCount()},500)}
 function done(i){if(phase==='warm'&&!tasks[i]){tasks[i]=1;drawCoach()}}
-function goCount(){phase='count';cnt=3;cntShown=0;$('coach').hidden=true;firstGame=false;['bA','bJ','bD','bS'].forEach(i=>$(i).classList.remove('pulse'));$('lhint').style.display='none'}
+function goCount(){phase='count';A.forEach(a=>{a.charge=-1;a.v.x=a.v.z=0});cnt=3;cntShown=0;$('coach').hidden=true;firstGame=false;['bA','bJ','bD','bS'].forEach(i=>$(i).classList.remove('pulse'));$('lhint').style.display='none'}
 $('skip').onclick=goCount;
 function safeSpot(a){let best=null,bs=-1;for(let i=0;i<40;i++){const p=Math.random()<.7?PL[0]:PL[1+Math.floor(Math.random()*(PL.length-1))],m=p===PL[0]?4.5:1.2;
   const x=p[0]+(Math.random()-.5)*(p[3]-2*m),z=p[2]+(Math.random()-.5)*(p[4]-2*m);let d=99;for(const b of A)if(b!==a&&b.alive)d=Math.min(d,Math.hypot(b.p.x-x,b.p.z-z)+Math.abs(b.p.y-p[1])*.5);
   if(d>bs){bs=d;best=[x,p[1],z]}}return best}
-function respawn(a){const sp=safeSpot(a);a.p.set(sp[0],sp[1]+10,sp[2]);a.v.set(0,0,0);a.hp=100;a.inv=3.5;a.stun=0;a.charge=-1;a.jumps=2;a.ham=0;a.nip=0;a.pounce=0;a.lunge=0;a.roar=0;a.slow=0;a.bomb=0;a.star=0;drawLabel(a)}
+function respawn(a){const sp=safeSpot(a);a.p.set(sp[0],sp[1]+10,sp[2]);a.v.set(0,0,0);a.hp=100;a.inv=3.5;a.stun=0;a.charge=-1;a.jumps=2;a.ham=0;a.nip=0;a.pounce=0;a.lunge=0;a.roar=0;a.slow=0;a.bomb=0;a.star=0;a.fluff=0;a.pullT=0;a.cmb=0;drawLabel(a)}
 function loseLife(a,by){
   a.lives--;if(by&&by!==a&&by.alive)by.ko++;
   if(by&&by!==a)feed(by.name==='你'?'把 '+a.name+' 打飞了':a.name==='你'?'被 '+by.name+' 打飞了':by.name+' 把 '+a.name+' 打飞了');
@@ -304,16 +320,27 @@ function check(){
     $('end').hidden=false;bA.classList.remove('on');
   }
 }
-function hit(a,b,dmg,kb,blast){
-  if(phase!=='fight'||b.inv>0||b.dash>0||b.star>0||!b.alive)return;
+function kz(w,l,msg){burst(w.p.x,w.p.y+1.4,w.p.z,12,['#ffd36b','#ce93d8','#ffffff'],5,4,6,.24,.5);if(w===A[0]||l===A[0]){const e=$('kz');e.textContent='克制　'+msg;e.style.opacity=1;kzT=1.5}}
+function reflect(f,att){f.fluff=0;att.pounce=0;att.lunge=0;att.roar=0;const P=f.p;burst(P.x,P.y+1,P.z,20,['#ffd36b','#ffffff','#c98f10'],8,5,8,.24,.5);wave(P.x,P.y,P.z,2.6,'#ffd36b',.35);
+  kz(f,att,'炸毛 弹飞了'+(att.ptg?'飞扑':'近身打'));hit(f,att,10,0,'refl','up')}
+function showCombo(n){const e=$('combo');e.innerHTML=n+' 连<small>伤害 +'+Math.round(8*Math.min(n-1,10))+'%</small>';e.style.opacity=1;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+function hit(a,b,dmg,kb,src,mode){
+  if(phase!=='fight'||b.inv>0||b.dash>0||b.star>0||!b.alive)return false;
+  if(b.fluff>0&&!src&&a!==b){reflect(b,a);return false}
+  if(a!==b){if(a.cmbTg===b&&a.cmbT>0)a.cmb++;else a.cmb=1;a.cmbTg=b;a.cmbT=1.2;dmg*=1+.08*Math.min(a.cmb-1,10);if(a===A[0]&&a.cmb>=2)showCombo(a.cmb)}
   b.hp=Math.max(0,b.hp-dmg);b.last=a;
   let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-  const k=kb*(1+(100-b.hp)/80);
-  b.v.set(dx*k,6+k*.45,dz*k);b.stun=.3+k*.02;b.ground=false;b.charge=-1;
+  let k=kb*(1+(100-b.hp)/80)*(1+.05*Math.min((a.cmb||1)-1,10));
+  if(mode==='up'){b.v.set(dx*1.5,14,dz*1.5);b.stun=.8;k=6}
+  else if(mode==='juggle'){b.v.set(dx*2.5,9,dz*2.5);b.stun=.55;k=4}
+  else{b.v.set(dx*k,6+k*.45,dz*k);b.stun=.3+k*.02}
+  b.ground=false;b.charge=-1;
   b.m.bm.emissive.copy(red);b.flash=.14;b.roar=0;
   burst(b.p.x,b.p.y+1.1,b.p.z,k>14?14:7,k>14?['#ffd36b','#ff8a3d','#ffffff']:['#fff6a0','#ffffff'],k>14?7:4.5,4,14,.2,.35);
-  const big=k>14?2:1;if(!blast)pow(b.p,big);if(a===A[0]||b===A[0])shake=Math.max(shake,big>1?.35:.15);
-  drawLabel(b);if(b.hp<=0)loseLife(b,a);
+  const big=k>14?2:1;if(!src)pow(b.p,big);if(a===A[0]||b===A[0]){shake=Math.max(shake,big>1?.35:.15);hs=Math.max(hs,big>1?.09:.05)}
+  if(b.inT>0)b.inN++;else b.inN=1;b.inT=1.2;
+  if(b.inN>=9&&b.hp>0){b.inN=0;b.inv=.7;wave(b.p.x,b.p.y,b.p.z,2,'#ffffff',.3);if(b===A[0])feed('挣开了')}
+  drawLabel(b);if(b.hp<=0)loseLife(b,a);return true
 }
 function nearest(a,maxD){let best=null,bd=maxD;A.forEach(b=>{if(b===a||!b.alive)return;const d=Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)+Math.abs(b.p.y-a.p.y)*.5;if(d<bd){bd=d;best=b}});return best}
 function swing(a,power){
@@ -323,15 +350,18 @@ function swing(a,power){
   const tg=nearest(a,(power>0?7:4.5)*a.bigK);if(tg&&Math.abs(tg.p.y-a.p.y)<2.2)a.face=Math.atan2(tg.p.x-a.p.x,tg.p.z-a.p.z);
   let dmg,kb;
   if(power>0){dmg=8+power*9;kb=7+power*8;a.acd=.5;a.combo=0}
-  else{a.combo=simT-a.lastSw<.6?a.combo+1:1;a.lastSw=simT;if(a.combo>=3){dmg=6;kb=8;a.acd=.7;a.combo=0;a.step=2.2}else{dmg=4;kb=3;a.acd=.26;a.step=1.2}}
+  let mode=0;const air=!a.ground;if(air)a.v.y=Math.max(a.v.y,5);
+  if(power<=0){a.combo=simT-a.lastSw<.75?a.combo+1:1;a.lastSw=simT;
+    if(a.combo>=3){a.combo=0;a.acd=.55;dmg=6;if(air){kb=10;a.step=.8}else{kb=3;mode='up';a.step=1.4}}
+    else{dmg=4;kb=3;a.acd=.24;a.step=air?.6:1.2;if(air)mode='juggle'}}
   const hm=a.ham>0;if(hm){kb*=1.8;dmg+=6}if(a.nip>0)dmg*=1.3;const reach=(hm?4.2:3.2)*a.bigK;
   const fx=Math.sin(a.face),fz=Math.cos(a.face);let any=false;a.hitSet=new Set();
   A.forEach(b=>{if(b===a||!b.alive)return;const dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,dy=b.p.y-a.p.y,d=Math.hypot(dx,dz);
-    if(d<reach&&Math.abs(dy)<2*a.bigK&&(dx*fx+dz*fz)/(d||1)>0){a.hitSet.add(b);if(phase==='fight'){hit(a,b,dmg,kb);any=true}}});
+    if(d<reach&&Math.abs(dy)<2*a.bigK&&(dx*fx+dz*fz)/(d||1)>0){a.hitSet.add(b);if(phase==='fight'&&hit(a,b,dmg,kb,0,mode))any=true}});
   {
     let Ld=power>0?2.5+3.5*power:a.step;
     if(a.ground&&a.gp===PL[0])for(let k=0;k<8;k++){const ex=a.p.x+fx*Ld,ez=a.p.z+fz*Ld;if(Math.abs(ex)<HX-1&&Math.abs(ez)<HZ-1)break;Ld*=.8}
-    const lt=power>0?.16:.1;a.lunge=lt;a.lv=Ld/lt;a.lD=dmg;a.lK=kb;a.lHam=hm}
+    const lt=power>0?.16:.1;a.lunge=lt;a.lv=Ld/lt;a.lD=dmg;a.lK=kb;a.lHam=hm;a.lMode=mode}
   if(hm&&any)a.ham--;
 }
 function jump(a){if(a.stun>0){a.jbuf=.35;return}if(a.jumps<=0)return;
@@ -339,15 +369,15 @@ function jump(a){if(a.stun>0){a.jbuf=.35;return}if(a.jumps<=0)return;
   if(a===A[0]&&!a.ground&&!coy)done(2);a.v.y=a.ground||coy?13:11;a.jumps--;a.ground=false;a.gp=null;a.jbuf=0}
 function dodge(a){if(a.dcd>0||a.stun>0)return;if(!a.ground){if(a.airDash)return;a.airDash=1}
   let dx=Math.sin(a.face),dz=Math.cos(a.face);if(!a.ai&&Math.hypot(a.inX||0,a.inZ||0)>.3){const l=Math.hypot(a.inX,a.inZ);dx=a.inX/l;dz=a.inZ/l;a.face=Math.atan2(dx,dz)}
-  a.dash=.3;a.dcd=1.1;const s=a.ai?19:24;a.v.x=dx*s;a.v.z=dz*s;a.v.y=a.ground?Math.max(a.v.y,0):Math.max(a.v.y,7);
+  a.dash=.3;a.dcd=1.1;a.acd=0;a.lunge=0;if(a.charge>=0)a.charge=-1;const s=a.ai?19:24;a.v.x=dx*s;a.v.z=dz*s;a.v.y=a.ground?Math.max(a.v.y,0):Math.max(a.v.y,7);
   burst(a.p.x,a.p.y+.4,a.p.z,8,['#ffffff',a.col],3,2,6,.2,.35)}
 // input
 const K={};let drag=null,stickV={x:0,y:0};
-const canAct=()=>!over&&$('intro').hidden;
+const canAct=()=>!over&&$('intro').hidden&&phase!=='count';
 addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code==='Space'){e.preventDefault();if(canAct())jump(A[0])}if(e.code==='KeyQ'&&canAct())dodge(A[0]);if((e.code==='KeyR'||e.code==='KeyK')&&canAct())useSkill(A[0]);if(e.code==='KeyE'||e.code==='KeyJ')atkStart()});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code==='KeyE'||e.code==='KeyJ')atkEnd()});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;atkEnd()});
-function atkStart(){const a=A[0];if(canAct()&&a.alive&&a.stun<=0&&a.acd<=0&&a.charge<0)a.charge=0}
+function atkStart(){const a=A[0];if(!canAct()||!a.alive)return;if(a.stun<=0&&a.acd<=0&&a.charge<0)a.charge=0;else a.abuf=.35}
 function atkEnd(){const a=A[0];if(a&&a.charge>=0){swing(a,pw(a.charge));a.charge=-1}}
 const cv=$('c'),st=$('stick'),kn=$('knob');let sid=null,sx=0,sy=0;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -401,8 +431,11 @@ function aiTick(a,dt){
   if(a.jumps===1&&!a.ground&&a.v.y<1&&b.p.y>a.p.y+1.5&&Math.random()<.1)jump(a);
   if(d<2.4*a.bigK&&Math.abs(b.p.y-a.p.y)<1.6&&a.acd<=0&&a.stun<=0&&a.charge<0&&Math.random()<dt*2.2){a.charge=0;a.hold=Math.random()<.3?.5+Math.random()*.5:0}
   if(a.charge>=0&&a.charge>=a.hold){swing(a,a.hold>0?pw(a.charge):0);a.charge=-1;a.acd=Math.max(a.acd,.5+Math.random()*.4)}
+  if(b.stun>0&&d<2.8*a.bigK&&Math.abs(b.p.y-a.p.y)<2&&a.acd<=0&&a.stun<=0&&a.charge<0&&Math.random()<dt*4){swing(a,0);a.acd=Math.max(a.acd,.32)}
+  if(b.stun>0&&b.p.y>a.p.y+1.5&&a.ground&&d<3.5&&Math.random()<dt*4)jump(a);
+  if(a.sk==='fluff'&&a.scd<=0&&a.stun<=0&&Math.random()<dt*5&&A.some(c=>c!==a&&c.alive&&(c.ptg===a&&c.pounce>0||c.charge>.25&&c.p.distanceTo(a.p)<4||c.lunge>0&&c.p.distanceTo(a.p)<4)))useSkill(a);
   if(a.scd<=0&&a.ground&&Math.random()<dt*1.2){let near=0;A.forEach(c=>{if(c!==a&&c.alive&&c.inv<=0&&a.p.distanceTo(c.p)<5)near++});
-    if(a.sk==='ball'&&d>4&&d<15||a.sk==='pounce'&&d>3.5&&d<11||a.sk==='roar'&&(near>=2||d<2.5&&a.hp<40))useSkill(a)}
+    if(a.sk==='ball'&&d>4&&d<15||a.sk==='pounce'&&d>3.5&&d<11||a.sk==='roar'&&(near>=2||d<2.5&&a.hp<40)||a.sk==='hook'&&d>4&&d<13)useSkill(a)}
   if(b.charge>.4&&d<3&&Math.random()<.02){a.face=Math.atan2(-dx,-dz);dodge(a)}
 }
 // loop
@@ -412,7 +445,9 @@ function frame(now){
   const raw=(now-last)/1000;last=now;
   // drop resolution if frames are slow
   if($('intro').hidden&&raw<.5){fAcc+=raw;fN++;fT+=raw;if(fT>1.5){const avg=fAcc/fN;if(avg>.024&&dpr>.75){dpr=Math.max(.75,dpr-.25);R.setPixelRatio(dpr);size()}fAcc=fN=fT=0}}
-  const dt=Math.min(.04,raw)*TS;simT+=dt;
+  const dt=Math.min(.04,raw)*TS*(hs>0?.12:1);hs-=raw;simT+=dt;
+  if(kzT>0){kzT-=raw;if(kzT<=0)$('kz').style.opacity=0}
+  if(A[0]&&A[0].cmbT<=0&&$('combo').style.opacity==='1')$('combo').style.opacity=0;
   if(bigTT>0){bigTT-=raw;if(bigTT<=0)$('big').style.opacity=0}
   if(feedT>0){feedT-=raw;if(feedT<=0)$('feed').style.opacity=0}
   if(!$('intro').hidden||over){render(dt,now);return}
@@ -427,6 +462,8 @@ function frame(now){
   for(const a of A){
     if(!a.alive)continue;
     a.stun=Math.max(0,a.stun-dt);a.inv=Math.max(0,a.inv-dt);a.dash=Math.max(0,a.dash-dt);a.dcd=Math.max(0,a.dcd-dt);a.acd=Math.max(0,a.acd-dt);a.swing=Math.max(0,a.swing-dt);a.nip=Math.max(0,a.nip-dt);a.scd=Math.max(0,a.scd-dt);a.slow=Math.max(0,a.slow-dt);
+    if(a.abuf>0){a.abuf-=dt;if(a.acd<=0&&a.stun<=0&&a.charge<0&&a.alive){a.abuf=0;swing(a,0)}}
+    a.fluff=Math.max(0,(a.fluff||0)-dt);a.cmbT=(a.cmbT||0)-dt;a.inT=(a.inT||0)-dt;if(a.pullT>0){a.pullT-=dt;if(a.pullT<=0){a.v.x*=.1;a.v.z*=.1;a.v.y=Math.min(a.v.y,2)}}
     if(a.bomb>0&&phase==='fight'){a.bomb-=dt;if(a.bomb<=0){a.bomb=0;boom(a,a.p.x,a.p.y+1,a.p.z,true);if(a===A[0])feed('炸弹在你手里炸了');if(!a.alive)continue}}
     if(a.star>0){a.star-=dt;for(const b of A){if(b!==a&&b.alive&&b.star<=0&&(b.starHit||0)<simT&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.5*a.bigK&&Math.abs(b.p.y-a.p.y)<2){b.starHit=simT+.6;hit(a,b,6,11)}}}
     if(a.flash>0){a.flash-=dt;if(a.flash<=0)a.m.bm.emissive.copy(black)}
@@ -435,17 +472,17 @@ function frame(now){
     let mx=0,mz=0;
     if(a.ai){if(phase==='fight')aiTick(a,dt);else a.want.set(0,0,0);mx=a.want.x;mz=a.want.z}
     else{let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-stickV.y,s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+stickV.x;
-      const sy=Math.sin(yaw),cy=Math.cos(yaw);mx=f*sy-s*cy;mz=f*cy+s*sy;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}a.inX=mx;a.inZ=mz;
+      const sy=Math.sin(yaw),cy=Math.cos(yaw);mx=f*sy-s*cy;mz=f*cy+s*sy;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}if(!canAct()){mx=mz=0}a.inX=mx;a.inZ=mz;
       if(l>.3&&phase==='warm'){a.walk=(a.walk||0)+dt;if(a.walk>1)done(0)}}
     if(a.lunge>0){a.lunge-=dt;a.v.x=Math.sin(a.face)*a.lv;a.v.z=Math.cos(a.face)*a.lv;a.v.y=Math.max(a.v.y,0);
-      A.forEach(b=>{if(b===a||!b.alive||a.hitSet.has(b))return;if(Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.9*a.bigK&&Math.abs(b.p.y-a.p.y)<2){a.hitSet.add(b);hit(a,b,a.lD,a.lK);if(a.lHam&&a.ham>0)a.ham--}});
+      A.forEach(b=>{if(b===a||!b.alive||a.hitSet.has(b))return;if(Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.9*a.bigK&&Math.abs(b.p.y-a.p.y)<2){a.hitSet.add(b);if(hit(a,b,a.lD,a.lK,0,a.lMode)&&a.lHam&&a.ham>0)a.ham--}});
       if(a.lunge<=0){a.v.x*=.25;a.v.z*=.25}}
     else if(a.roar>0){a.roar-=dt;a.v.x*=Math.pow(.01,dt);a.v.z*=Math.pow(.01,dt);if(a.roar<=0)roarBlast(a)}
     else if(a.pounce>0){a.pounce-=dt;const t=a.ptg;
       if(t&&t.alive&&t.inv<=0){const hx=t.p.x-a.p.x,hz=t.p.z-a.p.z,hd=Math.hypot(hx,hz)||1,sp=Math.min(26,Math.max(10,hd/.25));a.v.x+=(hx/hd*sp-a.v.x)*Math.min(1,7*dt);a.v.z+=(hz/hd*sp-a.v.z)*Math.min(1,7*dt);a.face=Math.atan2(hx,hz)}
       if(Math.random()<.7)burst(a.p.x,a.p.y+.8,a.p.z,1,a.col,.5,.5,0,.35,.3);
-      for(const b of A){if(b!==a&&b.alive&&a.pounce>0&&b.inv<=0&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.8*a.bigK&&Math.abs(b.p.y-a.p.y)<2.2){a.pHit=b;hit(a,b,14,12);slam(a);a.v.x*=.2;a.v.z*=.2;break}}}
-    else if(a.stun<=0&&a.dash<=0){const sp=(a.charge>0?4.5:8.5)*(a.ai?.72:1)*(a.nip>0?1.45:1)*(a.star>0?1.2:1)*(a.slow>0?.55:1),acc=a.ground?(ev==='ice'&&a.gp===PL[0]?3:28):9;
+      for(const b of A){if(b!==a&&b.alive&&a.pounce>0&&b.inv<=0&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.8*a.bigK&&Math.abs(b.p.y-a.p.y)<2.2){a.pHit=b;const wr=b.roar>0;if(hit(a,b,14,12)){if(wr)kz(a,b,'飞扑 打断了大吼');slam(a);a.v.x*=.2;a.v.z*=.2}else a.pounce=0;break}}}
+    else if(a.stun<=0&&a.dash<=0&&a.fluff<=0){const sp=(a.charge>0?4.5:8.5)*(a.ai?.72:1)*(a.nip>0?1.45:1)*(a.star>0?1.2:1)*(a.slow>0?.55:1),acc=a.ground?(ev==='ice'&&a.gp===PL[0]?3:28):9;
       a.v.x+=(mx*sp-a.v.x)*Math.min(1,acc*dt);a.v.z+=(mz*sp-a.v.z)*Math.min(1,acc*dt);
       if(Math.hypot(mx,mz)>.1){let df=Math.atan2(mx,mz)-a.face;df=Math.atan2(Math.sin(df),Math.cos(df));a.face+=df*Math.min(1,18*dt)}}
     a.v.y-=G*dt;if(a.v.y<-30)a.v.y=-30;
@@ -459,13 +496,23 @@ function frame(now){
     if(a.ground){a.offT=0;a.airDash=0}else a.offT=(a.offT||0)+dt;
     if(a.jbuf>0){a.jbuf-=dt;if(a.stun<=0)jump(a)}
     if(!a.ground)a.gp=null;
-    if(a.ground&&a.stun>0){const k=Math.pow(.02,dt);a.v.x*=k;a.v.z*=k}
-    if(!a.ground&&a.stun>0&&a.lunge<=0){const k=Math.pow(.45,dt);a.v.x*=k;a.v.z*=k}
+    if(a.ground&&a.stun>0&&!(a.pullT>0)){const k=Math.pow(.02,dt);a.v.x*=k;a.v.z*=k}
+    if(a.fluff>0){const k=Math.pow(.001,dt);a.v.x*=k;a.v.z*=k}
+    if(!a.ground&&a.stun>0&&a.lunge<=0&&!(a.pullT>0)){const k=Math.pow(.45,dt);a.v.x*=k;a.v.z*=k}
     if(phase!=='fight'){a.p.x=Math.max(-HX+.8,Math.min(HX-.8,a.p.x));a.p.z=Math.max(-HZ+.8,Math.min(HZ-.8,a.p.z));if(a.p.y<-1){a.p.set(...SPAWN[A.indexOf(a)]);a.v.set(0,0,0)}}
     if(a.p.y<-20||Math.abs(a.p.x)>55||Math.abs(a.p.z)>45)loseLife(a,a.last);
     for(let i=IT.length-1;i>=0;i--){const it=IT[i];if(it.y>it.plat[1]+.8)continue;if(Math.hypot(it.x-a.p.x,it.z-a.p.z)<2*a.bigK&&Math.abs(it.plat[1]-a.p.y)<2){dropItem(it);IT.splice(i,1);pick(a,it)}}
   }
   for(let i=PJ.length-1;i>=0;i--){const q=PJ[i];q.life-=dt;
+    if(q.kind==='hook'){const P=q.g.position;P.x+=q.dx*32*dt;P.z+=q.dz*32*dt;P.y=q.y;const o=q.o,ox=o.p.x,oy=o.p.y+1.1,oz=o.p.z;
+      q.r.position.set((ox+P.x)/2,(oy+P.y)/2,(oz+P.z)/2);q.r.lookAt(P);q.r.scale.z=Math.max(.01,Math.hypot(P.x-ox,P.y-oy,P.z-oz));
+      for(const w of PJ)if(!w.kind&&w.o!==o&&w.life>0&&w.g.position.distanceTo(P)<1.4){w.life=0;kz(o,w.o,'勾爪 把毛球勾掉了')}
+      let done=q.life<=0||!o.alive;
+      for(const b of A){if(done)break;if(b===o||!b.alive||Math.hypot(b.p.x-P.x,b.p.z-P.z)>1.4||Math.abs(b.p.y+1-P.y)>1.8)continue;
+        if(b.pounce>0){if(!q.miss){q.miss=1;kz(b,o,'飞扑 躲过了勾爪')}continue}
+        done=true;if(b.fluff>0){b.fluff=0;kz(b,o,'炸毛 把勾爪弹回去了');pullTo(o,b);o.stun=1.1;o.m.bm.emissive.copy(red);o.flash=.14}
+        else{const wr=b.roar>0;if(hit(o,b,5,0,'hook')){pullTo(b,o);if(wr)kz(o,b,'勾爪 打断了大吼')}}}
+      if(done){burst(P.x,P.y,P.z,8,['#90a4ae','#ffffff'],3,2,6,.2,.3);S.remove(q.g);S.remove(q.r);PJ.splice(i,1)}continue}
     if(q.kind==='bomb'){q.v.y-=20*dt;const P=q.g.position;P.addScaledVector(q.v,dt);q.g.rotation.x+=dt*8;if(q.g.sp)q.g.sp.visible=Math.floor(now/60)%2===0;
       if(Math.random()<.8)burst(P.x,P.y+.7,P.z,1,'#ffd24a',.5,1,0,.15,.25);
       let hitC=A.some(b=>b!==q.o&&b.alive&&Math.hypot(b.p.x-P.x,b.p.z-P.z)<1.2&&Math.abs(b.p.y+1-P.y)<1.4),land=false;
@@ -476,7 +523,7 @@ function frame(now){
     if(Math.random()<.8)burst(q.g.position.x,q.g.position.y,q.g.position.z,1,Math.random()<.5?'#b08968':'#e8d3b5',.6,.4,2,.18,.35);
     let gone=q.life<=0;
     for(const b of A){if(gone)break;if(b===q.o||!b.alive)continue;const dx=b.p.x-q.g.position.x,dz=b.p.z-q.g.position.z,dy=b.p.y+1-q.g.position.y,r=1.5*b.bigK;
-      if(dx*dx+dz*dz<r*r&&Math.abs(dy)<1.6*b.bigK){const ov=q.o.p;q.o.p=tmp2.set(q.g.position.x-vx*.1,b.p.y,q.g.position.z-vz*.1);hit(q.o,b,8,10);q.o.p=ov;if(b.inv<=0&&b.dash<=0)b.slow=1.6;gone=true}}
+      if(dx*dx+dz*dz<r*r&&Math.abs(dy)<1.6*b.bigK){const ov=q.o.p;q.o.p=tmp2.set(q.g.position.x-vx*.1,b.p.y,q.g.position.z-vz*.1);const wp=b.pounce>0,wf=b.fluff>0;if(b.roar>0){q.o.p=ov;kz(b,q.o,'大吼 把毛球吼没了');gone=true;break}if(hit(q.o,b,wp?14:8,wp?4:10,'ball')){b.slow=1.6;if(wp){b.pounce=0;b.stun=1;b.v.set(0,-4,0);kz(q.o,b,'毛球 把飞扑打下来了')}if(wf){b.fluff=0;b.stun=Math.max(b.stun,.8);kz(q.o,b,'毛球 打穿了炸毛')}}q.o.p=ov;gone=true}}
     if(gone){const P=q.g.position;burst(P.x,P.y,P.z,18,['#b08968','#e8d3b5','#7a5638'],5,4,10,.24,.6);pow(P,1.4,'#d7b48a');S.remove(q.g);PJ.splice(i,1)}}
   for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(!a.alive||!b.alive)continue;const dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=Math.hypot(dx,dz),r=.55*(a.bigK+b.bigK);if(d<r&&d>0&&Math.abs(a.p.y-b.p.y)<1.5){const k=(r-d)/2/d;a.p.x-=dx*k;a.p.z-=dz*k;b.p.x+=dx*k;b.p.z+=dz*k}}
   for(let i=IT.length-1;i>=0;i--){const it=IT[i];
@@ -498,6 +545,7 @@ function frame(now){
     if(a.slow>0&&a.flash<=0&&a.nip<=0)a.m.bm.emissive.setRGB(.18,.1,.02);
     if(a.slow>0&&Math.random()<.15)burst(a.p.x,a.p.y+1.4,a.p.z,1,'#b08968',.8,.5,6,.2,.5);
     if(a===A[0]){const on=a.charge>.3&&a.alive;aimM.visible=on;if(on){const Ld=2.5+3.5*pw(a.charge),fx=Math.sin(a.face),fz=Math.cos(a.face);aimM.scale.set(1.1*a.bigK,Ld,1);aimM.position.set(a.p.x+fx*(Ld/2+.6),a.p.y+.06,a.p.z+fz*(Ld/2+.6));aimM.rotation.set(-Math.PI/2,0,a.face+Math.PI);aimM.material.color.set(a.aimLock?'#ff5a5a':'#ffd36b');aimM.material.opacity=.35+.35*pw(a.charge)}}
+    a.m.spk.visible=a.fluff>0;if(a.fluff>0){a.m.spk.rotation.y+=dt*8;a.m.spk.scale.setScalar(1+.15*Math.sin(now/40))}
     a.m.bombH.visible=a.bomb>0;if(a.bomb>0&&a.m.bombH.sp)a.m.bombH.sp.visible=Math.floor(now/(a.bomb<2?50:140))%2===0;
     if(a.star>0){a.m.bm.emissive.setRGB(.45+.25*Math.sin(now/60),.32,0);if(Math.random()<.5)burst(a.p.x,a.p.y+1+Math.random(),a.p.z,1,'#ffe27a',2,2,4,.15,.4)}
     a.m.ham.visible=a.ham>0;a.m.ham.rotation.x=-sw*1.4;
@@ -510,8 +558,8 @@ function frame(now){
     a.m.sh.visible=gy>-50;a.m.sh.position.set(a.p.x,gy+.02,a.p.z);a.m.sh.scale.setScalar(Math.max(.4,1-(a.p.y-gy)*.06)*a.bigK);
   }
   if(windP.visible){for(let i=0;i<windA.length;i+=3){windA[i]+=wind.x*dt*6;windA[i+2]+=wind.z*dt*6;if(windA[i]>40)windA[i]-=80;if(windA[i]<-40)windA[i]+=80;if(windA[i+2]>30)windA[i+2]-=60;if(windA[i+2]<-30)windA[i+2]+=60}windG.attributes.position.needsUpdate=true}
-  {const m=A[0],on=m.alive&&phase!=='warm'||m.alive&&phase==='warm';const t=on&&m.scd<=0&&m.sk!=='roar'?skillTarget(m):null;tgM.visible=!!t;
-    if(t){tgM.position.set(t.p.x,t.p.y+.07,t.p.z);tgM.scale.setScalar(t.bigK*(1+.12*Math.sin(now/120)));tgM.material.color.set(m.sk==='pounce'?'#fb8c00':'#c8a27a')}}
+  {const m=A[0],on=m.alive&&phase!=='warm'||m.alive&&phase==='warm';const t=on&&m.scd<=0&&m.sk!=='roar'&&m.sk!=='fluff'?skillTarget(m):null;tgM.visible=!!t;
+    if(t){tgM.position.set(t.p.x,t.p.y+.07,t.p.z);tgM.scale.setScalar(t.bigK*(1+.12*Math.sin(now/120)));tgM.material.color.set(m.sk==='pounce'?'#fb8c00':m.sk==='hook'?'#607d8b':'#c8a27a')}}
   hud();render(dt,now);
 }
 let hudS='',subS='';
