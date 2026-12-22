@@ -66,7 +66,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 #hint span{display:inline-block;padding:3px 12px;border-radius:10px;background:#0b1030cc;color:#fff;font-size:13px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud"><div id="me"><div id="hearts"><span></span><span></span><span></span></div><div id="hpbar"><div id="hpfill"></div></div><div id="enbar"><div id="enfill"></div></div><span id="buff"></span></div><div id="sub">还活着 4 只　240 秒</div><div id="ev" hidden></div></div>
+<div id="hud"><div id="me"><div id="hearts"><span></span><span></span><span></span></div><div id="hpbar"><div id="hpfill"></div></div><div id="enbar"><div id="enfill"></div></div><span id="buff"></span></div><div id="sub">还活着 8 只　300 秒</div><div id="ev" hidden></div></div>
 <div id="feed"></div><div id="combo"></div><div id="kz"></div><div id="big"></div>
 <div id="coach" hidden><h2>先练一下，别的猫还没开打</h2><div class="t" id="t0"><i></i><span></span></div><div class="t" id="t1"><i></i><span></span></div><div class="t" id="t2"><i></i><span></span></div><div class="t" id="t3"><i></i><span></span></div><div class="t" id="t4"><i></i><span></span></div><button id="skip">不练了，开打</button></div>
 <div id="stick"><div id="knob"></div></div>
@@ -75,7 +75,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 <div id="hint"><span>WASD 走　空格跳　左键或 E 挥爪，按住攒力　Q 闪避　R 技能，按住攒力　F 大招　右键拖动转镜头</span></div>
 <div class="ov" id="intro"><div class="card">
 <h1>猫猫对战 丑版</h1>
-<p>4 只猫在悬空的台子上打。血越少，被打得飞越远。</p>
+<p>8 只猫在悬空的大台子上打。血越少，被打得飞越远。</p>
 <p>掉出台子或者血到 0，少一条命。每只 3 条命，最后活着的赢。</p>
 <p>打得正热闹的地方会掉道具：鱼、猫薄荷、大锤、炸弹、金铃铛、雷云、冰块、烟花、泡泡，有光柱的就是，碰到就捡。</p>
 <p>每过一阵会来个怪事，比如低重力、刮大风。</p>
@@ -95,7 +95,7 @@ const $=id=>document.getElementById(id);
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches;
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:devicePixelRatio<1.5,powerPreference:'high-performance'});
 let dpr=Math.min(touch?1.5:1.5,devicePixelRatio);R.setPixelRatio(dpr);
-const S=new THREE.Scene();S.background=new THREE.Color('#1b2350');S.fog=new THREE.Fog('#1b2350',60,130);
+const S=new THREE.Scene();S.background=new THREE.Color('#1b2350');S.fog=new THREE.Fog('#1b2350',70,170);
 const C=new THREE.PerspectiveCamera(58,1,.1,220);
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.fov=C.aspect<1?72:58;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
@@ -105,8 +105,8 @@ const sun=new THREE.DirectionalLight('#fff1d6',.75);sun.position.set(8,20,10);S.
 g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));S.add(new THREE.Points(g,new THREE.PointsMaterial({color:'#fff',size:.45})))}
 const L=c=>new THREE.MeshLambertMaterial({color:c});
 // platforms [x,y,z,w,d], top at y. main stage first
-const HX=22,HZ=14;
-const PL=[[0,0,0,HX*2,HZ*2],[-13,4.2,-7,9,6],[13,4.2,-7,9,6],[-13,4.2,7,9,6],[13,4.2,7,9,6],[0,8.6,0,9,6]];
+const HX=66,HZ=42;
+const PL=[[0,0,0,HX*2,HZ*2],[-40,4.2,-24,11,7],[40,4.2,-24,11,7],[-40,4.2,24,11,7],[40,4.2,24,11,7],[0,4.2,-28,11,7],[0,4.2,28,11,7],[-50,4.2,0,9,9],[50,4.2,0,9,9],[-20,8.6,-12,10,6],[20,8.6,12,10,6],[-20,8.6,12,10,6],[20,8.6,-12,10,6],[0,12.8,0,9,6],[-14,4.2,0,8,6],[14,4.2,0,8,6]];
 PL.forEach((p,i)=>{
   const h=i?0.7:3;p.bx=p[0];p.bz=p[2];
   const ma=new THREE.MeshLambertMaterial({color:i?'#9a6634':'#6b4a2e',transparent:!!i}),mb=new THREE.MeshLambertMaterial({color:i?'#d99a55':'#4a9e46',transparent:!!i});
@@ -122,7 +122,7 @@ PL.forEach((p,i)=>{
   const E=new THREE.MeshBasicMaterial({color:'#ffcf4a'});
   [[0,HZ-.15,HX*2,.3],[0,-HZ+.15,HX*2,.3]].forEach(q=>{const s=new THREE.Mesh(new THREE.BoxGeometry(q[2],.17,q[3]),E);s.position.set(q[0],0,q[1]);S.add(s)});
   [[HX-.15,0],[-HX+.15,0]].forEach(q=>{const s=new THREE.Mesh(new THREE.BoxGeometry(.3,.17,HZ*2),E);s.position.set(q[0],0,q[1]);S.add(s)});
-  const fl=['#ff7aa8','#ffd36b','#ffffff'];for(let i=0;i<26;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.25),L(fl[i%3]));f.position.set((Math.random()-.5)*(HX*2-2),.1,(Math.random()-.5)*(HZ*2-2));S.add(f)}
+  const fl=['#ff7aa8','#ffd36b','#ffffff'];for(let i=0;i<140;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.25),L(fl[i%3]));f.position.set((Math.random()-.5)*(HX*2-2),.1,(Math.random()-.5)*(HZ*2-2));S.add(f)}
 }
 const iceM=new THREE.Mesh(new THREE.BoxGeometry(HX*2,.04,HZ*2),new THREE.MeshLambertMaterial({color:'#d4f1ff',transparent:true,opacity:.7,depthWrite:false}));iceM.position.y=.07;iceM.visible=false;S.add(iceM);
 // wind streaks
@@ -194,7 +194,7 @@ const ITEMS={
     const sp=new THREE.Mesh(new THREE.SphereGeometry(.12,6,4),new THREE.MeshBasicMaterial({color:'#ffd24a'}));sp.position.y=.75;g.add(sp);g.sp=sp;
     const hl=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),L('#8892a6'));hl.position.set(-.18,.2,.33);g.add(hl);return g}},
 };
-const SK={pounce:{name:'飞扑',cd:5},ball:{name:'毛球',cd:2.6},roar:{name:'大吼',cd:8},fluff:{name:'炸毛',cd:4.5},hook:{name:'勾爪',cd:5},rush:{name:'冲撞',cd:5},blink:{name:'瞬移',cd:5},yarn:{name:'毛线',cd:4},stomp:{name:'跺脚',cd:5},disc:{name:'飞盘',cd:4.5},flurry:{name:'连环爪',cd:3.5}},SKK=Object.keys(SK);
+const SK={pounce:{name:'飞扑',cd:8},ball:{name:'毛球',cd:4.5},roar:{name:'大吼',cd:10},fluff:{name:'炸毛',cd:7},hook:{name:'勾爪',cd:8},rush:{name:'冲撞',cd:8},blink:{name:'瞬移',cd:8},yarn:{name:'毛线',cd:7},stomp:{name:'跺脚',cd:8},disc:{name:'飞盘',cd:7},flurry:{name:'连环爪',cd:9}},SKK=Object.keys(SK);
 let mySk='pounce';try{const v=localStorage.getItem('brawl_sk');if(SK[v])mySk=v}catch(e){}
 function drawPick(){document.querySelectorAll('.sk').forEach(b=>b.classList.toggle('on',b.dataset.k===mySk));$('bSn').textContent=SK[mySk].name}
 document.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{mySk=b.dataset.k;try{localStorage.setItem('brawl_sk',mySk)}catch(e){}drawPick()});
@@ -243,7 +243,7 @@ function useSkill(a,pw){pw=pw||0;
   else if(a.sk==='stomp'){if(a.ground){a.v.y=11;a.ground=false;a.gp=null}else a.v.y=-22;a.stompT=1;a.stompR=4.5+2*pw;a.stompP=pw;a.v.x*=.4;a.v.z*=.4;burst(a.p.x,a.p.y+.2,a.p.z,8,['#d9c7a0','#ffffff'],3,2,8,.2,.35)}
   else if(a.sk==='disc'){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.1,18),L('#26a69a')));const rim=new THREE.Mesh(new THREE.TorusGeometry(.55,.06,6,18),L('#00796b'));rim.rotation.x=Math.PI/2;g.add(rim);
     g.position.set(a.p.x+dx,a.p.y+1.1,a.p.z+dz);S.add(g);const q={kind:'disc',g,o:a,dx,dz,st:'out',dist:0,max:10+5*pw,life:3.5,hs:new Set(),y:a.p.y+1.1};PJ.push(q);a.discQ=q;a.swing=.2}
-  else if(a.sk==='flurry'){if(tg&&Math.abs(tg.p.y-a.p.y)<4.5&&tg.inv<=0){const P0=a.p.clone();a.p.set(tg.p.x-dx*1.3,tg.p.y,tg.p.z-dz*1.3);a.ground=tg.ground;a.v.set(0,0,0);a.flurry=.5;a.flTg=tg;a.flTick=0;a.lunge=0;
+  else if(a.sk==='flurry'){if(tg&&Math.abs(tg.p.y-a.p.y)<4.5&&tg.inv<=0){const P0=a.p.clone();a.p.set(tg.p.x-dx*1.3,tg.p.y,tg.p.z-dz*1.3);a.ground=tg.ground;a.v.set(0,0,0);a.flurry=.4;a.flTg=tg;a.flTick=0;a.lunge=0;
       for(let k=0;k<6;k++){const t=k/6;burst(P0.x+(a.p.x-P0.x)*t,P0.y+1+(a.p.y-P0.y)*t,P0.z+(a.p.z-P0.z)*t,1,'#ff8a65',.5,.5,0,.25,.3)}}
     else{a.hitSet=new Set();a.lunge=.12;a.lv=4/.12;a.lD=6;a.lK=6;a.lMode=0;a.lHam=false}}
   else if(a.sk==='yarn'){let tx=a.p.x+dx*(4+5*pw),tz=a.p.z+dz*(4+5*pw),ty=a.p.y;if(tg&&d<9+5*pw){const k=Math.max(0,d-2.4);tx=a.p.x+dx*k;tz=a.p.z+dz*k;ty=tg.p.y}
@@ -265,7 +265,7 @@ function stompBlast(a){a.stompT=0;const R=a.stompR||4.5,x=a.p.x,y=a.p.y,z=a.p.z;
   for(let i=TR.length-1;i>=0;i--){const t=TR[i];if(t.o!==a&&Math.hypot(t.x-x,t.z-z)<R&&Math.abs(t.y-y)<2.2){kz(a,t.o,'跺脚 踩烂了毛线');killTrap(i)}}
   A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>R*a.bigK||Math.abs(b.p.y-y)>2.2)return;const f=b.fluff>0;if((a.stompM?hit(a,b,7,0,'stomp',a.stompM):hit(a,b,10+5*(a.stompP||0),9+4*(a.stompP||0),'stomp'))&&f){b.fluff=0;kz(a,b,'跺脚 震穿了炸毛')}})}
 const UDUR={pounce:1.6,ball:1.3,roar:.45,fluff:2,hook:.5,rush:1.4,blink:1.3,yarn:.5,stomp:1.6,disc:1.6,flurry:1.6};
-function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0||a.flurry>0)return;a.en=0;const k=a.sk;a.ultK=k;a.ult=UDUR[k];a.ultTick=0;a.uN=0;a.uLast=null;
+function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0||a.flurry>0)return;a.en=0;a.enLock=6;const k=a.sk;a.ultK=k;a.ult=UDUR[k];a.ultTick=0;a.uN=0;a.uLast=null;
   bigText(a===A[0]?UN[k]:a.name+' '+UN[k]);pow(a.p,2.6,'#ffd36b');wave(a.p.x,a.p.y,a.p.z,3,'#ffd36b',.4);a.charge=-1;a.skCh=-1;
   const P=a.p,fs=foes(a,14);
   if(k==='roar'){a.roar=0;const m=fanMesh(10);m.position.set(P.x,P.y+.1,P.z);if(fs[0])aimAt(a,fs[0]);m.rotation.z=a.face-Math.PI;m.material.opacity=.25;FX.push({m,t:.45,T:.45,pre:1,o:null})}
@@ -275,7 +275,7 @@ function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0||
   if(k==='fluff'){a.fluff=2}
   if(k==='disc'){const b0=fs[0];if(b0)aimAt(a,b0);for(let i=0;i<4;i++){const an=a.face+i*Math.PI/2,dx=Math.sin(an),dz=Math.cos(an);const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.1,18),L('#26a69a')));g.position.set(P.x+dx,P.y+1.1,P.z+dz);S.add(g);
     PJ.push({kind:'disc',g,o:a,dx,dz,st:'out',dist:0,max:8,life:.3,hs:new Set(),y:P.y+1.1,ult:1})}}
-  if(k==='flurry'){const t=fs[0];if(t&&t.p.distanceTo(P)<8){const [d,dx,dz]=aimAt(a,t);a.p.set(t.p.x-dx*1.3,t.p.y,t.p.z-dz*1.3);a.ground=t.ground;a.v.set(0,0,0);a.flurry=1.4;a.flTg=t;a.flTick=0;a.flUlt=1}}
+  if(k==='flurry'){const t=fs[0];if(t&&t.p.distanceTo(P)<8){const [d,dx,dz]=aimAt(a,t);a.p.set(t.p.x-dx*1.3,t.p.y,t.p.z-dz*1.3);a.ground=t.ground;a.v.set(0,0,0);a.flurry=1;a.flTg=t;a.flTick=0;a.flUlt=1}}
   if(k==='rush'){a.carry=new Set()}
 }
 function ultTick(a,dt){const k=a.ultK;a.ultTick-=dt;const P=a.p;
@@ -381,15 +381,15 @@ function endEvent(){
 }
 let bigTT=0;function bigText(s){$('big').textContent=s;$('big').style.opacity=1;bigTT=1.6}
 // game state
-const DEF=[['你','#2f8cff',0],['橘子','#ff9f43',1],['煤球','#4a4f5c',1],['奶盖','#f5ead6',1]];
-const SPAWN=[[-8,0,5],[8,0,-5],[8,0,5],[-8,0,-5]];
+const DEF=[['你','#2f8cff',0],['橘子','#ff9f43',1],['煤球','#4a4f5c',1],['奶盖','#f5ead6',1],['豆包','#8d6e63',1],['芝麻','#9e9e9e',1],['可乐','#c0392b',1],['布丁','#f4c430',1]];
+const SPAWN=[...Array(8)].map((_,i)=>{const an=Math.PI*.75+i*Math.PI/4;return [Math.round(Math.cos(an)*34),0,Math.round(Math.sin(an)*22)]});
 let hs=0,kzT=0,cntShown=0,A=[],t0,over=false,yaw=0,feedT=0,manualT=0,shake=0,phase='warm',cnt=0,firstGame=true,simT=0;
 const TS=.82;// whole game a bit slower
 function start(){
   A.forEach(a=>{S.remove(a.m.g);S.remove(a.m.sh);if(a.beam)S.remove(a.beam)});clearItems();clearShots();if(ev)endEvent();evNext=28;itemT=3.5;
   A=DEF.map((d,i)=>{const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2]),p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?SKK[Math.floor(Math.random()*SKK.length)]:mySk,scd:0,roar:0,slow:0,bomb:0,star:0,skCh:-1,rush:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
     a.face=Math.atan2(-a.p.x,-a.p.z);drawLabel(a);return a});
-  yaw=A[0].face;camT.copy(A[0].p);t0=240;over=false;$('end').hidden=true;hudS='';
+  yaw=A[0].face;camT.copy(A[0].p);t0=300;over=false;$('end').hidden=true;hudS='';
   if(firstGame){phase='warm';tasks=[0,0,0,0,0];$('coach').hidden=false;drawCoach()}else{phase='count';cnt=3;cntShown=0;$('coach').hidden=true}
   hud();
 }
@@ -438,11 +438,11 @@ function hit(a,b,dmg,kb,src,mode){
   if(phase!=='fight'||b.inv>0||b.dash>0||b.star>0||!b.alive)return false;
   if(b.fluff>0&&!src&&a!==b){reflect(b,a);return false}
   if(b.bub>0&&a!==b){b.bub--;const P=b.p;burst(P.x,P.y+1,P.z,16,['#8fd8ff','#ffffff'],5,3,4,.22,.4);wave(P.x,P.y,P.z,1.8,'#8fd8ff',.3);if(b===A[0])feed(b.bub>0?'泡泡挡了一下，还剩 1 下':'泡泡破了');return false}
-  if(a!==b){if(src!=='ult')a.en=Math.min(100,(a.en||0)+7);b.en=Math.min(100,(b.en||0)+4)}
+  if(a!==b){if(!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+Math.min(5,dmg*.45));if(!(b.enLock>0))b.en=Math.min(100,(b.en||0)+Math.min(4,dmg*.35))}
   if(a!==b){if(a.cmbTg===b&&a.cmbT>0)a.cmb++;else a.cmb=1;a.cmbTg=b;a.cmbT=1.2;dmg*=1+.06*Math.min(a.cmb-1,10);if(a===A[0]&&a.cmb>=2)showCombo(a.cmb)}
-  b.hp=Math.max(0,b.hp-dmg);b.last=a;
+  dmg*=.65;b.hp=Math.max(0,b.hp-dmg);b.last=a;
   let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-  let k=kb*(1+(100-b.hp)/80)*(1+.05*Math.min((a.cmb||1)-1,10));
+  let k=kb*.85*(1+(100-b.hp)/120)*(1+.05*Math.min((a.cmb||1)-1,10));
   const armor=b.ult>0||b.flurry>0;
   if(armor){k=2;if(src==='roar'||a.rush>0)kz(b,a,(b.flurry>0?'连环爪':'大招')+' 顶住了'+(src==='roar'?'大吼':'冲撞'))}
   else if(mode==='hold'){b.v.set(0,0,0);b.stun=Math.max(b.stun,.4);k=2}
@@ -585,7 +585,7 @@ function frame(now){
   if(phase==='count'){cnt-=raw;const c=Math.ceil(cnt);if(c>0&&c!==cntShown){cntShown=c;$('big').textContent=c;$('big').style.opacity=1;bigTT=9}if(cnt<=0){phase='fight';cntShown=0;bigText('开打')}}
   if(phase==='fight'){t0-=dt;if(t0<=0){t0=0;check()}
     if(ev){evT-=dt;if(evT<=0)endEvent()}else{evNext-=dt;if(evNext<=0)startEvent()}
-    itemT-=dt;if(itemT<=0){itemT=6+Math.random()*2.5;if(IT.length<3)spawnItem(IK[Math.floor(Math.random()*IK.length)])}}
+    itemT-=dt;if(itemT<=0){itemT=4+Math.random()*2;if(IT.length<6)spawnItem(IK[Math.floor(Math.random()*IK.length)])}}
   // moving platforms
   if(ev==='move'){for(let i=1;i<PL.length;i++){const p=PL[i],ox=p[0],oz=p[2];p[0]=p.bx+Math.sin(simT*.9+i*1.7)*3.2;p[2]=p.bz+(i===5?Math.cos(simT*.8)*3:0);p.dx=p[0]-ox;p.dz=p[2]-oz;p.g.position.set(p[0],p[1],p[2])}}
   else for(let i=1;i<PL.length;i++){const p=PL[i];p.dx=p.dz=0;if(p[0]!==p.bx||p[2]!==p.bz){const ox=p[0],oz=p[2];p[0]+=(p.bx-p[0])*Math.min(1,dt*3);p[2]+=(p.bz-p[2])*Math.min(1,dt*3);p.dx=p[0]-ox;p.dz=p[2]-oz;p.g.position.set(p[0],p[1],p[2])}}
@@ -595,7 +595,7 @@ function frame(now){
       if(a===A[0]){$('big').textContent='复活 '+Math.ceil(a.rspT);$('big').style.opacity=1;bigTT=.3}if(a.rspT<=0)respawn(a)}continue}
     a.stun=Math.max(0,a.stun-dt);a.inv=Math.max(0,a.inv-dt);a.dash=Math.max(0,a.dash-dt);a.dcd=Math.max(0,a.dcd-dt);a.acd=Math.max(0,a.acd-dt);a.swing=Math.max(0,a.swing-dt);a.nip=Math.max(0,a.nip-dt);a.scd=Math.max(0,a.scd-dt);a.slow=Math.max(0,a.slow-dt);
     if(a.desc>0){a.desc-=dt;const k=Math.max(0,a.desc/.5);a.p.y=a.spY+5*k*k;a.v.set(0,0,0);a.ground=false;if(Math.random()<.7)burst(a.p.x,a.p.y+.5,a.p.z,1,[a.col,'#ffffff'],1,1,0,.24,.35);if(a.desc<=0){a.p.y=a.spY;landShock(a)}continue}
-    if(phase==='fight')a.en=Math.min(100,(a.en||0)+dt*1.5);
+    a.enLock=(a.enLock||0)-dt;if(phase==='fight'&&!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+dt*.8);
     if(a.ult>0){a.ult-=dt;ultTick(a,dt)}
     if(a.bub>0){a.bubT=(a.bubT||0)-dt;if(a.bubT<=0)a.bub=0}a.frozen=Math.max(0,(a.frozen||0)-dt);a.daze=Math.max(0,(a.daze||0)-dt);if(a.daze>0&&Math.random()<.35)burst(a.p.x+Math.cos(simT*8)*.6,a.p.y+2.4,a.p.z+Math.sin(simT*8)*.6,1,'#ffd600',.2,.3,0,.2,.3);
     if(a.stompT&&!a.ground&&a.v.y<0)a.v.y-=dt*30;
@@ -621,7 +621,7 @@ function frame(now){
       if(a.lunge<=0){a.v.x*=.25;a.v.z*=.25}}
     else if(a.flurry>0){a.flurry-=dt;a.flTick-=dt;const t=a.flTg;a.v.set(0,0,0);a.swing=(Math.floor(now/45)%2)*.2;
       if(t&&t.alive&&t.inv<=0&&t.dash<=0){const fx=Math.sin(a.face),fz=Math.cos(a.face),kk=Math.min(1,12*dt);t.p.x+=(a.p.x+fx*1.3-t.p.x)*kk;t.p.z+=(a.p.z+fz*1.3-t.p.z)*kk;t.p.y+=(a.p.y-t.p.y)*kk;t.v.set(0,0,0);t.stun=Math.max(t.stun,.3);
-        if(a.flTick<=0){a.flTick=.09;burst(t.p.x,t.p.y+1.1,t.p.z,4,['#ff8a65','#ffffff','#d32f2f'],4,3,6,.2,.25);if(!hit(a,t,2,0,0,'hold'))a.flurry=0}
+        if(a.flTick<=0){a.flTick=.11;burst(t.p.x,t.p.y+1.1,t.p.z,4,['#ff8a65','#ffffff','#d32f2f'],4,3,6,.2,.25);if(!hit(a,t,2,0,0,'hold'))a.flurry=0}
         if(a.flurry<=0&&t.alive&&t.inv<=0){if(a.flUlt){a.flUlt=0;hit(a,t,8,0,0,'up')}else if(!a.ground&&a.p.y>.5)hit(a,t,5,0,0,'spike');else hit(a,t,5,0,0,'pop');a.combo=0;a.acd=0;a.lastSw=-9;burst(t.p.x,t.p.y+1,t.p.z,14,['#ff8a65','#ffd36b','#ffffff'],7,4,10,.26,.4)}}
       else a.flurry=0}
     else if(a.rush>0){a.rush-=dt;{const t=nearest(a,9);if(t&&Math.abs(t.p.y-a.p.y)<2&&!a.rushSet.has(t)){let df=Math.atan2(t.p.x-a.p.x,t.p.z-a.p.z)-a.face;df=Math.atan2(Math.sin(df),Math.cos(df));a.face+=Math.max(-3*dt,Math.min(3*dt,df))}}const fx=Math.sin(a.face),fz=Math.cos(a.face);a.v.x=fx*24;a.v.z=fz*24;if(a.ground)a.v.y=Math.max(a.v.y,0);
@@ -659,7 +659,7 @@ function frame(now){
     if(a.fluff>0){const k=Math.pow(.001,dt);a.v.x*=k;a.v.z*=k}
     if(!a.ground&&a.stun>0&&a.lunge<=0&&!(a.pullT>0)){const k=Math.pow(.45,dt);a.v.x*=k;a.v.z*=k}
     if(phase!=='fight'){a.p.x=Math.max(-HX+.8,Math.min(HX-.8,a.p.x));a.p.z=Math.max(-HZ+.8,Math.min(HZ-.8,a.p.z));if(a.p.y<-1){a.p.set(...SPAWN[A.indexOf(a)]);a.v.set(0,0,0)}}
-    if(a.p.y<-20||Math.abs(a.p.x)>55||Math.abs(a.p.z)>45)loseLife(a,a.last);
+    if(a.p.y<-20||Math.abs(a.p.x)>HX+30||Math.abs(a.p.z)>HZ+30)loseLife(a,a.last);
     for(let i=IT.length-1;i>=0;i--){const it=IT[i];if(it.y>it.plat[1]+.8)continue;if(Math.hypot(it.x-a.p.x,it.z-a.p.z)<2*a.bigK&&Math.abs(it.plat[1]-a.p.y)<2){dropItem(it);IT.splice(i,1);pick(a,it)}}
   }
   for(let i=PJ.length-1;i>=0;i--){const q=PJ[i];q.life-=dt;
@@ -781,8 +781,8 @@ function render(dt,now){
   if(shake>0){shake=Math.max(0,shake-dt);camP.x+=(Math.random()-.5)*shake;camP.y+=(Math.random()-.5)*shake}
   C.position.copy(camP);C.lookAt(camT.x,camT.y,camT.z);
   for(let i=1;i<PL.length;i++){const p=PL[i];let blk=false;
-    for(let s=1;s<10&&!blk;s++){const k=s/10,x=camP.x+(mp.x-camP.x)*k,y=camP.y+(mp.y+1-camP.y)*k,z=camP.z+(mp.z-camP.z)*k;
-      if(Math.abs(x-p[0])<p[3]/2+.5&&Math.abs(z-p[2])<p[4]/2+.5&&y<p[1]+.3&&y>p[1]-1.2)blk=true}
+    for(const py of[p[1],p[1]-.8]){const dy=camP.y-(mp.y+1);if(blk||Math.abs(dy)<.01)continue;const k=(camP.y-py)/dy;if(k<=0||k>=1)continue;// where the view ray crosses the slab
+      const x=camP.x+(mp.x-camP.x)*k,z=camP.z+(mp.z-camP.z)*k;if(Math.abs(x-p[0])<p[3]/2+.8&&Math.abs(z-p[2])<p[4]/2+.8)blk=true}
     const want=blk?.2:1;if(Math.abs(p.op-want)>.01){p.op+=(want-p.op)*Math.min(1,dt*10);p.mats.forEach(m=>{m.opacity=p.op;m.depthWrite=p.op>.9})}}
   R.render(S,C);
 }
