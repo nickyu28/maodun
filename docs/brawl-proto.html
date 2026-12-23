@@ -20,6 +20,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 #bU{width:64px;height:64px;right:calc(236px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));background:#f9a825;font-size:22px;opacity:.45}#bU.ready{opacity:1;animation:glow .6s ease-in-out infinite alternate}@keyframes glow{from{box-shadow:0 0 0 3px #fff,0 0 6px #ffd36b}to{box-shadow:0 0 0 3px #fff,0 0 22px #ffd36b}}
 #buff{font-size:14px;color:#ffd36b}
 #sub{padding:1px 12px;border-radius:12px;background:#0b1030cc;color:#ffd36b;font-size:14px}
+#rule{display:inline-block;padding:2px 12px;border-radius:12px;background:#3949ab;color:#fff;font-size:13px;font-weight:800;margin-top:3px;box-shadow:0 2px 8px #0008}
+#big small{display:block;font-size:.38em;margin-top:6px}
 #ev{padding:2px 14px;border-radius:12px;background:#ff7043;color:#fff;font-size:15px;font-weight:800;box-shadow:0 2px 8px #0008}
 #feed{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 0 #0b1030,0 0 3px #0b1030,0 4px 12px #000;pointer-events:none;opacity:0;transition:opacity .25s;padding:0 16px}
 #big{position:fixed;top:38%;left:0;right:0;text-align:center;font-size:72px;font-weight:900;color:#ffd36b;text-shadow:0 5px 0 #8a4b00,0 0 4px #8a4b00,0 10px 24px #000c;pointer-events:none}
@@ -71,7 +73,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 #hint span{display:inline-block;padding:3px 12px;border-radius:10px;background:#0b1030cc;color:#fff;font-size:13px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud"><div id="me"><div id="hearts"><span></span><span></span><span></span></div><div id="hpbar"><div id="hpfill"></div></div><div id="enbar"><div id="enfill"></div></div><span id="buff"></span></div><div id="sub">还活着 8 只　300 秒</div><div id="ev" hidden></div></div>
+<div id="hud"><div id="me"><div id="hearts"><span></span><span></span><span></span></div><div id="hpbar"><div id="hpfill"></div></div><div id="enbar"><div id="enfill"></div></div><span id="buff"></span></div><div id="sub">还活着 8 只　300 秒</div><div id="rule"></div><div id="ev" hidden></div></div>
 <canvas id="mini" width="180" height="116"></canvas><div id="feed"></div><div id="combo"></div><div id="kz"></div><div id="big"></div>
 <div id="coach" hidden><h2>先练一下，别的猫还没开打</h2><div class="t" id="t0"><i></i><span></span></div><div class="t" id="t1"><i></i><span></span></div><div class="t" id="t2"><i></i><span></span></div><div class="t" id="t3"><i></i><span></span></div><div class="t" id="t4"><i></i><span></span></div><button id="skip">不练了，开打</button></div>
 <div id="stick"><div id="knob"></div></div>
@@ -83,10 +85,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 <p>8 只猫在大台子上打，掉下去或者血到 0 就少一条命，每只 3 条命。</p>
 <p>抢山头：先站进去的占住山头，回血、攒能量，头上戴王冠，别人得把它打出去才能抢。山头过一阵换地方，右上角小地图能看到。</p>
 <p>高台上的加成台亮了就去占，站住一会儿拿加成。</p>
+<p>每局随机一个规则，比如巨猫局、炸弹雨、一条命。最后一分钟圈会缩，圈外一直掉血。</p>
+<p>有坏道具和坏怪事：臭鱼会中毒，盲盒可能炸你，还有陨石雨、停电、台子塌。</p>
+<p>连杀 3 只会被悬赏，打飞它的拿满能量。</p>
 <p>每只猫带两个技能：一个攻击，再加一个保命或者辅助。能量满了按 F 放大招，手机点 大。</p>
 <p>连招：爪爪爪 技能 爪爪爪 大招 爪爪爪。地上第三爪挑飞，空中第三爪打出去。</p>
 <p>灵感来自任天堂的大乱斗。</p>
-<p class="pt">攻击技能，按 R，按住攒力</p><p class="ph">每排越靠左越猛，越靠右越稳</p><div class="pick"><button class="sk" data-g="sk" data-k="hook"><i class="ag" style="--a:0%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 7 Q13 12 23 9" stroke="#8d6e63" stroke-width="3" fill="none" stroke-dasharray="3 3"/><path d="M23 9 L29 15" stroke="#607d8b" stroke-width="4" stroke-linecap="round"/><path d="M29 15 C41 21 41 38 28 40 C19 41 15 33 20 27" fill="none" stroke="#607d8b" stroke-width="5" stroke-linecap="round"/><path d="M21 25 L13 30 L23 33Z" fill="#607d8b"/></svg>勾爪<span>把远处的猫拽过来</span><b class="ul">大招 全拽过来</b></button><button class="sk" data-g="sk" data-k="disc"><i class="ag" style="--a:25%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="27" cy="17" rx="15" ry="6" fill="#26a69a" stroke="#00796b" stroke-width="2.5"/><ellipse cx="27" cy="16" rx="6" ry="2.2" fill="#80cbc4"/><path d="M12 28 Q22 44 39 34" fill="none" stroke="#26a69a" stroke-width="3" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M34 30 L40 34 L34 39" fill="none" stroke="#26a69a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>飞盘<span>扔出去，再按一下收回来</span><b class="ul">大招 四个飞盘</b></button><button class="sk" data-g="sk" data-k="pounce"><i class="ag" style="--a:50%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40 Q18 4 40 20" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linecap="round"/><path d="M33 12 L41 20 L31 25" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="39" r="5" fill="#4a4f5c"/><circle cx="31" cy="32" r="2.6" fill="#4a4f5c"/><circle cx="38" cy="30" r="2.6" fill="#4a4f5c"/><circle cx="45" cy="32" r="2.6" fill="#4a4f5c"/></svg>飞扑<span>扑过去砸一圈</span><b class="ul">大招 连扑三下</b></button><button class="sk" data-g="sk" data-k="stomp"><i class="ag" style="--a:75%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 43h42" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/><path d="M5 36l-3-4M43 36l3-4M11 46l-3 2M37 46l3 2" stroke="#ffb300" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="30" rx="9" ry="7" fill="#6d4c41"/><circle cx="12" cy="19" r="4" fill="#6d4c41"/><circle cx="20" cy="13" r="4" fill="#6d4c41"/><circle cx="28" cy="13" r="4" fill="#6d4c41"/><circle cx="36" cy="19" r="4" fill="#6d4c41"/></svg>跺脚<span>跳起来砸地，震一大圈</span><b class="ul">大招 地震</b></button><button class="sk" data-g="sk" data-k="flurry"><i class="ag" style="--a:100%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 6 L21 42M21 5 L31 41M31 6 L40 38" stroke="#d32f2f" stroke-width="4.5" stroke-linecap="round"/><path d="M3 22h5M40 20h6M4 32h4" stroke="#ff8a65" stroke-width="3" stroke-linecap="round"/></svg>连环爪<span>连招里用，抓住猫连挠</span><b class="ul">大招 乱抓</b></button></div><p class="pt">第二个技能，按 C，保命或者辅助选一个</p><div class="pick"><button class="sk" data-g="ex" data-k="curl"><i class="ag" style="--a:0%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="28" r="15" fill="#90a4ae"/><path d="M12 19 L13 7 L21 14Z M36 19 L35 7 L27 14Z" fill="#90a4ae"/><path d="M13 31 q11 9 22 0" stroke="#546e7a" stroke-width="3" fill="none"/><path d="M4 28a20 20 0 0 1 40 0" stroke="#4fc3f7" stroke-width="3" fill="none" stroke-dasharray="5 3"/></svg>缩成团<span>少挨一半伤害，打不飞</span></button><button class="sk" data-g="ex" data-k="fluff"><i class="ag" style="--a:25%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L28 13 L38 7 L35 18 L45 20 L36 27 L43 36 L32 35 L30 45 L24 37 L18 45 L16 35 L5 36 L12 27 L3 20 L13 18 L10 7 L20 13Z" fill="#ffd36b" stroke="#c98f10" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="9" fill="#e8913a"/><circle cx="21" cy="24" r="1.7" fill="#222"/><circle cx="27" cy="24" r="1.7" fill="#222"/></svg>炸毛<span>近身打你的被弹飞</span></button><button class="sk" data-g="ex" data-k="dead"><i class="ag" style="--a:50%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="26" width="28" height="13" rx="6" fill="#ffb74d"/><circle cx="37" cy="30" r="8.5" fill="#ffb74d"/><path d="M11 26v-9M18 26v-9M25 26v-9" stroke="#ffb74d" stroke-width="4.5" stroke-linecap="round"/><path d="M33 27l3 3M36 27l-3 3M39 27l3 3M42 27l-3 3" stroke="#333" stroke-width="1.8"/><path d="M4 43h40" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/></svg>装死<span>躺下没人理你，被打晕也能用</span></button><button class="sk" data-g="ex" data-k="lick"><i class="ag" style="--a:75%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="21" cy="21" rx="14" ry="12" fill="#ffb74d"/><path d="M10 12 L12 3 L18 10Z M32 12 L30 3 L24 10Z" fill="#ffb74d"/><path d="M13 19q3-3 6 0M23 19q3-3 6 0" stroke="#5d4037" stroke-width="2" fill="none"/><path d="M17 27 q4 14 8 0Z" fill="#f06292"/><path d="M35 34h11M40.5 28.5v11" stroke="#43a047" stroke-width="4.5" stroke-linecap="round"/></svg>舔毛<span>慢慢回 20 血，挨打就停</span></button><button class="sk" data-g="ex" data-k="blink"><i class="ag" style="--a:100%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="12" cy="30" r="8" fill="none" stroke="#7e57c2" stroke-width="3" stroke-dasharray="3 3"/><path d="M13 18 Q23 4 33 17" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round"/><path d="M28 13 L34 18 L36 11" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="31" r="9" fill="#7e57c2"/><path d="M44 22l-3 3M45 32h-4M26 42l3-3" stroke="#b39ddb" stroke-width="2.5" stroke-linecap="round"/></svg>瞬移<span>往外一闪，躲开危险</span></button></div><div class="pick"><button class="sk" data-g="ex" data-k="yarn"><i class="ag" style="--a:0%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#e53935"/><path d="M8 15q13 4 26-4M7 24q15 4 28-6M12 33q11-2 20-15" stroke="#9b1c1c" stroke-width="2.5" fill="none"/><path d="M33 31q9 6 3 11q-4 4 9 3" stroke="#e53935" stroke-width="3" fill="none" stroke-linecap="round"/></svg>毛线<span>扔个线团，踩到的被缠住</span></button><button class="sk" data-g="ex" data-k="sand"><i class="ag" style="--a:25%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 19 L35 19 L39 43 L9 43Z" fill="#d7b98e" stroke="#a1887f" stroke-width="2" stroke-linejoin="round"/><path d="M17 19 Q24 9 31 19" fill="none" stroke="#a1887f" stroke-width="3"/><circle cx="10" cy="10" r="2.5" fill="#c8a97e"/><circle cx="19" cy="5" r="2" fill="#c8a97e"/><circle cx="31" cy="6" r="2.5" fill="#c8a97e"/><circle cx="40" cy="12" r="2" fill="#c8a97e"/><path d="M16 31h16" stroke="#a1887f" stroke-width="2"/></svg>猫砂<span>扔一包猫砂，里面的猫变慢、放不了技能</span></button><button class="sk" data-g="ex" data-k="decoy"><i class="ag" style="--a:50%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="15" cy="28" r="10" fill="#ffb74d"/><path d="M7 21 L8 12 L14 18Z M23 21 L22 12 L16 18Z" fill="#ffb74d"/><circle cx="34" cy="28" r="10" fill="none" stroke="#ffb74d" stroke-width="3" stroke-dasharray="4 3"/><path d="M26 21 L27 12 L33 18Z M42 21 L41 12 L35 18Z" fill="none" stroke="#ffb74d" stroke-width="2.5" stroke-dasharray="3 2"/><circle cx="12" cy="27" r="1.6" fill="#333"/><circle cx="18" cy="27" r="1.6" fill="#333"/></svg>分身<span>留个假猫，被碰到就炸晕旁边的</span></button><button class="sk" data-g="ex" data-k="roar"><i class="ag" style="--a:75%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 19 L7 7 L14 14 Z M23 19 L21 7 L14 14 Z" fill="#ff9f43"/><circle cx="14" cy="24" r="10" fill="#ff9f43"/><circle cx="10" cy="21" r="1.6" fill="#222"/><circle cx="18" cy="21" r="1.6" fill="#222"/><ellipse cx="14" cy="28" rx="3.5" ry="3" fill="#5a2a00"/><path d="M28 17q5 7 0 14M34 11q8 13 0 26M40 5q11 19 0 38" stroke="#e53935" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>大吼<span>憋一下往前吼飞一片</span></button><button class="sk" data-g="ex" data-k="steal"><i class="ag" style="--a:100%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="34" cy="15" r="8" fill="#ffd36b" stroke="#c98f10" stroke-width="2.5"/><path d="M5 42 Q8 28 20 27 L28 23" stroke="#7e57c2" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M27 20 L31 25M24 23 L29 28M22 27 L27 31" stroke="#7e57c2" stroke-width="3.5" stroke-linecap="round"/></svg>偷东西<span>偷最近那只猫的能量和道具</span></button></div>
+<p class="pt">攻击技能，按 R，按住攒力</p><p class="ph">每排越靠左越猛，越靠右越稳</p><div class="pick"><button class="sk" data-g="sk" data-k="disc"><i class="ag" style="--a:25%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="27" cy="17" rx="15" ry="6" fill="#26a69a" stroke="#00796b" stroke-width="2.5"/><ellipse cx="27" cy="16" rx="6" ry="2.2" fill="#80cbc4"/><path d="M12 28 Q22 44 39 34" fill="none" stroke="#26a69a" stroke-width="3" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M34 30 L40 34 L34 39" fill="none" stroke="#26a69a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>飞盘<span>扔出去，再按一下收回来</span><b class="ul">大招 四个飞盘</b></button><button class="sk" data-g="sk" data-k="hook"><i class="ag" style="--a:0%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 7 Q13 12 23 9" stroke="#8d6e63" stroke-width="3" fill="none" stroke-dasharray="3 3"/><path d="M23 9 L29 15" stroke="#607d8b" stroke-width="4" stroke-linecap="round"/><path d="M29 15 C41 21 41 38 28 40 C19 41 15 33 20 27" fill="none" stroke="#607d8b" stroke-width="5" stroke-linecap="round"/><path d="M21 25 L13 30 L23 33Z" fill="#607d8b"/></svg>勾爪<span>把远处的猫拽过来</span><b class="ul">大招 全拽过来</b></button><button class="sk" data-g="sk" data-k="flurry"><i class="ag" style="--a:100%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 6 L21 42M21 5 L31 41M31 6 L40 38" stroke="#d32f2f" stroke-width="4.5" stroke-linecap="round"/><path d="M3 22h5M40 20h6M4 32h4" stroke="#ff8a65" stroke-width="3" stroke-linecap="round"/></svg>连环爪<span>连招里用，抓住猫连挠</span><b class="ul">大招 乱抓</b></button><button class="sk" data-g="sk" data-k="stomp"><i class="ag" style="--a:75%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 43h42" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/><path d="M5 36l-3-4M43 36l3-4M11 46l-3 2M37 46l3 2" stroke="#ffb300" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="30" rx="9" ry="7" fill="#6d4c41"/><circle cx="12" cy="19" r="4" fill="#6d4c41"/><circle cx="20" cy="13" r="4" fill="#6d4c41"/><circle cx="28" cy="13" r="4" fill="#6d4c41"/><circle cx="36" cy="19" r="4" fill="#6d4c41"/></svg>跺脚<span>跳起来砸地，震一大圈</span><b class="ul">大招 地震</b></button><button class="sk" data-g="sk" data-k="pounce"><i class="ag" style="--a:50%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40 Q18 4 40 20" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linecap="round"/><path d="M33 12 L41 20 L31 25" fill="none" stroke="#fb8c00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="39" r="5" fill="#4a4f5c"/><circle cx="31" cy="32" r="2.6" fill="#4a4f5c"/><circle cx="38" cy="30" r="2.6" fill="#4a4f5c"/><circle cx="45" cy="32" r="2.6" fill="#4a4f5c"/></svg>飞扑<span>扑过去砸一圈</span><b class="ul">大招 连扑三下</b></button></div><p class="pt">第二个技能，按 C，保命或者辅助选一个</p><div class="pick"><button class="sk" data-g="ex" data-k="fluff"><i class="ag" style="--a:25%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L28 13 L38 7 L35 18 L45 20 L36 27 L43 36 L32 35 L30 45 L24 37 L18 45 L16 35 L5 36 L12 27 L3 20 L13 18 L10 7 L20 13Z" fill="#ffd36b" stroke="#c98f10" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="9" fill="#e8913a"/><circle cx="21" cy="24" r="1.7" fill="#222"/><circle cx="27" cy="24" r="1.7" fill="#222"/></svg>炸毛<span>近身打你的被弹飞</span></button><button class="sk" data-g="ex" data-k="curl"><i class="ag" style="--a:0%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="28" r="15" fill="#90a4ae"/><path d="M12 19 L13 7 L21 14Z M36 19 L35 7 L27 14Z" fill="#90a4ae"/><path d="M13 31 q11 9 22 0" stroke="#546e7a" stroke-width="3" fill="none"/><path d="M4 28a20 20 0 0 1 40 0" stroke="#4fc3f7" stroke-width="3" fill="none" stroke-dasharray="5 3"/></svg>缩成团<span>少挨一半伤害，打不飞</span></button><button class="sk" data-g="ex" data-k="dead"><i class="ag" style="--a:50%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="26" width="28" height="13" rx="6" fill="#ffb74d"/><circle cx="37" cy="30" r="8.5" fill="#ffb74d"/><path d="M11 26v-9M18 26v-9M25 26v-9" stroke="#ffb74d" stroke-width="4.5" stroke-linecap="round"/><path d="M33 27l3 3M36 27l-3 3M39 27l3 3M42 27l-3 3" stroke="#333" stroke-width="1.8"/><path d="M4 43h40" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/></svg>装死<span>躺下没人理你，被打晕也能用</span></button><button class="sk" data-g="ex" data-k="lick"><i class="ag" style="--a:75%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="21" cy="21" rx="14" ry="12" fill="#ffb74d"/><path d="M10 12 L12 3 L18 10Z M32 12 L30 3 L24 10Z" fill="#ffb74d"/><path d="M13 19q3-3 6 0M23 19q3-3 6 0" stroke="#5d4037" stroke-width="2" fill="none"/><path d="M17 27 q4 14 8 0Z" fill="#f06292"/><path d="M35 34h11M40.5 28.5v11" stroke="#43a047" stroke-width="4.5" stroke-linecap="round"/></svg>舔毛<span>回 30 血，挨打就停</span></button><button class="sk" data-g="ex" data-k="blink"><i class="ag" style="--a:100%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="12" cy="30" r="8" fill="none" stroke="#7e57c2" stroke-width="3" stroke-dasharray="3 3"/><path d="M13 18 Q23 4 33 17" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round"/><path d="M28 13 L34 18 L36 11" fill="none" stroke="#7e57c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="31" r="9" fill="#7e57c2"/><path d="M44 22l-3 3M45 32h-4M26 42l3-3" stroke="#b39ddb" stroke-width="2.5" stroke-linecap="round"/></svg>瞬移<span>往外一闪，掉下去时能闪回台子</span></button></div><div class="pick"><button class="sk" data-g="ex" data-k="yarn"><i class="ag" style="--a:0%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#e53935"/><path d="M8 15q13 4 26-4M7 24q15 4 28-6M12 33q11-2 20-15" stroke="#9b1c1c" stroke-width="2.5" fill="none"/><path d="M33 31q9 6 3 11q-4 4 9 3" stroke="#e53935" stroke-width="3" fill="none" stroke-linecap="round"/></svg>毛线<span>扔个线团，踩到的被缠住</span></button><button class="sk" data-g="ex" data-k="roar"><i class="ag" style="--a:75%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 19 L7 7 L14 14 Z M23 19 L21 7 L14 14 Z" fill="#ff9f43"/><circle cx="14" cy="24" r="10" fill="#ff9f43"/><circle cx="10" cy="21" r="1.6" fill="#222"/><circle cx="18" cy="21" r="1.6" fill="#222"/><ellipse cx="14" cy="28" rx="3.5" ry="3" fill="#5a2a00"/><path d="M28 17q5 7 0 14M34 11q8 13 0 26M40 5q11 19 0 38" stroke="#e53935" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>大吼<span>憋一下往前吼飞一片</span></button><button class="sk" data-g="ex" data-k="decoy"><i class="ag" style="--a:50%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="15" cy="28" r="10" fill="#ffb74d"/><path d="M7 21 L8 12 L14 18Z M23 21 L22 12 L16 18Z" fill="#ffb74d"/><circle cx="34" cy="28" r="10" fill="none" stroke="#ffb74d" stroke-width="3" stroke-dasharray="4 3"/><path d="M26 21 L27 12 L33 18Z M42 21 L41 12 L35 18Z" fill="none" stroke="#ffb74d" stroke-width="2.5" stroke-dasharray="3 2"/><circle cx="12" cy="27" r="1.6" fill="#333"/><circle cx="18" cy="27" r="1.6" fill="#333"/></svg>分身<span>留个假猫，被碰到就炸晕旁边的</span></button><button class="sk" data-g="ex" data-k="sand"><i class="ag" style="--a:25%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 19 L35 19 L39 43 L9 43Z" fill="#d7b98e" stroke="#a1887f" stroke-width="2" stroke-linejoin="round"/><path d="M17 19 Q24 9 31 19" fill="none" stroke="#a1887f" stroke-width="3"/><circle cx="10" cy="10" r="2.5" fill="#c8a97e"/><circle cx="19" cy="5" r="2" fill="#c8a97e"/><circle cx="31" cy="6" r="2.5" fill="#c8a97e"/><circle cx="40" cy="12" r="2" fill="#c8a97e"/><path d="M16 31h16" stroke="#a1887f" stroke-width="2"/></svg>猫砂<span>扔一包猫砂，里面的猫变慢、放不了技能</span></button><button class="sk" data-g="ex" data-k="steal"><i class="ag" style="--a:100%"></i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="34" cy="15" r="8" fill="#ffd36b" stroke="#c98f10" stroke-width="2.5"/><path d="M5 42 Q8 28 20 27 L28 23" stroke="#7e57c2" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M27 20 L31 25M24 23 L29 28M22 27 L27 31" stroke="#7e57c2" stroke-width="3.5" stroke-linecap="round"/></svg>偷东西<span>偷最近那只猫的能量和道具，还让它愣一下</span></button></div>
 <button id="go">开始</button>
 </div></div>
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT">你赢了</h1><p id="endP"></p><div class="row"><button id="again">再来一局</button><button id="chg" class="gray">换技能</button></div></div></div>
@@ -195,7 +200,7 @@ const ITEMS={
     const sp=new THREE.Mesh(new THREE.SphereGeometry(.12,6,4),new THREE.MeshBasicMaterial({color:'#ffd24a'}));sp.position.y=.75;g.add(sp);g.sp=sp;
     const hl=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),L('#8892a6'));hl.position.set(-.18,.2,.33);g.add(hl);return g}},
 };
-const SK={pounce:{name:'飞扑',cd:4},ball:{name:'毛球',cd:4.5},roar:{name:'大吼',cd:7},fluff:{name:'炸毛',cd:4.5},hook:{name:'勾爪',cd:2.5},rush:{name:'冲撞',cd:8},blink:{name:'瞬移',cd:9.5},yarn:{name:'毛线',cd:4},stomp:{name:'跺脚',cd:16},disc:{name:'飞盘',cd:2.5},flurry:{name:'连环爪',cd:15},lick:{name:'舔毛',cd:16.5},curl:{name:'缩成团',cd:7},dead:{name:'装死',cd:10.5},sand:{name:'猫砂',cd:4.5},decoy:{name:'分身',cd:9},steal:{name:'偷东西',cd:19.5}},SKK=Object.keys(SK);
+const SK={pounce:{name:'飞扑',cd:4},ball:{name:'毛球',cd:4.5},roar:{name:'大吼',cd:4},fluff:{name:'炸毛',cd:4.5},hook:{name:'勾爪',cd:3},rush:{name:'冲撞',cd:8},blink:{name:'瞬移',cd:10.5},yarn:{name:'毛线',cd:2},stomp:{name:'跺脚',cd:13},disc:{name:'飞盘',cd:3},flurry:{name:'连环爪',cd:13},lick:{name:'舔毛',cd:16.5},curl:{name:'缩成团',cd:6},dead:{name:'装死',cd:11},sand:{name:'猫砂',cd:2.5},decoy:{name:'分身',cd:4.5},steal:{name:'偷东西',cd:11}},SKK=Object.keys(SK);
 const ATK=['pounce','disc','stomp','hook','flurry'],SUR=['fluff','blink','lick','curl','dead'],SUP=['yarn','roar','sand','decoy','steal'];
 const EXK=SUR.concat(SUP),MY={sk:'pounce',ex:'fluff'};try{const v=JSON.parse(localStorage.getItem('brawl_ld2')||'{}');if(ATK.includes(v.sk))MY.sk=v.sk;if(EXK.includes(v.ex))MY.ex=v.ex}catch(e){}
 let mySk=MY.sk;
@@ -208,7 +213,7 @@ const PJ=[],ballGeo=new THREE.SphereGeometry(.46,12,10),ballMat=L('#b08968'),tuf
 const UN={"pounce": "连扑三下", "ball": "毛球乱飞", "roar": "吓呆", "fluff": "刺猬", "hook": "全拽过来", "rush": "撞三下", "blink": "闪来闪去", "yarn": "大网", "stomp": "地震", "disc": "四个飞盘", "flurry": "乱抓"},UD={"pounce": "连着扑三只猫，扑中弹起来", "ball": "喷一串毛球，打中定住", "roar": "前面的猫吓呆 2 秒", "fluff": "2 秒刺猬，靠近的被扎住", "hook": "把附近的猫全拽到面前", "rush": "连撞三次，撞到的被推着走", "blink": "在猫之间闪，每只都挑飞", "yarn": "扔一张大网，网住一片", "stomp": "连跺三下，把猫往中间吸", "disc": "扔四个飞盘，回来全拽过来", "flurry": "抓住一只猫狂挠再挑飞"};
 const SKR={pounce:12,ball:15,roar:7,hook:14,rush:12,blink:11,yarn:9,fluff:0,stomp:0,disc:12,flurry:5};
 const skP=c=>c<.12?0:Math.min(1,(c-.12)/.6);
-const ENM={pounce:1.25,disc:1.31,stomp:0.83,hook:1.47,flurry:0.62},PWM={disc:1.31,stomp:0.83,hook:1.47,yarn:1.08,roar:1.11,decoy:1.00};// PWM: damage scale per skill hit tag// how fast each attack skill fills the ult bar
+const ENM={pounce:1.23,disc:1.24,stomp:0.92,hook:1.34,flurry:0.67},PWM={disc:1.24,stomp:0.92,hook:1.34,yarn:1.37,roar:1.55,decoy:1.32};// PWM: damage scale per skill hit tag// how fast each attack skill fills the ult bar
 const slotOf=k=>ATK.includes(k)?'scd':SUR.includes(k)?'vcd':'ucd';
 function skillTarget(a,pw,k){return nearest(a,(SKR[k||a.sk]||8)+5*(pw===undefined?skP(Math.max(0,a.skCh)):pw))}
 function skStart(a,hold){if(a.sk==='disc'&&a.discQ&&a.alive){recallDisc(a);return}if(!a.alive||a.sil>0||a.scd>0||a.stun>0||a.roar>0||a.skCh>=0||phase==='count')return;if(a.sk==='fluff'||a.sk==='flurry'){useSkill(a,0);return}a.skCh=0;a.skHold=hold||0}
@@ -240,6 +245,7 @@ let mmN=0;const mm=$('mini').getContext('2d');
 function drawMini(){const W=180,H=116,sx=W/(HX*2+16),sz=H/(HZ*2+16),X=x=>W/2+x*sx,Z=z=>H/2+z*sz;mm.clearRect(0,0,W,H);
   mm.fillStyle='#3f8f3c';mm.fillRect(X(-HX),Z(-HZ),HX*2*sx,HZ*2*sz);mm.fillStyle='#d99a55';for(let i=1;i<PL.length;i++){const p=PL[i];mm.fillRect(X(p[0]-p[3]/2),Z(p[2]-p[4]/2),p[3]*sx,p[4]*sz)}
   const h=hill.g.position;mm.strokeStyle=hill.owner?hill.owner.col:'#ffd36b';mm.lineWidth=2.5;mm.beginPath();mm.ellipse(X(h.x),Z(h.z),10*sx,10*sz,0,0,6.3);mm.stroke();
+  if(zoneOn){mm.strokeStyle='#ff1744';mm.lineWidth=2;mm.strokeRect(X(-HX*zoneK),Z(-HZ*zoneK),2*HX*zoneK*sx,2*HZ*zoneK*sz)}
   for(const p of PADS)if(p.k){mm.fillStyle=p.k[2];mm.beginPath();mm.arc(X(p.x),Z(p.z),3.5,0,6.3);mm.fill()}
   for(const c of A){if(!c.alive)continue;mm.fillStyle=c.col;mm.beginPath();mm.arc(X(c.p.x),Z(c.p.z),c===A[0]?4.5:3,0,6.3);mm.fill();if(c===A[0]){mm.strokeStyle='#fff';mm.lineWidth=2;mm.stroke()}}}
 function hillTick(dt,now){if(phase!=='fight'){hill.owner=null;crown.visible=false;return}hill.t-=dt;const h=HILLS[hill.i];
@@ -265,7 +271,7 @@ function foes(a,r){return A.filter(b=>b!==a&&b.alive&&b.inv<=0&&Math.hypot(b.p.x
 function shootBall(a,tg,ult){const dx=Math.sin(a.face),dz=Math.cos(a.face);const g=new THREE.Group();g.add(new THREE.Mesh(ballGeo,ballMat));g.scale.setScalar(.75);
   g.position.set(a.p.x+dx,a.p.y+1.2,a.p.z+dz);S.add(g);PJ.push({g,o:a,tg,dir:Math.atan2(dx,dz),sp:20,y:a.p.y+1.2,life:1.2,pw:0,ult})}
 function useSkill(a,pw,k){pw=pw||0;k=k||a.sk;const sl=slotOf(k);
-  if(!a.alive||a[sl]>0||a.stun>0&&k!=='dead'||a.roar>0||a.sil>0||phase==='count')return;
+  if(!a.alive||a[sl]>0||a.stun>0&&k!=='dead'&&k!=='blink'||a.roar>0||a.sil>0||phase==='count')return;
   a[sl]=SK[k].cd;if(a===A[0]&&sl==='scd')done(4);
   const tg=['fluff','lick','curl','dead','blink','decoy'].includes(k)?null:skillTarget(a,pw,k);let dx=Math.sin(a.face),dz=Math.cos(a.face),d=6;
   if(tg){const x=tg.p.x-a.p.x,z=tg.p.z-a.p.z;d=Math.hypot(x,z)||1;dx=x/d;dz=z/d;a.face=Math.atan2(dx,dz)}
@@ -277,7 +283,7 @@ function useSkill(a,pw,k){pw=pw||0;k=k||a.sk;const sl=slotOf(k);
     for(let i=0;i<9;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.34),i%2?tuftMat:ballMat);const u=i*2.4,w=Math.acos(1-2*(i+.5)/9);t.position.set(Math.sin(w)*Math.cos(u)*.46,Math.cos(w)*.46,Math.sin(w)*Math.sin(u)*.46);t.lookAt(0,0,0);g.add(t)}
     g.position.set(a.p.x+dx*1,a.p.y+1.2,a.p.z+dz*1);S.add(g);g.scale.setScalar(1+.7*pw);PJ.push({g,o:a,tg,dir:Math.atan2(dx,dz),sp:18+6*pw,y:a.p.y+1.2,life:1.3,pw});a.swing=.2;
     burst(a.p.x+dx,a.p.y+1.3,a.p.z+dz,6,['#b08968','#e8d3b5'],2.5,1.5,4,.2,.35)}
-  else if(k==='fluff'){a.fluff=1;a.v.x*=.2;a.v.z*=.2;wave(a.p.x,a.p.y,a.p.z,1.8,'#ffd36b',.25);burst(a.p.x,a.p.y+1,a.p.z,10,['#ffd36b','#ffffff'],3,2,0,.2,.3)}
+  else if(k==='fluff'){a.fluff=1.2;a.v.x*=.2;a.v.z*=.2;wave(a.p.x,a.p.y,a.p.z,1.8,'#ffd36b',.25);burst(a.p.x,a.p.y+1,a.p.z,10,['#ffd36b','#ffffff'],3,2,0,.2,.3)}
   else if(k==='hook'){const g=new THREE.Group();const hb=new THREE.Mesh(new THREE.BoxGeometry(.34,.34,.42),hookMat);g.add(hb);
     for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,6),hookMat);c.position.set(sx*.2,0,.3);c.rotation.x=Math.PI/2;c.rotation.z=-sx*.5;g.add(c)}
     const r=new THREE.Mesh(ropeGeo,ropeMat);g.position.set(a.p.x+dx,a.p.y+1.1,a.p.z+dz);g.rotation.y=Math.atan2(dx,dz);S.add(g);S.add(r);
@@ -285,13 +291,13 @@ function useSkill(a,pw,k){pw=pw||0;k=k||a.sk;const sl=slotOf(k);
   else if(k==='rush'){a.rush=.3+.3*pw;a.rushD=8+10*pw;a.rushK=10+8*pw;a.rushSet=new Set();a.charge=-1;burst(a.p.x,a.p.y+.3,a.p.z,10,['#ffffff','#bdbdbd'],4,2,8,.24,.4)}
   else if(k==='blink'){blinkAway(a)}
   else if(k==='lick'){a.lick=2.5;burst(a.p.x,a.p.y+1.2,a.p.z,8,['#66bb6a','#ffffff'],2,2,0,.24,.4)}
-  else if(k==='curl'){a.curl=2.5;wave(a.p.x,a.p.y,a.p.z,1.6,'#4fc3f7',.3)}
-  else if(k==='dead'){a.dead=2;a.inv=Math.max(a.inv,1.2);a.stun=0;a.v.x*=.2;a.v.z*=.2;a.charge=-1;a.skCh=-1;burst(a.p.x,a.p.y+1,a.p.z,10,['#ffffff','#9e9e9e'],2,2,0,.24,.4);A.forEach(c=>{if(c.tg===a)c.tg=null})}
+  else if(k==='curl'){a.curl=3;wave(a.p.x,a.p.y,a.p.z,1.6,'#4fc3f7',.3)}
+  else if(k==='dead'){a.dead=2;a.inv=Math.max(a.inv,2);a.stun=0;a.v.x*=.2;a.v.z*=.2;a.charge=-1;a.skCh=-1;burst(a.p.x,a.p.y+1,a.p.z,10,['#ffffff','#9e9e9e'],2,2,0,.24,.4);A.forEach(c=>{if(c.tg===a)c.tg=null})}
   else if(k==='sand'){let tx=a.p.x+dx*6,tz=a.p.z+dz*6,ty=a.p.y;if(tg){tx=tg.p.x;tz=tg.p.z;ty=tg.p.y}const g=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),L('#d7b98e'));g.position.set(a.p.x,a.p.y+1.6,a.p.z);S.add(g);const T=.5;
     PJ.push({kind:'sand',g,o:a,v:new THREE.Vector3((tx-a.p.x)/T,(ty-a.p.y-1.6+.5*20*T*T)/T,(tz-a.p.z)/T),life:2});a.swing=.2}
   else if(k==='decoy'){const m=makeCat(a.col,false);m.g.position.copy(a.p);m.g.rotation.y=a.face;S.add(m.g);m.lab.visible=false;DC.push({m,o:a,x:a.p.x,y:a.p.y,z:a.p.z,life:4.5});
     A.forEach(c=>{if(c.tg===a)c.goDc=DC[DC.length-1]});a.inv=Math.max(a.inv,.3);const fx=Math.sin(a.face),fz=Math.cos(a.face);a.v.x=fx*20;a.v.z=fz*20;a.dash=.25;burst(a.p.x,a.p.y+1,a.p.z,12,[a.col,'#ffffff'],3,2,0,.24,.4)}
-  else if(k==='steal'){const t=tg;if(t){let got=[];const e=Math.min(35,t.en||0);if(e>0){t.en-=e;a.en=Math.min(100,(a.en||0)+e);got.push('能量')}
+  else if(k==='steal'){const t=tg;if(t){let got=[];t.stun=Math.max(t.stun,.9);t.charge=-1;t.skCh=-1;const e=Math.min(35,t.en||0);if(e>0){t.en-=e;a.en=Math.min(100,(a.en||0)+e);got.push('能量')}
       for(const f of['ham','nip','bub','fw','buffT']){if(t[f]>0){a[f]=t[f];if(f==='buffT')a.buff=t.buff;if(f==='bub')a.bubT=t.bubT;t[f]=0;got.push({ham:'大锤',nip:'猫薄荷',bub:'泡泡',fw:'烟花',buffT:'加成'}[f]);break}}
       const r=new THREE.Mesh(ropeGeo,new THREE.MeshBasicMaterial({color:'#b39ddb'}));r.position.set((a.p.x+t.p.x)/2,a.p.y+1.1,(a.p.z+t.p.z)/2);r.lookAt(t.p.x,a.p.y+1.1,t.p.z);r.scale.z=t.p.distanceTo(a.p);S.add(r);FX.push({m:r,t:.25,T:.25,bolt:1});
       burst(t.p.x,t.p.y+1.2,t.p.z,12,['#7e57c2','#ffd36b'],4,3,0,.24,.4);if(a===A[0])feed(got.length?'偷到了'+got.join('和'):'没偷到东西');else if(t===A[0]&&got.length)feed(a.name+' 偷走了你的'+got.join('和'));drawLabel(a);drawLabel(t)}}
@@ -305,10 +311,13 @@ function useSkill(a,pw,k){pw=pw||0;k=k||a.sk;const sl=slotOf(k);
     const g=yarnMesh();g.position.set(a.p.x,a.p.y+1.6,a.p.z);S.add(g);const T=.5;PJ.push({kind:'yarn',g,o:a,pw,v:new THREE.Vector3((tx-a.p.x)/T,(ty-a.p.y-1.6+.5*20*T*T)/T,(tz-a.p.z)/T),life:2});a.swing=.2}
   else{a.roar=.35;a.roarR=6.5+3.5*pw;a.roarK=10+5*pw;a.v.x*=.3;a.v.z*=.3;const m=fanMesh(a.roarR);m.position.set(a.p.x,a.p.y+.1,a.p.z);m.rotation.z=a.face-Math.PI;m.material.opacity=.18;FX.push({m,t:.35,T:.35,pre:1,o:a})}
 }
-function blinkAway(a){const P0=a.p.clone();let dx,dz;const e=nearest(a,15);
+function blinkAway(a){const P0=a.p.clone();let dx,dz;const e=nearest(a,15);const offS=!a.ground&&(a.p.y<-.3||Math.abs(a.p.x)>HX-.3||Math.abs(a.p.z)>HZ-.3);
+  if(offS){const cx=Math.max(-HX+3,Math.min(HX-3,a.p.x)),cz=Math.max(-HZ+3,Math.min(HZ-3,a.p.z)),l=Math.hypot(cx-a.p.x,cz-a.p.z)||1;dx=(cx-a.p.x)/l;dz=(cz-a.p.z)/l;let to=null;for(const r of[Math.min(12,l+3),Math.min(9,l+2),6,3]){const x=a.p.x+dx*r,z=a.p.z+dz*r;if(!to&&onPlat(x,0,z))to=[x,0,z]}
+    if(!to)to=[cx,0,cz];burst(P0.x,P0.y+1,P0.z,16,['#7e57c2','#b39ddb','#ffffff'],4,3,0,.24,.45);a.p.set(to[0],.05,to[2]);a.v.set(0,0,0);a.inv=Math.max(a.inv,.5);a.jumps=2;a.stun=0;burst(to[0],1,to[2],16,['#7e57c2','#b39ddb','#ffffff'],4,3,0,.24,.45);wave(to[0],0,to[2],1.6,'#7e57c2',.3);if(a===A[0])feed('瞬移回来了');return}
   if(!a.ai&&Math.hypot(a.inX||0,a.inZ||0)>.3){const l=Math.hypot(a.inX,a.inZ);dx=a.inX/l;dz=a.inZ/l}else if(e){const l=Math.hypot(a.p.x-e.p.x,a.p.z-e.p.z)||1;dx=(a.p.x-e.p.x)/l;dz=(a.p.z-e.p.z)/l}else{dx=Math.sin(a.face);dz=Math.cos(a.face)}
-  let to=null;for(const r of[9,7,5,3])for(const y of[a.p.y,0]){if(!to&&onPlat(a.p.x+dx*r,y,a.p.z+dz*r))to=[a.p.x+dx*r,y,a.p.z+dz*r]}
-  if(!to)to=[a.p.x+dx*2,a.p.y,a.p.z+dz*2];burst(P0.x,P0.y+1,P0.z,16,['#7e57c2','#b39ddb','#ffffff'],4,3,0,.24,.45);a.p.set(to[0],to[1]+.05,to[2]);a.v.set(0,0,0);a.inv=Math.max(a.inv,.35);a.face=Math.atan2(dx,dz);
+  let to=null;const tryDir=(ux,uz)=>{for(const r of[9,7,5,3])for(const y of[a.p.y,0]){const x=a.p.x+ux*r,z=a.p.z+uz*r;if(!to&&onPlat(x,y,z)&&(!zoneOn||inZone(x,z)))to=[x,y,z]}};
+  tryDir(dx,dz);if(!to)tryDir(-dz,dx);if(!to)tryDir(dz,-dx);if(!to){const l=Math.hypot(a.p.x,a.p.z)||1;tryDir(-a.p.x/l,-a.p.z/l)}
+  if(!to)to=[a.p.x,a.p.y,a.p.z];burst(P0.x,P0.y+1,P0.z,16,['#7e57c2','#b39ddb','#ffffff'],4,3,0,.24,.45);a.p.set(to[0],to[1]+.05,to[2]);a.v.set(0,0,0);a.inv=Math.max(a.inv,.35);a.face=Math.atan2(dx,dz);
   burst(to[0],to[1]+1,to[2],16,['#7e57c2','#b39ddb','#ffffff'],4,3,0,.24,.45);wave(to[0],to[1],to[2],1.6,'#7e57c2',.3);
   for(const q of PJ){if(!q.kind&&q.tg===a){q.tg=null;kz(a,q.o,'瞬移 甩掉了毛球')}if(q.kind==='hook'&&q.o!==a&&q.g.position.distanceTo(P0)<7)kz(a,q.o,'瞬移 躲开了勾爪')}}
 function inCone(a,x,z,R){const dx=x-a.p.x,dz=z-a.p.z,d=Math.hypot(dx,dz);if(d>R)return false;if(d<1.8)return true;return (dx*Math.sin(a.face)+dz*Math.cos(a.face))/d>.68}
@@ -381,7 +390,13 @@ ITEMS.rocket={name:'烟花',make(){const g=new THREE.Group();const b=new THREE.M
   for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.BoxGeometry(.04,.28,.22),L('#1e88e5'));const an=k*2.09;f.position.set(Math.cos(an)*.22,-.35,Math.sin(an)*.22);f.rotation.y=-an;g.add(f)}g.rotation.z=.35;return g}};
 ITEMS.bubble={name:'泡泡',make(){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshLambertMaterial({color:'#8fd8ff',transparent:true,opacity:.45,depthWrite:false})));
   const h=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),L('#ffffff'));h.position.set(-.22,.25,.38);g.add(h);const r=new THREE.Mesh(new THREE.TorusGeometry(.55,.025,6,24),L('#c8f0ff'));g.add(r);return g}};
-const ICOL={fish:'#ff8a3d',nip:'#43c94f',ham:'#b8c2cc',bomb:'#ff5a1f',bell:'#ffc83a',cloud:'#ffd600',ice:'#7fd3ff',rocket:'#e53935',bubble:'#8fd8ff'};
+const ICOL={rot:'#9ccc65',box:'#ab47bc',fish:'#ff8a3d',nip:'#43c94f',ham:'#b8c2cc',bomb:'#ff5a1f',bell:'#ffc83a',cloud:'#ffd600',ice:'#7fd3ff',rocket:'#e53935',bubble:'#8fd8ff'};
+ITEMS.rot={name:'臭鱼',make(){const g=new THREE.Group();const M=L('#7d8f4e');const b=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),M);b.scale.set(1.2,.65,.35);g.add(b);
+    const t=new THREE.Mesh(new THREE.ConeGeometry(.35,.5,3),M);t.rotation.z=Math.PI/2;t.position.x=-.78;g.add(t);const e=new THREE.Mesh(new THREE.BoxGeometry(.14,.04,.4),L('#2b2b2b'));e.position.set(.32,.1,0);e.rotation.y=.5;g.add(e);const e2=e.clone();e2.rotation.y=-.5;g.add(e2);
+    const F=L('#222');g.fl=[];for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),F);g.add(f);g.fl.push(f)}
+    const W=new THREE.MeshBasicMaterial({color:'#9ccc65',transparent:true,opacity:.8});for(let i=0;i<3;i++){const w=new THREE.Mesh(new THREE.TorusGeometry(.12,.03,4,10,Math.PI),W);w.position.set(-.3+i*.3,.55+i%2*.12,0);g.add(w)}return g}};
+ITEMS.box={name:'盲盒',make(){const g=new THREE.Group();const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#8e24aa';x.fillRect(0,0,64,64);x.strokeStyle='#e1bee7';x.lineWidth=5;x.strokeRect(3,3,58,58);x.fillStyle='#ffd36b';x.font='900 48px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',32,35);
+    const b=new THREE.Mesh(new THREE.BoxGeometry(.85,.85,.85),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)}));g.add(b);const r=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,.9),L('#ffd36b'));r.position.y=.2;g.add(r);return g}};
 const IK=Object.keys(ITEMS);let IT=[],itemT=6;
 const pillarGeo=new THREE.CylinderGeometry(.45,.45,16,12,1,true);
 function hotSpot(){// where the fight is: near a random cat and its closest rival
@@ -389,6 +404,7 @@ function hotSpot(){// where the fight is: near a random cat and its closest riva
   let x=c.p.x,z=c.p.z;if(e){x+=(e.p.x-x)*.5;z+=(e.p.z-z)*.5}const an=Math.random()*6.28,r=1.5+Math.random()*2.5;x+=Math.cos(an)*r;z+=Math.sin(an)*r;
   let best=null;for(const p of PL){if(Math.abs(x-p[0])<p[3]/2-.6&&Math.abs(z-p[2])<p[4]/2-.6&&p[1]<=c.p.y+.5&&(!best||p[1]>best[1]))best=p}
   if(!best){best=PL[0];x=Math.max(-HX+1.5,Math.min(HX-1.5,x));z=Math.max(-HZ+1.5,Math.min(HZ-1.5,z))}return [x,z,best]}
+function randItem(){if(rule==='curse'&&Math.random()<.5)return Math.random()<.5?'rot':'box';return IK[Math.floor(Math.random()*IK.length)]}
 function spawnItem(kind,x,z){
   let p;if(x===undefined){const h=hotSpot();if(h)[x,z,p]=h;else{p=PL[0];x=(Math.random()-.5)*20;z=(Math.random()-.5)*12}}else p=PL[0];
   const g=ITEMS[kind].make();const ring=new THREE.Mesh(new THREE.RingGeometry(.6,.8,20),new THREE.MeshBasicMaterial({color:'#ffd36b',transparent:true,opacity:.7,depthWrite:false}));ring.rotation.x=-Math.PI/2;
@@ -410,6 +426,14 @@ function pick(a,it){const P=a.p;burst(P.x,P.y+1,P.z,14,[ICOL[it.kind],'#ffffff']
     A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-P.x,b.p.z-P.z)>5||Math.abs(b.p.y-P.y)>2.5)return;if(hit(a,b,6,0,'ice','hold')){b.stun=1.6;b.frozen=1.6;if(b===A[0])feed('被冻住了')}})}
   else if(it.kind==='rocket'){a.fw=1;say(a,'捡到烟花，挥爪往前放')}
   else if(it.kind==='bubble'){a.bub=2;a.bubT=14;say(a,'套上泡泡，能挡 2 下')}
+  else if(it.kind==='rot'){a.poison=5;a.lick=0;say(a,'吃到臭鱼，中毒了，5 秒一直掉血');if(a.ai&&Math.random()<.5)feed(a.name+' 吃到臭鱼了')}
+  else if(it.kind==='box'){if(Math.random()<.5){const g=['nip','ham','bubble','bell','fish'][Math.floor(Math.random()*5)];say(a,'开了盲盒，是好东西');pick(a,{kind:g});return}
+    const r=Math.floor(Math.random()*4);
+    if(r===0){say(a,'开了盲盒，炸了');boom(a,P.x,P.y+1,P.z,true)}
+    else if(r===1){a.flip=6;say(a,'开了盲盒，6 秒反着走')}
+    else if(r===2){a.tiny=8;a.bigK=.65;say(a,'开了盲盒，变小了，更容易被打飞')}
+    else{a.heavy=8;say(a,'开了盲盒，背上秤砣，跑不动跳不高')}
+    if(a.ai&&Math.random()<.5)feed(a.name+' 开盲盒倒霉了')}
   else if(it.kind==='bell'){a.star=5;say(a,'摇了金铃铛，5 秒无敌，撞谁谁飞');if(a.ai)feed(a.name+' 摇了金铃铛，快跑')}
   drawLabel(a);
 }
@@ -425,20 +449,22 @@ function throwBomb(a){const tg=nearest(a,12);let tx=a.p.x+Math.sin(a.face)*8,tz=
   const g=ITEMS.bomb.make();g.position.set(a.p.x,a.p.y+2,a.p.z);S.add(g);const T=.6;PJ.push({kind:'bomb',g,o:a,v:new THREE.Vector3((tx-a.p.x)/T,(ty-a.p.y-2+.5*20*T*T)/T,(tz-a.p.z)/T),life:2});a.bomb=0;a.swing=.2;a.acd=.4}
 function say(a,s){if(a===A[0])feed('你'+s);}
 // events
-const EVS=[['low','低重力'],['wind','刮大风'],['ice','地面结冰'],['rain','道具雨'],['big','大猫时间']];
+const EVS=[['low','低重力'],['wind','刮大风'],['ice','地面结冰'],['rain','道具雨'],['big','大猫时间'],['meteor','陨石雨'],['dark','停电'],['flip','反着走'],['crumble','台子塌']];
 let ev=null,evT=0,evNext=28,lastEv='',wind=new THREE.Vector3(),gravK=1;
 function startEvent(){
-  const pool=EVS.filter(e=>e[0]!==lastEv);const e=pool[Math.floor(Math.random()*pool.length)];ev=e[0];lastEv=ev;evT=14;
+  const pool=EVS.filter(e=>e[0]!==lastEv);const e=pool[Math.floor(Math.random()*pool.length)];ev=e[0];lastEv=ev;evT=rule==='chaos'?10:14;if(ev==='flip')evT=8;
   bigText(e[1]);$('ev').textContent=e[1];$('ev').hidden=false;
   if(ev==='low')gravK=.65;if(ev==='ice')iceM.visible=true;
   if(ev==='wind'){const a=Math.random()*6.28;wind.set(Math.cos(a)*2.6,0,Math.sin(a)*1.8);windP.visible=true}
-  if(ev==='rain')for(let i=0;i<5;i++)spawnItem(IK[Math.floor(Math.random()*IK.length)]);
+  if(ev==='rain')for(let i=0;i<5;i++)spawnItem(randItem());
   if(ev==='big')A.forEach(a=>a.bigK=1.5);
+  if(ev==='dark'){S.fog.near=3;S.fog.far=24;S.background.set('#04060c')}
+  if(ev==='crumble'){const c=PL.filter(p=>p[1]>3&&p[1]<5&&!p.downT&&!p.crT).sort(()=>Math.random()-.5).slice(0,4);c.forEach(p=>{p.crT=1.6;p.y0=p[1]})}
 }
 function endEvent(){
   iceM.visible=false;
-  if(ev==='low')gravK=1;if(ev==='wind'){wind.set(0,0,0);windP.visible=false}if(ev==='big')A.forEach(a=>a.bigK=1);
-  ev=null;$('ev').hidden=true;evNext=22+Math.random()*10;
+  if(ev==='low')gravK=1;if(ev==='wind'){wind.set(0,0,0);windP.visible=false}if(ev==='big')A.forEach(a=>a.bigK=a.tiny>0?.65:bigBase);if(ev==='dark'){S.fog.near=70;S.fog.far=170;S.background.set('#1b2350')}
+  ev=null;$('ev').hidden=true;evNext=rule==='chaos'?7+Math.random()*4:22+Math.random()*10;
 }
 let bigTT=0;function bigText(s){$('big').textContent=s;$('big').style.opacity=1;bigTT=1.6}
 // game state
@@ -447,9 +473,10 @@ const SPAWN=[...Array(8)].map((_,i)=>{const an=Math.PI*.75+i*Math.PI/4;return [M
 let hs=0,kzT=0,cntShown=0,A=[],t0,over=false,yaw=0,feedT=0,manualT=0,shake=0,phase='warm',cnt=0,firstGame=true,simT=0;
 const TS=.82;// whole game a bit slower
 function start(){
-  A.forEach(a=>{S.remove(a.m.g);S.remove(a.m.sh);if(a.beam)S.remove(a.beam)});hill.t=40;hill.i=0;placeHill();A.forEach(c=>{c.goZT=0});PADS.forEach(p=>{p.k=null;p.t=6+Math.random()*10;if(p.spr){p.g.remove(p.spr);p.spr=null}});clearItems();clearShots();if(ev)endEvent();evNext=28;itemT=3.5;
+  A.forEach(a=>{S.remove(a.m.g);S.remove(a.m.sh);if(a.beam)S.remove(a.beam)});HILLS.sort(()=>Math.random()-.5);hill.t=40;hill.i=0;placeHill();A.forEach(c=>{c.goZT=0});MT.forEach(q=>{S.remove(q.m);S.remove(q.r)});MT.length=0;PL.forEach(p=>{if(p.crT>0||p.downT>0){p.crT=0;p.downT=0;p[1]=p.y0;p.g.position.set(p[0],p[1],p[2]);p.g.visible=true}});zoneOn=0;zoneK=1;PADS.forEach(p=>{p.k=null;p.t=6+Math.random()*10;if(p.spr){p.g.remove(p.spr);p.spr=null}});clearItems();clearShots();if(ev)endEvent();evNext=28;itemT=3.5;
   A=DEF.map((d,i)=>{const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2]),p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?ATK[Math.floor(Math.random()*5)]:MY.sk,ex:d[2]?EXK[Math.floor(Math.random()*10)]:MY.ex,vcd:0,ucd:0,dmgOut:0,dmgIn:0,hillT:0,scd:0,roar:0,slow:0,bomb:0,star:0,skCh:-1,rush:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
-    a.sv=SUR.includes(a.ex)?a.ex:null;a.su=SUP.includes(a.ex)?a.ex:null;a.face=Math.atan2(-a.p.x,-a.p.z);drawLabel(a);return a});
+    a.streak=0;a.bounty=0;a.poison=0;a.flip=0;a.tiny=0;a.heavy=0;a.sv=SUR.includes(a.ex)?a.ex:null;a.su=SUP.includes(a.ex)?a.ex:null;a.face=Math.atan2(-a.p.x,-a.p.z);drawLabel(a);return a});
+  {const rn=pickRule();A.forEach(a=>{a.bigK=bigBase;if(rule==='one')a.lives=1});if(rule==='chaos')evNext=10;ruleName=rn}
   yaw=A[0].face;camT.copy(A[0].p);t0=300;over=false;$('end').hidden=true;hudS='';
   if(firstGame){phase='warm';tasks=[0,0,0,0,0];$('coach').hidden=false;drawCoach()}else{phase='count';cnt=3;cntShown=0;$('coach').hidden=true}
   hud();
@@ -469,9 +496,34 @@ function landShock(a){if(a.beam)a.beam.visible=false;const x=a.p.x,y=a.p.y,z=a.p
 function safeSpot(a){let best=null,bs=-1;for(let i=0;i<40;i++){const p=Math.random()<.7?PL[0]:PL[1+Math.floor(Math.random()*(PL.length-1))],m=p===PL[0]?4.5:1.2;
   const x=p[0]+(Math.random()-.5)*(p[3]-2*m),z=p[2]+(Math.random()-.5)*(p[4]-2*m);let d=99;for(const b of A)if(b!==a&&b.alive)d=Math.min(d,Math.hypot(b.p.x-x,b.p.z-z)+Math.abs(b.p.y-p[1])*.5);
   if(d>bs){bs=d;best=[x,p[1],z]}}return best}
-function respawn(a){const sp=a.spP||safeSpot(a);a.spP=null;a.p.set(sp[0],sp[1]+5,sp[2]);a.spY=sp[1];a.desc=.5;a.alive=true;a.m.g.visible=true;a.m.sh.visible=true;a.v.set(0,0,0);a.hp=100;a.inv=3;a.fw=0;a.bub=0;a.frozen=0;a.ult=0;a.flurry=0;a.stompT=0;a.discQ=null;a.lick=0;a.curl=0;a.dead=0;a.sil=0;a.buff=null;a.buffT=0;a.carry=null;a.stompM=0;a.daze=0;a.flUlt=0;a.stun=0;a.charge=-1;a.jumps=2;a.ham=0;a.nip=0;a.pounce=0;a.lunge=0;a.roar=0;a.slow=0;a.bomb=0;a.star=0;a.fluff=0;a.pullT=0;a.cmb=0;a.rush=0;a.skCh=-1;a.tangle=0;a.blinkT=0;drawLabel(a)}
+function respawn(a){let sp=a.spP||safeSpot(a);if(zoneOn&&!inZone(sp[0],sp[2]))sp=[sp[0]*zoneK*.6,0,sp[2]*zoneK*.6];a.spP=null;a.p.set(sp[0],sp[1]+5,sp[2]);a.spY=sp[1];a.desc=.5;a.alive=true;a.m.g.visible=true;a.m.sh.visible=true;a.v.set(0,0,0);a.hp=100;a.inv=3;a.fw=0;a.bub=0;a.frozen=0;a.ult=0;a.flurry=0;a.stompT=0;a.discQ=null;a.lick=0;a.curl=0;a.dead=0;a.sil=0;a.buff=null;a.buffT=0;a.carry=null;a.stompM=0;a.daze=0;a.flUlt=0;a.stun=0;a.charge=-1;a.jumps=2;a.ham=0;a.nip=0;a.pounce=0;a.lunge=0;a.roar=0;a.slow=0;a.bomb=0;a.star=0;a.fluff=0;a.pullT=0;a.cmb=0;a.rush=0;a.skCh=-1;a.tangle=0;a.blinkT=0;drawLabel(a)}
+const RULES=[['one','一条命'],['giant','巨猫局'],['bombs','炸弹雨'],['chaos','怪事连连'],['curse','倒霉局'],['early','早缩圈'],['rich','道具多']];
+let ruleName='',rule=null,lastRule='',bigBase=1,skyT=0,zoneOn=0,zoneK=1;const MT=[];
+const NEU={name:'陨石',col:'#ff5a1f',p:new THREE.Vector3(),en:0,dmgOut:0,dmgIn:0,ko:0,alive:false,cmb:0,sk:'',buff:null,dead:0,ult:0};
+function pickRule(){const pool=RULES.filter(r=>r[0]!==lastRule);const r=pool[Math.floor(Math.random()*pool.length)];rule=r[0];lastRule=rule;bigBase=rule==='giant'?1.35:1;$('rule').textContent='这局 '+r[1];return r[1]}
+const rockGeo=new THREE.DodecahedronGeometry(.9,0),rockM=L('#5d4037');
+function skyDrop(x,z,y){const m=new THREE.Mesh(new THREE.RingGeometry(2.6,3.2,32),new THREE.MeshBasicMaterial({color:'#ff3d00',transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,y+.1,z);S.add(m);
+  const r=new THREE.Mesh(rockGeo,rockM);r.position.set(x,y+24,z);S.add(r);MT.push({m,r,x,y,z,t:1.1})}
+function skyTick(dt){
+  if(phase==='fight'&&(ev==='meteor'||rule==='bombs')){skyT-=dt;if(skyT<=0){skyT=ev==='meteor'?.45:3.5;const h=hotSpot();if(h)skyDrop(h[0],h[1],h[2][1])}}
+  for(let i=MT.length-1;i>=0;i--){const q=MT[i];q.t-=dt;q.r.position.y=q.y+24*Math.max(0,q.t/1.1);q.r.rotation.x+=dt*5;q.m.material.opacity=.4+.45*Math.sin(q.t*20)**2;
+    if(q.t<=0){S.remove(q.m);S.remove(q.r);MT.splice(i,1);NEU.p.set(q.x,q.y-1,q.z);wave(q.x,q.y,q.z,3.4,'#ff3d00',.4);pow({x:q.x,y:q.y,z:q.z},2.6,'#ff6d00');burst(q.x,q.y+.5,q.z,26,['#ff6d00','#5d4037','#ffd24a'],8,7,16,.3,.6);
+      if(Math.hypot(A[0].p.x-q.x,A[0].p.z-q.z)<14)shake=Math.max(shake,.3);A.forEach(b=>{if(b.alive&&Math.hypot(b.p.x-q.x,b.p.z-q.z)<3.2&&Math.abs(b.p.y-q.y)<2.5)hit(NEU,b,12,12,'meteor')})}}
+  for(const p of PL){if(p.crT>0){p.crT-=dt;p.g.position.set(p[0]+(Math.random()-.5)*.3,p[1]+(Math.random()-.5)*.15,p[2]);if(p.crT<=0){p[1]=-200;p.downT=14;p.fallY=p.y0;
+        IT.slice().forEach(it=>{if(it.plat===p){dropItem(it);IT.splice(IT.indexOf(it),1)}});burst(p[0],p.y0,p[2],30,['#9a6634','#d99a55'],6,2,14,.35,.8)}}
+    else if(p.downT>0){p.downT-=dt;p.fallY-=dt*14;p.g.position.y=p.fallY;p.g.visible=p.fallY>-40;if(p.downT<=0){p[1]=p.y0;p.g.position.set(p[0],p[1],p[2]);p.g.visible=true;burst(p[0],p[1],p[2],20,['#ffffff','#d99a55'],4,3,0,.3,.5)}}}}
+const zoneW=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#ff1744',transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));m.visible=false;S.add(m);return m});
+function inZone(x,z){return Math.abs(x)<HX*zoneK&&Math.abs(z)<HZ*zoneK}
+function zoneTick(dt,now){const T0=rule==='early'?150:60;if(phase!=='fight'||t0>T0){zoneOn=0;zoneK=1;zoneW.forEach(m=>m.visible=false);return}
+  if(!zoneOn){zoneOn=1;bigText(rule==='early'?'圈开始缩了，圈外掉血':'最后一分钟，圈在缩');const c=HILLS.findIndex(h=>!h[0]&&!h[2]);hill.i=c<0?0:c;placeHill();hill.t=9999;hill.next.visible=false;A.forEach(c=>{c.goZT=0})}
+  zoneK=.25+.75*t0/T0;const X=HX*zoneK,Z=HZ*zoneK,o=.35+.1*Math.sin(now/150);
+  [[0,Z,2*X,0],[0,-Z,2*X,0],[X,0,2*Z,1],[-X,0,2*Z,1]].forEach((q,i)=>{const m=zoneW[i];m.visible=true;m.material.opacity=o;m.position.set(q[0],4,q[1]);m.scale.set(q[2],8,1);m.rotation.y=q[3]?Math.PI/2:0});
+  for(const a of A){if(!a.alive||a.desc>0||inZone(a.p.x,a.p.z))continue;a.hp-=7*dt;a.slow=Math.max(a.slow||0,.1);if(Math.random()<.2)burst(a.p.x,a.p.y+1,a.p.z,1,'#ff1744',1,2,0,.22,.4);drawLabel(a);if(a.hp<=0){a.hp=0;loseLife(a,a.last)}}}
 function loseLife(a,by){
   a.lives--;if(by&&by!==a&&by.alive)by.ko++;
+  if(by&&by!==a&&by.alive&&by!==NEU){by.streak=(by.streak||0)+1;if(a.bounty){by.en=100;by.hp=Math.min(100,by.hp+30);bigText((by===A[0]?'你':by.name)+' 终结了 '+(a===A[0]?'你':a.name));hs=Math.max(hs,.3)}
+    else if(by.streak===3||by.streak===5){by.bounty=1;bigText((by===A[0]?'你':by.name)+' 连杀 '+by.streak+'，悬赏它')}}
+  a.streak=0;a.bounty=0;if(a.lives<=0&&A.filter(c=>c.alive&&c!==a||c.rspT>0).length<=2)hs=Math.max(hs,.45);
   if(by&&by!==a)feed(by.name==='你'?'把 '+a.name+' 打飞了':a.name==='你'?'被 '+by.name+' 打飞了':by.name+' 把 '+a.name+' 打飞了');
   else feed(a===A[0]?'你掉下去了':a.name+' 自己掉下去了');
   a.last=null;
@@ -505,7 +557,7 @@ function hit(a,b,dmg,kb,src,mode){
   if(a!==b){a.dmgOut+=dmg;b.dmgIn+=dmg}b.hp=Math.max(0,b.hp-dmg);b.last=a;
   let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
   let k=kb*.85*(1+(100-b.hp)/120)*(1+.05*Math.min((a.cmb||1)-1,10));
-  const armor=b.ult>0||b.flurry>0||b.curl>0;if(b.buff==='iron')k*=.6;
+  const armor=b.ult>0||b.flurry>0||b.curl>0;if(b.buff==='iron')k*=.6;if(b.tiny>0)k*=1.4;if(b.lick>0||b.fluff>0)k*=.6;if(b.heavy>0)k*=.7;
   if(armor){k=2;if(src==='roar'||a.rush>0)kz(b,a,(b.flurry>0?'连环爪':'大招')+' 顶住了'+(src==='roar'?'大吼':'冲撞'))}
   else if(mode==='hold'){b.v.set(0,0,0);b.stun=Math.max(b.stun,.4);k=2}
   else if(mode==='spike'){b.v.set(dx*2,-20,dz*2);b.stun=1;k=6}
@@ -548,7 +600,7 @@ function swing(a,power){
 }
 function jump(a){if(a.stun>0){a.jbuf=.35;return}if(a.jumps<=0)return;
   const coy=!a.ground&&a.offT<.4&&a.jumps===2;// just walked or got knocked off: still a full jump
-  if(a===A[0]&&!a.ground&&!coy)done(2);a.v.y=a.ground||coy?13:11;a.jumps--;a.ground=false;a.gp=null;a.jbuf=0}
+  if(a===A[0]&&!a.ground&&!coy)done(2);a.v.y=(a.ground||coy?13:11)*(a.heavy>0?.7:1);a.jumps--;a.ground=false;a.gp=null;a.jbuf=0}
 function dodge(a){if(a.dcd>0||a.stun>0)return;if(!a.ground){if(a.airDash)return;a.airDash=1}
   let dx=Math.sin(a.face),dz=Math.cos(a.face);if(!a.ai&&Math.hypot(a.inX||0,a.inZ||0)>.3){const l=Math.hypot(a.inX,a.inZ);dx=a.inX/l;dz=a.inZ/l;a.face=Math.atan2(dx,dz)}
   a.dash=.3;a.dcd=1.1;a.acd=0;a.lunge=0;if(a.charge>=0)a.charge=-1;const s=a.ai?19:24;a.v.x=dx*s;a.v.z=dz*s;a.v.y=a.ground?Math.max(a.v.y,0):Math.max(a.v.y,7);
@@ -604,16 +656,17 @@ function aiTick(a,dt){
   const off=Math.abs(a.p.x)>HX-.3||Math.abs(a.p.z)>HZ-.3;
   if(!a.ground&&(a.p.y<-.3||off&&a.p.y<4)){// knocked off: head for the closest edge of the main stage
     const cx=Math.max(-HX+2,Math.min(HX-2,a.p.x))-a.p.x,cz=Math.max(-HZ+2,Math.min(HZ-2,a.p.z))-a.p.z,cd=Math.hypot(cx,cz)||1;a.want.set(cx/cd,0,cz/cd);
-    if(a.v.y<0&&a.jumps>0&&(a.p.y<-.5||cd>4))jump(a);
+    if(a.sv==='blink'&&a.vcd<=0&&(a.p.y<-1.5||cd>9))useSkill(a,0,'blink');if(a.v.y<0&&a.jumps>0&&(a.p.y<-.5||cd>4))jump(a);
     if(a.dcd<=0&&!a.airDash&&a.stun<=0&&(a.jumps===0&&a.v.y<0||cd>7)){a.face=Math.atan2(cx,cz);dodge(a)}return}
   if(a.think<=0){a.think=.4+Math.random()*.5;
-    const sc=b=>a.p.distanceTo(b.p)+(b.inv>0?60:0)+(b.hp<40?-2:0)+A.filter(c=>c!==a&&c.ai&&c.tg===b).length*3+(b===hill.owner?-18:0)+0;
+    const sc=b=>a.p.distanceTo(b.p)+(b.inv>0?60:0)+(b.hp<40?-2:0)+A.filter(c=>c!==a&&c.ai&&c.tg===b).length*3+(b===hill.owner?-18:0)+(b.bounty?-10:0)+0;
     let best=null,bd=1e9;A.forEach(b=>{if(b===a||!b.alive)return;const d=sc(b);if(d<bd){bd=d;best=b}});if(!(a.tg&&a.tg.alive&&a.tg.inv<=0&&sc(a.tg)<bd+4))a.tg=best;
     a.goZT=(a.goZT||0)-1;if(a.goZT<=0){a.goZT=5+Math.floor(Math.random()*5);a.goZ=null;const pads=PADS.filter(p=>p.k&&Math.hypot(p.x-a.p.x,p.z-a.p.z)<35&&!a.buff);const hpz=hill.g.position;
       if(pads.length&&Math.random()<.5){const p=pads[0];a.goZ={x:p.x,y:p.y,z:p.z,pad:p}}else if(hill.owner!==a&&Math.random()<.6)a.goZ={x:hpz.x+(Math.random()-.5)*6,y:hpz.y,z:hpz.z+(Math.random()-.5)*6}}
     // go for a close item sometimes
     a.goIt=null;if(!a.bomb)for(const it of IT){const d=Math.hypot(it.x-a.p.x,it.z-a.p.z);if(it.y<it.plat[1]+2&&d<12&&!(it.kind==='fish'&&a.hp>75)&&Math.random()<.7){a.goIt=it;break}}}
   if(a.goIt&&IT.includes(a.goIt)){approach(a,a.goIt.x,a.goIt.plat[1],a.goIt.z,a.goIt.plat);edgeGuard(a,a.goIt.plat[1]);return}
+  if(zoneOn&&!inZone(a.p.x*1.15,a.p.z*1.15)&&a.ground){approach(a,0,0,0,PL[0]);return}
   if(a.goDc&&DC.includes(a.goDc)){const q=a.goDc;approach(a,q.x,q.y,q.z,null);return}
   {const nd=nearest(a,5.5);if(a.goZ&&!nd){const z=a.goZ;if(z.pad&&!z.pad.k)a.goZ=null;else{approach(a,z.x,z.y,z.z,platOf({p:new THREE.Vector3(z.x,z.y,z.z),ground:false}));edgeGuard(a,z.y);return}}}
   if(hill.owner===a&&a.hp>25){const hp=hill.g.position,dh=Math.hypot(a.p.x-hp.x,a.p.z-hp.z);if(dh>6){approach(a,hp.x,hp.y,hp.z,null);return}}
@@ -635,7 +688,8 @@ function aiTick(a,dt){
   if(a.scd<=0&&a.ground&&a.skCh<0&&Math.random()<dt*1.2){const dy=Math.abs(b.p.y-a.p.y),H=Math.random()<.5?Math.random()*.8:0;let near=0;A.forEach(c=>{if(c!==a&&c.alive&&c.inv<=0&&a.p.distanceTo(c.p)<5)near++});
     if(a.sk==='ball'&&d>4&&d<15||a.sk==='pounce'&&d>3.5&&d<11||a.sk==='roar'&&(near>=2||d<6&&dy<2)||a.sk==='hook'&&d>2&&d<13||a.sk==='rush'&&d>3&&d<12&&dy<1.5||a.sk==='blink'&&d>4&&d<11||a.sk==='yarn'&&d<8||a.sk==='stomp'&&d<4&&dy<2||a.sk==='disc'&&!a.discQ&&d<12)skStart(a,a.sk==='rush'?.3+Math.random()*.5:H)}
   if(a.vcd<=0&&Math.random()<dt*4){const v=a.sv,th=A.some(c=>c!==a&&c.alive&&(c.ptg===a&&c.pounce>0||c.charge>.25&&c.p.distanceTo(a.p)<4||c.lunge>0&&c.p.distanceTo(a.p)<4||c.flurry>0&&c.flTg===a));
-    if(v==='fluff'&&th||v==='blink'&&(a.hp<45&&d<4||th)||v==='lick'&&a.hp<65&&d>8||v==='curl'&&(a.inN>=3&&a.inT>0||th)||v==='dead'&&a.hp<45&&(a.stun>0||d<3))useSkill(a,0,v)}
+    const low=a.hp<55,near=d<4.5,edge=Math.abs(a.p.x)>HX-6||Math.abs(a.p.z)>HZ-6;
+    if(v==='fluff'&&(th||low&&near)||v==='blink'&&(low&&near||th)||v==='lick'&&a.hp<70&&d>6||v==='curl'&&(th||low&&near)||v==='dead'&&low&&(a.stun>0||near))useSkill(a,0,v)}
   if(a.ucd<=0&&Math.random()<dt*1.5){const u=a.su;if(u==='yarn'&&d<8||u==='roar'&&d<6&&Math.abs(b.p.y-a.p.y)<2||u==='sand'&&d<10||u==='decoy'&&a.hp<55&&d<5||u==='steal'&&d<9&&((b.en||0)>30||b.ham>0||b.nip>0||b.bub>0||b.buffT>0))useSkill(a,0,u)}
   if(b.charge>.4&&d<3&&Math.random()<.02){a.face=Math.atan2(-dx,-dz);dodge(a)}
 }
@@ -652,10 +706,10 @@ function frame(now){
   if(bigTT>0){bigTT-=raw;if(bigTT<=0)$('big').style.opacity=0}
   if(feedT>0){feedT-=raw;if(feedT<=0)$('feed').style.opacity=0}
   if(!$('intro').hidden||over){render(dt,now);return}
-  if(phase==='count'){cnt-=raw;const c=Math.ceil(cnt);if(c>0&&c!==cntShown){cntShown=c;$('big').textContent=c;$('big').style.opacity=1;bigTT=9}if(cnt<=0){phase='fight';cntShown=0;bigText('开打')}}
+  if(phase==='count'){cnt-=raw;const c=Math.ceil(cnt);if(c>0&&c!==cntShown){cntShown=c;$('big').innerHTML=c+'<small>这局 '+ruleName+'</small>';$('big').style.opacity=1;bigTT=9}if(cnt<=0){phase='fight';cntShown=0;bigText('开打')}}
   if(phase==='fight'){t0-=dt;if(t0<=0){t0=0;check()}
     if(ev){evT-=dt;if(evT<=0)endEvent()}else{evNext-=dt;if(evNext<=0)startEvent()}
-    itemT-=dt;if(itemT<=0){itemT=4+Math.random()*2;if(IT.length<6)spawnItem(IK[Math.floor(Math.random()*IK.length)])}}
+    itemT-=dt;if(itemT<=0){itemT=rule==='rich'?2+Math.random():4+Math.random()*2;if(IT.length<(rule==='rich'?10:6))spawnItem(randItem())}}
   // moving platforms
   if(ev==='move'){for(let i=1;i<PL.length;i++){const p=PL[i],ox=p[0],oz=p[2];p[0]=p.bx+Math.sin(simT*.9+i*1.7)*3.2;p[2]=p.bz+(i===5?Math.cos(simT*.8)*3:0);p.dx=p[0]-ox;p.dz=p[2]-oz;p.g.position.set(p[0],p[1],p[2])}}
   else for(let i=1;i<PL.length;i++){const p=PL[i];p.dx=p.dz=0;if(p[0]!==p.bx||p[2]!==p.bz){const ox=p[0],oz=p[2];p[0]+=(p.bx-p[0])*Math.min(1,dt*3);p[2]+=(p.bz-p[2])*Math.min(1,dt*3);p.dx=p[0]-ox;p.dz=p[2]-oz;p.g.position.set(p[0],p[1],p[2])}}
@@ -667,8 +721,9 @@ function frame(now){
     if(a.desc>0){a.desc-=dt;const k=Math.max(0,a.desc/.5);a.p.y=a.spY+5*k*k;a.v.set(0,0,0);a.ground=false;if(Math.random()<.7)burst(a.p.x,a.p.y+.5,a.p.z,1,[a.col,'#ffffff'],1,1,0,.24,.35);if(a.desc<=0){a.p.y=a.spY;landShock(a)}continue}
     a.enLock=(a.enLock||0)-dt;if(phase==='fight'&&!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+dt*.8*(ENM[a.sk]||1));
     if(a.ult>0){a.ult-=dt;ultTick(a,dt)}
-    if(a.bub>0){a.bubT=(a.bubT||0)-dt;if(a.bubT<=0)a.bub=0}a.frozen=Math.max(0,(a.frozen||0)-dt);a.vcd=Math.max(0,(a.vcd||0)-dt);a.ucd=Math.max(0,(a.ucd||0)-dt);a.sil=Math.max(0,(a.sil||0)-dt);a.curl=Math.max(0,(a.curl||0)-dt);a.dead=Math.max(0,(a.dead||0)-dt);a.buffT=Math.max(0,(a.buffT||0)-dt);if(a.buffT<=0)a.buff=null;
-    if(a.lick>0){a.lick-=dt;a.hp=Math.min(100,a.hp+8*dt);if(Math.random()<.3)burst(a.p.x,a.p.y+1.5,a.p.z,1,'#66bb6a',1,2,0,.22,.5);drawLabel(a)}a.daze=Math.max(0,(a.daze||0)-dt);if(a.daze>0&&Math.random()<.35)burst(a.p.x+Math.cos(simT*8)*.6,a.p.y+2.4,a.p.z+Math.sin(simT*8)*.6,1,'#ffd600',.2,.3,0,.2,.3);
+    if(a.bub>0){a.bubT=(a.bubT||0)-dt;if(a.bubT<=0)a.bub=0}a.frozen=Math.max(0,(a.frozen||0)-dt);a.flip=Math.max(0,(a.flip||0)-dt);a.heavy=Math.max(0,(a.heavy||0)-dt);if(a.tiny>0){a.tiny-=dt;if(a.tiny<=0)a.bigK=ev==='big'?1.5:bigBase}
+    if(a.poison>0&&a.alive){a.poison-=dt;a.hp-=3*dt;a.lick=0;if(Math.random()<.35)burst(a.p.x,a.p.y+1.4,a.p.z,1,'#9ccc65',1,2,0,.24,.5);drawLabel(a);if(a.hp<=0){a.hp=0;a.poison=0;loseLife(a,a.last)}}a.vcd=Math.max(0,(a.vcd||0)-dt);a.ucd=Math.max(0,(a.ucd||0)-dt);a.sil=Math.max(0,(a.sil||0)-dt);a.curl=Math.max(0,(a.curl||0)-dt);a.dead=Math.max(0,(a.dead||0)-dt);a.buffT=Math.max(0,(a.buffT||0)-dt);if(a.buffT<=0)a.buff=null;
+    if(a.lick>0){a.lick-=dt;a.hp=Math.min(100,a.hp+12*dt);if(Math.random()<.3)burst(a.p.x,a.p.y+1.5,a.p.z,1,'#66bb6a',1,2,0,.22,.5);drawLabel(a)}a.daze=Math.max(0,(a.daze||0)-dt);if(a.daze>0&&Math.random()<.35)burst(a.p.x+Math.cos(simT*8)*.6,a.p.y+2.4,a.p.z+Math.sin(simT*8)*.6,1,'#ffd600',.2,.3,0,.2,.3);
     if(a.stompT&&!a.ground&&a.v.y<0)a.v.y-=dt*30;
     a.blinkT=(a.blinkT||0)-dt;a.tangle=Math.max(0,(a.tangle||0)-dt);
     if(a.skCh>=0){if(a.stun>0||!a.alive||a.scd>0)a.skCh=-1;else{a.skCh+=dt;if(a.ai&&a.skCh>=a.skHold)skEnd(a)}}
@@ -683,9 +738,9 @@ function frame(now){
     if(a.charge>=0){a.charge+=dt*(a.nip>0?1.8:1);if(a.charge>.15){const t=nearest(a,8);if(t&&Math.abs(t.p.y-a.p.y)<2.5){let df=Math.atan2(t.p.x-a.p.x,t.p.z-a.p.z)-a.face;df=Math.atan2(Math.sin(df),Math.cos(df));a.face+=df*Math.min(1,10*dt);a.aimLock=1}else a.aimLock=0}if(a.charge>.3)a.m.pm.emissive.copy(gold).multiplyScalar(.3+.3*Math.sin(now/60))}else a.m.pm.emissive.copy(black);
     if(a.ground&&a.gp&&a.gp.dx!==undefined){a.p.x+=a.gp.dx;a.p.z+=a.gp.dz}
     let mx=0,mz=0;
-    if(a.ai){if(phase==='fight')aiTick(a,dt);else a.want.set(0,0,0);mx=a.want.x;mz=a.want.z}
+    if(a.ai){if(phase==='fight')aiTick(a,dt);else a.want.set(0,0,0);mx=a.want.x;mz=a.want.z;if((a.flip>0||ev==='flip')&&a.gp===PL[0]&&Math.abs(a.p.x)<HX-6&&Math.abs(a.p.z)<HZ-6){mx=-mx;mz=-mz}}
     else{let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-stickV.y,s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+stickV.x;
-      const sy=Math.sin(yaw),cy=Math.cos(yaw);mx=f*sy-s*cy;mz=f*cy+s*sy;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}if(!canAct()){mx=mz=0}a.inX=mx;a.inZ=mz;
+      const sy=Math.sin(yaw),cy=Math.cos(yaw);mx=f*sy-s*cy;mz=f*cy+s*sy;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}if(!canAct()){mx=mz=0}if(a.flip>0||ev==='flip'){mx=-mx;mz=-mz}a.inX=mx;a.inZ=mz;
       if(l>.3&&phase==='warm'){a.walk=(a.walk||0)+dt;if(a.walk>1)done(0)}}
     if(a.lunge>0){a.lunge-=dt;a.v.x=Math.sin(a.face)*a.lv;a.v.z=Math.cos(a.face)*a.lv;a.v.y=Math.max(a.v.y,0);
       A.forEach(b=>{if(b===a||!b.alive||a.hitSet.has(b))return;if(Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.9*a.bigK&&Math.abs(b.p.y-a.p.y)<2){a.hitSet.add(b);if(hit(a,b,a.lD,a.lK,0,a.lMode)&&a.lHam&&a.ham>0)a.ham--}});
@@ -707,7 +762,7 @@ function frame(now){
       if(Math.random()<.7)burst(a.p.x,a.p.y+.8,a.p.z,1,a.col,.5,.5,0,.35,.3);
       for(const b of A){if(b!==a&&b.alive&&a.pounce>0&&b.inv<=0&&Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<1.8*a.bigK&&Math.abs(b.p.y-a.p.y)<2.2){a.pHit=b;const wr=b.roar>0;if(a.ult>0&&a.ultK==='pounce'){if(hit(a,b,8,0,0,'pop'))wave(b.p.x,b.p.y,b.p.z,2,'#fb8c00',.3);a.pounce=0;a.v.set(0,6,0);break}
         if(hit(a,b,10*(1+.5*(a.pPow||0)),0,0,'pop')){if(wr)kz(a,b,'飞扑 打断了大吼');slam(a);a.v.x*=.2;a.v.z*=.2}else a.pounce=0;break}}}
-    else if(a.stun<=0&&a.dash<=0&&a.fluff<=0){const sp=(a.charge>0||a.skCh>.12?4.5:8.5)*(a.ult>0?.6:1)*(a.lick>0||a.curl>0?.5:1)*(a.dead>0?0:1)*(a.buff==='speed'?1.35:1)*(a.ai?.72:1)*(a.nip>0?1.45:1)*(a.star>0?1.2:1)*(a.slow>0?.55:1),acc=a.ground?(ev==='ice'&&a.gp===PL[0]?3:28):9;
+    else if(a.stun<=0&&a.dash<=0&&a.fluff<=0){const sp=(a.charge>0||a.skCh>.12?4.5:8.5)*(a.ult>0?.6:1)*(a.lick>0||a.curl>0?.5:1)*(a.dead>0?0:1)*(a.buff==='speed'?1.35:1)*(a.heavy>0?.6:1)*(a.ai?.72:1)*(a.nip>0?1.45:1)*(a.star>0?1.2:1)*(a.slow>0?.55:1),acc=a.ground?(ev==='ice'&&a.gp===PL[0]?3:28):9;
       a.v.x+=(mx*sp-a.v.x)*Math.min(1,acc*dt);a.v.z+=(mz*sp-a.v.z)*Math.min(1,acc*dt);
       if(Math.hypot(mx,mz)>.1){let df=Math.atan2(mx,mz)-a.face;df=Math.atan2(Math.sin(df),Math.cos(df));a.face+=df*Math.min(1,18*dt)}}
     a.v.y-=G*dt;if(a.v.y<-30)a.v.y=-30;
@@ -799,6 +854,7 @@ function frame(now){
     if(a===A[0]){const on=a.charge>.3&&a.alive;aimM.visible=on;if(on){const Ld=2.5+3.5*pw(a.charge),fx=Math.sin(a.face),fz=Math.cos(a.face);aimM.scale.set(1.1*a.bigK,Ld,1);aimM.position.set(a.p.x+fx*(Ld/2+.6),a.p.y+.06,a.p.z+fz*(Ld/2+.6));aimM.rotation.set(-Math.PI/2,0,a.face+Math.PI);aimM.material.color.set(a.aimLock?'#ff5a5a':'#ffd36b');aimM.material.opacity=.35+.35*pw(a.charge)}}
     a.m.bubM.visible=a.bub>0;a.m.iceM2.visible=a.frozen>0;if(a.ult>0)g.rotation.y=now/45;if(a.en>=100&&Math.random()<.15)burst(a.p.x,a.p.y+1.2,a.p.z,1,'#ffd36b',1.5,1.5,0,.18,.4);
     if(a.curl>0)g.scale.set(1.25*bk,.65*bk,1.25*bk);if(a.dead>0){g.rotation.z=Math.PI/2;g.position.y+=.5}else g.rotation.z=0;
+    if(a.bounty&&!a.bty){a.bty=txtSprite('悬赏','#ff5252');a.bty.position.y=3.4;a.m.g.add(a.bty)}if(a.bty)a.bty.visible=!!a.bounty&&a.alive;
     a.m.tng.visible=a.tangle>0;if(a.tangle>0)a.m.tng.rotation.y+=dt*3;
     a.m.g.scale.z*=a.rush>0?1.35:1;
     a.m.spk.visible=a.fluff>0;if(a.fluff>0){a.m.spk.rotation.y+=dt*8;a.m.spk.scale.setScalar(1+.15*Math.sin(now/40))}
@@ -832,7 +888,7 @@ const camT=new THREE.Vector3(),camP=new THREE.Vector3(),tmp=new THREE.Vector3(),
 function render(dt,now){
   tickParts(dt);tickWaves(dt);
   for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t-=dt;if(f.pre){if(f.o&&f.o.roar<=0||f.t<=0){S.remove(f.m);FX.splice(i,1)}continue}if(f.bolt){f.m.material.opacity=f.t/f.T;f.m.visible=Math.floor(now/30)%2===0;if(f.t<=0){S.remove(f.m);FX.splice(i,1)}continue}const k=1-f.t/f.T;f.m.scale.setScalar(f.R*(.2+.8*Math.sqrt(k)));f.m.material.opacity=.45*(1-k);if(f.t<=0){S.remove(f.m);FX.splice(i,1)}}
-  hillTick(dt,now);padTick(dt,now);if(++mmN%5===0)drawMini();
+  hillTick(dt,now);padTick(dt,now);skyTick(dt);zoneTick(dt,now);if(++mmN%5===0)drawMini();
   for(let i=SZ.length-1;i>=0;i--){const z=SZ[i];z.life-=dt;z.m.material.opacity=Math.min(.55,z.life*.4);if(Math.random()<.6)burst(z.x+(Math.random()-.5)*z.r*1.6,z.y+.3,z.z+(Math.random()-.5)*z.r*1.6,1,'#d7b98e',.5,1.5,0,.3,.6);
     for(const c of A)if(c!==z.o&&c.alive&&Math.hypot(c.p.x-z.x,c.p.z-z.z)<z.r&&Math.abs(c.p.y-z.y)<2){c.slow=Math.max(c.slow,.3);c.sil=.3;c.skCh=-1}if(z.life<=0){S.remove(z.m);SZ.splice(i,1)}}
   for(let i=DC.length-1;i>=0;i--){const d=DC[i];d.life-=dt;d.m.g.rotation.y+=dt*.5;d.m.g.visible=d.life>1||Math.floor(now/100)%2===0;let pop=d.life<=0;
