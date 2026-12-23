@@ -201,7 +201,7 @@ const ITEMS={
     const sp=new THREE.Mesh(new THREE.SphereGeometry(.12,6,4),new THREE.MeshBasicMaterial({color:'#ffd24a'}));sp.position.y=.75;g.add(sp);g.sp=sp;
     const hl=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),L('#8892a6'));hl.position.set(-.18,.2,.33);g.add(hl);return g}},
 };
-const SK={pounce:{name:'飞扑',cd:6},ball:{name:'毛球',cd:4.5},roar:{name:'大吼',cd:2.5},fluff:{name:'炸毛',cd:5.5},hook:{name:'勾爪',cd:3.5},rush:{name:'冲撞',cd:8},blink:{name:'瞬移',cd:2},yarn:{name:'毛线',cd:6},stomp:{name:'跺脚',cd:6.5},disc:{name:'飞盘',cd:1.5},flurry:{name:'连环爪',cd:24.5},vamp:{name:'吸血',cd:1.5},lick:{name:'舔毛',cd:5},curl:{name:'缩成团',cd:4},dead:{name:'装死',cd:4.5},sand:{name:'猫砂',cd:1.5},decoy:{name:'分身',cd:4},steal:{name:'偷东西',cd:19}},SKK=Object.keys(SK);
+const SK={pounce:{name:'飞扑',cd:6},ball:{name:'毛球',cd:4.5},roar:{name:'大吼',cd:2.5},fluff:{name:'炸毛',cd:5.5},hook:{name:'勾爪',cd:3.5},rush:{name:'冲撞',cd:8},blink:{name:'瞬移',cd:2},yarn:{name:'毛线',cd:6},stomp:{name:'跺脚',cd:6.5},disc:{name:'飞盘',cd:1.5},flurry:{name:'连环爪',cd:24.5},vamp:{name:'吸血',cd:1.5},lick:{name:'舔毛',cd:5},curl:{name:'缩成团',cd:4},dead:{name:'装死',cd:4.5},sand:{name:'猫砂',cd:1.5},decoy:{name:'分身',cd:4},steal:{name:'偷东西',cd:23}},SKK=Object.keys(SK);
 const ATK=['pounce','disc','stomp','hook','flurry'],SUR=['fluff','blink','lick','curl','dead','vamp'],SUP=['yarn','roar','sand','decoy','steal'];
 const EXK=SUR.concat(SUP),MY={sk:'pounce',ex:'fluff'};try{const v=JSON.parse(localStorage.getItem('brawl_ld2')||'{}');if(ATK.includes(v.sk))MY.sk=v.sk;if(EXK.includes(v.ex))MY.ex=v.ex}catch(e){}
 let mySk=MY.sk;
@@ -326,15 +326,12 @@ function roarBlast(a){a.roar=0;if(!a.alive)return;const R=a.roarR||6.5,K=a.roarK
   const m=fanMesh(R);m.position.set(a.p.x,a.p.y+.12,a.p.z);m.rotation.z=a.face-Math.PI;FX.push({m,t:.4,T:.4,R});
   for(let k=0;k<30;k++){const ang=a.face+(Math.random()-.5)*1.5,sp=10+Math.random()*12;burst(a.p.x+Math.sin(ang),a.p.y+1+Math.random()*.6,a.p.z+Math.cos(ang),1,k%3?'#ffd36b':'#ffffff',0,0,0,.28,.4);const q=pD[(pI-1)%PN];q.vx=Math.sin(ang)*sp;q.vz=Math.cos(ang)*sp;q.vy=1}
   for(const q of PJ)if(!q.kind&&q.o!==a&&q.life>0&&inCone(a,q.g.position.x,q.g.position.z,R)){q.life=0;kz(a,q.o,'大吼 把毛球吼没了')}
-  for(let i=TR.length-1;i>=0;i--){const t=TR[i];if(t.o!==a&&inCone(a,t.x,t.z,R)){kz(a,t.o,'大吼 吼飞了毛线');killTrap(i)}}
   A.forEach(b=>{if(b===a||!b.alive||Math.abs(b.p.y-a.p.y)>3||!inCone(a,b.p.x,b.p.z,R*a.bigK))return;
-    if(b.pounce>0){kz(b,a,'飞扑 跳过了大吼');return}if(b.rush>0){kz(b,a,'冲撞 顶住了大吼');return}
-    const f=b.fluff>0;if(hit(a,b,5,K,'roar')&&f){b.fluff=0;kz(a,b,'大吼 吼穿了炸毛')}})}
+    hit(a,b,5,K,'roar')})}
 function recallDisc(a){const q=a.discQ;if(!q||q.st==='back')return;q.st='back';q.pull=true;q.hs=new Set();wave(q.g.position.x,q.g.position.y-1,q.g.position.z,1.4,'#26a69a',.3)}
 function stompBlast(a){a.stompT=0;const R=a.stompR||4.5,x=a.p.x,y=a.p.y,z=a.p.z;wave(x,y,z,R,'#ffb300',.45);wave(x,y,z,R*.6,'#ffffff',.35);pow(a.p,2.4,'#ffb300');if(a===A[0])shake=Math.max(shake,.4);
   burst(x,y+.3,z,30,['#d9c7a0','#a98b5f','#ffb300','#ffffff'],9,6,20,.3,.6);
-  for(let i=TR.length-1;i>=0;i--){const t=TR[i];if(t.o!==a&&Math.hypot(t.x-x,t.z-z)<R&&Math.abs(t.y-y)<2.2){kz(a,t.o,'跺脚 踩烂了毛线');killTrap(i)}}
-  A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>R*a.bigK||Math.abs(b.p.y-y)>2.2)return;const f=b.fluff>0;if((a.stompM?hit(a,b,7,0,'stomp',a.stompM):hit(a,b,10+5*(a.stompP||0),9+4*(a.stompP||0),'stomp'))&&f){b.fluff=0;kz(a,b,'跺脚 震穿了炸毛')}})}
+  A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>R*a.bigK||Math.abs(b.p.y-y)>2.2)return;(a.stompM?hit(a,b,7,0,'stomp',a.stompM):hit(a,b,10+5*(a.stompP||0),9+4*(a.stompP||0),'stomp'))})}
 const UDUR={pounce:1.6,ball:1.3,roar:.45,fluff:2,hook:.5,rush:1.4,blink:1.3,yarn:.5,stomp:1.6,disc:1.6,flurry:1.6};
 function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0||a.flurry>0||a.sil>0)return;a.en=0;a.enLock=6;const k=a.sk;a.ultK=k;a.ult=UDUR[k];a.ultTick=0;a.uN=0;a.uLast=null;
   bigText(a===A[0]?UN[k]:a.name+' '+UN[k]);pow(a.p,2.6,'#ffd36b');wave(a.p.x,a.p.y,a.p.z,3,'#ffd36b',.4);a.charge=-1;a.skCh=-1;
@@ -559,7 +556,7 @@ function check(){
     $('end').hidden=false;bA.classList.remove('on');
   }
 }
-function kz(w,l,msg){burst(w.p.x,w.p.y+1.4,w.p.z,12,['#ffd36b','#ce93d8','#ffffff'],5,4,6,.24,.5);if(w===A[0]||l===A[0]){const e=$('kz');e.textContent='克制　'+msg;e.style.opacity=1;kzT=1.5}}
+function kz(w,l,msg){return;burst(w.p.x,w.p.y+1.4,w.p.z,12,['#ffd36b','#ce93d8','#ffffff'],5,4,6,.24,.5);if(w===A[0]||l===A[0]){const e=$('kz');e.textContent='克制　'+msg;e.style.opacity=1;kzT=1.5}}
 function reflect(f,att){f.fluff=0;att.pounce=0;att.lunge=0;att.roar=0;att.rush=0;att.flurry=0;const P=f.p;burst(P.x,P.y+1,P.z,20,['#ffd36b','#ffffff','#c98f10'],8,5,8,.24,.5);wave(P.x,P.y,P.z,2.6,'#ffd36b',.35);
   kz(f,att,'炸毛 弹飞了'+(att.sk==='pounce'?'飞扑':att.sk==='rush'?'冲撞':att.sk==='flurry'?'连环爪':'近身打'));hit(f,att,10,0,'refl','up')}
 function showCombo(n){const e=$('combo');e.innerHTML=n+' 连<small>伤害 +'+Math.round(6*Math.min(n-1,10))+'%'+'</small>';e.style.opacity=1;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
@@ -821,7 +818,6 @@ function frame(now){
       else{const tx=o.p.x-P.x,ty=o.p.y+1.1-P.y,tz=o.p.z-P.z,l=Math.hypot(tx,ty,tz)||1,st=Math.min(l,30*dt);P.x+=tx/l*st;P.y+=ty/l*st;P.z+=tz/l*st;
         if(l<1.2||!o.alive){S.remove(q.g);PJ.splice(i,1);if(o.discQ===q)o.discQ=null;continue}}
       if(Math.random()<.6)burst(P.x,P.y,P.z,1,q.st==='back'&&q.pull?'#ffd36b':'#80cbc4',.4,.4,0,.2,.3);
-      for(let k=TR.length-1;k>=0;k--){const t=TR[k];if(t.o!==o&&Math.hypot(t.x-P.x,t.z-P.z)<1.3&&P.y-t.y<2.2){kz(o,t.o,'飞盘 割断了毛线');killTrap(k)}}
       for(const b of A){if(b===o||!b.alive||q.hs.has(b)||Math.hypot(b.p.x-P.x,b.p.z-P.z)>1.4||Math.abs(b.p.y+1-P.y)>1.6)continue;q.hs.add(b);const wp=b.pounce>0;
         if(q.st==='back'){if(q.pull&&hit(o,b,11,0,'disc'))pullTo(b,o)}
         else if(hit(o,b,9,6,'disc')&&b===q.tg){b.stun=Math.max(b.stun,.6)}}
@@ -838,8 +834,7 @@ function frame(now){
       let done=q.life<=0||!o.alive;
       for(const b of A){if(done)break;if(b===o||!b.alive||Math.hypot(b.p.x-P.x,b.p.z-P.z)>1.4||Math.abs(b.p.y+1-P.y)>1.8)continue;
         
-        done=true;if(b.fluff>0){b.fluff=0;kz(b,o,'炸毛 把勾爪弹回去了');pullTo(o,b);o.stun=1.1;o.m.bm.emissive.copy(red);o.flash=.14}
-        else{const wr=b.roar>0;if(hit(o,b,9,0,'hook')){pullTo(b,o);b.stun=Math.max(b.stun,.7);if(wr)kz(o,b,'勾爪 打断了大吼')}}}
+        done=true;if(hit(o,b,9,0,'hook')){pullTo(b,o);b.stun=Math.max(b.stun,.7)}}
       if(done){burst(P.x,P.y,P.z,8,['#90a4ae','#ffffff'],3,2,6,.2,.3);S.remove(q.g);S.remove(q.r);PJ.splice(i,1)}continue}
     if(q.kind==='bomb'){q.v.y-=20*dt;const P=q.g.position;P.addScaledVector(q.v,dt);q.g.rotation.x+=dt*8;if(q.g.sp)q.g.sp.visible=Math.floor(now/60)%2===0;
       if(Math.random()<.8)burst(P.x,P.y+.7,P.z,1,'#ffd24a',.5,1,0,.15,.25);
