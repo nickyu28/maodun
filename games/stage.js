@@ -1,7 +1,7 @@
 /* 小游戏顶上的小舞台：一只猫和一个场景，答对答错猫会有表情。用法：Stage.init(canvas,'court'|'earth'|'road'|'calendar'|'week'); Stage.mood('happy'|'sad'|'think'|'idle'); Stage.set(0..1) 给场景一个进度 */
 var Stage=(function(){
-var cv,cx,W,H,theme='court',mood='idle',moodT=0,prog=0,t0=performance.now(),parts=[],raf=0;
-function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+var cv,cx,bx,bg,oc,W,H,theme='court',mood='idle',moodT=0,prog=0,t0=performance.now(),parts=[],raf=0;
+function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;oc.width=Math.max(1,W*devicePixelRatio);oc.height=Math.max(1,H*devicePixelRatio);cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);var vw=innerWidth,vh=innerHeight;bg.width=vw*devicePixelRatio;bg.height=vh*devicePixelRatio;bx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 function cat(x,y,s,extra){var tt=(performance.now()-t0)/1000,m=moodT>0?mood:'idle';cx.save();cx.translate(x,y);cx.scale(s,s);
  var jump=m==='happy'?-Math.abs(Math.sin(tt*9))*6:0;cx.translate(0,jump);
@@ -46,5 +46,19 @@ week:function(tt){var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1c2a
  var names=['一','二','三','四','五','六','日'];var n=Math.round(prog*7);for(var d=0;d<7;d++){var x=W*.06+d*(W*.88/7),w=W*.88/7-6;cx.fillStyle=d<n?'#ffc857':'rgba(255,255,255,.14)';rr(x,12,w,34,8);cx.fill();cx.fillStyle=d<n?'#2a1d00':'#cfd6f5';cx.font='bold 14px system-ui';cx.textAlign='center';cx.fillText(names[d],x+w/2,34)}
  cx.fillStyle='#6a4a30';cx.fillRect(0,H-26,W,26);cat(W*.1+Math.min(1,prog)*W*.78,H-44,.85,function(){})}
 };
-function frame(){var tt=(performance.now()-t0)/1000;if(moodT>0)moodT-=1/60;if(W){cx.clearRect(0,0,W,H);(T[theme]||T.court)(tt)}raf=requestAnimationFrame(frame)}
-return{init:function(c,th){cv=c;cx=c.getContext('2d');theme=th;size();addEventListener('resize',size);if(!raf)frame()},mood:function(m){mood=m;moodT=1.2},set:function(p){prog=Math.max(0,Math.min(1,p))},size:size}})();
+var ec=[null,null],et=0;function edge(c,bot){if(performance.now()-et>400){et=performance.now();[0,1].forEach(function(b){try{var q=c.getContext('2d').getImageData(Math.min(c.width-1,2),b?c.height-1:0,1,1).data;ec[b]='rgb('+q[0]+','+q[1]+','+q[2]+')'}catch(e){ec[b]='#222'}})}return ec[bot]||'#222'}
+function frame(){var tt=(performance.now()-t0)/1000;if(moodT>0)moodT-=1/60;
+ if(W&&cv){var r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1)size();
+  cx.clearRect(0,0,W,H);(T[theme]||T.court)(tt);
+  var vw=innerWidth,vh=innerHeight,d=devicePixelRatio,top=r.top,left=r.left;bx.clearRect(0,0,vw,vh);
+  /* 一整幅画：场景画在原来小舞台的位置，左右、上下用边上一排像素拉开铺满，按钮和卡片就叠在画面里 */
+  bx.imageSmoothingEnabled=true;
+  bx.drawImage(oc,0,0,1,oc.height,0,top,left,H);bx.drawImage(oc,oc.width-1,0,1,oc.height,left+W,top,vw-left-W,H);
+  bx.drawImage(oc,left>0?0:0,0,oc.width,oc.height,left,top,W,H);
+  var rowTop=Math.max(0,top),botY=top+H;
+  if(top>0){bx.fillStyle=edge(oc,0);bx.fillRect(0,0,vw,top)}
+  if(botY<vh){bx.fillStyle=edge(oc,1);bx.fillRect(0,botY,vw,vh-botY);var gr=bx.createLinearGradient(0,botY-30,0,botY+50);gr.addColorStop(0,'rgba(10,14,34,0)');gr.addColorStop(1,'rgba(10,14,34,.62)');bx.fillStyle=gr;bx.fillRect(0,botY-30,vw,vh-botY+30)}
+ }
+ raf=requestAnimationFrame(frame)}
+function css(){if(document.getElementById('stg-css'))return;var st=document.createElement('style');st.id='stg-css';st.textContent='#stg-bg{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none}#stg{visibility:hidden}body{background:transparent!important}html{background:#11152b}#app,#a,main,.wrap{position:relative;z-index:1}.card,.box,.pn,.pnl2,#dom>div{background:rgba(16,22,52,.62)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}';document.head.appendChild(st)}
+return{init:function(c,th){cv=c;theme=th;oc=document.createElement('canvas');cx=oc.getContext('2d');bg=document.createElement('canvas');bg.id='stg-bg';document.body.insertBefore(bg,document.body.firstChild);bx=bg.getContext('2d');css();Array.prototype.forEach.call(document.body.children,function(e){if(e===bg||e.tagName==='SCRIPT'||e.tagName==='STYLE')return;if(getComputedStyle(e).position==='static'){e.style.position='relative';e.style.zIndex=1}});size();addEventListener('resize',size);if(!raf)frame()},mood:function(m){mood=m;moodT=1.2},set:function(p){prog=Math.max(0,Math.min(1,p))},size:size}})();

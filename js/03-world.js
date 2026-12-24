@@ -1653,7 +1653,7 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-269', date: '12 月 24 日', title: '最近更新', items: [
+                id: '2026.11.5-272', date: '12 月 24 日', title: '最近更新', items: [
                     '拍卖行整个窗口就是拍卖厅，出价牌盖在上面',
                     '拍卖行每件东西只有一个值，AI 有自己的钱',
                     '寻宝的猫罐头、鱼骨棒、回家哨、挎包、能量糖重画了'
