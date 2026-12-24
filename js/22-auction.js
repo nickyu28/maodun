@@ -269,7 +269,9 @@ const AU_ITEMS = (function () {
     let a = AU_DEF.map(function (d, i) {
         let shape = auShapeOf(d[2]), cells = auCells(shape), base = auQBase(d[1], cells);
         let r = AU_QRANGE[d[1]], exc = d[5] === 1, base2 = exc ? auQBase(d[1] + 1, Math.max(1, cells - 4)) : base;
-        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)), vmax: auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2)), series: d[3], draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[d[0]]) ? auFit(AU_ART2[d[0]], shape) : auFit(d[4], shape), cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
+        // 作者 12-24：每件一个准确的值，图鉴写一个数，开箱就是它。原来的范围取中间
+        let fv = auNiceVal((auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)) + auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2))) / 2);
+        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: fv, vmax: fv, series: d[3], draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[d[0]]) ? auFit(AU_ART2[d[0]], shape) : auFit(d[4], shape), cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
     });
     AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[f.name]) ? auFit(AU_ART2[f.name], shape) : auFit(f.d, shape), fx: true, desc: f.desc, cat: '特效' }); });
     return a;
@@ -517,7 +519,7 @@ function auIdleClaim(now) {
 }
 // ── 角色：只给信息；两个一开始有，别的做任务解锁 ──
 const AU_ROLES = [
-    { key: 'counter', name: '数爪猫', info: '每轮，知道一行一列里有没有金红', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
+    { key: 'counter', name: '数爪猫', info: '每轮，知道一行一列里有没有这场最好的货，高档场看金红', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
     { key: 'tally', name: '格格猫', info: '每轮，知道三个品质各占几格', task: '打满 3 局', ok: function (a) { return a.games >= 3; }, prog: function (a) { return [a.games, 3]; } },
     { key: 'serman', name: '类别猫', info: '每轮，知道一个类别加起来值多少', task: '凑齐 1 个系列', ok: function (a) { return Object.keys(a.serDone || {}).length >= 1; }, prog: function (a) { return [Object.keys(a.serDone || {}).length, 1]; } },
     { key: 'fxman', name: '特效猫', info: '每轮，指三件东西，知道它们的品质，还有带不带特效、带的是哪个', task: '拍下 20 箱', ok: function (a) { return a.boxes >= 20; }, prog: function (a) { return [a.boxes, 20]; } },
@@ -629,7 +631,7 @@ function auCatalogOpen(opts) {
         numEl.textContent = '共 ' + list.length + ' 件';
         list.forEach(function (it) {
             let i = AU_ITEMS.indexOf(it), n = a.seen[it.id];
-            h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx || it.gift ? it.desc : '值 ' + auFmt(it.vmin) + ' 到 ' + auFmt(it.vmax)) + (it.winter ? '　只在 12 月到 2 月出现' : '') + '</div></div>';
+            h += '<div style="background:#1a2244; border-radius:10px; padding:8px; opacity:' + (n ? 1 : 0.82) + ';"><canvas id="au-c' + i + '" width="' + (it.shape[0].length * 32 + 4) + '" height="' + (it.shape.length * 32 + 4) + '"></canvas><div><b>' + it.name + '</b>' + (n ? '　见过 ' + n + ' 次' : '　没见过') + '</div><div style="font-size:12px; color:' + AU_QCOL[it.q] + ';">' + AU_QN[it.q] + (it.fx ? '　特效' : '　' + it.cat) + (it.series !== null && it.series !== undefined ? '　' + AU_SERIES[it.series] : '') + '</div><div style="font-size:12px; color:#9aa6cf;">' + it.cells + ' 格　' + (it.fx || it.gift ? it.desc : '值 ' + auFmt(it.vmin)) + (it.winter ? '　只在 12 月到 2 月出现' : '') + '</div></div>';
         });
         if (f.q < 0 && !f.cat && !f.shape && !(f.text || '').trim() && typeof auArt === 'function') {
             let rs = AU_ITEMS.filter(function (i) { return i.q === 6 && !i.fx; })[0];
