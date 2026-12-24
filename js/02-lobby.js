@@ -664,7 +664,7 @@
             if (isEscape) { escRenderLevels(); escDailyInfoRender(); }
             document.getElementById('park-only').classList.toggle('hidden', !isPark);
             document.getElementById('cake-only').classList.toggle('hidden', !isCake);
-            let modeName = isHunt ? '猫盾寻宝' : (isNight ? '猫盾追逃' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : m === 'minigames' ? '小游戏' : m === 'auction' ? '拍卖行' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '猫盾竞技');
+            let modeName = isHunt ? '猫盾寻宝' : (isNight ? '猫盾追逃' : isRace ? '竞速' : isJail ? '监狱救援' : isDodge ? '躲避球' : isEscape ? '合作密室' : isPark ? '猫盾乐园' : isCake ? '松饼大作战' : m === 'lab' ? '实验室' : m === 'minigames' ? '小游戏' : m === 'auction' ? '拍卖行' : m === 'brawl' ? '对战' : MODE_CN[m] && NM_DEFS[m] ? MODE_CN[m] : '猫盾竞技');
             document.getElementById('lobby-title').innerText = modeName;
             let mbc = document.getElementById('mode-bar-current'); if (mbc) mbc.innerText = isEscape ? modeName + ' · 第 ' + (escProg().sel || 1) + ' 关' : modeName;
             if (isNight) selectNightChar(gState.nightChar || 'cat');
@@ -680,6 +680,7 @@
             ['btn-mode-lab', m === 'lab', '#00897b'],
             ['btn-mode-minigames', m === 'minigames', '#3949ab'],
             ['btn-mode-auction', m === 'auction', '#b26a00'],
+            ['btn-mode-brawl', m === 'brawl', '#e53935'],
             ['btn-mode-race', isRace, '#00897b'],
             ['btn-mode-jail', isJail, '#4527a0'],
             ['btn-mode-dodge', isDodge, '#e65100'],

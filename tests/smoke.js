@@ -17436,6 +17436,24 @@ async function enterExit(tab, key) {
             await N.close();
             report('CZ1 疯狂合集：每个玩法能开、不发币不存档、回大厅进度还原', bad.length === 0, bad.join(' / '));
         }
+        if (want('BW1')) {
+            // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
+            const bad = [];
+            const N = await openTab(chrome, url, { tut: true });
+            await N.eval(`${HIDE} nav('screen-lobby'); selectGameMode('brawl'); true;`);
+            if (!(await N.eval(`!!document.getElementById('btn-mode-brawl')`))) bad.push('大厅没有对战按钮');
+            await N.eval(`brawlEnter(); true;`);
+            if (!(await until(N, `document.getElementById('brawl-root')`, 5000))) bad.push('没进全屏壳');
+            await until(N, `(function () { let f = document.querySelector('#brawl-root iframe'); let d = f && f.contentWindow && f.contentWindow.document; return d && d.getElementById('go') && d.querySelector('canvas'); })()`, 20000);
+            const st = JSON.parse(await N.eval(`(function () { let f = document.querySelector('#brawl-root iframe'); let w = f && f.contentWindow; let d = w && w.document; return JSON.stringify({ intro: !!(d && d.getElementById('go')), cats: !!(d && d.querySelector('canvas')), seen: !!(gState.tutSeen && gState.tutSeen.brawl), hash: f ? f.src.indexOf('practice') > 0 : false }); })()`));
+            if (!st.intro || !st.cats) bad.push('对战页没起来 ' + JSON.stringify(st));
+            if (!st.seen) bad.push('第一次进没记 tutSeen.brawl');
+            await N.eval(`window.postMessage({ src: 'brawl', type: 'exit' }, '*'); true;`);
+            if (!(await until(N, `!document.getElementById('brawl-root')`, 3000))) bad.push('退出没回大厅');
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('BW1 对战：大厅入口、全屏壳、页面起得来、第一次练习记 tutSeen、退出回大厅', bad.length === 0, bad.join(' / '));
+        }
         if (want('RC1')) {
             // RC1 竞速联机：别的真人放的技能（RACE_SKILL）在本机那具身体上照放，桥铺出来、变小生效；不替别的真人随机发技能
             const bad = [];

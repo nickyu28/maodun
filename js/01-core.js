@@ -820,6 +820,7 @@
                 return;
             }
             if (m === 'minigames') { mgEnter(); return; }
+            if (m === 'brawl') { brawlEnter(); return; }   // 对战先是单人，联机以后再做
             if (m === 'auction') { auEnter(); return; }   // 拍卖行是单人的，不跟队伍走   // 小游戏是单人的，不跟队伍走
             if (m === 'lab') { labEnter(); return; }   // 实验室是单人的，不跟队伍走
             if (m === 'hunt' && huntBranch === 'chem' && huntBranchOn()) { chemHuntStart(); return; }   // 猫盾寻宝选了化学分支：开始游戏 = 开化学寻宝
