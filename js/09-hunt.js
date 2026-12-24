@@ -246,11 +246,57 @@
             if (old) { root.remove(old); disposeObject(old); }
             const tint = item.c == null ? 0xa169c7 : item.c;
             const dark = 0x384147, light = 0xe1e4cc, brass = 0xe4b570, iron = 0x7f9aab;
-            const key = item.id === 'spring' ? 'shoe' : item.type === 'base' || item.n === '皇冠' ? 'crown' :
+            const key = item.n === '猫罐头' ? 'can' : item.n === '鱼骨棒' ? 'fishbone' : item.n === '回家哨' ? 'whistle' : item.n === '挎包' ? 'satchel' : item.n === '外星信号接收器' ? 'dish' : item.n === '能量糖' ? 'candy' : item.id === 'spring' ? 'shoe' : item.type === 'base' || item.n === '皇冠' ? 'crown' :
                 item.type === 'potion' || item.chem ? 'bottle' : item.tex;
             const mesh = huntAsset(function ({ part, box, tube, gem, ring }) {
                 const ellipse = (c, x, y, z, w, h, d) => part(new THREE.SphereGeometry(0.5, 10, 8).scale(w, h, d), c, x, y, z);
-                if (key === 'cup' || key === 'glass') {
+                if (key === 'can') {
+                    tube(0xc9d1d6, 0, -0.45, 0, 0.88, 0.88, 1.5);
+                    tube(0xe9eef0, 0, 0.32, 0, 0.92, 0.92, 0.14);
+                    tube(0xe9eef0, 0, -1.22, 0, 0.92, 0.92, 0.14);
+                    tube(0xe0605a, 0, -0.45, 0, 0.9, 0.9, 0.82);
+                    gem(0xffffff, 0, -0.45, 0.88, 0.9, 0.42, 0.12);
+                    gem(0xffffff, -0.5, -0.45, 0.88, 0.3, 0.3, 0.12);
+                    ring(0x9aa4aa, 0, 0.42, 0, 0.32, 0.07, Math.PI / 2);
+                } else if (key === 'fishbone') {
+                    box(light, 0, -0.5, 0, 2.7, 0.15, 0.15);
+                    for (const x of [-0.8, -0.4, 0, 0.4, 0.8]) for (const s of [-1, 1]) box(light, x, -0.5, s * 0.36, 0.1, 0.1, 0.76, 0, s * 0.35, 0);
+                    gem(light, 1.55, -0.5, 0, 0.9, 0.45, 0.65);
+                    gem(dark, 1.72, -0.28, 0.25, 0.14, 0.14, 0.14);
+                    for (const s of [-1, 1]) box(light, -1.55, -0.5, s * 0.3, 0.12, 0.12, 0.9, 0, s * 0.5, 0);
+                } else if (key === 'whistle') {
+                    // 运动哨：圆的哨腔正对着看，左边一个扁的吹口，顶上挂绳圈
+                    tube(0xdfe6ea, 0.4, -0.45, 0, 1.0, 1.0, 0.8, Math.PI / 2);
+                    tube(0xaeb8bf, 0.4, -0.45, 0.41, 0.72, 0.72, 0.05, Math.PI / 2);
+                    gem(0xffffff, 0.4, -0.45, 0.46, 0.5, 0.5, 0.12);
+                    box(0xdfe6ea, -1.0, -0.8, 0, 1.9, 0.55, 0.8);
+                    box(0x384147, -0.7, -0.5, 0, 0.7, 0.05, 0.5, 0, 0, -0.2);
+                    box(tint, -2.0, -0.82, 0, 0.3, 0.6, 0.85);
+                    ring(tint, 0.4, 0.75, 0, 0.42, 0.1);
+                    ring(tint, 0.4, 1.1, 0, 0.3, 0.08, 0, Math.PI / 2);
+                } else if (key === 'satchel') {
+                    box(tint, 0, -0.6, 0, 2.4, 1.5, 1.0);
+                    box(0xa04400, 0, -0.35, 0.55, 2.5, 0.95, 0.14);
+                    box(brass, 0, -0.55, 0.66, 0.38, 0.4, 0.1);
+                    ring(dark, 0, 0.1, 0, 1.1, 0.09);
+                    box(0xa04400, -1.25, -0.6, 0, 0.12, 1.1, 0.8);
+                } else if (key === 'dish') {
+                    box(dark, 0, -1.25, 0, 1.6, 0.25, 1.2);
+                    tube(iron, 0, -0.8, 0, 0.13, 0.17, 0.9);
+                    tube(0xdfe6ea, 0, -0.1, 0.1, 1.35, 0.25, 0.6, -0.6, 0, 0);
+                    tube(0x8ed9db, 0, -0.02, 0.18, 1.2, 0.2, 0.5, -0.6, 0, 0);
+                    box(iron, 0, 0.55, 0.9, 0.09, 0.09, 1.2, 0.5, 0, 0);
+                    gem(0xe0605a, 0, 0.78, 1.32, 0.28, 0.28, 0.28);
+                    for (let i = 1; i <= 2; i++) ring(tint, 0, 0.78, 1.32, 0.35 * i, 0.04, 0, 0, 0);
+                } else if (key === 'candy') {
+                    ellipse(tint, 0, -0.5, 0, 1.9, 1.4, 1.4);
+                    for (const x of [-0.45, 0, 0.45]) ring(0xffffff, x, -0.5, 0, 0.62, 0.09, 0, Math.PI / 2);
+                    for (const s of [-1, 1]) {
+                        gem(0xfff4d6, s * 1.45, -0.5, 0, 0.9, 1.0, 0.12, 0, 0, s * 0.5);
+                        gem(0xfff4d6, s * 1.45, -0.5, 0, 0.9, 1.0, 0.12, 0, 0, -s * 0.5);
+                        box(0xfff4d6, s * 1.0, -0.5, 0, 0.35, 0.3, 0.3);
+                    }
+                } else if (key === 'cup' || key === 'glass') {
                     tube(brass, 0, -1.30, 0, 0.71, 0.91, 0.37);
                     if (key === 'cup') {
                         tube(brass, 0, -0.80, 0, 0.20, 0.31, 0.72);
@@ -349,9 +395,9 @@
                     tube(light, 0, -0.34, 0, r * 1.014, r * 1.014, 0.24);
                     if (item.id === 'heal') box(0xc24e56, 0, -0.32, r, 0.24, 0.17, 0.06);
                 } else if (key === 'fish_chip') {
-                    gem(tint, 0.16, -1.04, 0.01, 1.98, 0.64, 1.21);
-                    gem(dark, -0.95, -1.06, 0, 0.78, 0.22, 1.32);
-                    gem(light, 0.68, -0.77, 0.12, 0.17, 0.17, 0.17);
+                    gem(tint, 0.16, -0.8, 0.01, 2.7, 0.9, 1.6);
+                    gem(dark, -1.3, -0.82, 0, 1.0, 0.3, 1.7);
+                    gem(light, 0.95, -0.45, 0.3, 0.24, 0.24, 0.24);
                 } else if (key === 'tree') {
                     tube(0x785945, 0, -1.12, 0, 0.19, 0.28, 0.74);
                     [0.95, 0.77, 0.62].forEach((r, i) => tube(i % 2 ? 0x4e8363 : 0x547f6c, 0, -0.53 + i * 0.57, 0, 0, r, 1.17, 0, 0, 0, 5));
