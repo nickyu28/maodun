@@ -440,6 +440,7 @@ function auNewGame(i, myRole) {
     });
     let shout = site.bid === 'shout';
     let G = { vi: i, v: site, box: box, occ: occ, K: me.K, round: 1, refresh: 3, ct: 0, picks: shout ? site.info.length : 0, bidders: [me].concat(ais), log: [], budget: a.assets, det: 0, phase: 'bid', before: { assets: a.assets + site.entry, cols: auCols(), roles: auRoleList().filter(function (r) { return r.done; }).map(function (r) { return r.key; }) }, hideAssets: false };
+    ais.forEach(function (b) { b.budget = Math.floor(a.assets * (0.8 + 0.5 * Math.random())); });   // 每个 AI 的钱：玩家资产的 0.8 到 1.3 倍
     G.shout = shout; if (shout) G.fireN = 0;
     return G;
 }
@@ -471,7 +472,8 @@ function auAiMax(a) {
     let G = AUG, total = G.box.items.reduce(function (s, e) { return s + e.v; }, 0);
     let raw = auEst(a.K, G), sg = a.K.bidSig; if (sg.length) { let rf = G.v.rounds > 1 ? Math.max(0, G.round - 1) / (G.v.rounds - 1) : 1, fr = G.shout ? 0.55 : G.round >= G.v.rounds ? 0.9 : (0.3 + 0.55 * rf) * 0.85, imp = Math.max(raw * 0.3, Math.min(raw * 3, sg[sg.length - 1] / Math.max(0.2, fr))); raw = raw * 0.7 + imp * 0.3; }
     let est = Math.max(G.v.maxVal * 0.05, Math.min(G.v.maxVal, raw * Math.exp(a.z * a.sig))), f = { '稳健': 0.8, '冲动': 1 + 0.25 * a.crazy, '抠门': 0.6, '托儿': 0.9 }[a.pers];
-    return { est: est, max: Math.floor(est * f) };
+    let mx = Math.floor(est * f); if (a.budget > 0) mx = Math.min(mx, a.budget);   // AI 的钱跟玩家的资产差不多，不能比场次要求高太多
+    return { est: est, max: mx };
 }
 function auAiBid(a, need) {
     let G = AUG, m = auAiMax(a), est = m.est, max = m.max, last = G.round === G.v.rounds;
