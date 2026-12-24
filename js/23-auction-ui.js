@@ -369,9 +369,9 @@ function auRoleDo(G, b) {
     let text = null;
     if (role === 'counter') {
         let rs = []; for (let r = 0; r < AU_ROWS; r++) if (K.rowGR[r] === undefined) rs.push(r); let cs = []; for (let c = 0; c < AU_COLS; c++) if (K.colGR[c] === undefined) cs.push(c);
-        rs = auShuf(rs).slice(0, AUR_N.rows); cs = auShuf(cs).slice(0, AUR_N.cols); let tx = [], gr = function (v) { return v >= 0 && it[v].q >= 5 && !def(v).fx; };
-        rs.forEach(function (r) { let h = occ[r].some(gr); K.rowGR[r] = h ? 1 : 0; tx.push('第 ' + (r + 1) + ' 行' + (h ? '有' : '没有') + '金红'); });
-        cs.forEach(function (c) { let h = occ.some(function (rw) { return gr(rw[c]); }); K.colGR[c] = h ? 1 : 0; tx.push('第 ' + (c + 1) + ' 列' + (h ? '有' : '没有') + '金红'); });
+        rs = auShuf(rs).slice(0, AUR_N.rows); cs = auShuf(cs).slice(0, AUR_N.cols); let tq = Math.min(5, site.maxQ), nmq = tq >= 5 ? '金红' : AU_QN[tq] + '色以上', tx = [], gr = function (v) { return v >= 0 && it[v].q >= tq && !def(v).fx; };   // 低档场没有金红，看这场最好的那档
+        rs.forEach(function (r) { let h = occ[r].some(gr); K.rowGR[r] = h ? 1 : 0; tx.push('第 ' + (r + 1) + ' 行' + (h ? '有' : '没有') + nmq); });
+        cs.forEach(function (c) { let h = occ.some(function (rw) { return gr(rw[c]); }); K.colGR[c] = h ? 1 : 0; tx.push('第 ' + (c + 1) + ' 列' + (h ? '有' : '没有') + nmq); });
         if (tx.length) text = tx.join('，');
     }
     if (role === 'tally') {
@@ -440,7 +440,7 @@ function auNewGame(i, myRole) {
     });
     let shout = site.bid === 'shout';
     let G = { vi: i, v: site, box: box, occ: occ, K: me.K, round: 1, refresh: 3, ct: 0, picks: shout ? site.info.length : 0, bidders: [me].concat(ais), log: [], budget: a.assets, det: 0, phase: 'bid', before: { assets: a.assets + site.entry, cols: auCols(), roles: auRoleList().filter(function (r) { return r.done; }).map(function (r) { return r.key; }) }, hideAssets: false };
-    ais.forEach(function (b) { b.budget = Math.floor(a.assets * (0.8 + 0.5 * Math.random())); });   // 每个 AI 的钱：玩家资产的 0.8 到 1.3 倍
+    ais.forEach(function (b) { b.budget = Math.floor(a.assets * (0.6 + 0.5 * Math.random())); });   // 每个 AI 的钱：玩家资产的 0.6 到 1.1 倍
     G.shout = shout; if (shout) G.fireN = 0;
     return G;
 }
@@ -468,11 +468,12 @@ function auRefresh() { let G = AUG; if (G.refresh <= 0) return; G.refresh--; G.o
 function auRankList() { return AUG.bidders.slice().sort(function (a, b) { return b.bid - a.bid || a.tb - b.tb; }); }
 function auRankOf(b) { return b.bid ? auRankList().indexOf(b) + 1 : 0; }
 function auNeed(b) { let G = AUG; if (G.v.blind) return b.bid > 0 ? b.bid + 1 : 1; let hi = Math.max.apply(null, G.bidders.map(function (x) { return x.bid; })); return hi > 0 ? hi + 1 : 1; }
+var AUI_AIF = 0.45;   // AI 愿意出的价占它估价的几成：AI 要赚钱，不会按估价全出，玩家出得起就拍得到
 function auAiMax(a) {
     let G = AUG, total = G.box.items.reduce(function (s, e) { return s + e.v; }, 0);
     let raw = auEst(a.K, G), sg = a.K.bidSig; if (sg.length) { let rf = G.v.rounds > 1 ? Math.max(0, G.round - 1) / (G.v.rounds - 1) : 1, fr = G.shout ? 0.55 : G.round >= G.v.rounds ? 0.9 : (0.3 + 0.55 * rf) * 0.85, imp = Math.max(raw * 0.3, Math.min(raw * 3, sg[sg.length - 1] / Math.max(0.2, fr))); raw = raw * 0.7 + imp * 0.3; }
     let est = Math.max(G.v.maxVal * 0.05, Math.min(G.v.maxVal, raw * Math.exp(a.z * a.sig))), f = { '稳健': 0.8, '冲动': 1 + 0.25 * a.crazy, '抠门': 0.6, '托儿': 0.9 }[a.pers];
-    let mx = Math.floor(est * f); if (a.budget > 0) mx = Math.min(mx, a.budget);   // AI 的钱跟玩家的资产差不多，不能比场次要求高太多
+    let mx = Math.floor(est * f * AUI_AIF); if (a.budget > 0) mx = Math.min(mx, a.budget);   // AI 的钱跟玩家的资产差不多，不能比场次要求高太多
     return { est: est, max: mx };
 }
 function auAiBid(a, need) {

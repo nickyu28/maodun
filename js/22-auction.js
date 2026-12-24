@@ -517,7 +517,7 @@ function auIdleClaim(now) {
 }
 // ── 角色：只给信息；两个一开始有，别的做任务解锁 ──
 const AU_ROLES = [
-    { key: 'counter', name: '数爪猫', info: '每轮，知道一行一列里有没有金红', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
+    { key: 'counter', name: '数爪猫', info: '每轮，知道一行一列里有没有这场最好的货，高档场看金红', task: '一开始就有', ok: function () { return true; }, prog: function () { return [1, 1]; } },
     { key: 'tally', name: '格格猫', info: '每轮，知道三个品质各占几格', task: '打满 3 局', ok: function (a) { return a.games >= 3; }, prog: function (a) { return [a.games, 3]; } },
     { key: 'serman', name: '类别猫', info: '每轮，知道一个类别加起来值多少', task: '凑齐 1 个系列', ok: function (a) { return Object.keys(a.serDone || {}).length >= 1; }, prog: function (a) { return [Object.keys(a.serDone || {}).length, 1]; } },
     { key: 'fxman', name: '特效猫', info: '每轮，指三件东西，知道它们的品质，还有带不带特效、带的是哪个', task: '拍下 20 箱', ok: function (a) { return a.boxes >= 20; }, prog: function (a) { return [a.boxes, 20]; } },
