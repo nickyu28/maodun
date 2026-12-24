@@ -185,7 +185,7 @@ function auhStart(G, host) {
     };
     AUH.kd = function (e) { AUH.onKey(e, true); }; AUH.ku = function (e) { AUH.onKey(e, false); };
     addEventListener('keydown', AUH.kd); addEventListener('keyup', AUH.ku);
-    AUH.rs = function () { let w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; S.renderer.setSize(w, h); S.cam.aspect = w / h; S.cam.fov = w / h >= 1.6 ? 68 : w / h >= 1 ? 72 : 88; S.cam.setViewOffset(w, h, 0, Math.round(h * (w / h < 1 ? 0.12 : 0.23)), w, h); S.cam.updateProjectionMatrix(); };   // 底下盖着出价条：画面往上提，座位和举牌露在条上面
+    AUH.rs = function () { let w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; S.renderer.setSize(w, h); S.cam.aspect = w / h; S.cam.fov = w / h >= 1.6 ? 68 : w / h >= 1 ? 72 : 72; AUH.back = w / h < 0.8 ? 2.5 : w / h < 1.2 ? 1.4 : 1; S.cam.setViewOffset(w, h, 0, Math.round(h * (w / h < 1 ? 0.12 : 0.23)), w, h); S.cam.updateProjectionMatrix(); };   // 底下盖着出价条：画面往上提，座位和举牌露在条上面
     AUH.rs();
     addEventListener('resize', AUH.rs);
     host.querySelectorAll('.hpad button').forEach(function (b) {
@@ -246,7 +246,7 @@ function auhLoop(now) {
     S.spot.material.opacity = 0.09 + Math.sin(t * 2) * 0.015; S.crate.rotation.y = Math.sin(t * 0.6) * 0.12;
     auhActTick(A, S, m, t, dt); auhGavelTick(A, S, t, dt);
     // 镜头：在猫身后、略高，慢慢跟
-    let cp = new THREE.Vector3(A.pos.x * 0.8, 28 + (moving ? 2 : 0), A.pos.z + 44), cl = new THREE.Vector3(A.pos.x * 0.55, 12, A.pos.z - 70);
+    let cp = new THREE.Vector3(A.pos.x * 0.8, 28 + (moving ? 2 : 0) + ((A.back || 1) - 1) * 12, A.pos.z + 44 * (A.back || 1)), cl = new THREE.Vector3(A.pos.x * 0.55, 12, A.pos.z - 70);
     A.camP.lerp(cp, Math.min(1, dt * 3.5)); A.camL.lerp(cl, Math.min(1, dt * 3.5)); S.cam.position.copy(A.camP); if (S.shake > 0.01) { S.cam.position.x += (Math.random() - 0.5) * S.shake; S.cam.position.y += (Math.random() - 0.5) * S.shake; S.shake *= 0.88; } S.cam.lookAt(A.camL);
     S.renderer.render(S.scene, S.cam);
     A.raf = requestAnimationFrame(auhLoop);
