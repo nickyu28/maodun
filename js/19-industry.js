@@ -49,7 +49,12 @@
         const IND_EYE = 1.8;
         const IND_CAM = { back: 4.4, up: 1.2 };
         // 时间：一天 1200 秒（白天 900、夜里 300）；生存值按"每秒"算
-        const IND_DAY = 1200, IND_DUSK = 900;
+        const IND_DAY = 1200; let IND_DUSK = 900;
+        // 每周换规则（排名第一的玩法做深）：按周挑一条，开局改参数，退出还原
+        const IND_WK_OLD = { ore: IND_PACE.ore, cook: IND_PACE.cook, dusk: 900 }, IND_WK = [{ k: 'ore', v: 3.2, t: '这周矿多一倍' }, { k: 'cook', v: 4, t: '这周炉子烧得快一倍' }, { k: 'dusk', v: 600, t: '这周天黑得早' }];
+        function indWeekRule() { return IND_PACE.on ? IND_WK[weekNum() % IND_WK.length] : null; }
+        function indWeekApply() { IND_PACE.ore = IND_WK_OLD.ore; IND_PACE.cook = IND_WK_OLD.cook; IND_DUSK = IND_WK_OLD.dusk; let r = indWeekRule(); if (!r) return null; if (r.k === 'dusk') IND_DUSK = r.v; else IND_PACE[r.k] = r.v; return r; }
+        function indWeekReset() { IND_PACE.ore = IND_WK_OLD.ore; IND_PACE.cook = IND_WK_OLD.cook; IND_DUSK = IND_WK_OLD.dusk; }
         const IND_SEASON_DAYS = 3;
         const IND_SEASONS = [{ name: '春', t: 18 }, { name: '夏', t: 28 }, { name: '秋', t: 15 }, { name: '冬', t: -5 }];
         // 体温：等效气温 = 气温 + 衣服保暖 × 2.5；低于 15°C 慢慢变冷、高于 30°C 慢慢变热，每差 1 度每秒变 0.0015°C；不冷不热时每秒回 37°C 0.02
@@ -1119,6 +1124,8 @@
             return true;
         }
         function indStart(base) {
+            let wkr = indWeekApply();
+            if (wkr) setTimeout(function () { if (ind) indFlash(wkr.t); }, 2600);
             nav('none');
             document.getElementById('ui-layer').classList.add('hidden');
             ensureScene();
@@ -1206,6 +1213,7 @@
         }
         // 半路回大厅：在基地里身上的东西收回仓库箱；在远征里身上的东西丢掉（和寻宝队一样，没撤离就不算）
         function indExit(confirmed) {
+            indWeekReset();
             if (!ind) return;
             if (ind.loading) { ind = null; return; }
             if (ind.where === 'trip' && !ind.dead) { try { indGoBase(true); } catch (e) { } }   // 任务 145：远征、月球、矿洞里回大厅，按撤离处理，东西带回基地（死亡仍然丢）
