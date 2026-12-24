@@ -613,7 +613,7 @@
         }
         function nightRescuerFor(victim) {
             let cands = night.survivors.filter(function (a) {
-                return a !== victim && !a.isPlayer && !a.out && !a.escaped && !a.downed && !a.onChair;
+                return a !== victim && !a.isPlayer && !a.remote && !a.out && !a.escaped && !a.downed && !a.onChair;   // 远端真人不算：他不一定会去救，别的 AI 就不去了
             });
             if (cands.length === 0) return null;
 
@@ -1185,7 +1185,8 @@
                 }
             } else if (order === 'come') {
 
-                let me0 = night.survivors[0];
+                let me0 = null, md0 = 1e9;   // 跟最近的真人，联机里不只是房主自己
+                night.survivors.forEach(function (o) { if (o === a || (!o.isPlayer && !o.remote) || o.out || o.escaped) return; let d0 = nightFlatDist(a.p, o.p); if (d0 < md0) { md0 = d0; me0 = o; } });
                 if (me0 && me0 !== a && !me0.out && !me0.escaped && nightFlatDist(a.p, me0.p) > 26) {
                     nightMoveToward(a, me0.p, survSpd, dt); return;
                 }
