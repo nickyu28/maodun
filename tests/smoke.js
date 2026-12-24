@@ -17471,6 +17471,10 @@ async function enterExit(tab, key) {
                 p.skillCd = 0; race.phase = 'run';
                 raceOnSkill({ sender: 'peerX', skill: 'bridge', dx: 0, dz: 1 });
                 o.bridge = race.savePads.length - pads0;
+                let p0 = race.savePads.length;
+                raceOnItem({ sender: 'peerX', item: 'goo', x: 10, y: 1, z: 50 });
+                raceOnItem({ sender: 'peerX', item: 'boost', x: 10, y: 1, z: 50 });
+                o.item = race.savePads.length - p0;
                 o.proto = NET_PROTO;
                 try { raceExit(); } catch (e) { }
                 return JSON.stringify(o);
@@ -17479,7 +17483,8 @@ async function enterExit(tab, key) {
             else {
                 if (!r.small) bad.push('远端真人放的变小没落到本机');
                 if (r.bridge !== 3) bad.push('远端真人放的桥没铺出来 ' + r.bridge);
-                if (!(r.proto >= 17)) bad.push('NET_PROTO 没加一 ' + r.proto);
+                if (r.item !== 1) bad.push('远端的黏液没放出来或乱放了别的道具 ' + r.item);
+                if (!(r.proto >= 18)) bad.push('NET_PROTO 没加一 ' + r.proto);
             }
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();

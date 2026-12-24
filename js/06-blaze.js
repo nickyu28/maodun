@@ -711,6 +711,13 @@
         function raceItemDef(id) { return RACE_ITEMS.filter(function (o) { return o.id === id; })[0]; }
         function raceRollItem() { return RACE_ITEMS[Math.floor(Math.random() * RACE_ITEMS.length)].id; }
 
+        function racePadItem(id, px, py, pz) {
+            let m = racePlat(px, py, pz, 20, 20,
+                id === 'cushion' ? 0x66bb6a : 0x8e24aa,
+                { h: 1.6, kind: id === 'cushion' ? 'bounce' : 'goo', emis: id === 'cushion' ? 0x1b5e20 : 0x4a148c });
+            if (id === 'cushion') m.userData.power = 2.0;
+            race.savePads.push({ mesh: m, t: 12 });
+        }
         function raceUseItem(r) {
             if (!r.item || r.respawnT > 0) return;
             if (race && race.phase !== 'run') return;   // 栏杆还没收起
@@ -725,11 +732,9 @@
                 if (dir.lengthSq() < 1) dir.set(0, 0, 1);
                 dir.normalize();
                 let px = r.p.x + dir.x * back * 18, pz = r.p.z + dir.z * back * 18;
-                let m = racePlat(px, r.p.y + 0.4, pz, 20, 20,
-                    id === 'cushion' ? 0x66bb6a : 0x8e24aa,
-                    { h: 1.6, kind: id === 'cushion' ? 'bounce' : 'goo', emis: id === 'cushion' ? 0x1b5e20 : 0x4a148c });
-                if (id === 'cushion') m.userData.power = 2.0;
-                race.savePads.push({ mesh: m, t: 12 });
+                racePadItem(id, px, r.p.y + 0.4, pz);
+                // 联机：垫子和黏液是放在赛道上的，别的机器也要有，不然对方踩不到
+                if (race && race.net && r === race.racers[0] && typeof bc !== 'undefined') bc.postMessage({ type: 'RACE_ITEM', target: '*', sender: gState.id, item: id, x: +px.toFixed(1), y: +(r.p.y + 0.4).toFixed(1), z: +pz.toFixed(1) });
             }
             raceBurst(r.p.x, r.p.y, r.p.z, 0xffee58, 6, 16, 0.35);
             if (r.isPlayer) blazeFlash('用了「' + raceItemDef(id).name + '」');

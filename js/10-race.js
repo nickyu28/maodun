@@ -2009,6 +2009,12 @@
             if (m.dx || m.dz) r.vel.set(m.dx * 30, r.vel.y, m.dz * 30);
             raceSkill(r);
         }
+        // 对面放了垫子或黏液：在同一个位置也放一块
+        function raceOnItem(m) {
+            if (!race || m.sender === gState.id || (m.item !== 'cushion' && m.item !== 'goo')) return;
+            if (typeof m.x !== 'number' || typeof m.y !== 'number' || typeof m.z !== 'number') return;
+            racePadItem(m.item, m.x, m.y, m.z);
+        }
         function raceOnMe(m) {
             if (!race || m.sender === gState.id) return;
             let r = raceRacerByNetId(m.sender);
