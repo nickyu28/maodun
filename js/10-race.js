@@ -1390,7 +1390,7 @@
                 if (r.out) return;
                 r.skill = null;
                 raceDealBuff(r);
-                if (r !== race.racers[0]) {
+                if (r !== race.racers[0] && !(r.netId && r.netId !== gState.id)) {   // 别的真人自己选技能，不替他随机发
                     let d = raceDrawSkills();
                     if (d.length) raceGive(r, d[Math.floor(Math.random() * d.length)].id);
                 }
@@ -1999,6 +1999,15 @@
                 type: 'RACE_ME', target: '*', sender: gState.id,
                 x: Math.round(me.p.x), y: Math.round(me.p.y), z: Math.round(me.p.z)
             });
+        }
+        // 对面放了技能：在他那具身体上照放一遍（他的位置靠 RACE_ME 对，这里只要把桥、勾人、击退这些落到本机）
+        function raceOnSkill(m) {
+            if (!race || m.sender === gState.id) return;
+            let r = raceRacerByNetId(m.sender); if (!r || r.out || r.finished) return;
+            if (!raceCardDef(m.skill)) return;
+            r.skill = m.skill; r.skillCd = 0; r.stunT = 0; r.respawnT = 0;
+            if (m.dx || m.dz) r.vel.set(m.dx * 30, r.vel.y, m.dz * 30);
+            raceSkill(r);
         }
         function raceOnMe(m) {
             if (!race || m.sender === gState.id) return;

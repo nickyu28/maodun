@@ -17436,6 +17436,37 @@ async function enterExit(tab, key) {
             await N.close();
             report('CZ1 疯狂合集：每个玩法能开、不发币不存档、回大厅进度还原', bad.length === 0, bad.join(' / '));
         }
+        if (want('RC1')) {
+            // RC1 竞速联机：别的真人放的技能（RACE_SKILL）在本机那具身体上照放，桥铺出来、变小生效；不替别的真人随机发技能
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); true;`);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {};
+                raceStart(false, [{ id: gState.id }, { id: 'peerX' }, {}, {}], gState.id, 0);
+                race.phase = 'run';
+                let p = race.racers.filter(function (x) { return x.netId === 'peerX'; })[0];
+                if (!p) return JSON.stringify({ err: '没找到远端那具身体' });
+                let pads0 = race.savePads.length;
+                raceOnSkill({ sender: 'peerX', skill: 'small', dx: 0, dz: 1 });
+                o.small = p.smallT > 0;
+                p.skillCd = 0; race.phase = 'run';
+                raceOnSkill({ sender: 'peerX', skill: 'bridge', dx: 0, dz: 1 });
+                o.bridge = race.savePads.length - pads0;
+                o.proto = NET_PROTO;
+                try { raceExit(); } catch (e) { }
+                return JSON.stringify(o);
+            })()`));
+            if (r.err) bad.push(r.err);
+            else {
+                if (!r.small) bad.push('远端真人放的变小没落到本机');
+                if (r.bridge !== 3) bad.push('远端真人放的桥没铺出来 ' + r.bridge);
+                if (!(r.proto >= 17)) bad.push('NET_PROTO 没加一 ' + r.proto);
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('RC1 竞速联机：别的真人放的技能在本机照放（桥、变小）', bad.length === 0, bad.join(' / '));
+        }
         if (want('AU1')) {
             // AU1 拍卖行第一步：物品表、每个场次的箱子上限、结算特效、仓库和挂机、角色任务、破产金、存档
             const bad = [];

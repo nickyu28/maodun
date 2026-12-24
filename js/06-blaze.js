@@ -801,7 +801,7 @@
                 else dir.set(0, 0, 1);
             }
             dir.normalize();
-            if (!r.isPlayer) aiSay(r, r.name, 'skill', RACE_LINES.skill);
+            if (!r.isPlayer && !r.netId) aiSay(r, r.name, 'skill', RACE_LINES.skill);
 
             if (def.id === 'dbljump') {
                 if (r.onGround) return;                 // 腾空只在空中有意义
@@ -847,6 +847,8 @@
                 raceBurst(r.p.x, r.p.y, r.p.z, 0xb2ff59, 7, 20, 0.4);
             }
             r.skillCd = RACE_TEST_NO_CD ? 0 : def.cd;
+            // 联机：自己放的技能广播出去，别的机器在对应的那具身体上照放一遍（架桥、勾人都要两边都有）
+            if (race && race.net && r === race.racers[0] && typeof bc !== 'undefined') bc.postMessage({ type: 'RACE_SKILL', target: '*', sender: gState.id, skill: def.id, dx: +dir.x.toFixed(3), dz: +dir.z.toFixed(3) });
         }
 
         function blazeRenderChars() {
