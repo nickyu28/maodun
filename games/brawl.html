@@ -216,7 +216,7 @@ const ITEMS={
     const sp=new THREE.Mesh(new THREE.SphereGeometry(.12,6,4),new THREE.MeshBasicMaterial({color:'#ffd24a'}));sp.position.y=.75;g.add(sp);g.sp=sp;
     const hl=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),L('#8892a6'));hl.position.set(-.18,.2,.33);g.add(hl);return g}},
 };
-const SK={pounce:{name:'飞扑',cd:3},ball:{name:'毛球',cd:4.5},roar:{name:'大吼',cd:4},fluff:{name:'炸毛',cd:7},hook:{name:'勾爪',cd:5.5},rush:{name:'冲撞',cd:8},blink:{name:'瞬移',cd:3},yarn:{name:'毛线',cd:4},stomp:{name:'跺脚',cd:3},disc:{name:'飞盘',cd:3},flurry:{name:'连环爪',cd:8},vamp:{name:'吸血',cd:1.5},lick:{name:'舔毛',cd:4.5},curl:{name:'缩成团',cd:7},dead:{name:'装死',cd:2.5},sand:{name:'猫砂',cd:3.5},decoy:{name:'分身',cd:4.5},steal:{name:'偷东西',cd:9.5}},SKK=Object.keys(SK);
+const SK={pounce:{name:'飞扑',cd:3},ball:{name:'毛球',cd:4.5},roar:{name:'大吼',cd:4},fluff:{name:'炸毛',cd:7},hook:{name:'勾爪',cd:6},rush:{name:'冲撞',cd:8},blink:{name:'瞬移',cd:3},yarn:{name:'毛线',cd:4},stomp:{name:'跺脚',cd:3},disc:{name:'飞盘',cd:3},flurry:{name:'连环爪',cd:8},vamp:{name:'吸血',cd:1.5},lick:{name:'舔毛',cd:4.5},curl:{name:'缩成团',cd:7},dead:{name:'装死',cd:2.5},sand:{name:'猫砂',cd:3.5},decoy:{name:'分身',cd:4.5},steal:{name:'偷东西',cd:9.5}},SKK=Object.keys(SK);
 const ATK=['pounce','disc','stomp','hook','flurry'],SUR=['fluff','blink','lick','curl','dead','vamp'],SUP=['yarn','roar','sand','decoy','steal'];
 const EXK=SUR.concat(SUP,ATK),MY={sk:'pounce',ex:'fluff'};try{const v=JSON.parse(localStorage.getItem('brawl_ld2')||'{}');if(ATK.includes(v.sk))MY.sk=v.sk;if(EXK.includes(v.ex))MY.ex=v.ex}catch(e){}if(MY.ex===MY.sk)MY.ex='fluff';
 let mySk=MY.sk,AIS=50;try{const l=localStorage.getItem('brawl_ai');const o={easy:25,medium:50,hard:75}[l];if(o)AIS=o;else if(l!==null&&isFinite(+l))AIS=Math.max(0,Math.min(100,+l))}catch(e){}
@@ -231,11 +231,11 @@ document.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{if(b.dataset.g==='ex'
 drawPick();
 const CH=.6,pw=c=>c>.3?Math.min(1,(c-.3)/CH):0;
 const hookMat=L('#607d8b'),ropeGeo=new THREE.BoxGeometry(.07,.07,1),ropeMat=L('#8d6e63');
-const KBM=1.6;const PJ=[],ballGeo=new THREE.SphereGeometry(.46,12,10),ballMat=L('#b08968'),tuftMat=L('#7a5638');
+const KBM=1.6,DMGM=2.8,KBH=80;const PJ=[],ballGeo=new THREE.SphereGeometry(.46,12,10),ballMat=L('#b08968'),tuftMat=L('#7a5638');
 const UN={"pounce": "流星扑", "ball": "毛球乱飞", "roar": "吓呆", "fluff": "刺猬", "hook": "抡圈", "rush": "撞三下", "blink": "闪来闪去", "yarn": "大网", "stomp": "震地波", "disc": "回旋大飞盘", "flurry": "拖着挠"},UD={"pounce": "跳上天瞄准最近的猫砸下去，砸中的飞很远，旁边的也被震飞", "ball": "喷一串毛球，打中定住", "roar": "前面的猫吓呆 2 秒", "fluff": "2 秒刺猬，靠近的被扎住", "hook": "勾住最近的猫抡圈，抡到别的猫一起砸飞，最后甩出去", "rush": "连撞三次，撞到的被推着走", "blink": "在猫之间闪，每只都挑飞", "yarn": "扔一张大网，网住一片", "stomp": "用力一跺，一圈地波往外推，站在地上的都被掀飞，跳起来能躲", "disc": "扔个超大飞盘，路上的猫都卡在盘上被带走，飞回来时全甩出去", "flurry": "抓住一只猫拖着跑，边跑边挠，拿它去撞别的猫，最后一爪拍飞"};
 const SKR={pounce:12,ball:15,roar:7,hook:18,rush:12,blink:11,yarn:9,fluff:0,stomp:0,disc:18,flurry:5};
 const skP=c=>c<.12?0:Math.min(1,(c-.12)/.6);
-const ENM={pounce:1.44,disc:1.22,stomp:1.24,hook:1.08,flurry:0.64},PWM={disc:1.20,stomp:1.73,hook:1.21,yarn:1.03,roar:1.61,decoy:1.06,vamp:1.85,flurry:0.34,steal:0.50,blink:0.71,sand:3.73,fluff:0.82,dead:1.3};// PWM: damage scale per skill hit tag// how fast each attack skill fills the ult bar
+const ENM={pounce:1.44,disc:1.22,stomp:1.24,hook:1.08,flurry:0.64},PWM={disc:1.34,stomp:1.73,hook:1.11,yarn:1.03,roar:1.61,decoy:1.06,vamp:2.07,flurry:0.34,steal:0.50,blink:0.71,sand:4.29,fluff:0.82,dead:1.3};// PWM: damage scale per skill hit tag// how fast each attack skill fills the ult bar
 const slotOf=(k,a)=>a&&k===a.ex?(SUR.includes(k)?'vcd':'ucd'):ATK.includes(k)?'scd':SUR.includes(k)?'vcd':'ucd';
 function skillTarget(a,pw,k){if(!a.ai)return aimed(a,(SKR[k||a.sk]||8)+8+5*(pw===undefined?skP(Math.max(0,a.skCh)):pw));return nearest(a,(SKR[k||a.sk]||8)+5*(pw===undefined?skP(Math.max(0,a.skCh)):pw))}
 function skStart(a,hold){if(a.sk==='disc'&&a.discQ&&a.alive){recallDisc(a);return}if(!a.alive||a.sil>0||a.scd>0||a.stun>0||a.roar>0||a.skCh>=0||phase==='count')return;if(a.sk==='fluff'||a.sk==='flurry'){useSkill(a,0);return}a.skCh=0;a.skHold=hold||0}
@@ -482,7 +482,7 @@ function clearShots(){A.forEach(a=>{if(a.tor||a.uRope||a.uT||a.metM||a.bd||a.qw|
 function dropItem(it){S.remove(it.g);S.remove(it.ring);S.remove(it.pil)}
 function clearItems(){IT.forEach(dropItem);IT=[]}
 function pick(a,it){const P=a.p;burst(P.x,P.y+1,P.z,14,[ICOL[it.kind],'#ffffff'],4,4,10,.22,.5);wave(P.x,P.y,P.z,2.2,ICOL[it.kind],.35);
-  if(it.kind==='fish'){a.hp=Math.min(100,a.hp+15/HPK);a.slow=0;say(a,'吃了鱼，回 15 血')}
+  if(it.kind==='fish'){a.hp=Math.min(100,a.hp+15*DMGM/HPK);a.slow=0;say(a,'吃了鱼，回 15 血')}
   else if(it.kind==='nip'){a.nip=8;say(a,'吸了猫薄荷，8 秒又快又狠')}
   else if(it.kind==='ham'){a.ham=5;say(a,'捡到大锤，下 5 爪超重')}
   else if(it.kind==='bomb'){a.bomb=6;say(a,'捡到炸弹，挥爪扔出去，6 秒不扔炸自己');if(a.ai)feed(a.name+' 捡到炸弹了')}
@@ -625,7 +625,7 @@ function zoneTick(dt,now){const T0=rule==='early'?150:60,sm=TST.small&&phase==='
   for(const a of A){if(!a.alive||a.desc>0||inZone(a.p.x,a.p.z))continue;a.hp-=7*dt/HPK;a.slow=Math.max(a.slow||0,.1);if(Math.random()<.2)burst(a.p.x,a.p.y+1,a.p.z,1,'#ff1744',1,2,0,.22,.4);drawLabel(a);if(a.hp<=0){a.hp=0;loseLife(a,a.last)}}}
 const UPW={pounce:1.9,disc:1.75,flurry:.35,stomp:1.35,hook:.95};// ult damage scale, measured on its own so every ult does about the same
 const VAMP=.25;// 吸血 passive: every hit heals a quarter of its damage
-function heal(a,n,why){if(!a.alive||n<=0)return;a.hp=Math.min(100,a.hp+n/HPK);burst(a.p.x,a.p.y+1.3,a.p.z,6,['#66bb6a','#c8f7c5'],2,3,0,.22,.45);drawLabel(a);if(a===A[0]&&why)feed(why+'，回 '+n+' 血')}
+function heal(a,n,why){if(!a.alive||n<=0)return;a.hp=Math.min(100,a.hp+n*DMGM/HPK);burst(a.p.x,a.p.y+1.3,a.p.z,6,['#66bb6a','#c8f7c5'],2,3,0,.22,.45);drawLabel(a);if(a===A[0]&&why)feed(why+'，回 '+n+' 血')}
 const SN=[];const snGeo=new THREE.SphereGeometry(.28,10,6),snM=L('#d08a3c'),snT=new THREE.ConeGeometry(.2,.3,3);
 function dropSnack(b){let best=null;for(const p of PL){if(p[1]>-50&&Math.abs(b.p.x-p[0])<p[3]/2-.4&&Math.abs(b.p.z-p[2])<p[4]/2-.4&&p[1]<=b.p.y+.6&&(!best||p[1]>best[1]))best=p}if(!best||SN.length>=8)return;
   const g=new THREE.Group();const m=new THREE.Mesh(snGeo,snM);m.scale.set(1.5,.6,.35);g.add(m);const t=new THREE.Mesh(snT,snM);t.rotation.z=Math.PI/2;t.position.x=-.48;g.add(t);
@@ -636,7 +636,7 @@ function snackTick(dt,now){for(let i=SN.length-1;i>=0;i--){const q=SN[i];q.life-
     if(got)heal(got,8,'捡到小鱼干');if(got||q.life<=0||q.p[1]<-50){S.remove(q.g);SN.splice(i,1)}}
   for(const a of A){const onHill=(a.inHill||0)>0;const hide=!onHill&&a.alive&&phase==='fight'&&simT-(a.fightT||0)>10&&simT-(a.spawnT||0)>10;
     const rest=!onHill&&a.alive&&phase==='fight'&&simT-(a.fightT||0)>4&&a.hp<100&&!a.poison;
-    if(rest){a.hp=Math.min(100,a.hp+(1+5*(1-a.hp/100))*dt/HPK);if(Math.random()<dt*2)burst(a.p.x,a.p.y+1.3,a.p.z,1,'#66bb6a',1,2,0,.2,.5);if(Math.random()<dt*3)drawLabel(a)}
+    if(rest){a.hp=Math.min(100,a.hp+(1+5*(1-a.hp/100))*dt*DMGM/HPK);if(Math.random()<dt*2)burst(a.p.x,a.p.y+1.3,a.p.z,1,'#66bb6a',1,2,0,.2,.5);if(Math.random()<dt*3)drawLabel(a)}
     if(hide&&!a.hiding){a.hiding=1;if(a===A[0])feed('躲太久，被大家看见了')}else if(!hide)a.hiding=0;
     if(a.hiding&&Math.random()<dt*3)burst(a.p.x,a.p.y+2,a.p.z,1,'#ff5252',1,2,0,.25,.5)}}
 function loseLife(a,by){
@@ -673,12 +673,12 @@ function hit(a,b,dmg,kb,src,mode){
   if(a!==b){if(!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+Math.min(5,dmg*.45)*(ENM[a.sk]||1));if(!(b.enLock>0))b.en=Math.min(100,(b.en||0)+Math.min(4,dmg*.35))}
   if(a!==b){if(a.cmbTg===b&&a.cmbT>0){if(!(mode==='hold'&&(src==='flurry'||src==='drag'||src==='bdisc')))a.cmb++;if(a.cmb===4)a.combos=(a.combos||0)+1}else a.cmb=1;a.cmbH=0;a.cmbTg=b;a.cmbT=1.2;dmg*=1+.06*(a.cmb-1);if(a===A[0]&&a.cmb>=2)showCombo(a.cmb);if(a.cmb%5===0&&a.cmb!==a.cmbH&&a!==NEU&&(a.cmbH=a.cmb))heal(a,10+2*a.cmb,'连招 '+a.cmb+' 下')}
   if(a.ult>0&&UPW[a.ultK])dmg*=UPW[a.ultK];
-  dmg*=(src&&PWM[src]||1)*.65*(a.buff==='power'?1.35:1)*(b.buff==='iron'?.75:1)*(b.curl>0?.5:1)*(b.star>0?.5:1)*(b.dead>0?.4:1)*(b.fluff>0?.6:1);if(b.lick>0)b.lick=0;if(a.dead>0){a.dead=0;a.en=Math.min(100,(a.en||0)+15)}
+  dmg*=(src&&PWM[src]||1)*.65*DMGM*(a.buff==='power'?1.35:1)*(b.buff==='iron'?.75:1)*(b.curl>0?.5:1)*(b.star>0?.5:1)*(b.dead>0?.4:1)*(b.fluff>0?.6:1);if(b.lick>0)b.lick=0;if(a.dead>0){a.dead=0;a.en=Math.min(100,(a.en||0)+15)}
   if(b.dead>0&&a!==b&&a!==NEU&&a.alive){b.dead=0;stunB(a,.9*(PWM.dead||1));b.en=Math.min(100,(b.en||0)+10);b.v.y=6;burst(b.p.x,b.p.y+1.2,b.p.z,16,['#ffffff','#9e9e9e','#ffd36b'],6,4,6,.24,.45);wave(b.p.x,b.p.y,b.p.z,2.4,'#ffffff',.3);if(a===A[0]||b===A[0])say(b,'诈尸')}
   if(b.bub>0&&a!==b){const ab=Math.min(dmg,b.bub);b.bub-=ab;dmg-=ab;const P=b.p;burst(P.x,P.y+1,P.z,8,['#8fd8ff','#ffffff'],4,3,4,.22,.4);if(b.bub<=.5){b.bub=0;wave(P.x,P.y,P.z,1.8,'#8fd8ff',.3);if(b===A[0])feed('泡泡破了')}}
   if(a!==b){a.dmgOut+=dmg;b.dmgIn+=dmg;a.fightT=simT;b.fightT=simT;if(a.alive&&a!==NEU&&a.ex==='vamp'){const h=dmg*VAMP*(PWM.vamp||1);a.hp=Math.min(100,a.hp+h/HPK);if(h>.4){burst(a.p.x,a.p.y+1.3,a.p.z,Math.min(8,2+a.cmb),['#66bb6a','#c8f7c5'],2,3,0,.22,.45);drawLabel(a)}}}if(a===A[0]&&b!==a)tDmg+=dmg;b.hp=Math.max(0,b.hp-dmg/HPK);if(TST.inf&&b!==A[0])b.hp=100;b.last=a;
   let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-  kb=Math.max(kb||0,4+dmg*.5)*KBM;let k=kb*.85*(1+(100-b.hp)/50)*(1+.05*((a.cmb||1)-1));
+  kb=Math.max(kb||0,4+dmg*.5)*KBM;let k=kb*.85*(1+(100-b.hp)/KBH)*(1+.05*((a.cmb||1)-1));
   const armor=busy(b);if(b.buff==='iron')k*=.6;if(b.star>0)k*=.5;if(b.dead>0)k*=.3;if(b.tiny>0)k*=1.4;if(b.lick>0||b.fluff>0)k*=.6;if(b.heavy>0)k*=.7;
   if(armor){k=2;if(src==='roar'||a.rush>0)kz(b,a,(b.flurry>0?'连环爪':'大招')+' 顶住了'+(src==='roar'?'大吼':'冲撞'))}
   else if(mode==='hold'){b.v.set(0,0,0);stunB(b,.4);k=2}
@@ -866,7 +866,7 @@ function frame(now){
     if(a.ult>0){a.ult-=dt;ultTick(a,dt)}
     if(a.bub>0){a.bubT=(a.bubT||0)-dt;if(a.bubT<=0)a.bub=0}a.frozen=Math.max(0,(a.frozen||0)-dt);a.flip=Math.max(0,(a.flip||0)-dt);a.heavy=Math.max(0,(a.heavy||0)-dt);if(a.tiny>0){a.tiny-=dt;if(a.tiny<=0)a.bigK=ev==='big'?1.5:bigBase}
     if(a.poison>0&&a.alive){a.poison-=dt;a.hp-=3*dt/HPK;a.lick=0;if(Math.random()<.35)burst(a.p.x,a.p.y+1.4,a.p.z,1,'#9ccc65',1,2,0,.24,.5);drawLabel(a);if(a.hp<=0){a.hp=0;a.poison=0;loseLife(a,a.last)}}a.vcd=Math.max(0,(a.vcd||0)-dt);a.ucd=Math.max(0,(a.ucd||0)-dt);if(a===A[0]&&TST.cd!==1){if(TST.cd===0)a.scd=a.vcd=a.ucd=0;else{const x=dt*(1/TST.cd-1);for(const f of['scd','vcd','ucd'])if(a[f]>0)a[f]=Math.max(0,a[f]-x)}}a.sil=Math.max(0,(a.sil||0)-dt);a.curl=Math.max(0,(a.curl||0)-dt);a.dead=Math.max(0,(a.dead||0)-dt);a.buffT=Math.max(0,(a.buffT||0)-dt);if(a.buffT<=0)a.buff=null;
-    if(a.lick>0){a.lick-=dt;a.hp=Math.min(100,a.hp+7*dt/HPK);if(Math.random()<.3)burst(a.p.x,a.p.y+1.5,a.p.z,1,'#66bb6a',1,2,0,.22,.5);drawLabel(a)}a.daze=Math.max(0,(a.daze||0)-dt);if(a.daze>0&&Math.random()<.35)burst(a.p.x+Math.cos(simT*8)*.6,a.p.y+2.4,a.p.z+Math.sin(simT*8)*.6,1,'#ffd600',.2,.3,0,.2,.3);
+    if(a.lick>0){a.lick-=dt;a.hp=Math.min(100,a.hp+7*dt*DMGM/HPK);if(Math.random()<.3)burst(a.p.x,a.p.y+1.5,a.p.z,1,'#66bb6a',1,2,0,.22,.5);drawLabel(a)}a.daze=Math.max(0,(a.daze||0)-dt);if(a.daze>0&&Math.random()<.35)burst(a.p.x+Math.cos(simT*8)*.6,a.p.y+2.4,a.p.z+Math.sin(simT*8)*.6,1,'#ffd600',.2,.3,0,.2,.3);
     if(a.stompT&&!a.ground&&a.v.y<0)a.v.y-=dt*30;
     a.blinkT=(a.blinkT||0)-dt;a.tangle=Math.max(0,(a.tangle||0)-dt);
     if(a.skCh>=0){if(a.stun>0||!a.alive||a.scd>0)a.skCh=-1;else{a.skCh+=dt;if(a.ai&&a.skCh>=a.skHold)skEnd(a)}}
