@@ -749,7 +749,7 @@
             if (nightInvisible(a)) return false;   // 7 号隐身中
             if (!nightSameLevel(h.p, a.p)) return false;
             let d = nightFlatDist(h.p, a.p);
-            if (d > NIGHT.hunterSight * nightSkillK().sight) return false;
+            if (d > NIGHT.hunterSight * nightSkillK().sight * (nightRareDark() ? 0.55 : 1)) return false;   // 停电时追捕者也看不远
             if (!nightClearShot(h.p, a.p)) return false;
             if (d <= NIGHT.atkRange + 12) return true;
             if (h.faceA === undefined) return true;
@@ -3154,6 +3154,7 @@
 
             if (night.t >= NIGHT.limit) { endNightGame('时间到 —— 逃生者未能撤离，追捕获胜。'); return; }
             nightSeparate(dt);
+            if (night.rare) nightRareTick(dt);   // 稀有事件，见 js/26-night-rare.js
 
             let movingKeys = keys['w'] || keys['a'] || keys['s'] || keys['d'] || tMove.x || tMove.y;
             if (movingKeys && (night.repairing || night.doorTarget)) { night.repairing = null; night.calib = null; night.doorTarget = null; }

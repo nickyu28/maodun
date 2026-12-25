@@ -282,6 +282,7 @@
 
             if (gState.nightSeed) gameSeed = gState.nightSeed;
             nightSpawnActors(side);
+            nightRareStart();
             nightResetCamera(side);
             pVel.set(0, 0, 0); onGround = true;
             night.char = charKey || (side === 'hunter' ? 'hunter' : 'cat');
@@ -335,6 +336,7 @@
             // 上面的 end 不会发，所以单独广播一条
             if (night.netGame && !fromNet) bc.postMessage({ type: 'NIGHT_DONE', target: '*', sender: gState.id });
             night.over = true;
+            nightRareStop();
 
             if (!night.friendly && night.side === 'survivor') {
                 let me = night.survivors && night.survivors[0];
@@ -394,6 +396,7 @@
 
         function nightDisposeActors() {
             if (!night) return;
+            nightRareStop();
 
             let dropLabels = function (root) {
                 if (!root) return;

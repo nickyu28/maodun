@@ -17455,6 +17455,39 @@ async function enterExit(tab, key) {
             await N.close();
             report('NV1 猫盾追逃每局路线不一样：机子和门位置跟种子走、不切断地面、同种子一致', bad.length === 0, bad.join(' / '));
         }
+        if (want('NR1')) {
+            // NR1 猫盾追逃稀有事件：停电（变暗、追捕者看得更近、30 秒后恢复）、多一只追捕者（会动、45 秒后走）、猫罐头雨（落下来、捡了回满血）；联机种子决定事件，同种子一样
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); startNightGameSafe('survivor', 'cat'); true;`);
+            if (!(await until(N, `night && night.survivors && night.survivors.length`, 30000))) bad.push('没进局');
+            await N.eval(`(function () { let b = [].slice.call(document.querySelectorAll('button')).filter(function (x) { return x.textContent.trim() === '知道了' && x.offsetParent; })[0]; if (b) b.click(); })(); true;`);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {};
+                nightRareStart('dark'); nightRareTick(0.1); o.dark = nightRareDark() && !!document.getElementById('night-rare-dark');
+                night.rare.t = NRARE.darkT + 1; nightRareTick(0.1); o.darkEnd = !nightRareDark();
+                nightRareStart('extra'); nightRareTick(0.1); let h = night.rare.extra; o.extra = !!h; let p0 = h ? h.p.clone() : null;
+                for (let i = 0; i < 30; i++) nightRareTick(0.1);
+                o.extraMoved = !!h && h.p.distanceTo(p0) > 5;
+                night.rare.t = NRARE.extraT + 1; nightRareTick(0.1); o.extraGone = !night.rare.extra;
+                nightRareStart('cans'); nightRareTick(0.1); o.cans = night.rare.cans.length;
+                let me = night.survivors[0]; me.hp = 1; let c = night.rare.cans[0]; me.p.set(c.x, me.p.y, c.z); me.gy = 0;
+                for (let i = 0; i < 20; i++) nightRareTick(0.1);
+                o.healed = me.hp === 2;
+                let a = nightRareRoll(12345, true), b = nightRareRoll(12345, true); o.same = a === b;
+                let hits = 0; for (let i = 1; i <= 2000; i++) if (nightRareRoll(i * 7919, false)) hits++; o.rate = hits / 2000;
+                let ok = true; for (let i = 1; i <= 500; i++) if (nightRareRoll(i * 31, true) === 'extra') ok = false; o.netNoExtra = ok;
+                nightRareStop(); o.stopped = !night.rare && !document.getElementById('night-rare-dark');
+                return JSON.stringify(o);
+            })()`));
+            if (!r.dark) bad.push('停电没变暗'); if (!r.darkEnd) bad.push('停电 30 秒后没恢复');
+            if (!r.extra || !r.extraMoved) bad.push('多出的追捕者没出现或不动 ' + JSON.stringify(r)); if (!r.extraGone) bad.push('多出的追捕者 45 秒后没走');
+            if (r.cans < 3) bad.push('猫罐头没落下来 ' + r.cans); if (!r.healed) bad.push('捡猫罐头没回满血');
+            if (!r.same) bad.push('同种子事件不一样'); if (!(r.rate > 0.12 && r.rate < 0.28)) bad.push('出事件的概率不在两成上下 ' + r.rate); if (!r.netNoExtra) bad.push('联机里不该出多一只追捕者'); if (!r.stopped) bad.push('事件清理没清干净');
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('NR1 猫盾追逃稀有事件：停电、多一只追捕者、猫罐头雨，概率两成，联机同种子一样', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];
