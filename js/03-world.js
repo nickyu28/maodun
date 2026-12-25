@@ -923,7 +923,14 @@
                 }
                 return n;
             };
-            return comps(true) === comps(false);
+            if (comps(true) !== comps(false)) return false;
+            // 出口门口那格不能被机子、椅子堵住：门四周能走的格子里，至少一个是空的
+            return (gState.doors || []).every(function (d) {
+                return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (v) {
+                    let x = d.x + v[0], z = d.z + v[1];
+                    return nightWalkable(x, z) && !blockers[x + ',' + z];
+                });
+            });
         }
         function buildNightMap() {
             let s0 = gameSeed || 1;
@@ -1685,7 +1692,7 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-288', date: '12 月 25 日', title: '最近更新', items: [
+                id: '2026.11.5-289', date: '12 月 25 日', title: '最近更新', items: [
                     '猫盾追逃每局的机子、椅子、出口门都换位置，路线不一样了',
                     '猫盾追逃偶尔会停电、多来一只追捕者、下猫罐头雨',
                     '猫盾竞技有段位了，赢一场加一颗星，五颗星升段，升段送称号',

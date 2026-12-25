@@ -612,7 +612,10 @@
             let el = document.getElementById('lobby-rank'); if (!el) return;
             let m = gState.gameMode;
             if (!RANK_MODES[m]) { el.innerText = '这个模式没有排位'; return; }
-            el.innerText = '段位：' + rankTierName(m) + '　 · 分数不公开，只用来定 AI 强度';
+            if (m === 'blaze' && typeof ladderOf === 'function') {
+                let l = ladderOf();
+                el.innerText = '段位：' + LADDER_TIERS[l.t].name + ' ' + l.s + '/' + LADDER_STARS + ' 星　 · AI 强度跟着你的水平走';
+            } else el.innerText = 'AI 强度跟着你的水平走，分数不公开';
         }
 
         function renderDailyModBanner() {

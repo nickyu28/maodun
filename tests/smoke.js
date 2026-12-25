@@ -17446,11 +17446,13 @@ async function enterExit(tab, key) {
                 for (let i = 1; i <= 10; i++) { gameSeed = 500 + i * 41; buildNightMap(); ok += nightLayoutOk() ? 1 : 0; out.push(gState.machines.map(function (m) { return m.x + ',' + m.z; }).join(' ') + '|' + gState.doors.map(function (d) { return d.x + ',' + d.z; }).join(' ')); }
                 gameSeed = 541; buildNightMap(); let a = gState.machines.map(function (m) { return m.x + ',' + m.z; }).join(' ');
                 gameSeed = 541; buildNightMap(); let b = gState.machines.map(function (m) { return m.x + ',' + m.z; }).join(' ');
-                return JSON.stringify({ ok: ok, uniq: new Set(out).size, same: a === b });
+                let doorBad = 0; [44444, 77777, 99999, 89012, 12345, 31415].forEach(function (sd) { gameSeed = sd; buildNightMap(); if (!nightLayoutOk()) doorBad++; });
+                return JSON.stringify({ ok: ok, uniq: new Set(out).size, same: a === b, doorBad: doorBad });
             })()`));
             if (r.ok !== 10) bad.push('有摆法把地面切开了 ' + r.ok + '/10');
             if (r.uniq < 8) bad.push('不同种子摆得太像 ' + r.uniq + '/10 种');
             if (!r.same) bad.push('同一个种子摆两次不一样，联机会对不上');
+            if (r.doorBad) bad.push('出口门口被机子或椅子堵住 ' + r.doorBad + ' 个种子');
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('NV1 猫盾追逃每局路线不一样：机子和门位置跟种子走、不切断地面、同种子一致', bad.length === 0, bad.join(' / '));
