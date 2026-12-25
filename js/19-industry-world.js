@@ -94,6 +94,50 @@
             document.getElementById('ind-compass-t').textContent = Math.round(n.d) + ' 米';
             if (typeof odCompass === 'function') odCompass(f, rx, rz);   // 钉住的块的方向（19-industry-outdoor.js）
         }
+        // ── 找矿盘：拿在手上，屏幕边上出箭头指向最近的几种矿，走近了箭头变大变亮；附近的矿点同时标到地图上 ──
+        IND_ITEMS_RAW.prospect = { name: '找矿盘', col: 0xffb300, use: '拿在手上，箭头指向最近的几种矿，近处的矿点标到地图上' };
+        IND_CRAFT.push({ out: 'prospect', in: { magnet: 1, glass_plate: 1, wire: 1 }, hard: true });
+        function wdProspectKinds() {
+            let near = {};
+            (ind.nodes || []).forEach(function (n) {
+                if (n.dead || n.tree || n.dry) return;
+                let k = n.key; if (!(IND_OUTCROP[k] || /^ore_/.test(k) || k === 'sand_sn' || k === 'oil')) return;
+                let d = Math.hypot(ind.p.x - n.x, ind.p.z - n.z);
+                if (d < 70) n.prosp = true;
+                if (!near[k] || d < near[k].d) near[k] = { n: n, d: d, k: k };
+            });
+            return Object.keys(near).map(function (k) { return near[k]; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 4);
+        }
+        function wdProspectTick() {
+            let el = document.getElementById('ind-prospect'), on = ind.where === 'trip' && indSel() === 'prospect' && !ind.dead && !ind.panel;
+            if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+            if (!document.getElementById('ind-prospect-css')) { let st = document.createElement('style'); st.id = 'ind-prospect-css'; st.textContent = '@keyframes ipPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}@keyframes ipRing{0%{transform:scale(.5);opacity:.7}100%{transform:scale(1.6);opacity:0}}'; document.head.appendChild(st); }
+            if (!el) { el = document.createElement('div'); el.id = 'ind-prospect'; el.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:41;pointer-events:none;'; document.body.appendChild(el); }
+            let f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
+            let rx = -f.z, rz = f.x, list = wdProspectKinds();
+            el.sl = el.sl || [];
+            for (let i = 0; i < 4; i++) {
+                if (!el.sl[i]) {
+                    let w = document.createElement('div'); w.style.cssText = 'position:absolute;width:0;height:0;display:none;';
+                    w.innerHTML = '<div class="r" style="position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:3px solid #fff;animation:ipRing 1.1s infinite;"></div>'
+                        + '<div class="a" style="position:absolute;animation:ipPulse 1.2s infinite;"><svg viewBox="0 0 40 40" style="width:100%;height:100%"><path class="p" d="M20 3 L34 30 L20 24 L6 30 Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>'
+                        + '<div class="t" style="position:absolute;left:-44px;width:88px;text-align:center;color:#fff;font:bold 13px sans-serif;text-shadow:0 0 3px #000,0 0 3px #000;"></div>';
+                    el.appendChild(w); el.sl[i] = w;
+                }
+                let w = el.sl[i], o = list[i];
+                if (!o) { w.style.display = 'none'; continue; }
+                let tx = o.n.x - ind.p.x, tz = o.n.z - ind.p.z, ang = Math.atan2(tx * rx + tz * rz, tx * f.x + tz * f.z), col = '#' + ('000000' + fmNodeCol(o.n).toString(16)).slice(-6);
+                let near = o.d < 25, sz = near ? 46 : o.d < 60 ? 38 : 30, nm = (IND_NODES[o.k] && IND_NODES[o.k].name) || (IND_ITEMS_RAW[(IND_NODES[o.k] && IND_NODES[o.k].out) || o.k] || {}).name || '矿';
+                w.style.display = ''; w.style.left = (50 + Math.sin(ang) * 36).toFixed(1) + '%'; w.style.top = (50 - Math.cos(ang) * 33).toFixed(1) + '%';
+                let r = w.childNodes[0], a = w.childNodes[1], t = w.childNodes[2];
+                r.style.display = near ? '' : 'none'; r.style.borderColor = col;
+                a.style.width = a.style.height = sz + 'px'; a.style.left = a.style.top = (-sz / 2) + 'px'; a.style.transform = 'rotate(' + (ang * 180 / Math.PI).toFixed(0) + 'deg)'; a.style.animationDuration = near ? '.5s' : '1.2s';
+                a.querySelector('.p').setAttribute('fill', col);
+                t.style.top = (sz / 2 + 2) + 'px'; t.textContent = nm + ' ' + Math.round(o.d) + ' 米';
+            }
+            let hint = el.hint; if (!hint) { hint = el.hint = document.createElement('div'); hint.style.cssText = 'position:absolute;left:50%;top:14%;transform:translateX(-50%);color:#fff;font:bold 14px sans-serif;background:rgba(0,0,0,.5);padding:4px 12px;border-radius:14px;display:none;'; hint.textContent = '附近没有矿，往远处走走'; el.appendChild(hint); }
+            hint.style.display = list.length ? 'none' : '';
+        }
         // ── 地图（按 M）：走过的地方的地貌颜色，没走过的灰；看见过的撤离点；自己的位置 ──
         function wdMapToggle() {
             if (ind.panel === 'map') { indPanelClose(); return; }
