@@ -17488,6 +17488,28 @@ async function enterExit(tab, key) {
             await N.close();
             report('NR1 猫盾追逃稀有事件：停电、多一只追捕者、猫罐头雨，概率两成，联机同种子一样', bad.length === 0, bad.join(' / '));
         }
+        if (want('LD1')) {
+            // LD1 猫盾竞技段位：赢 +1 星、输 -1 星、5 星升段并送称号；0 星不掉段；存档带着；AI 戴得到新称号；结算有段位条
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ladder = null; gState.titles = {};
+                let a = ladderResult(true); o.a = a.s1 === 1 && a.t1 === 0;
+                a = ladderResult(false); o.b = a.s1 === 0;
+                a = ladderResult(false); o.c = a.s1 === 0 && a.t1 === 0;
+                for (let i = 0; i < 4; i++) ladderResult(true);
+                a = ladderResult(true); o.d = a.up && a.t1 === 1 && a.s1 === 0 && a.reward === TITLES.lad1.name && titleOwned('lad1');
+                o.html = ladderHtml(a).indexOf(LADDER_TIERS[1].name) > 0;
+                let seen = {}; for (let i = 0; i < 3000; i++) seen[aiRandomTitle()] = 1; o.ai = !!seen.lad4;
+                gState.ladder = { t: 4, s: 4 }; a = ladderResult(true); o.top = a.t1 === 4 && a.s1 === 5 && !a.up;
+                saveProgress(); gState.ladder = null; loadProgress(gState.id); o.save = gState.ladder && gState.ladder.t === 4 && gState.ladder.s === 5;
+                gState.ladder = null; return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('段位 ' + k + ' 不对'); });
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('LD1 猫盾竞技段位：赢加星输扣星、5 星升段送称号、0 星不掉段、AI 戴得到、存档', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

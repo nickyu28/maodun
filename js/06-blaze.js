@@ -4361,9 +4361,10 @@
                 rankAdd('blaze', win);
                 blazeMasteryEnd(win);
                 let gain = coinsSettle('blaze', win);
+                let lad = ladderResult(win);
                 showSysModal(win ? '猫盾竞技 · 你赢了' : '猫盾竞技 · 你输了',
                     '比分 ' + blaze.score[blaze.me.team] + ' : ' + blaze.score[1 - blaze.me.team] +
-                    '　　猫盾币 +' + gain + ' · 共 ' + coinsShow() + '',
+                    '　　猫盾币 +' + gain + ' · 共 ' + coinsShow() + '' + ladderHtml(lad),
                     blazeEndButtons('#ff5722'));
                 return;
             }

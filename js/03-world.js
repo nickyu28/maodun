@@ -1685,9 +1685,10 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-287', date: '12 月 25 日', title: '最近更新', items: [
+                id: '2026.11.5-288', date: '12 月 25 日', title: '最近更新', items: [
                     '猫盾追逃每局的机子、椅子、出口门都换位置，路线不一样了',
                     '猫盾追逃偶尔会停电、多来一只追捕者、下猫罐头雨',
+                    '猫盾竞技有段位了，赢一场加一颗星，五颗星升段，升段送称号',
                     '对战手机上排版改好，拍卖厅手机竖屏四只猫都看得见',
                     '猫猫卡牌和猫猫地牢的按钮放进了画面里'
                 ]
