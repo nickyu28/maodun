@@ -20,7 +20,7 @@ rep("$('again').onclick=","$('xbtn').onclick=()=>toParent({type:'exit'});addEven
 rep("cnt=0,firstGame=true,simT=0;","cnt=0,firstGame=CFG.practice!==0,simT=0;")
 rep("function goCount(){phase='count';","function goCount(){firstGame=false;phase='count';")
 # 手机：隐藏按键提示条和长规则；练习窗挪左边；虚线提示抬到按钮上方
-rep("#hint span{","@media (pointer:coarse){#hint{display:none}.intro-long{display:none}}\n#hint span{")
+rep("#hint span{","@media (pointer:coarse){#hint{display:none}.intro-long{display:none}}\n@media (max-width:700px){#mini{width:104px!important;height:68px!important}#hud{padding:0 118px 0 64px}}\n#hint span{")
 rep("#coach{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 32px))","#coach{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));width:min(300px,calc(100% - 32px))")
 rep("bottom:calc(24px + env(safe-area-inset-bottom,0px));padding:8px 12px;border-radius:12px;background:#0b1030cc;border:2px dashed","bottom:calc(270px + env(safe-area-inset-bottom,0px));padding:8px 12px;border-radius:12px;background:#0b1030cc;border:2px dashed")
 i=s.index('<div class="ov" id="intro"><div class="card">')
