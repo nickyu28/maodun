@@ -157,7 +157,10 @@ h+='</div><div class="sec">见过的敌人</div>';Object.keys(ET).forEach(k=>{h+
 h+='<div class="sec">地牢里的花样 '+Object.keys(DSC).filter(k=>META.disc[k]).length+' / '+Object.keys(DSC).length+'</div><div class="bs">油会烧，桶能推，推到怪身上会炸。冰瓶冻住的怪，打一下伤害翻倍。</div>';Object.keys(DSC).forEach(k=>{if(META.disc[k])h+='<div class="bs"><b>'+DSC[k]+'</b></div>'});$('cd').innerHTML=h;banner();$('ov').classList.add('on');
 document.querySelectorAll('#cd [data-u]').forEach(b=>b.onclick=()=>{const u=UPG.find(x=>x.k===b.dataset.u),l=META[u.k]||0,c=u.c(l);if(l<u.m&&META.souls>=c){META.souls-=c;META[u.k]=l+1;saveMeta();menu(title,sub)}});$('go').onclick=newRun;$('go').focus()}
 function ui(){const R=G.R;$('h1').innerHTML='第 <b>'+G.floor+'</b> 层　血 <b>'+R.hp+'/'+R.max+'</b>';$('h2').innerHTML='攻 <b>'+R.atk+'</b>　甲 <b>'+R.armor+'</b>';$('bh').textContent='喝药 '+G.pot;$('bb').textContent='炸弹 '+G.bomb;$('bs').textContent='卷轴 '+G.scr;$('bf').textContent='火瓶 '+G.fireb;$('bi').textContent='冰瓶 '+G.iceb;$('log').innerHTML=G.log.map(s=>'<div>'+s+'</div>').join('')}
-function draw(){const x=ctx;x.fillStyle='#0b0a08';x.fillRect(0,0,N*TS,N*TS);
+function draw(){const x=ctx;x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0a08';x.fillRect(0,0,N*TS,N*TS);
+// 手机竖屏：按键盖在地图下半部分，猫在下半就把地图往上提，猫始终站在按键上面
+const cy=innerWidth<560&&G&&G.p?Math.min(0,250-(G.p.y*TS+TS/2)):0;x.save();x.translate(0,cy);drawMap();x.restore()}
+function drawMap(){const x=ctx;x.fillStyle='#0b0a08';x.fillRect(0,-N*TS,N*TS,3*N*TS);
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(!G.seen[j][i])continue;const v=vis(i,j);if(G.map[j][i]===1){x.fillStyle=v?'#3b3429':'#26221b';x.fillRect(i*TS,j*TS,TS-1,TS-1)}else{const nb=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([a,b])=>T(i+a,j+b)===1);if(nb){x.fillStyle=v?'#1a1713':'#13110e';x.fillRect(i*TS,j*TS,TS,TS)}}}
 for(const k of G.oil){const[i,j]=k.split(',').map(Number);if(!G.seen[j][i])continue;x.fillStyle=vis(i,j)?'#1e1a12':'#17140f';x.fillRect(i*TS+2,j*TS+2,TS-5,TS-5);x.fillStyle='#ffffff14';x.fillRect(i*TS+6,j*TS+6,10,3)}
 for(const[k,t]of G.fire){const[i,j]=k.split(',').map(Number);if(!G.seen[j][i])continue;x.fillStyle='rgba(255,'+(110+Math.floor(Math.random()*60))+',40,'+(.35+.15*t)+')';x.fillRect(i*TS,j*TS,TS-1,TS-1);x.fillStyle='#ffd27a';x.beginPath();x.moveTo(i*TS+TS/2,j*TS+5);x.lineTo(i*TS+TS-8,j*TS+TS-6);x.lineTo(i*TS+8,j*TS+TS-6);x.fill()}
