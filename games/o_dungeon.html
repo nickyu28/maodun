@@ -31,16 +31,18 @@ p{margin:6px 0;color:var(--dim)}
 .bs{font-size:13px;color:var(--dim);margin:3px 0}.bs b{color:var(--fg)}
 .ug{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ug .opt{margin:0;flex-direction:column;align-items:flex-start}
 .it{display:grid!important;grid-template-columns:repeat(2,96px);grid-auto-rows:58px;gap:5px}.it .k{width:96px!important;font-size:14px!important}
+.stage{position:relative}#pad{position:absolute;left:6px;right:6px;bottom:6px;pointer-events:none;align-items:flex-end}#pad .dp,#pad .it{pointer-events:auto}#pad .dp{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:4px}#pad .k{background:#1d1814aa;border-color:#ffffff33;backdrop-filter:blur(2px)}#pad .k:active{background:#5a4a38cc}#pad .it{grid-template-columns:repeat(2,84px)!important;grid-auto-rows:40px!important;gap:4px}#pad .it .k{height:40px}#pad .it .k{width:84px!important;font-size:13px!important}
 </style>
 <div id="app">
 <div id="hud"><span id="h1"></span><span id="h2"></span></div>
-<canvas id="c" width="480" height="480"></canvas>
-<div id="log"></div>
+<div class="stage"><canvas id="c" width="480" height="480"></canvas>
 <div id="pad"><div class="dp">
 <span></span><button class="k" data-d="0,-1" aria-label="上">上</button><span></span>
 <button class="k" data-d="-1,0" aria-label="左">左</button><button class="k" data-d="0,0" aria-label="等待">等</button><button class="k" data-d="1,0" aria-label="右">右</button>
 <span></span><button class="k" data-d="0,1" aria-label="下">下</button><span></span></div>
 <div class="it"><button class="k" id="bh">喝药 0</button><button class="k" id="bb">炸弹 0</button><button class="k" id="bs">卷轴 0</button><button class="k" id="bf">火瓶 0</button><button class="k" id="bi">冰瓶 0</button></div></div>
+</div>
+<div id="log"></div>
 </div>
 <div id="ov"><div class="card" id="cd"></div></div>
 <script>
