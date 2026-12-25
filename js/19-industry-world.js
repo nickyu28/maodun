@@ -96,7 +96,7 @@
         }
         // ── 找矿盘：拿在手上，屏幕边上出箭头指向最近的几种矿，走近了箭头变大变亮；附近的矿点同时标到地图上 ──
         IND_ITEMS_RAW.prospect = { name: '找矿盘', col: 0xffb300, use: '拿在手上，箭头指向最近的几种矿，近处的矿点标到地图上' };
-        IND_CRAFT.push({ out: 'prospect', in: { magnet: 1, glass_plate: 1, wire: 1 }, hard: true });
+        IND_CRAFT.push({ out: 'prospect', in: { stone: 2, wood: 2 }, hard: true });   // 开局就能做，丢了不愁
         function wdProspectKinds() {
             let near = {};
             (ind.nodes || []).forEach(function (n) {
@@ -106,7 +106,8 @@
                 if (d < 70) n.prosp = true;
                 if (!near[k] || d < near[k].d) near[k] = { n: n, d: d, k: k };
             });
-            return Object.keys(near).map(function (k) { return near[k]; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 4);
+            let EARLY = { coal: 1, ore_cu: 1, ore_sn: 1, ore_zn: 1, ore_fe: 1 };   // 头一小时要用的五种排前面，别的矿（石油这些）只补空位
+            return Object.keys(near).map(function (k) { return near[k]; }).sort(function (a, b) { return (EARLY[b.k] ? 1 : 0) - (EARLY[a.k] ? 1 : 0) || a.d - b.d; }).slice(0, 5);
         }
         function wdProspectTick() {
             let el = document.getElementById('ind-prospect'), on = ind.where === 'trip' && indSel() === 'prospect' && !ind.dead && !ind.panel;
@@ -116,7 +117,7 @@
             let f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
             let rx = -f.z, rz = f.x, list = wdProspectKinds();
             el.sl = el.sl || [];
-            for (let i = 0; i < 4; i++) {
+            for (let i = 0; i < 5; i++) {
                 if (!el.sl[i]) {
                     let w = document.createElement('div'); w.style.cssText = 'position:absolute;width:0;height:0;display:none;';
                     w.innerHTML = '<div class="r" style="position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:3px solid #fff;animation:ipRing 1.1s infinite;"></div>'
@@ -128,7 +129,7 @@
                 if (!o) { w.style.display = 'none'; continue; }
                 let tx = o.n.x - ind.p.x, tz = o.n.z - ind.p.z, ang = Math.atan2(tx * rx + tz * rz, tx * f.x + tz * f.z), col = '#' + ('000000' + fmNodeCol(o.n).toString(16)).slice(-6);
                 let near = o.d < 25, sz = near ? 46 : o.d < 60 ? 38 : 30, nm = (IND_NODES[o.k] && IND_NODES[o.k].name) || (IND_ITEMS_RAW[(IND_NODES[o.k] && IND_NODES[o.k].out) || o.k] || {}).name || '矿';
-                w.style.display = ''; w.style.left = (50 + Math.sin(ang) * 36).toFixed(1) + '%'; w.style.top = (50 - Math.cos(ang) * 33).toFixed(1) + '%';
+                w.style.display = ''; w.style.left = Math.max(9, Math.min(91, 50 + Math.sin(ang) * 38)).toFixed(1) + '%'; w.style.top = Math.max(14, Math.min(66, 40 - Math.cos(ang) * 26)).toFixed(1) + '%';   // 上下收一收，手机上别被底下的按钮和快捷栏挡住
                 let r = w.childNodes[0], a = w.childNodes[1], t = w.childNodes[2];
                 r.style.display = near ? '' : 'none'; r.style.borderColor = col;
                 a.style.width = a.style.height = sz + 'px'; a.style.left = a.style.top = (-sz / 2) + 'px'; a.style.transform = 'rotate(' + (ang * 180 / Math.PI).toFixed(0) + 'deg)'; a.style.animationDuration = near ? '.5s' : '1.2s';
