@@ -380,7 +380,7 @@ function ult5Start(a,k,fs){const P=a.p;const t=fs[0];if(t)aimAt(a,t);const fx=Ma
   if(k==='disc'){const g=new THREE.Group();const top=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.28,26),L('#26a69a'));g.add(top);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.6,.14,8,26),L('#ffffff'));rim.rotation.x=Math.PI/2;g.add(rim);const dot=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.3,16),L('#ffd36b'));g.add(dot);
     S.add(g);a.bd={x:P.x+fx*1.6,y:P.y+1,z:P.z+fz*1.6,dx:fx,dz:fz,st:'out',d:0,carry:new Set(),g};a.swing=.25}
   if(k==='stomp'){stompBlast(a);const m=new THREE.Mesh(new THREE.TorusGeometry(1,.22,6,48),new THREE.MeshBasicMaterial({color:'#ffb300',transparent:true,opacity:.85,depthWrite:false}));m.rotation.x=Math.PI/2;m.position.set(P.x,P.y+.2,P.z);S.add(m);a.qw={x:P.x,y:P.y,z:P.z,r:1,hit:new Set(),m}}
-  if(k==='flurry'){const tt=fs.find(b=>b.p.distanceTo(P)<9&&Math.abs(b.p.y-P.y)<3&&b.inv<=0);if(tt){aimAt(a,tt);const f2=Math.sin(a.face),g2=Math.cos(a.face);a.p.set(tt.p.x-f2*1.4,tt.p.y,tt.p.z-g2*1.4);a.v.set(0,0,0);a.ground=tt.ground;a.dr=tt;a.drT=0;hit(a,tt,3,0,'drag','hold')}else{a.en=50;a.ult=.01}}
+  if(k==='flurry'){const tt=fs.find(b=>b.p.distanceTo(P)<9&&Math.abs(b.p.y-P.y)<3&&b.inv<=0);if(tt){aimAt(a,tt);const f2=Math.sin(a.face),g2=Math.cos(a.face);a.p.set(tt.p.x-f2*1.4,tt.p.y,tt.p.z-g2*1.4);a.v.set(0,0,0);a.ground=tt.ground;a.dr=tt;a.drT=0;hit(a,tt,3,0,'drag','hold')}else{a.en=100;a.enLock=0;a.ult=.01;if(a===A[0])feed('附近没猫，大招留着')}}
   if(k==='hook'&&t&&t.p.distanceTo(P)<13){a.uT=t;a.uAng=Math.atan2(t.p.z-P.z,t.p.x-P.x);const r=new THREE.Mesh(ropeGeo,ropeMat);S.add(r);a.uRope=r;hit(a,t,8,0,'swing','hold')}}
 function ult5Tick(a,dt,k){const P=a.p;
   if(k==='disc'&&a.bd){const D=a.bd;let sp=22;
@@ -654,8 +654,9 @@ function check(){
   const al=A.filter(a=>a.alive||a.rspT>0);
   if(!A[0].alive&&!(A[0].rspT>0)||al.length<=1||t0<=0){
     over=true;const win=al.length===1?al[0]:al.sort((a,b)=>b.lives-a.lives||b.hillT-a.hillT||b.hp-a.hp)[0];
-    $('endT').textContent=win&&win.name==='你'?'你赢了':(win?win.name+' 赢了':'平局');
-    $('endP').textContent='你打飞了 '+A[0].ko+' 次，占山头 '+Math.round(A[0].hillT)+' 秒，还剩 '+Math.max(0,A[0].lives)+' 条命。';
+    const out=!A[0].alive&&!(A[0].rspT>0)&&al.length>1&&t0>0;
+    $('endT').textContent=out?'你出局了，第 '+(al.length+1)+' 名':win&&win.name==='你'?'你赢了':(win?win.name+' 赢了':'平局');
+    $('endP').textContent=(out?'还有 '+al.length+' 只在打。':'')+'你打飞了 '+A[0].ko+' 次，占山头 '+Math.round(A[0].hillT)+' 秒，还剩 '+Math.max(0,A[0].lives)+' 条命。';
     bA.classList.remove('on');tstOpen([$('endT').textContent,$('endP').textContent]);
   }
 }
