@@ -17436,6 +17436,25 @@ async function enterExit(tab, key) {
             await N.close();
             report('CZ1 疯狂合集：每个玩法能开、不发币不存档、回大厅进度还原', bad.length === 0, bad.join(' / '));
         }
+        if (want('NV1')) {
+            // NV1 猫盾追逃每局路线不一样：不同种子摆出的机子、门位置不同；每种摆法机子椅子不把地面切开；同一个种子摆两次一样（联机各机器一致）
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} ensureScene(); true;`);
+            const r = JSON.parse(await N.eval(`(function () {
+                let out = [], ok = 0, same = true;
+                for (let i = 1; i <= 10; i++) { gameSeed = 500 + i * 41; buildNightMap(); ok += nightLayoutOk() ? 1 : 0; out.push(gState.machines.map(function (m) { return m.x + ',' + m.z; }).join(' ') + '|' + gState.doors.map(function (d) { return d.x + ',' + d.z; }).join(' ')); }
+                gameSeed = 541; buildNightMap(); let a = gState.machines.map(function (m) { return m.x + ',' + m.z; }).join(' ');
+                gameSeed = 541; buildNightMap(); let b = gState.machines.map(function (m) { return m.x + ',' + m.z; }).join(' ');
+                return JSON.stringify({ ok: ok, uniq: new Set(out).size, same: a === b });
+            })()`));
+            if (r.ok !== 10) bad.push('有摆法把地面切开了 ' + r.ok + '/10');
+            if (r.uniq < 8) bad.push('不同种子摆得太像 ' + r.uniq + '/10 种');
+            if (!r.same) bad.push('同一个种子摆两次不一样，联机会对不上');
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('NV1 猫盾追逃每局路线不一样：机子和门位置跟种子走、不切断地面、同种子一致', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

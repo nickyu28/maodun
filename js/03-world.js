@@ -901,7 +901,38 @@
             let cell = pool.splice(pick, 1)[0]; placed.push(cell); return cell;
         }
 
+        // 猫盾追逃每局路线不一样：楼房、箱子堆这些骨架固定，机子、椅子、出口门的位置按这局的种子重新摆。
+        // 摆完检查一遍：机子和椅子不能把地面切成两半，不行就换个种子重摆（所有人用同一个起点和同样的检查，摆出来一样）。
+        function nightLayoutOk() {
+            let blockers = {};
+            (gState.machines || []).concat(gState.chairs || []).forEach(function (o) { blockers[o.x + ',' + o.z] = 1; });
+            let comps = function (useBlock) {
+                let seen = {}, n = 0;
+                for (let z = 1; z < mSize - 1; z++) for (let x = 1; x < mSize - 1; x++) {
+                    let k = x + ',' + z;
+                    if (seen[k] || !nightWalkable(x, z) || (useBlock && blockers[k])) continue;
+                    n++; let q = [[x, z]]; seen[k] = 1;
+                    while (q.length) {
+                        let c = q.pop();
+                        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+                            let nx = c[0] + d[0], nz = c[1] + d[1], nk = nx + ',' + nz;
+                            if (seen[nk] || !nightWalkable(nx, nz) || (useBlock && blockers[nk])) return;
+                            seen[nk] = 1; q.push([nx, nz]);
+                        });
+                    }
+                }
+                return n;
+            };
+            return comps(true) === comps(false);
+        }
         function buildNightMap() {
+            let s0 = gameSeed || 1;
+            for (let t = 0; t < 8; t++) {
+                buildNightMapOnce((s0 + 7919 * t) % 233280 || 1);
+                if (nightLayoutOk()) break;
+            }
+        }
+        function buildNightMapOnce(roundSeed) {
             mSize = NIGHT_SIZE;
             clearFootprints3D();
             huntDropMerged();
@@ -1294,6 +1325,7 @@
                 }
             }
 
+            gameSeed = roundSeed;   // 骨架用固定种子，下面摆机子、椅子、门用这局的种子
             let open = [];
             for (let z = 1; z < mSize - 1; z++) for (let x = 1; x < mSize - 1; x++) {
                 if (grid[z][x] !== 0) continue;
@@ -1653,25 +1685,18 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
+                id: '2026.11.5-286', date: '12 月 25 日', title: '最近更新', items: [
+                    '猫盾追逃每局的机子、椅子、出口门都换位置，路线不一样了',
+                    '对战手机上排版改好，拍卖厅手机竖屏四只猫都看得见',
+                    '猫猫卡牌和猫猫地牢的按钮放进了画面里'
+                ]
+            },
+            {
                 id: '2026.11.5-276', date: '12 月 24 日', title: '最近更新', items: [
                     '大厅多了对战，8 只猫在台子上互相打飞',
                     '第一次进来先练一小会，再正式开打',
                     '竞速联机时，别的玩家放的技能你也看得到了',
                     '猫猫卡牌的敌人和血条合进一张画面，猫猫地牢的方向键放进地图里'
-                ]
-            },
-            {
-                id: '2026.11.5-272', date: '12 月 24 日', title: '最近更新', items: [
-                    '拍卖行整个窗口就是拍卖厅，出价牌盖在上面',
-                    '拍卖行每件东西只有一个值，AI 有自己的钱',
-                    '寻宝的猫罐头、鱼骨棒、回家哨、挎包、能量糖重画了'
-                ]
-            },
-            {
-                id: '2026.11.5-218', date: '12 月 17 日', title: '最近更新', items: [
-                    '二十多个小游戏换了新玩法',
-                    '画圈套猫、守猫屋、按订单装手机、调魔药颜色',
-                    '开电车吃鱼干、猜猫评价的星数、过十个岁月'
                 ]
             }
         ];
