@@ -24,9 +24,9 @@ function auhLabel(text, color) {
 function auhPlaque(text, me) {
     let t = auhTex(256, 80, function (c, w, h) {
         c.fillStyle = me ? '#1f5fae' : '#3e2723'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e6b84a'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
-        c.fillStyle = '#fff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 3);
+        c.fillStyle = '#fff'; c.font = "bold 54px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, w / 2, h / 2 + 3);
     });
-    return new THREE.Mesh(new THREE.PlaneGeometry(9, 2.8), new THREE.MeshBasicMaterial({ map: t }));
+    return new THREE.Mesh(new THREE.PlaneGeometry(12, 3.7), new THREE.MeshBasicMaterial({ map: t }));
 }
 function auhBubble(text) {
     let t = auhTex(512, 128, function (c, w, h) {
@@ -121,7 +121,7 @@ function auHallBuild(G, host) {
     // 吊灯：三盏，轻轻摇
     let lamps = [];
     [-50, 0, 50].forEach(function (x, k) {
-        let g = new THREE.Group(); g.position.set(x, 88, -40 + k * 0);
+        let g = new THREE.Group(); g.position.set(x, 112, -40 + k * 0);
         let rope = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 30, 5), new THREE.MeshBasicMaterial({ color: 0x222222 })); rope.position.y = 15; g.add(rope);
         let ring = new THREE.Mesh(new THREE.TorusGeometry(9, 0.9, 6, 20), new THREE.MeshLambertMaterial({ color: 0xe6b84a })); ring.rotation.x = Math.PI / 2; g.add(ring);
         for (let i = 0; i < 8; i++) { let a = i / 8 * Math.PI * 2; let b = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff3c4 })); b.position.set(Math.cos(a) * 9, 1.8, Math.sin(a) * 9); g.add(b); }
@@ -161,7 +161,7 @@ function auHallBuild(G, host) {
         let seat = new THREE.Vector3(seatX[k === 0 ? 1 : (k === 1 ? 0 : k)], 4, seatZ - 1);
         m.position.copy(seat); m.rotation.y = Math.PI; auhSit(m, 1); scene.add(m);
         let pd = auhPaddle(k + 1); pd.position.set(0, 0, 0); m.userData.paddle = pd; m.add(pd); pd.position.set(5.2, 3, 3.2); pd.rotation.x = -0.15; pd.scale.setScalar(0.9); pd.userData.rest = pd.position.clone();
-        let pl = auhPlaque(bd.me ? '你' : bd.name, bd.me); pl.position.set(seat.x, 9.5, seatZ + 5.5); scene.add(pl);
+        let pl = auhPlaque(bd.me ? '你' : bd.name, bd.me); pl.position.set(seat.x, 10, seatZ + 5.5); scene.add(pl);
         cats.push({ up: 0, upT: 0, bub: null, m: m, bd: bd, seat: seat, sit: 1, ph: Math.random() * 6, walk: 0 });
     });
     return { renderer: renderer, scene: scene, cam: cam, stamp: null, conf: [], gv: null, shake: 0, lamps: lamps, bulbs: bulbs, cats: cats, crowd: crowd, auct: auct, gavel: gavel, spot: spot, crate: crate, W: W, H: H, host: host };
