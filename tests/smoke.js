@@ -17944,6 +17944,21 @@ async function enterExit(tab, key) {
             await N.close();
             report('AC4 竞速成就：跑完、第一、进决赛、老司机、卡点冲线、淘汰后不算、成就页分组', bad.length === 0, bad.join(' / '));
         }
+        if (want('AC5')) {
+            // AC5 推推乐、监狱、躲避球成就：计数键都进得了成就、成就页三个分组都在
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; gState.tutorial = false;
+                ['sumoPush', 'sumoWin', 'jailCatch', 'jailSave', 'jailWin', 'jailClean', 'jailGames', 'dodgeHit', 'dodgeWin', 'dodgeClean', 'dodgeRevive', 'dodgeGames'].forEach(function (k) { achBump(k, 1); });
+                let A = achState(); o.su = !!A.done.su1 && !!A.done.su3; o.jl = !!A.done.jl1 && !!A.done.jl3 && !!A.done.jl5 && !!A.done.jl6; o.dg = !!A.done.dg1 && !!A.done.dg3 && !!A.done.dg4 && !!A.done.dg5;
+                openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('推推乐') >= 0 && h.indexOf('监狱救援') >= 0 && h.indexOf('躲避球') >= 0;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('成就 ' + k + ' 不对'); });
+            await N.close();
+            report('AC5 推推乐、监狱、躲避球成就：计数、成就页分组', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

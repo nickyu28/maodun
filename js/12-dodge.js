@@ -407,7 +407,7 @@
             let byMe = (typeof byIdx === 'number' && dodge.actors[byIdx] === dodge.me);
             dodgeEliminate(a);
             // 只有自己被砸、或者自己砸中人，才出声——不然满场 AI 互相淘汰的声音会连成一片。
-            if (wasMe) sfxBuzz(); else if (byMe) sfxThud(true);
+            if (wasMe) { sfxBuzz(); dodge.myOut = true; } else if (byMe) { sfxThud(true); achBump('dodgeHit', 1); }
         }
         function dodgeDoCatch(actorIdx, ballIdx) {
             dodgeApplyCatch(actorIdx, ballIdx);
@@ -429,7 +429,7 @@
         function dodgeApplyReviveN(team) {
             let wasOut = dodge.me.out;
             dodgeReviveN(team, DODGE.reviveN);
-            if (wasOut && !dodge.me.out) sfxChime(3);
+            if (wasOut && !dodge.me.out) { sfxChime(3); achBump('dodgeRevive', 1); }
         }
         function dodgeDoReviveAll(team) {
             dodgeApplyReviveAll(team);
@@ -848,6 +848,7 @@
             let secs = Math.round(Math.min(dodge.clock, DODGE.matchTime));
             text += (text ? '<br>' : '') + '存活：我方 ' + alive(me.team) + ' 人 · 对面 ' + alive(1 - me.team) + ' 人　用时 ' +
                 Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+            if (!dodge.quit) { achBump('dodgeGames', 1); if (winTeam === me.team) achBump('dodgeWin', 1); if (!dodge.myOut) achBump('dodgeClean', 1); }
             coinsSettle('dodge', winTeam === me.team); text += coinsLine();
             showSysModal(title, text, [{ label: '返回大厅', color: '#5cb85c', onClick: function () { dodgeExit(); } }]);
         }

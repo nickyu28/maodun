@@ -229,7 +229,7 @@
             a.out = true; a.mesh.visible = false;
             nm.outOrder.push(a.idx);
             let by = (a.lastHitBy !== undefined && nm.clock - (a.lastHitT || -99) < 4) ? nm.actors[a.lastHitBy] : null;
-            if (by && by !== a) by.kills++;
+            if (by && by !== a) { by.kills++; if (by.isPlayer && !by.isAI && nm.mode === 'sumo') achBump('sumoPush', 1); }
             nmBurst(a.p.x, Math.max(a.p.y, nm.def.fxY || 0), a.p.z, 0xff7043);
             if (a.isPlayer) blazeFlash(reason || '你出局了');
             else if (by && by.isPlayer) blazeFlash('把 ' + a.name + ' 推下去了！');
@@ -384,6 +384,7 @@
             if (document.pointerLockElement) document.exitPointerLock();
             let def = nm.def, me = nm.me;
             let won = def.didWin(nm, res, me);
+            if (nm.mode === 'sumo' && !nm.quit) { if (won) { achBump('sumoWin', 1); if (!me.kills) achBump('sumoLazy', 1); } }
             let text = def.resultText(nm, res);
             if (def.afterEnd) def.afterEnd(nm, res, won);   // 先记最好成绩，成就才能马上算到
             if (!def.noCoins) { coinsSettle(nm.mode, won); text += coinsLine(); }

@@ -423,8 +423,8 @@
                 if (!b.isPlayer && b.team === jail.me.team) aiSay(b, b.name, 'catch', JAIL_LINES.catch);
             }
             // 自己抓到人、或者自己被抓，都值得出声；别的队伍/别人抓别人太远太频繁，不响
-            if (a === jail.me) sfxBuzz();
-            else if (b === jail.me) sfxThud(true);
+            if (a === jail.me) { sfxBuzz(); jail.myCaps = (jail.myCaps || 0) + 1; }
+            else if (b === jail.me) { sfxThud(true); achBump('jailCatch', 1); }
             jailCapture(a);
         }
         function jailCapture(a) {
@@ -478,6 +478,7 @@
             let j = jail.jails[team];
             let jx = j.x * TILE, jz = j.z * TILE;
             let rescuer = jail.actors[byIdx];
+            if (rescuer && rescuer === jail.me && team === jail.me.team) achBump('jailSave', 1);
             jail.actors.forEach(function (a) {
                 if (a.team === team && a.jailed) {
                     a.jailed = 0; a.invulT = JAIL.freeInvulT;
@@ -499,6 +500,7 @@
             let title;
             if (winTeam === null) { title = '平局'; text = '时间到，双方物品数量一样多。<br>' + text; }
             else { title = (winTeam === me.team) ? '你的队伍获胜' : '你的队伍输了'; }
+            if (!jail.quit) { achBump('jailGames', 1); if (winTeam === me.team) achBump('jailWin', 1); if (!jail.myCaps) achBump('jailClean', 1); }
             coinsSettle('jail', winTeam === me.team); text += coinsLine();
             showSysModal(title, text, [{ label: '返回大厅', color: '#5cb85c', onClick: function () { jailExit(); } }]);
         }
