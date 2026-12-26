@@ -1712,7 +1712,6 @@
                     '猫盾追逃的停电、猫罐头雨、多来一只追捕者，影响调大了'
                 ]
             }
-            }
         ];
         function changelogHasUnseen() {
             try { return localStorage.getItem('TH_changelog_seen') !== CHANGELOG[0].id; } catch (e) { return false; }
