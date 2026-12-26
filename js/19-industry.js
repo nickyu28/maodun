@@ -520,7 +520,7 @@
         // 存档位（作者 11-29）：悠闲 pc_、硬核 ph_、荒野 w_ 各一份，互不影响。IND_SLOT 为空是老流程（冒烟默认），用老的 p_；老存档永远留着不删
         let IND_SLOT = null;
         function indKey() { return (IND_SLOT === 'casual' ? 'pc_' : IND_SLOT === 'hard' ? 'ph_' : 'p_') + (gState.id || 'guest'); }
-        const IND_START_BOX = { pick_stone: 1, shears: 1, compass: 1, bucket: 2, seed_wheat: 6, seed_potato: 4, seed_cotton: 4, seed_cabbage: 3, wood: 8, salt: 2, bake_potato: 3 };
+        const IND_START_BOX = { pick_stone: 1, shears: 1, compass: 1, prospect: 1, bucket: 2, seed_wheat: 6, seed_potato: 4, seed_cotton: 4, seed_cabbage: 3, wood: 8, salt: 2, bake_potato: 3 };
         const IND_V3_GIFT = { seed_cotton: 4, seed_cabbage: 3 };
         const IND_V12_GIFT = { compass: 1 };   // 存档版本 12：新号送一个指南针，老档读档时补一个
         const IND_V9_GIFT = { shears: 1 };   // 存档版本 9：新号送一把剪刀，老档读档时补一把
@@ -1226,7 +1226,7 @@
             document.body.onmousedown = null;
             if (R.onMouse) { document.removeEventListener('mouseup', R.onMouseUp); document.removeEventListener('mousedown', R.onMouse); document.removeEventListener('contextmenu', R.onCtx); }
             if (document.pointerLockElement) document.exitPointerLock();
-            ['ind-touch-css', 'ind-hud', 'ind-night', 'ind-red', 'ind-dead', 'ind-compass', 'ind-rad', 'ind-geiger', 'ind-flash', 'ind-undo', 'ind-goal', 'ind-carve'].forEach(function (id) { let e = document.getElementById(id); if (e && e.parentNode) e.parentNode.removeChild(e); });
+            ['ind-touch-css', 'ind-hud', 'ind-night', 'ind-red', 'ind-dead', 'ind-compass', 'ind-prospect', 'ind-rad', 'ind-geiger', 'ind-flash', 'ind-undo', 'ind-goal', 'ind-carve'].forEach(function (id) { let e = document.getElementById(id); if (e && e.parentNode) e.parentNode.removeChild(e); });
             document.body.classList.remove('ind-touch');
             indClearWorld();
             if (R.me) scene.remove(R.me);
@@ -1479,7 +1479,21 @@
                 ind.nodes.push(node);
             }
             wdExtraNodes(M, casual); if (!casual) { rkGen(M); orCrackGen(M); } odApplyNodes(M); if (!casual) cvGen(M); else { ind.caves = []; ind.cave = null; }   // 矿洞洞口（19-industry-cave.js，任务 66）   // 硬岩（19-industry-rock.js）   // 河边的黏土和锡砂、火山周围的黑石头
-            ind.nodeMesh = indModelBatch(ind.nodes.length || 1, indItemGeo); ind.nodeDirty = true; wdMakeMeshes(); wdScatter(M);
+            ind.nodeMesh = indModelBatch((ind.nodes.length || 1) + 12, indItemGeo); ind.nodeDirty = true; wdMakeMeshes(); wdScatter(M);
+            // 头一小时少走路：出生点 60 米内保证有煤和常用的几种矿（硬核；悠闲本来就没有矿）
+            if (!casual) {
+                let sp0 = M.spawn || { x: 0, z: -4 };
+                ['coal', 'ore_cu', 'ore_sn', 'ore_zn', 'ore_fe'].forEach(function (key) {
+                    if (ind.nodes.some(function (q) { return q.key === key && !q.dead && Math.hypot(q.x - sp0.x, q.z - sp0.z) < 60; })) return;
+                    for (let t = 0; t < 300; t++) {
+                        let a = r() * Math.PI * 2, d = 12 + r() * (t < 100 ? 38 : 45), px = sp0.x + Math.cos(a) * d, pz = sp0.z + Math.sin(a) * d, ph = indHeight(M, px, pz);
+                        if (ph < -1.0 || Math.abs(px) > IND_MAP - 2 || Math.abs(pz) > IND_MAP - 2) continue;
+                        let n = (10 + Math.floor(r() * 21)) * (key === 'coal' ? 2 : 1);
+                        ind.nodes.push({ key: key, x: px, z: pz, y: ph, n: n, n0: n, out: true, seed: IND_SEED_KINDS[0], dead: false }); break;
+                    }
+                });
+            }
+            ind.nodeDirty = true;
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             // 野生动物：平原有羊和牛，森林有狗和猫
             ind.wild = [];
@@ -4133,7 +4147,7 @@
             if (R.panel === 'el' && (R.panelDirty || tick)) { let p = document.getElementById('ind-panel'), d = indDev(R.panelEl); if (p && d) { indPanelSet(p, indElHtml(d)); R.panelDirty = false; } }
             if (IND_DEV_HTML[R.panel] && (R.panelDirty || tick)) { let p = document.getElementById('ind-panel'), d = indDev(R.panelEl); if (p && d) { indPanelSet(p, IND_DEV_HTML[R.panel](d)); R.panelDirty = false; } }
             if ((R.panel === 'comp' || R.panel === 'press') && (R.panelDirty || tick)) { let p = document.getElementById('ind-panel'), d = indDev(R.panelEl); if (p && d) { indPanelSet(p, R.panel === 'comp' ? indCompHtml(d) : indPressHtml(d)); R.panelDirty = false; } }
-            wdCompassTick(); if (R.panel === 'map') wdMapDraw();   // 指南针、地图（19-industry-world.js）
+            wdCompassTick(); wdProspectTick(); if (R.panel === 'map') wdMapDraw();   // 指南针、地图（19-industry-world.js）
             { let rb = document.getElementById('ind-btn-run'); if (rb) { rb.textContent = R.runLock ? '跑　开' : '跑　Shift'; rb.style.background = R.runLock ? '#2e7d32' : '#455a64'; }
               if (!R.aimT || R.t - R.aimT > 0.2 || R.t < R.aimT) { R.aimT = R.t; if (typeof indTouchHud === 'function') indTouchHud(); let ab = document.getElementById('ind-btn-act'); if (ab) { let on = false; try { on = !R.panel && !!indAim(); } catch (e) { } ab.style.background = on ? '#2e7d32' : '#455a64'; } }
               if (!R.pickT || R.t - R.pickT > 0.3 || R.t < R.pickT) { R.pickT = R.t; let pb = document.getElementById('ind-btn-pickall'); if (pb) { let n = 0; try { n = indGroundNear().length; } catch (e) { } pb.style.display = n >= 2 ? '' : 'none'; } }

@@ -325,6 +325,13 @@
         function icOre(K, c, g_) { K.p([4, 24, 5, 12, 12, 6, 22, 7, 28, 14, 27, 24, 17, 28], '#8d9298'); K.p([12, 6, 22, 7, 18, 13, 11, 12], '#aeb4b9', true); [[10, 18, 3.4], [19, 17, 4], [15, 11, 2.6], [22, 22, 2.8], [9, 23, 2.2]].forEach(function (b) { K.c(b[0], b[1], b[2], c); K.c(b[0] - b[2] * 0.3, b[1] - b[2] * 0.3, b[2] * 0.35, 'rgba(255,255,255,.55)', true); }); if (g_) { g_u(K, function (g, t) { g.font = 'bold ' + Math.round(11 * t) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2.6 * t; g.strokeStyle = '#263238'; g.strokeText(g_, 25 * t, 26 * t); g.fillStyle = '#fff'; g.fillText(g_, 25 * t, 26 * t); IC_TXT[g_] = 1; IC_LAST = g_; }); } }
         ['cu', 'zn', 'fe', 'sn', 'u', 'pb', 'al', 'ni', 'li', 'ge', 'ga'].forEach(function (m) { IC_ART['ore_' + m] = function (K, c) { icOre(K, c, IC_SYM[m] || icZh('ore_' + m)); }; });
         IC_ART.ore_u_dust = function (K, c) { K.p([3, 25, 8, 17, 14, 13, 20, 15, 26, 19, 29, 25], c); for (let i = 0; i < 8; i++) K.c(7 + (i * 7) % 19, 19 + (i * 3) % 5, 1.1, '#2e7d32', true); K.c(16, 8, 3, 'rgba(118,255,3,.5)', true); g_u(K, function (g, t) { g.font = 'bold ' + Math.round(11 * t) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2.6 * t; g.strokeStyle = '#263238'; g.strokeText('粉', 25 * t, 26 * t); g.fillStyle = '#fff'; g.fillText('粉', 25 * t, 26 * t); IC_TXT['粉'] = 1; IC_LAST = '粉'; }); };
+        IC_ART.prospect = function (K) {   // 找矿盘：黄铜圆盘，玻璃面上一根红针指向一块矿
+            K.c(16, 16, 13, '#b8860b'); K.c(16, 16, 10.5, '#e8f4f8'); K.c(16, 16, 10.5, null);
+            K.p([9, 24, 12, 19, 16, 21, 20, 18, 23, 24], '#78909c', true);
+            K.c(21, 22, 2.4, '#d84315'); K.c(11, 21, 1.8, '#90a4ae');
+            K.p([16, 6, 19, 17, 16, 15, 13, 17], '#e53935'); K.c(16, 16, 1.6, '#263238', true);
+            K.hi(11, 9, 2.4, 1.4);
+        };
         function icArt(k, g, t, col, d) {
             let f = IC_ART[k]; if (typeof f !== 'function') return false;
             let K = icKit(g, t); K._g = g; K._t = t; f(K, col, d); return true;

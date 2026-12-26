@@ -16958,10 +16958,15 @@ async function enterExit(tab, key) {
                     }
                     // 新手教程：退出教程按钮和 Esc
                     await M.eval(`gState.tutSeen = {}; indTutPlay(); true;`);
-                    const tb = await J(`(function(){ let e = document.querySelector('#tut-cards .tc-skip'); if (!e) return null; let r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.textContent]; })()`);
+                    const tbPos = () => J(`(function(){ let e = document.querySelector('#tut-cards .tc-skip'); if (!e) return null; let r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, e.textContent]; })()`);
+                    let tb = await tbPos();
+                    for (let i = 0; i < 20 && tb; i++) { await W(100); const t2 = await tbPos(); if (t2 && Math.abs(t2[0] - tb[0]) < 0.5 && Math.abs(t2[1] - tb[1]) < 0.5) { tb = t2; break; } tb = t2; }   // 卡片还在动的时候别点，等按钮位置稳住
                     if (!tb || tb[2] !== '退出教程') bad.push('教程没有退出教程按钮 ' + JSON.stringify(tb));
                     else {
-                        await ts(tb[0], tb[1]); await W(40); await te(); await until(M, `!document.getElementById('tut-cards')`, 3000);   // 慢机器上点完要等一会儿才关，等条件成立，不靠固定等待
+                        for (let k = 0; k < 3; k++) {   // 慢机器上偶尔点不中，点不中再点一次
+                            await ts(tb[0], tb[1]); await W(40); await te(); if (await until(M, `!document.getElementById('tut-cards')`, 3000)) break;   // 等条件成立，不靠固定等待
+                            const t3 = await tbPos(); if (!t3) break; tb = t3;
+                        }
                         const o = await J(`({ gone: !document.getElementById('tut-cards'), seen: !!(gState.tutSeen && gState.tutSeen.industry), open: !!ind.tutOpen })`);
                         if (!(o.gone && o.seen && !o.open)) bad.push('点退出教程要关掉并记成看过 ' + JSON.stringify(o));
                     }
