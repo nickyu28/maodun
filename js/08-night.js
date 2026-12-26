@@ -669,7 +669,7 @@
             }
             if (a.hp <= 0) {
                 a.downed = true; a.bleed = 0; a.healProg = 0; a.repairing = null; nightAISay(a, 'down');
-                if (a.isPlayer) { night.repairing = null; night.calib = null; nightFlash('你被击倒了'); sfxBuzz(); }
+                if (a.isPlayer) { night.repairing = null; night.calib = null; nightFlash('你被击倒了'); sfxBuzz(); if (night.lastFixAt && performance.now() - night.lastFixAt < 1000) achEgg('？？？'); night.myDowned = true; }
                 else if (night.side === 'hunter') sfxThud(true);
             }
             else if (a.isPlayer) nightFlash('受伤！剩 1 滴血');
@@ -706,6 +706,7 @@
         }
 
         function nightPutOnChair(a, fromNet) {
+            if (night && night.side === 'hunter' && !fromNet && !night.friendly) { night.myHangs = (night.myHangs || 0) + 1; achBump('nightHang', 1); }
             if (netOn() && !fromNet && a.remote) netEvent('chair', { key: a.key });
             a.struggle = 0;
             nightAISay(a, 'chair');
@@ -745,6 +746,7 @@
         }
 
         function nightHunterSees(h, a) {
+            if (a && a.isPlayer && night) night.myChased = true;
             if (!a || a.out || a.escaped) return false;
             if (nightInvisible(a)) return false;   // 7 号隐身中
             if (!nightSameLevel(h.p, a.p)) return false;
@@ -1662,6 +1664,7 @@
         function nightCheckMachine(m) {
             if (m.progress < 100 || m.done) return;
             m.progress = 100; m.done = true; night.done++;
+            if (night.side === 'survivor' && !night.friendly) { achBump('nightFix', 1); night.lastFixAt = performance.now(); night.myFix = (night.myFix || 0) + 1; }
             night.repairing = null; night.calib = null;
             m.mesh.material.color.setHex(0x2ecc71);
             if (night.done >= NIGHT.needed) {
@@ -2679,7 +2682,7 @@
                 if (d <= 16 && d < td) { td = d; t = a; }
             });
             if (t) {
-                nightRescue(t);
+                nightRescue(t); if (!night.friendly) achBump('nightSave', 1);
                 t.tempHpUntil = performance.now() + SKILL.meowTempHpTime * 1000;
                 nightFlash('冲撞救援成功 —— 队友半血站起，并获得 30 秒临时生命');
                 night.charge = null; return;
@@ -3199,7 +3202,7 @@
                 if (downPick) t.healProg = Math.min(1, (t.healProg || 0) + dt / NIGHT.pickupTime);
                 if (t.out || t.escaped || (!t.downed && !t.onChair) || !nightSameLevel(camera.position, t.p)) night.action = null;
                 else if (downPick ? t.healProg >= 1 : act.t >= nightRescueTimeFor(night.survivors[0])) {
-                    nightRescue(t);
+                    nightRescue(t); if (!night.friendly) achBump('nightSave', 1);
 
                     if (night.char === 'dog') { night.boostT = SKILL.dogRescueBoostTime; t.hitBoost = SKILL.dogRescueBoostTime; nightFlash('救援成功！双方加速 2 秒'); }
 
@@ -3832,7 +3835,7 @@
             gState.inv[gState.selectedSlot] = null; updateHUD();
             if (t.human) bc.postMessage({ type: 'HUNT_REVIVE', target: t.id, sender: gState.id });
             else { t.e.userData.hp = HUNT_REVIVE_HP; }
-            blazeFlash('把 ' + (t.human ? dispNameText(t.id) : '队友') + ' 救起来了');
+            blazeFlash('把 ' + (t.human ? dispNameText(t.id) : '队友') + ' 救起来了'); achBump('huntNip', 1);
         }
         // 被救的人这边：只认自己队里真人发来的（发送者以连接为准，房主转发时已经改写成真实的）
         function huntOnRevive(m) {
@@ -4442,6 +4445,11 @@
 
         // 玩家开了一个箱子。开到保险柜：记下这局开过，单人时把 S4 累加的概率清零（有真人队友时累加概率不起作用，也不清零）
         function huntOnChestOpened(boxType) {
+            if (!gState.tutorial) {
+                gState.huntMyChest = true; achBump('huntChest', 1);
+                if (achState().c.huntChest === 67) { achEgg('开箱狂'); if (typeof eggsStarBurst === 'function') eggsStarBurst(camera.position); }
+                huntAllOpenedCheck();
+            }
             if (boxType === 'safe') { gState.safeOpenedThisGame = true; if (!huntHasHumanMates()) huntSafeReset(); }
         }
         function handlePlayerEngine(dt) {
@@ -4673,7 +4681,7 @@
             let b = document.getElementById('progress-bg'); if (b && !actionTarget) { b.style.display = 'block'; document.getElementById('progress-fill').style.width = Math.min(100, gState.whistleT / HUNT_WHISTLE_SECS * 100) + '%'; }
             if (gState.whistleT < HUNT_WHISTLE_SECS) return;
             huntWhistleStop();
-            w.item.uses = 0;
+            w.item.uses = 0; achBump('huntWhistle', 1);
             camera.position.set(TILE, 9, TILE); pVel.set(0, 0, 0); onGround = true;
             // 传回起点后，导航绿线和信号接收器蓝线都从新位置重画
             navRouteTick(true); signalRouteTick(true);

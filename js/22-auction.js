@@ -293,7 +293,7 @@ const AU_SITES = [
     { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 },
     // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
     { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
-    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 4900000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 }
+    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 5600000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

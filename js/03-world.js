@@ -203,7 +203,7 @@
             // 上一局技能刚用完、冷却还没走完就退出，下一局技能会一直显示"还在冷却"，
             // 看着就跟坏掉了一样，实际是上一局的残留状态。
             abilityCd = 0; abilityActive = 0; gHpRegenAcc = 0;
-            gState.safeOpenedThisGame = false; gState.backpackOpen = false; gState.largeMapOpen = false; gState.monstersSpawned = false; gState.inSafeZone = true; gState.needsLock = false; gState.pAtkCd = 0; gState.timeStop = 0;
+            gState.safeOpenedThisGame = false; gState.huntMyChest = false; gState.backpackOpen = false; gState.largeMapOpen = false; gState.monstersSpawned = false; gState.inSafeZone = true; gState.needsLock = false; gState.pAtkCd = 0; gState.timeStop = 0;
             gState.debuff = { type: 0, timer: 0, cooldown: 0 };
             gState.maxHp = 100; gState.hp = effectiveMaxHp(); huntMaxHpSync(true);
             huntMergeReset(); gState.godcatUsed = false; gState.speedT = 0; gState.springT = 0; gState.stimT = 0; gState.reviveT = 0; gState.whistle = null; gState.whistleT = 0;   // H22：护身符本局用过没有、加速药剂、弹簧鞋的剩余秒数，每局归零
@@ -1692,25 +1692,24 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
+                id: '2026.11.5-323', date: '12 月 26 日', title: '最近更新', items: [
+                    '成就页加了猫盾追逃分组'
+                ]
+            },
+            {
+                id: '2026.11.5-320', date: '12 月 26 日', title: '最近更新', items: [
+                    '成就页按模式分组，先加了猫盾寻宝',
+                    '拍卖行揭晓时，东西身上的格子线没了',
+                    '土豪夜的箱子有机会开出更贵的'
+                ]
+            },
+            {
                 id: '2026.11.5-318', date: '12 月 26 日', title: '最近更新', items: [
                     '大厅里多了钟和窗户',
                     '成就页的彩蛋分组里，拿到的会亮出来'
                 ]
-            },
-            {
-                id: '2026.11.5-317', date: '12 月 26 日', title: '最近更新', items: [
-                    '大厅里有只馋猫，捡小鱼干喂它，一天最多十次',
-                    '大厅地上有面盾牌，举起来能挡猫爪',
-                    '成就页多了彩蛋分组'
-                ]
-            },
-            {
-                id: '2026.11.5-315', date: '12 月 26 日', title: '最近更新', items: [
-                    '拍卖行的箱子摆得更满了',
-                    '亮出来的东西不再被格子线切开',
-                    '摸猫、喂猫改按 Enter'
-                ]
             }
+
         ];
         function changelogHasUnseen() {
             try { return localStorage.getItem('TH_changelog_seen') !== CHANGELOG[0].id; } catch (e) { return false; }

@@ -21,11 +21,10 @@
         // 钟：立在广场一角的钟柱，圆盘上画着真的本地时间
         function eggsClockBuild(scene, x, z) {
             let g = new THREE.Group();
-            let post = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 10, 8), new THREE.MeshLambertMaterial({ color: 0x6d4c41 })); post.position.y = 5; g.add(post);
+            let post = sleepCatMerge([{ geo: new THREE.CylinderGeometry(0.6, 0.8, 10, 8), col: 0x6d4c41, y: 5 }, { geo: new THREE.CylinderGeometry(3.4, 3.4, 0.8, 24), col: 0xf2b632, y: 12 }].map(function (q, k) { if (k === 1) { q.geo = q.geo.clone(); q.geo.rotateX(Math.PI / 2); } return q; })); g.add(post);
             let cv = document.createElement('canvas'); cv.width = cv.height = 128; EGGX.clockCv = cv; EGGX.clockTex = new THREE.CanvasTexture(cv);
-            let face = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.8, 24), [new THREE.MeshLambertMaterial({ color: 0xf2b632 }), new THREE.MeshBasicMaterial({ map: EGGX.clockTex }), new THREE.MeshLambertMaterial({ color: 0xf2b632 })]);
-            face.rotation.x = Math.PI / 2; face.position.set(0, 12, 0); g.add(face);
-            let back = face.clone(); back.rotation.x = -Math.PI / 2; g.add(back);
+            let face = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 6.6), new THREE.MeshBasicMaterial({ map: EGGX.clockTex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.1 }));
+            face.position.set(0, 12, 0.45); g.add(face);
             g.position.set(x, 0, z); g.rotation.y = 0.4; scene.add(g); EGGX.clockMin = -1; eggsClockDraw(new Date());
             return g;
         }
@@ -42,12 +41,13 @@
         }
         // 窗：一堵墙，开一个窗洞，窗外有蓝天
         function eggsWindowBuild(scene, x, z, rot) {
-            let g = new THREE.Group(), wm = new THREE.MeshLambertMaterial({ color: 0xe8d5b5 }), fm = new THREE.MeshLambertMaterial({ color: 0x8d5a2b });
-            let part = function (w, h, px, py, mat) { let m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.4), mat); m.position.set(px, py, 0); g.add(m); return m; };
-            part(7, 12, -6.5, 6, wm); part(7, 12, 6.5, 6, wm); part(6, 3, 0, 1.5, wm); part(6, 3, 0, 10.5, wm);
-            part(6.4, 0.5, 0, 3.1, fm); part(6.4, 0.5, 0, 8.9, fm); part(0.5, 6, -3.1, 6, fm); part(0.5, 6, 3.1, 6, fm); part(0.3, 6, 0, 6, fm); part(6, 0.3, 0, 6, fm);
-            let sky = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ color: 0xbfe6ff })); sky.position.set(0, 6, -3); g.add(sky);
-            let sun = new THREE.Mesh(new THREE.CircleGeometry(0.9, 14), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })); sun.position.set(-1.6, 7.6, -2.95); g.add(sun);
+            let g = new THREE.Group();
+            let pts = [];
+            let part = function (w, h, px, py, col) { pts.push({ geo: new THREE.BoxGeometry(w, h, 1.4), col: col, x: px, y: py }); };
+            part(7, 12, -6.5, 6, 0xe8d5b5); part(7, 12, 6.5, 6, 0xe8d5b5); part(6, 3, 0, 1.5, 0xe8d5b5); part(6, 3, 0, 10.5, 0xe8d5b5);
+            part(6.4, 0.5, 0, 3.1, 0x8d5a2b); part(6.4, 0.5, 0, 8.9, 0x8d5a2b); part(0.5, 6, -3.1, 6, 0x8d5a2b); part(0.5, 6, 3.1, 6, 0x8d5a2b); part(0.3, 6, 0, 6, 0x8d5a2b); part(6, 0.3, 0, 6, 0x8d5a2b);
+            pts.push({ geo: new THREE.PlaneGeometry(6, 6), col: 0xbfe6ff, y: 6, z: -3 }, { geo: new THREE.CircleGeometry(0.9, 14), col: 0xfff3a0, x: -1.6, y: 7.6, z: -2.95 });
+            let sky = sleepCatMerge(pts); g.add(sky);
             g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(1.8); scene.add(g);
             let fx = Math.sin(rot), fz = Math.cos(rot);
             return { g: g, x: x, z: z, fx: fx, fz: fz, sky: sky };
@@ -97,7 +97,7 @@
             }
             if (EGGX.bud && !EGGX.bud.done) {
                 let B = EGGX.bud, c = B.c, dx = B.tx - c.g.position.x, dz = B.tz - c.g.position.z, d = Math.hypot(dx, dz);
-                if (d > 0.4) { let sp = Math.min(d, 7 * dt); c.g.position.x += dx / d * sp; c.g.position.z += dz / d * sp; c.g.rotation.y = Math.atan2(dx, dz); c.g.position.y = Math.abs(Math.sin(t * 14)) * 0.5; }
+                if (d > 0.4) { let sp = Math.min(d, 9 * dt); c.g.position.x += dx / d * sp; c.g.position.z += dz / d * sp; c.g.rotation.y = Math.atan2(dx, dz); c.g.position.y = Math.abs(Math.sin(t * 14)) * 0.5; }
                 else { B.done = true; c.g.position.y = 0; achEgg('一起睡'); }
             }
             if (!EGGX.bud || EGGX.bud.done) { if (R.still < 0.3) EGGX.bud = null; }
@@ -208,4 +208,20 @@
         function eggsHallStop(A) {
             let E = A && A.egg; if (!E) return;
             [E.btn, E.q].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); });
+        }
+
+        // 一圈小星星：打开第 67 个宝箱之类的小庆祝。pos 是世界位置，scene 用全局的
+        function eggsStarBurst(pos) {
+            let list = [];
+            for (let i = 0; i < 14; i++) {
+                let s = new THREE.Sprite(new THREE.SpriteMaterial({ map: eggsStarTex(), transparent: true, depthWrite: false })); s.scale.set(1.6, 1.6, 1);
+                let a = i / 14 * 6.283; s.position.set(pos.x, pos.y - 1, pos.z); scene.add(s); list.push({ s: s, vx: Math.cos(a) * 9, vz: Math.sin(a) * 9, vy: 8, t: 1.1 });
+            }
+            try { sfxPlay([1040, 1400], 0.3, 0.07, 'sine'); } catch (e) { }
+            let last = performance.now();
+            (function step() {
+                let now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; let alive = false;
+                list.forEach(function (q) { if (q.t <= 0) return; q.t -= dt; alive = true; q.s.position.x += q.vx * dt; q.s.position.z += q.vz * dt; q.s.position.y += q.vy * dt; q.vy -= 12 * dt; q.s.material.opacity = Math.max(0, q.t); if (q.t <= 0) scene.remove(q.s); });
+                if (alive) requestAnimationFrame(step);
+            })();
         }

@@ -750,7 +750,7 @@
                     huntOpenChestVisual(c);
                     // AI 开了也告诉别人（复用 CHEST_OPENED），不然别人那边这个箱子还能再开一次，大金就会超过上限
                     bc.postMessage({ type: 'CHEST_OPENED', target: '*', cx: Math.floor(c.position.x / TILE), cz: Math.floor(c.position.z / TILE), cf: Math.floor(c.position.y / TILE) });
-                    gState.aiChestsTaken = (gState.aiChestsTaken || 0) + 1;
+                    gState.aiChestsTaken = (gState.aiChestsTaken || 0) + 1; huntAllOpenedCheck();
                     let loot = huntChestLoot(c);
                     if (loot) {
                         let cap = Math.floor(gState.extractTarget * HUNT_AI_PROGRESS_CAP);
@@ -869,10 +869,12 @@
             tidyGarage();
             // 背上的宝物 + 这一局上交过的，搬进仓库；商店道具（鱼骨棒、猫罐头、挎包、回家哨……）留在背包，下局接着用（H9）
             // 挎包里的宝物也进仓库，工具留在挎包里（H14）
+            let huntBagFull = (function () { let L = carriedSlots(); return L.length > INV_BASE && L.every(function (sl) { return !!sl[0][sl[1]]; }); })();
             let carry = [];
             carriedSlots().forEach(function (sl) { let it = sl[0][sl[1]]; if (it && !it.isShop) { carry.push(it); sl[0][sl[1]] = null; } });
             carry = carry.concat(gState.submittedItems || []);
             gState.submittedItems = [];
+            try { huntAchOnHome(carry, huntBagFull); } catch (e) { }
             carry.forEach(function (it) {
                 let emptyG = gState.garage.findIndex(function (g) { return g === null; });
                 if (emptyG !== -1) gState.garage[emptyG] = it;
@@ -880,6 +882,23 @@
             saveProgress(); finishGame(true, text);
         }
 
+        // 回家时的成就：带东西回家、一局带回多少钱、挎包塞满、单人、全队、空手回来
+        function huntAchOnHome(carry, bagFull) {
+            if (gState.tutorial || gState.chemHunt) return;
+            if (!carry.length) { achEgg('空着手回来了'); return; }
+            let val = carry.reduce(function (s, i) { return s + (i.v || 0); }, 0);
+            achBump('huntHome', 1); achMax('huntBest', val);
+            if (val >= 1000000) achEgg('富到流油');
+            if (bagFull) achBump('huntFull', 1);
+            let mates = (gState.team || []).filter(function (m) { return m && m.id !== gState.id; }), human = mates.filter(function (m) { return !m.isAI; });
+            if (!human.length) achBump('huntSolo', 1);
+            if (mates.length && !gState.isDead && liveHumanTeammates().length === human.length) achBump('huntTeam', 1);
+        }
+        // 一个不留：地图上所有宝箱都开了（谁开的都算，只要这一局里自己也开过）
+        function huntAllOpenedCheck() {
+            if (gState.tutorial || gState.chemHunt || !gState.huntMyChest) return;
+            if (chests.length > 3 && chests.every(function (c) { return c.userData.opened; })) achEgg('一个不留');
+        }
         function clickExtract() {
             if (gState.totalSubmitted >= gState.extractTarget) { completeExtraction("撤离成功"); }
         }
