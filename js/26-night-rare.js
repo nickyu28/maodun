@@ -155,3 +155,19 @@
             clearTimeout(r.bt);
             night.rare = null;
         }
+
+        // 追逃结束时的成就：逃出去、全抓了、放假、莫名其妙的赢了、一直在修机器
+        function nightAchOnEnd() {
+            if (!night || night.friendly || night.quit || gState.tutorial) return;
+            let sv = night.survivors || [], me = sv[0];
+            if (night.side === 'survivor' && me) {
+                if (me.escaped) {
+                    achBump('nightEsc', 1);
+                    if (sv.every(function (q) { return !q.out; }) && !night.myDowned && sv.length > 1) achEgg('莫名其妙的赢了');
+                    if (!night.myChased && (night.myFix || 0) >= 1) achEgg('你是真无聊');
+                }
+            } else if (night.side === 'hunter') {
+                if ((night.myHangs || 0) === 0) achEgg('放假');
+                if (sv.length > 1 && sv.every(function (q) { return !q.escaped; })) achBump('nightAll', 1);
+            }
+        }

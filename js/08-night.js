@@ -669,7 +669,7 @@
             }
             if (a.hp <= 0) {
                 a.downed = true; a.bleed = 0; a.healProg = 0; a.repairing = null; nightAISay(a, 'down');
-                if (a.isPlayer) { night.repairing = null; night.calib = null; nightFlash('你被击倒了'); sfxBuzz(); }
+                if (a.isPlayer) { night.repairing = null; night.calib = null; nightFlash('你被击倒了'); sfxBuzz(); if (night.lastFixAt && performance.now() - night.lastFixAt < 1000) achEgg('？？？'); night.myDowned = true; }
                 else if (night.side === 'hunter') sfxThud(true);
             }
             else if (a.isPlayer) nightFlash('受伤！剩 1 滴血');
@@ -706,6 +706,7 @@
         }
 
         function nightPutOnChair(a, fromNet) {
+            if (night && night.side === 'hunter' && !fromNet && !night.friendly) { night.myHangs = (night.myHangs || 0) + 1; achBump('nightHang', 1); }
             if (netOn() && !fromNet && a.remote) netEvent('chair', { key: a.key });
             a.struggle = 0;
             nightAISay(a, 'chair');
@@ -745,6 +746,7 @@
         }
 
         function nightHunterSees(h, a) {
+            if (a && a.isPlayer && night) night.myChased = true;
             if (!a || a.out || a.escaped) return false;
             if (nightInvisible(a)) return false;   // 7 号隐身中
             if (!nightSameLevel(h.p, a.p)) return false;
@@ -1662,6 +1664,7 @@
         function nightCheckMachine(m) {
             if (m.progress < 100 || m.done) return;
             m.progress = 100; m.done = true; night.done++;
+            if (night.side === 'survivor' && !night.friendly) { achBump('nightFix', 1); night.lastFixAt = performance.now(); night.myFix = (night.myFix || 0) + 1; }
             night.repairing = null; night.calib = null;
             m.mesh.material.color.setHex(0x2ecc71);
             if (night.done >= NIGHT.needed) {
@@ -2679,7 +2682,7 @@
                 if (d <= 16 && d < td) { td = d; t = a; }
             });
             if (t) {
-                nightRescue(t);
+                nightRescue(t); if (!night.friendly) achBump('nightSave', 1);
                 t.tempHpUntil = performance.now() + SKILL.meowTempHpTime * 1000;
                 nightFlash('冲撞救援成功 —— 队友半血站起，并获得 30 秒临时生命');
                 night.charge = null; return;
@@ -3199,7 +3202,7 @@
                 if (downPick) t.healProg = Math.min(1, (t.healProg || 0) + dt / NIGHT.pickupTime);
                 if (t.out || t.escaped || (!t.downed && !t.onChair) || !nightSameLevel(camera.position, t.p)) night.action = null;
                 else if (downPick ? t.healProg >= 1 : act.t >= nightRescueTimeFor(night.survivors[0])) {
-                    nightRescue(t);
+                    nightRescue(t); if (!night.friendly) achBump('nightSave', 1);
 
                     if (night.char === 'dog') { night.boostT = SKILL.dogRescueBoostTime; t.hitBoost = SKILL.dogRescueBoostTime; nightFlash('救援成功！双方加速 2 秒'); }
 

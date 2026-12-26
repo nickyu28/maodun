@@ -338,6 +338,7 @@
             if (night.netGame && !fromNet) bc.postMessage({ type: 'NIGHT_DONE', target: '*', sender: gState.id });
             night.over = true;
             nightRareStop();
+            try { nightAchOnEnd(); } catch (e) { }
 
             if (!night.friendly && night.side === 'survivor') {
                 let me = night.survivors && night.survivors[0];

@@ -17867,6 +17867,27 @@ async function enterExit(tab, key) {
             await N.close();
             report('AC1 寻宝成就：开箱、第 67 箱彩蛋、回家、一局带回、空手、全开完、教程不算、成就页分组', bad.length === 0, bad.join(' / '));
         }
+        if (want('AC2')) {
+            // AC2 追逃成就：修好、逃出、全抓了、放假、被抓前 1 秒修完、莫名其妙的赢了、一直在修
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; gState.tutorial = false; let A = achState();
+                let mk = function (esc, out) { return { escaped: esc, out: out }; };
+                night = { side: 'survivor', friendly: false, quit: false, survivors: [mk(true, false), mk(false, false), mk(false, false)], myFix: 2, myChased: false, myDowned: false };
+                achBump('nightFix', 1); o.fix = !!achState().done.ni1;
+                nightAchOnEnd(); A = achState(); o.esc = !!A.done.ni3; o.win = A.eggs['莫名其妙的赢了'] === 1; o.bored = A.eggs['你是真无聊'] === 1;
+                night = { side: 'hunter', friendly: false, quit: false, survivors: [mk(false, true), mk(false, true), mk(false, true)], myHangs: 0 };
+                nightAchOnEnd(); A = achState(); o.hol = A.eggs['放假'] === 1; o.all = !!A.done.ni9;
+                night = { side: 'survivor', friendly: true, quit: false, survivors: [mk(true, false)] }; let c0 = A.c.nightEsc; nightAchOnEnd(); o.friendly = achState().c.nightEsc === c0;
+                night = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('猫盾追逃') >= 0 && h.indexOf('修好了') >= 0;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('追逃成就 ' + k + ' 不对'); });
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('AC2 追逃成就：修好、逃出、全抓了、放假、莫名其妙的赢了、一直在修、新手局不算、成就页分组', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];
