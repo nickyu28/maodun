@@ -1,4 +1,4 @@
-        // ── 睡觉的方块猫（作者 12-26）：摆设，蜷着睡，走近了按 E（手机点提示）摸摸。
+        // ── 睡觉的方块猫（作者 12-26）：摆设，蜷着睡，走近了按回车（手机点小按钮）摸摸。
         // 纯动画：不给东西、不存档、不进碰撞、AI 和追捕者不理它、联机各画各的。样子照 docs/brawl-proto.html 的方块猫。
         // 用法：slcAdd(addFn, x, y, z, rotY, scale)；addFn 是 indAdd 或 labAddObj。每帧调 slcTick(dt, 玩家位置, 要不要藏提示)。
         const SLC = { list: [], last: 0, near: null, hint: null, tex: {} };
@@ -79,8 +79,12 @@
             }
             return null;
         }
-        window.addEventListener('keydown', function (e) {   // 捕获阶段先接：靠近睡觉的猫时 E 是摸摸，背包还能按 B 或点按钮
-            if ((e.key || '').toLowerCase() !== 'e' || e.repeat || e.ctrlKey || e.metaKey || !SLC.near || performance.now() - SLC.last > 250) return;
+        try { keyRegister('all', 'sleepcat', 'enter', '摸睡觉的猫', null); } catch (e) { }   // 设置里能改；E 永远是背包
+        function slcKeyName() { let k = 'enter'; try { k = keyOf('all', 'sleepcat') || 'enter'; } catch (e) { } return k === 'enter' ? '回车' : k === ' ' ? '空格' : k.toUpperCase(); }
+        window.addEventListener('keydown', function (e) {   // 捕获阶段先接：按钮亮着（站住半秒）时按这个键才算摸
+            let t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+            let ok = false; try { ok = keyIs(e, 'all', 'sleepcat'); } catch (er) { ok = (e.key || '').toLowerCase() === 'enter'; }
+            if (!ok || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !SLC.near || performance.now() - SLC.last > 250) return;
             e.preventDefault(); e.stopImmediatePropagation(); slcPet(SLC.near);
         }, true);
         function slcClear() { SLC.list = SLC.list.filter(function (c) { return c.g.parent; }); SLC.near = null; let h = SLC.hint; if (h) h.style.display = 'none'; }
@@ -131,7 +135,7 @@
                 c.body.scale.set(1 + 0.25 * f, 1 + 0.5 * f, 1 + 0.25 * f); c.head.position.y = 0.36 + 0.3 * f; c.eyes.forEach(function (e) { e.scale.y = 1 + 4 * f; e.rotation.z = 0; });
                 c.hand.visible = true; c.hand.position.set(c.side * (0.8 + 0.5 * Math.sin(t * 30) * f), 0.7, 0.9); c.hand.rotation.z = 0;
             });
-            let h = slcHintEl(), want = SLC.near && !(SLC.near.petT > 0.9) ? ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches) ? '摸摸猫' : 'E 摸摸猫') : null;
+            let h = slcHintEl(), want = SLC.near && !(SLC.near.petT > 0.9) ? ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches) ? '摸摸猫' : slcKeyName() + ' 摸摸猫') : null;
             if (want) {
                 if (h.textContent !== want) h.textContent = want;
                 if (h.style.display !== 'block') { h.style.visibility = 'hidden'; h.style.display = 'block'; SLC.spot = null; }
