@@ -17097,15 +17097,15 @@ async function enterExit(tab, key) {
                     else {
                         // 短点一下也要跳
                         await M.eval(`window.__maxY = 0; setInterval(function () { if (ind) window.__maxY = Math.max(window.__maxY, ind.p.y); }, 16); true;`);
-                        await ts(pj[0], pj[1]); await W(30); await te(); await W(700);
+                        await ts(pj[0], pj[1]); await W(30); await te(); await until(M, `window.__maxY > 0.3`, 4000);   // 等跳起来，慢机器上一帧可能很久
                         const y1 = await M.eval(`window.__maxY`);
                         if (!(y1 > 0.3)) bad.push('触屏点一下跳没跳起来 ' + y1 + ' ' + await M.eval(`(function(){ let e = document.elementFromPoint(${pj[0]}, ${pj[1]}); return JSON.stringify({ top: e && (e.id || e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 12)), paused: ind.paused, panel: !!ind.panel, over: !!ind.over, dead: !!ind.dead, ride: !!ind.ride, k: ind.k, vp: [innerWidth, innerHeight], btn: ${JSON.stringify(pj)} }); })()`));
-                        await ts(pr[0], pr[1]); await W(40); await te(); await W(150); const kr = await J(`ind.runLock === true`);
-                        await ts(pr[0], pr[1]); await W(40); await te(); await W(150); const kr2 = await J(`ind.runLock === false`);
-                        if (!kr || !kr2) bad.push('点一下跑开、再点一下关 ' + kr + ' ' + kr2);
+                        await ts(pr[0], pr[1]); await W(40); await te(); const kr = await until(M, `ind.runLock === true`, 4000);
+                        await ts(pr[0], pr[1]); await W(40); await te(); const kr2 = await until(M, `ind.runLock === false`, 4000);
+                        if (!kr || !kr2) bad.push('点一下跑开、再点一下关 ' + kr + ' ' + kr2 + ' ' + await (async () => await M.eval(`(function(){ let e = document.elementFromPoint(${pr[0]}, ${pr[1]}); return JSON.stringify({ top: e && (e.id || e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 12)), paused: ind.paused, panel: !!ind.panel, over: !!ind.over, dead: !!ind.dead, k: ind.k, vp: [innerWidth, innerHeight], hint: SLC.hint && SLC.hint.style.display, near: !!SLC.near }); })()`))());
                         await M.eval(`window.__act = 0; let o = indAction; indAction = function () { window.__act++; return o.apply(this, arguments); }; true;`);
-                        await ts(pa[0], pa[1]); await W(60); await te(); await W(150);
-                        if (!(await M.eval(`window.__act >= 1`))) bad.push('点左键动作没反应');
+                        await ts(pa[0], pa[1]); await W(60); await te(); await until(M, `window.__act >= 1`, 4000);
+                        if (!(await M.eval(`window.__act >= 1`))) bad.push('点左键动作没反应 ' + await (async () => await M.eval(`(function(){ let e = document.elementFromPoint(${pa[0]}, ${pa[1]}); return JSON.stringify({ top: e && (e.id || e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 12)), paused: ind.paused, panel: !!ind.panel, over: !!ind.over, dead: !!ind.dead, k: ind.k, vp: [innerWidth, innerHeight], hint: SLC.hint && SLC.hint.style.display, near: !!SLC.near }); })()`))());
                         const yaw0 = await M.eval(`camera.rotation.y`), sx = 1180 * 0.75, sy = 820 * 0.4;
                         await ts(sx, sy, 2); for (let i = 1; i <= 10; i++) { await tm(sx + i * 20, sy, 2); await W(20); } await te(); await W(100);
                         const yaw1 = await M.eval(`camera.rotation.y`);
