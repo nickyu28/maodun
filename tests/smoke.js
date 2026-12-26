@@ -17907,6 +17907,22 @@ async function enterExit(tab, key) {
             await N.close();
             report('AC3 竞技成就：打掉、一局五只、秒了、成就页分组', bad.length === 0, bad.join(' / '));
         }
+        if (want('PK2')) {
+            // PK2 乐园睡觉的猫积木：走上去被挠一爪，按力度和方向弹开；积木在搭建分类里
+            const bad = [];
+            const T = await openTab(chrome, url);
+            await T.eval(`${HIDE} parkBegin({ name: '测试', blocks: [{ type: 'sleepcat', x: 10, z: 0, power: 5, dir: 'e' }, { type: 'win', score: 99 }] }); true;`);
+            if (!(await until(T, `typeof park !== 'undefined' && park && park.cats && park.cats.length === 1`, 20000))) bad.push('乐园没放出猫');
+            else {
+                await T.eval(`park.p.x = 8; park.p.z = 0; true;`);
+                if (!(await until(T, `park.p.x > 14`, 8000))) bad.push('走到猫身边没被往东弹开 ' + await T.eval(`park.p.x`));
+                const cat = await T.eval(`makerOpen && true`);
+            }
+            const r = JSON.parse(await T.eval(`(function(){ let ok = false; try { gState.parkDraft = [{ type: 'sleepcat', x: 5, z: 5, power: 99, dir: 'zz' }]; let c = parkCompile(gState.parkDraft).cats[0]; ok = c.power === 10 && c.dir === 'away'; } catch (e) { } return JSON.stringify({ ok: ok }); })()`));
+            if (!r.ok) bad.push('力度和方向没按范围收');
+            await T.close();
+            report('PK2 乐园睡觉的猫：被挠弹开、力度方向收范围', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

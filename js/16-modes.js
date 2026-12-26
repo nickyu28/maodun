@@ -1436,7 +1436,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     { name: '碰到', col: '#5cb1d6', blocks: ['touch'] },
                     { name: '输赢', col: '#59c059', blocks: ['win', 'time'] },
                     { name: '地图', col: '#9966ff', blocks: ['theme'] },
-                    { name: '搭建', col: '#cf63cf', blocks: ['build'] },
+                    { name: '搭建', col: '#cf63cf', blocks: ['build', 'sleepcat'] },
                     { name: '角色', col: '#ff6680', blocks: ['npc', 'npcmove', 'npchit'] }
                 ],
                 blocks: {
@@ -1446,6 +1446,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     touch: { col: '#5cb1d6', make: function () { return { type: 'touch', color: 'orange', effect: 'score' }; }, parts: ['碰到', ['color', MK_COLOR_OPTS], '就', ['effect', { score: '+1 分', lose1: '-1 分', win: '赢了', lose: '输了' }]] },
                     theme: { col: '#9966ff', make: function () { return { type: 'theme', theme: 'grass' }; }, parts: ['地图是', ['theme', { day: '白天', grass: '草地', snow: '雪地', desert: '沙漠', night: '夜晚' }]] },
                     build: { col: '#cf63cf', make: function () { return { type: 'build', kind: 'wall', x: 20, z: 20 }; }, parts: ['放', ['kind', { wall: '墙', pillar: '柱子', house: '房子' }], '在 x', ['x', 'num'], 'z', ['z', 'num']] },
+                    sleepcat: { col: '#cf63cf', make: function () { return { type: 'sleepcat', x: 0, z: 10, power: 5, dir: 'away' }; }, parts: ['放一只睡觉的猫在 x', ['x', 'num'], 'z', ['z', 'num'], '力度', ['power', 'num'], ['dir', { away: '把我推开', n: '往北', s: '往南', e: '往东', w: '往西' }]] },
                     npc: { col: '#ff6680', make: function () { return { type: 'npc', x: -20, z: -20 }; }, parts: ['放一个角色在 x', ['x', 'num'], 'z', ['z', 'num']] },
                     npcmove: { col: '#ff6680', make: function () { return { type: 'npcmove', n: 1, move: 'chase' }; }, parts: ['第', ['n', 'num'], '个角色', ['move', { stand: '站着', patrol: '来回走', chase: '追我' }]] },
                     npchit: { col: '#ff6680', make: function () { return { type: 'npchit', n: 1, hit: 'score' }; }, parts: ['第', ['n', 'num'], '个角色碰到我就', ['hit', { score: '加 1 分', lose1: '扣 1 分', lose: '输了' }]] },

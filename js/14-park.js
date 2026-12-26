@@ -20,6 +20,7 @@
         const PARK_SPEED_VAL = { slow: 20, normal: 32, fast: 46 };
         const PARK_THEMES = { day: { name: '白天', floor: 0xb3e5fc, sky: 0x81d4fa, wall: 0x81c784 }, grass: { name: '草地', floor: 0x8bc34a, sky: 0x81d4fa, wall: 0x558b2f }, snow: { name: '雪地', floor: 0xeceff1, sky: 0xb0bec5, wall: 0x90a4ae }, desert: { name: '沙漠', floor: 0xffe082, sky: 0xffcc80, wall: 0xd7a86e }, night: { name: '夜晚', floor: 0x37474f, sky: 0x1a237e, wall: 0x5c6bc0 } };
         const PARK_BUILDS = { wall: { name: '墙', w: 22, d: 3, h: 9, col: 0xa1887f }, pillar: { name: '柱子', w: 4, d: 4, h: 14, col: 0xbcaaa4 }, house: { name: '房子', w: 14, d: 14, h: 10, col: 0xef9a9a } };
+        const PARK_CAT_DIRS = { away: '把我推开', n: '往北', s: '往南', e: '往东', w: '往西' };
         const PARK_NPC_MOVES = { stand: '站着', patrol: '来回走', chase: '追我' };
         const PARK_NPC_HIT = { score: '加 1 分', lose1: '扣 1 分', lose: '输了' };
         function parkPlacePos(o, half) {
@@ -92,7 +93,7 @@
         // 反复循环的一套动作（没有下落也没有前进/转向的颜色，就乖乖悬在原地）。
         function parkCompile(blocks) {
             let spawnDefs = {}, scripts = {}, fallSpeeds = {}, rules = {}, vars = {}, conditions = [];
-            let winScore = null, duration = 60, timeUpResult = 'lose', theme = 'day', builds = [], npcs = [], npcActs = [];
+            let winScore = null, duration = 60, timeUpResult = 'lose', theme = 'day', builds = [], npcs = [], npcActs = [], cats = [];
             let arenaHalf = PARK_ARENA_HALF.medium, playerSpeed = PARK_SPEED_VAL.normal;
             (blocks || []).forEach(function (b) {
                 let c = b.color || 'orange';
@@ -111,6 +112,7 @@
                 else if (b.type === 'arena') arenaHalf = PARK_ARENA_HALF[b.size] || PARK_ARENA_HALF.medium;
                 else if (b.type === 'theme') theme = PARK_THEMES[b.theme] ? b.theme : 'day';
                 else if (b.type === 'build') builds.push({ kind: PARK_BUILDS[b.kind] ? b.kind : 'wall', x: +b.x || 0, z: +b.z || 0 });
+                else if (b.type === 'sleepcat') cats.push({ x: +b.x || 0, z: +b.z || 0, power: Math.max(1, Math.min(10, +b.power || 5)), dir: PARK_CAT_DIRS[b.dir] ? b.dir : 'away' });
                 else if (b.type === 'npc') npcs.push({ move: 'stand', hit: 'score', x: +b.x || 0, z: +b.z || 0 });
                 else if (b.type === 'npcmove') npcActs.push({ n: Math.floor(+b.n) || 1, k: 'move', v: PARK_NPC_MOVES[b.move] ? b.move : 'stand' });
                 else if (b.type === 'npchit') npcActs.push({ n: Math.floor(+b.n) || 1, k: 'hit', v: PARK_NPC_HIT[b.hit] ? b.hit : 'score' });
@@ -131,7 +133,7 @@
             return {
                 spawners: spawners, rules: rules, vars: vars, conditions: conditions,
                 winScore: winScore, duration: duration, timeUpResult: timeUpResult,
-                arenaHalf: arenaHalf, playerSpeed: playerSpeed, theme: theme, builds: builds, npcs: npcs
+                arenaHalf: arenaHalf, playerSpeed: playerSpeed, theme: theme, builds: builds, npcs: npcs, cats: cats
             };
         }
 
@@ -214,6 +216,13 @@
                 mesh.position.set(pos.x, 0, pos.z); scene.add(mesh); park.meshes.push(mesh);
                 return { mesh: mesh, move: n.move, hit: n.hit, hx: pos.x, hz: pos.z, x: pos.x, z: pos.z, t: 0, cool: 2.5 };
             });
+            // 睡觉的猫：走上去会被挠一爪弹开，力度和方向是积木里填的
+            park.cats = park.compiled.cats.map(function (c) {
+                let pos = parkPlacePos(c, half), cat = sleepCatMake(3.2);
+                cat.g.position.set(pos.x, 0, pos.z); cat.g.rotation.y = Math.random() * 6.28; scene.add(cat.g); park.meshes.push(cat.g);
+                return { cat: cat, x: pos.x, z: pos.z, power: c.power, dir: c.dir, wind: 0, cool: 0 };
+            });
+            park.knock = null;
             park.pickups = new THREE.Group(); scene.add(park.pickups);
             const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false });
             park.dropMarks = new THREE.InstancedMesh(new THREE.RingGeometry(2.75, 3.3, 20).rotateX(-Math.PI / 2), mat, 80);
@@ -365,9 +374,32 @@
                     parkBegin(program);
                 } }, { label: makerReturn === 'park' ? '返回创作' : '返回大厅', onClick: function () { parkExit(); } }]);
         }
+        function parkCatTick(dt) {
+            (park.cats || []).forEach(function (c) {
+                sleepCatAnim(c.cat, dt, park.clock);
+                c.cool = Math.max(0, c.cool - dt);
+                let d = Math.hypot(park.p.x - c.x, park.p.z - c.z);
+                if (c.wind > 0) {
+                    c.wind -= dt; c.cat.g.position.y = Math.sin((0.35 - c.wind) * 9) * 0.6;
+                    if (c.wind <= 0) {
+                        c.cat.g.position.y = 0; c.cool = 1.6;
+                        let dx = park.p.x - c.x, dz = park.p.z - c.z, n = Math.hypot(dx, dz) || 1, v = { x: dx / n, z: dz / n };
+                        if (c.dir === 'n') v = { x: 0, z: -1 }; else if (c.dir === 's') v = { x: 0, z: 1 }; else if (c.dir === 'e') v = { x: 1, z: 0 }; else if (c.dir === 'w') v = { x: -1, z: 0 };
+                        park.knock = { vx: v.x * c.power * 9, vz: v.z * c.power * 9, t: 0.4 };
+                        try { sfxPlay([440, 220], 0.25, 0.05, 'square'); blazeFlash('被猫挠了一爪'); } catch (e) { }
+                    }
+                } else if (d < 5.5 && c.cool <= 0) c.wind = 0.35;
+            });
+            if (park.knock) {
+                let k = park.knock; k.t -= dt; park.p.x += k.vx * dt; park.p.z += k.vz * dt;
+                let half = park.compiled.arenaHalf - 2; park.p.x = Math.max(-half, Math.min(half, park.p.x)); park.p.z = Math.max(-half, Math.min(half, park.p.z));
+                if (k.t <= 0) park.knock = null;
+            }
+        }
         function parkTick(dt) {
             park.clock += dt;
             parkPlayerMove(dt);
+            parkCatTick(dt);
             park.mesh.position.set(park.p.x, park.p.y, park.p.z);
             if (park.faceDir) park.mesh.rotation.y = Math.atan2(park.faceDir.x, park.faceDir.z);
             tickAccStarOrbit(park.mesh.userData, dt);
