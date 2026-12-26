@@ -121,6 +121,7 @@
             let R = SLEEPCAT.run; if (!R) return;
             R.raf = requestAnimationFrame(sleepCatLoop);
             if (R.o.alive && !R.o.alive()) { sleepCatStop(); return; }
+            if (R.o.swat === false && typeof introFrozen === 'function' && introFrozen()) { R.last = performance.now(); return; }   // 单人局卡片开着整局静止
             let now = performance.now(), dt = Math.min(0.05, (now - R.last) / 1000); R.last = now;
             let p = R.o.pos && R.o.pos();
             if (p) {

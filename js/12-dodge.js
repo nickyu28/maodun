@@ -1040,6 +1040,17 @@
                 }
             });
             dodge.me = dodge.actors.filter(function (a) { return a.isPlayer; })[0] || dodge.actors[0];
+            // 场边睡着两只猫：只摸得到，比赛里不挠人，贴着边线放，不挡路不当掩体
+            if (typeof sleepCatStart === 'function') {
+                let dd = dodge, cs = [[-1, -1], [-1, 1], [1, -1], [1, 1]].sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+                sleepCatStart({
+                    scene: scene, range: 16, dy: 12, swat: false,
+                    spots: cs.map(function (q) { return { x: q[0] * (DODGE.courtW / 2 - 12), z: q[1] * DODGE.courtL / 4, rot: Math.random() * 6.28, sc: 4 }; }),
+                    pos: function () { return dd.me ? dd.me.p : null; },
+                    busy: function () { return !!(dd.me && (dd.me.out || dd.me.holding)); },
+                    alive: function () { return dodge === dd && !dd.over; }
+                });
+            }
 
             // 中线上摆一排球：人多了、场地也大了，球跟着翻倍。经典 12 个普通球；
             // 疯狂再加复活球/秒杀球各 2 个，之后还会持续空投。
@@ -1103,6 +1114,7 @@
 
         function dodgeExit() {
             if (!dodge) return;
+            if (typeof sleepCatStop === 'function') sleepCatStop();
             dodge.over = true;
             if (dodge.raf) cancelAnimationFrame(dodge.raf);
             if (document.pointerLockElement) document.exitPointerLock();
