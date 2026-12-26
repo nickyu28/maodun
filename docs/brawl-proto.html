@@ -513,7 +513,11 @@ function throwBomb(a){const tg=nearest(a,12);let tx=a.p.x+Math.sin(a.face)*8,tz=
 // 彩蛋：纯好玩，不影响任何东西
 const EGG=[];let lastIn=performance.now(),eggZ=0;
 function eggSay(a,t,col,dur,fixed){const sp=txtSprite(t,col);sp.scale.set(2.4,.9,1);S.add(sp);const P=a.p.clone();EGG.push({sp,a:fixed?null:a,P,t:0,d:dur})}
+let egPh='',egFightAt=0;
 function eggTick(dt){
+  if(phase==='fight'&&egPh!=='fight'){egFightAt=performance.now();const d=new Date();if(d.getHours()%12===6&&d.getMinutes()===7){A.forEach(c=>{if(c.alive)eggSay(c,'喵','#ffd36b',2.4)});if(AC)for(let i=0;i<3;i++)meowAt(AC.currentTime+.05+i*.3,.8)}}
+  egPh=phase;
+  const me=A[0];if(me){if(!me.alive)me.egOne=0;else if(phase==='fight'&&!me.egOne&&Math.ceil(me.hp*HPK)===1){me.egOne=1;eggSay(me,'就差一点','#ff9a9a',2.6)}}
   if(phase==='fight'&&A[0]&&A[0].alive&&performance.now()-lastIn>6700){eggZ-=dt;if(eggZ<=0){eggZ=1.4;eggSay(A[0],'z','#cfe3ff',1.4)}}else eggZ=0;
   for(let i=EGG.length-1;i>=0;i--){const e=EGG[i];e.t+=dt;const P=e.a?e.a.p:e.P;e.sp.position.set(P.x+(e.a?Math.sin(e.t*2)*.3:0),P.y+3.2+e.t*.6,P.z);e.sp.material.opacity=Math.max(0,1-Math.max(0,e.t-e.d*.6)/(e.d*.4));e.sp.material.transparent=true;
     if(e.t>=e.d||(e.a&&!e.a.alive)){S.remove(e.sp);e.sp.material.map.dispose();e.sp.material.dispose();EGG.splice(i,1)}}}
@@ -662,6 +666,10 @@ function loseLife(a,by){
   else feed(a===A[0]?'你掉下去了':a.name+' 自己掉下去了');
   a.last=null;
   if(a.name==='六七')eggSay(a,'六七！','#ffd36b',2.4,1);
+  if(a===A[0]&&phase==='fight'){
+    if(performance.now()-egFightAt<3000)eggSay(a,'这么快？','#ffffff',2.4,1);
+    if(by&&by!==a&&by!==NEU){a.egSelf=0;a.egBy=a.egBy||new Map();const n=(a.egBy.get(by)||0)+1;a.egBy.set(by,n);if(n===3&&by.alive)eggSay(by,'又是我','#ff9a9a',2.6)}
+    else if((a.egSelf=(a.egSelf||0)+1)===3)eggSay(a,'地板好滑','#ffffff',2.6,1)}
   if(a===A[0]&&Math.random()<1/6.7){eggSay(a,'我会回来的','#ffd36b',2.6,1);meow67()}
   a.alive=false;a.m.g.visible=false;a.m.sh.visible=false;ult5Clean(a);a.ult=0;a.flurry=0;
   if(a.lives>0){a.rspT=2.4;const sp=safeSpot(a);a.spP=sp;a.p.set(sp[0],sp[1]+5,sp[2]);a.v.set(0,0,0);
@@ -684,7 +692,7 @@ function check(){
 function kz(w,l,msg){return;burst(w.p.x,w.p.y+1.4,w.p.z,12,['#ffd36b','#ce93d8','#ffffff'],5,4,6,.24,.5);if(w===A[0]||l===A[0]){const e=$('kz');e.textContent='克制　'+msg;e.style.opacity=1;kzT=1.5}}
 function reflect(f,att){f.fluff=0;att.pounce=0;att.lunge=0;att.roar=0;att.rush=0;att.flurry=0;const P=f.p;burst(P.x,P.y+1,P.z,20,['#ffd36b','#ffffff','#c98f10'],8,5,8,.24,.5);wave(P.x,P.y,P.z,2.6,'#ffd36b',.35);
   kz(f,att,'炸毛 弹飞了'+(att.sk==='pounce'?'飞扑':att.sk==='rush'?'冲撞':att.sk==='flurry'?'连环爪':'近身打'));hit(f,att,10,0,'refl','up')}
-function showCombo(n){const e=$('combo');e.innerHTML=n+' 连<small>伤害 +'+Math.round(6*(n-1))+'%'+'</small>';e.style.opacity=1;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+function showCombo(n){if(n===67&&A[0])eggSay(A[0],'六七连！','#ffd36b',2.6);const e=$('combo');e.innerHTML=n+' 连<small>伤害 +'+Math.round(6*(n-1))+'%'+'</small>';e.style.opacity=1;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
 function hit(a,b,dmg,kb,src,mode){
   if(phase!=='fight'||!b.alive)return false;
   if(a!==b&&(a.ult>0||a.uLate>0))a.egUH=1;
@@ -749,6 +757,7 @@ function jump(a){if(a.stun>0){a.jbuf=.35;return}if(a.jumps<=0)return;if(a===A[0]
   if(a===A[0]&&!a.ground&&!coy)done(2);a.v.y=(a.ground||coy?13:11)*(a.heavy>0?.7:1);a.jumps--;a.ground=false;a.gp=null;a.jbuf=0}
 function dodge(a){if(a.dcd>0||a.stun>0)return;if(!a.ground){if(a.airDash)return;a.airDash=1}
   let dx=Math.sin(a.face),dz=Math.cos(a.face);if(!a.ai&&Math.hypot(a.inX||0,a.inZ||0)>.3){const l=Math.hypot(a.inX,a.inZ);dx=a.inX/l;dz=a.inZ/l;a.face=Math.atan2(dx,dz)}
+  if(a===A[0]&&phase==='fight'){a.egD=(a.egD||0)+1;if(a.egD===67)eggSay(a,'滑溜溜','#cfe3ff',2.6)}
   a.dash=.3;a.dcd=1.1;a.acd=0;a.lunge=0;if(a.charge>=0)a.charge=-1;const s=a.ai?19:24;a.v.x=dx*s;a.v.z=dz*s;a.v.y=a.ground?Math.max(a.v.y,0):Math.max(a.v.y,7);
   burst(a.p.x,a.p.y+.4,a.p.z,8,['#ffffff',a.col],3,2,6,.2,.35)}
 // input
