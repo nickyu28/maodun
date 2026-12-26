@@ -17529,6 +17529,7 @@ async function enterExit(tab, key) {
             const st = JSON.parse(await N.eval(`(function () { let f = document.querySelector('#brawl-root iframe'); let w = f && f.contentWindow; let d = w && w.document; return JSON.stringify({ intro: !!(d && d.getElementById('go')), cats: !!(d && d.querySelector('canvas')), seen: !!(gState.tutSeen && gState.tutSeen.brawl), hash: f ? f.src.indexOf('practice') > 0 : false }); })()`));
             if (!st.intro || !st.cats) bad.push('对战页没起来 ' + JSON.stringify(st));
             if (!st.seen) bad.push('第一次进没记 tutSeen.brawl');
+            await until(N, `(function () { let w = document.querySelector('#brawl-root iframe').contentWindow; return !!(w.BWT && w.BWT().length === 8); })()`, 20000);
             const bodies = await N.eval(`(function () { let w = document.querySelector('#brawl-root iframe').contentWindow; return w.BWT ? w.BWT().filter(function (a) { return a.m.pivot && a.m.legs; }).length + '/' + w.BWT().length : 'none'; })()`);
             if (bodies !== '8/8') bad.push('对战里的猫不是猫盾身体 ' + bodies);
             await N.eval(`window.postMessage({ src: 'brawl', type: 'exit' }, '*'); true;`);
