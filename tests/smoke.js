@@ -14672,6 +14672,59 @@ async function enterExit(tab, key) {
             report('IND258 荒野联机 W9c：改动每秒发一次、收到当场生效、取少的、新人拿整份', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND259')) {
+            // IND259 荒野联机 W9d、W10：房主走了换人、动物跟房主、箱子床炉子设备同步、箱子里的东西按差值合、地上的东西同步
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indSlotStart('wild'); WLN.on = true; WLN.seed = null; true;`);
+            if (!(await until(T, `ind && !ind.loading && ind.wildMode && !!ind.wl`, 20000))) bad.push('进不去荒野');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__S = []; wnSend = function (m) { window.__S.push(m); }; WLN.hello = true; WLN.host = false; WLN.hostId = '甲'; WLN.hostSeen = performance.now(); true;`);
+                // 家具
+                let r = await J(`(function(){ let B = ind.base, c0 = B.chests.length, b0 = ind.wl.beds.length, k0 = B.cookers.length, d0 = B.devs.length, dv = Object.keys(IND_DEVS).filter(function (k) { return k !== 'anchor' && k !== 'gen'; })[0], ck = Object.keys(IND_COOK)[0];
+                    wnOn({ type: 'WL_FUR', sender: '甲', f: [{ t: 'c', x: 30, z: 30, big: false, items: { wood: 5 } }, { t: 'b', x: 34, z: 30 }, { t: 'k', ty: ck, x: 38, z: 30 }, { t: 'd', ty: dv, x: 42, z: 30 }, { t: 'c', x: 30, z: 30 }] });
+                    return { c: B.chests.length - c0, b: ind.wl.beds.length - b0, k: B.cookers.length - k0, d: B.devs.length - d0, w: (wn2ChestAt(30, 30) || { items: {} }).items.wood }; })()`);
+                if (r.c !== 1 || r.b !== 1 || r.k !== 1 || r.d !== 1) bad.push('家具没多或重复了 ' + JSON.stringify(r));
+                if (r.w !== 5) bad.push('新箱子里的东西没带过来 ' + JSON.stringify(r));
+                // 箱子差值：收到加上去、不倒着发回去；自己放进去的发出去
+                let r2 = await J(`(function(){ window.__S.length = 0; wnOn({ type: 'WL_CHEST', sender: '甲', x: 30, z: 30, d: { wood: 3, stone: 2 } }); wn2Sync(false); let c = wn2ChestAt(30, 30), echo = window.__S.filter(function (m) { return m.type === 'WL_CHEST'; }).length;
+                    wnOn({ type: 'WL_CHEST', sender: '甲', x: 30, z: 30, d: { wood: -100 } }); let low = c.items.wood;
+                    window.__S.length = 0; c.items.gold = 4; wn2Sync(false); let mine = window.__S.filter(function (m) { return m.type === 'WL_CHEST'; });
+                    return { wood: c.items.wood, low: low, stone: c.items.stone, echo: echo, mine: mine.length && mine[0].d }; })()`);
+                if (r2.stone !== 2 || r2.echo !== 0) bad.push('箱子差值没加上或回传了 ' + JSON.stringify(r2));
+                if (r2.low !== undefined) bad.push('箱子里的东西减成负数了 ' + JSON.stringify(r2));
+                // 地上的东西
+                let r3 = await J(`(function(){ let n0 = ind.tripGround.length; wnOn({ type: 'WL_DROP', sender: '甲', a: [{ u: '甲:1', k: Object.keys(IND_ITEMS)[0], x: 5, z: 5 }, { u: '甲:1', k: Object.keys(IND_ITEMS)[0], x: 5, z: 5 }, { u: 'x', k: 'zzz', x: 1, z: 1 }], r: [] }); let a1 = ind.tripGround.length - n0;
+                    wnOn({ type: 'WL_DROP', sender: '甲', a: [], r: ['甲:1'] }); let a2 = ind.tripGround.length - n0;
+                    window.__S.length = 0; ind.tripGround.push({ k: Object.keys(IND_ITEMS)[0], x: 1, z: 1 }); wn2Sync(false); let sent = window.__S.filter(function (m) { return m.type === 'WL_DROP' && m.a.length; }).length;
+                    ind.tripGround.pop(); window.__S.length = 0; wn2Sync(false); let gone = window.__S.filter(function (m) { return m.type === 'WL_DROP' && m.r.length; }).length;
+                    return { a1: a1, a2: a2, sent: sent, gone: gone }; })()`);
+                if (r3.a1 !== 1 || r3.a2 !== 0 || r3.sent !== 1 || r3.gone !== 1) bad.push('地上的东西同步不对 ' + JSON.stringify(r3));
+                // 动物：房主发，别人照着走；房主自己发
+                let r4 = await J(`(function(){ let W = ind.wl; W.ca['8,8'] = [{ id: 5, k: 'rabbit', x: 0, z: 0, hp: 10, wk: '8,8' }]; ind.wild.push(W.ca['8,8'][0]); let a = W.ca['8,8'][0];
+                    wnOn({ type: 'WL_ANI', sender: '甲', a: [['8,8', 5, 6, 0, 1, 7], ['bad', 1], [1]] }); wn2FollowAnimals(1); let moved = a.x > 2, hp = a.hp;
+                    WLN.host = true; window.__S.length = 0; ind.p.x = 2; ind.p.z = 2; wn2SendAnimals(); let m = window.__S.filter(function (x) { return x.type === 'WL_ANI'; })[0]; WLN.host = false;
+                    ind.wild = ind.wild.filter(function (x) { return x !== a; }); delete W.ca['8,8'];
+                    return { moved: moved, hp: hp, sent: !!m && m.a.some(function (e) { return e[1] === 5; }) }; })()`);
+                if (!r4.moved || r4.hp !== 7 || !r4.sent) bad.push('动物没跟着房主 ' + JSON.stringify(r4));
+                // 换房主
+                let r5 = await J(`(function(){ let o = {}; WLN.peers = { 'c': { x: 0, z: 0, last: performance.now() } }; WLN.hostId = 'a'; WLN.host = false; WLN.seed = 5;
+                    gState.id = 'b'; wnOn({ type: 'WL_BYE', sender: 'a' }); o.b = WLN.host; o.bid = WLN.hostId;
+                    WLN.host = false; WLN.hostId = 'a'; gState.id = 'd'; WLN.peers = { 'c': { x: 0, z: 0, last: performance.now() } }; wnOn({ type: 'WL_BYE', sender: 'a' }); o.c = WLN.host; o.cid = WLN.hostId;
+                    gState.id = 'b'; WLN.host = true; wnOn({ type: 'WL_HOST', sender: 'c' }); o.d = WLN.host;
+                    WLN.host = true; wnOn({ type: 'WL_HOST', sender: 'a' }); o.e = WLN.host; return o; })()`);
+                if (!r5.b || r5.bid !== 'b') bad.push('甲走了乙没接房主 ' + JSON.stringify(r5));
+                if (r5.c || r5.cid !== 'c') bad.push('丙更靠前却被别人当了 ' + JSON.stringify(r5));
+                if (r5.d !== true) bad.push('id 大的 WL_HOST 不该让我退位 ' + JSON.stringify(r5));
+                if (r5.e !== false) bad.push('id 小的 WL_HOST 没让我退位 ' + JSON.stringify(r5));
+                await T.eval(`wnOn({ type: 'WL_FUR', sender: '甲', f: 5 }); wnOn({ type: 'WL_CHEST', sender: '甲', x: 'a', d: 5 }); wnOn({ type: 'WL_DROP', sender: '甲', a: [null, 3], r: [4] }); wnOn({ type: 'WL_ANI', sender: '甲', a: 9 }); true;`);
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND259 荒野联机 W9d、W10：换房主、动物跟房主、家具箱子地上的东西同步', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND236')) {
             // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
             const bad = [];

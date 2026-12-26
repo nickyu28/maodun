@@ -264,7 +264,7 @@
         // v7：猫盾寻宝多了 HUNT_BIG_REQ / HUNT_BIG_ACK（大金上限全队共用，H16b），猫薄荷多了 HUNT_REVIVE（H24）
         // v12：猫盾寻宝卡掉线的人能回到同一局，新消息 HUNT_REJOIN、HUNT_REPLAY（P6 第三批后半）
         // v11：Boss 测试版——START_MAP 多了 boss 字段，新消息 BOSS_HIT / BOSS_HP，ROOM_HELLO 多了 mark（头顶皇冠）；地图 4 的 mapDiff 'map4' 也算在这一版
-        const NET_PROTO = 18;   // 18：竞速多了 RACE_ITEM，垫子和黏液同步。17：竞速多了 RACE_SKILL，真人放的技能同步给别的机器（12-24）。16：WL_MOD / WL_HELLO 改动同步（12-17）。15：荒野联机 WL_ 开头的消息（12-17）。14：寻宝商店道具改名，消息里带的道具名变了（12-13）
+        const NET_PROTO = 19;   // 19：荒野联机多了 WL_ANI、WL_FUR、WL_CHEST、WL_DROP、WL_HOST。18：竞速多了 RACE_ITEM，垫子和黏液同步。17：竞速多了 RACE_SKILL，真人放的技能同步给别的机器（12-24）。16：WL_MOD / WL_HELLO 改动同步（12-17）。15：荒野联机 WL_ 开头的消息（12-17）。14：寻宝商店道具改名，消息里带的道具名变了（12-13）
         const NET_PREFIX = 'maodun-v' + NET_PROTO + '-';
         const DEFAULT_ROOM_CODE = 'lobby';   // 没手动开过小房间的人，默认都进这一个，大厅才是真的"大家在一起"
         // 这一整套匹配等待（matchPool/matchLeader/night-wait 那个浮层）早就写好了，
