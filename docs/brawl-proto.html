@@ -358,7 +358,7 @@ function stompBlast(a){a.stompT=0;const R=a.stompR||4.5,x=a.p.x,y=a.p.y,z=a.p.z;
   burst(x,y+.3,z,30,['#d9c7a0','#a98b5f','#ffb300','#ffffff'],9,6,20,.3,.6);
   A.forEach(b=>{if(b===a||!b.alive||Math.hypot(b.p.x-x,b.p.z-z)>R*a.bigK||Math.abs(b.p.y-y)>2.2)return;(a.stompM?hit(a,b,7,0,'stomp',a.stompM):hit(a,b,10+5*(a.stompP||0),9+4*(a.stompP||0),'stomp'))})}
 const UDUR={pounce:1.8,ball:1.3,roar:.45,fluff:2,hook:1.8,rush:1.4,blink:1.3,yarn:.5,stomp:1.1,disc:2.8,flurry:1.6};
-function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0||a.flurry>0||a.sil>0)return;a.en=0;a.enLock=6;const k=a.sk;a.ultK=k;a.ult=UDUR[k];a.ultTick=0;a.uN=0;a.uLast=null;
+function ult(a){if(!a.alive||(a.en||0)<100||a.stun>0||phase!=='fight'||a.ult>0||a.flurry>0||a.sil>0)return;a.en=0;a.enLock=6;const k=a.sk;a.ultK=k;a.ult=UDUR[k];a.egUH=0;a.uWait=1;a.ultTick=0;a.uN=0;a.uLast=null;
   bigText(a===A[0]?UN[k]:a.name+' '+UN[k]);pow(a.p,2.6,'#ffd36b');wave(a.p.x,a.p.y,a.p.z,3,'#ffd36b',.4);a.charge=-1;a.skCh=-1;
   const P=a.p,fs=foes(a,14);
   if(k==='roar'){a.roar=0;const m=fanMesh(10);m.position.set(P.x,P.y+.1,P.z);if(fs[0])aimAt(a,fs[0]);m.rotation.z=a.face-Math.PI;m.material.opacity=.25;FX.push({m,t:.45,T:.45,pre:1,o:null})}
@@ -554,7 +554,8 @@ let hs=0,kzT=0,cntShown=0,A=[],t0,over=false,yaw=0,feedT=0,manualT=0,shake=0,pha
 const TS=.82;// whole game a bit slower
 function start(){
   A.forEach(a=>{S.remove(a.m.g);S.remove(a.m.sh);if(a.beam)S.remove(a.beam)});HILLS.sort(()=>Math.random()-.5);hill.t=40;hill.i=0;placeHill();A.forEach(c=>{c.goZT=0});MT.forEach(q=>{S.remove(q.m);S.remove(q.r)});MT.length=0;PL.forEach(p=>{if(p.crT>0||p.downT>0){p.crT=0;p.downT=0;p[1]=p.y0;p.g.position.set(p[0],p[1],p[2]);p.g.visible=true}});zoneOn=0;zoneK=1;PADS.forEach(p=>{p.k=null;p.t=6+Math.random()*10;if(p.spr){p.g.remove(p.spr);p.spr=null}});clearItems();clearShots();if(ev)endEvent();evNext=28;itemT=3.5;
-  A=DEF.map((d,i)=>{const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2]),p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?ATK[Math.floor(Math.random()*5)]:MY.sk,ex:d[2]?EXK[Math.floor(Math.random()*10)]:MY.ex,vcd:0,ucd:0,dmgOut:0,dmgIn:0,hillT:0,scd:0,roar:0,slow:0,bomb:0,star:0,skCh:-1,rush:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
+  const eg67=Math.random()<1/67?1+Math.floor(Math.random()*7):-1;
+  A=DEF.map((d,i)=>{if(i===eg67)d=['六七',d[1],d[2]];const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2]),p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?ATK[Math.floor(Math.random()*5)]:MY.sk,ex:d[2]?EXK[Math.floor(Math.random()*10)]:MY.ex,vcd:0,ucd:0,dmgOut:0,dmgIn:0,hillT:0,scd:0,roar:0,slow:0,bomb:0,star:0,skCh:-1,rush:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
     a.fightT=simT+4;a.spawnT=simT+4;a.hiding=0;a.streak=0;a.bounty=0;a.poison=0;a.flip=0;a.tiny=0;a.heavy=0;a.sv=SUR.includes(a.ex)?a.ex:null;a.su=SUP.includes(a.ex)||ATK.includes(a.ex)?a.ex:null;a.face=Math.atan2(-a.p.x,-a.p.z);drawLabel(a);return a});
   {const rn=pickRule();A.forEach(a=>{a.bigK=bigBase;if(rule==='one')a.lives=1});if(rule==='chaos')evNext=10;ruleName=rn}
   tstStart();
@@ -660,6 +661,7 @@ function loseLife(a,by){
   if(by&&by!==a)feed(by.name==='你'?'把 '+a.name+' 打飞了':a.name==='你'?'被 '+by.name+' 打飞了':by.name+' 把 '+a.name+' 打飞了');
   else feed(a===A[0]?'你掉下去了':a.name+' 自己掉下去了');
   a.last=null;
+  if(a.name==='六七')eggSay(a,'六七！','#ffd36b',2.4,1);
   if(a===A[0]&&Math.random()<1/6.7){eggSay(a,'我会回来的','#ffd36b',2.6,1);meow67()}
   a.alive=false;a.m.g.visible=false;a.m.sh.visible=false;ult5Clean(a);a.ult=0;a.flurry=0;
   if(a.lives>0){a.rspT=2.4;const sp=safeSpot(a);a.spP=sp;a.p.set(sp[0],sp[1]+5,sp[2]);a.v.set(0,0,0);
@@ -673,8 +675,9 @@ function check(){
   if(!A[0].alive&&!(A[0].rspT>0)||al.length<=1||t0<=0){
     over=true;const win=al.length===1?al[0]:al.sort((a,b)=>b.lives-a.lives||b.hillT-a.hillT||b.hp-a.hp)[0];
     const out=!A[0].alive&&!(A[0].rspT>0)&&al.length>1&&t0>0;
+    const e67=!out&&win===A[0]&&Math.ceil(A[0].hp*HPK)===67;
     $('endT').textContent=out?'你出局了，第 '+(al.length+1)+' 名':win&&win.name==='你'?'你赢了':(win?win.name+' 赢了':'平局');
-    $('endP').textContent=(out?'还有 '+al.length+' 只在打。':'')+'你打飞了 '+A[0].ko+' 次，占山头 '+Math.round(A[0].hillT)+' 秒，还剩 '+Math.max(0,A[0].lives)+' 条命。';
+    $('endP').textContent=(out?'还有 '+al.length+' 只在打。':'')+'你打飞了 '+A[0].ko+' 次，占山头 '+Math.round(A[0].hillT)+' 秒，还剩 '+Math.max(0,A[0].lives)+' 条命。'+(e67?'剩 67 血赢的，六七！':'');
     bA.classList.remove('on');tstOpen([$('endT').textContent,$('endP').textContent]);
   }
 }
@@ -684,6 +687,7 @@ function reflect(f,att){f.fluff=0;att.pounce=0;att.lunge=0;att.roar=0;att.rush=0
 function showCombo(n){const e=$('combo');e.innerHTML=n+' 连<small>伤害 +'+Math.round(6*(n-1))+'%'+'</small>';e.style.opacity=1;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
 function hit(a,b,dmg,kb,src,mode){
   if(phase!=='fight'||!b.alive)return false;
+  if(a!==b&&(a.ult>0||a.uLate>0))a.egUH=1;
   if(TST.dummy&&a===A[0]&&b!==A[0]){b.egH=(b.egH||0)+1;if(b.egH===67)eggSay(b,'够了够了','#ffffff',3)}
   if(b.fluff>0&&!src&&a!==b){reflect(b,a);return false}
   if(a!==b){if(!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+Math.min(5,dmg*.45)*(ENM[a.sk]||1));if(!(b.enLock>0))b.en=Math.min(100,(b.en||0)+Math.min(4,dmg*.35))}
@@ -740,7 +744,7 @@ function swing(a,power){
     const lt=power>0?.16:.1;a.lunge=lt;a.lv=Ld/lt;a.lD=dmg;a.lK=kb;a.lHam=hm;a.lMode=mode}
   if(hm&&any)a.ham--;
 }
-function jump(a){if(a.stun>0){a.jbuf=.35;return}if(a.jumps<=0)return;
+function jump(a){if(a.stun>0){a.jbuf=.35;return}if(a.jumps<=0)return;if(a===A[0]&&phase==='fight'){a.egJ=(a.egJ||0)+1;if(a.egJ===67)eggSay(a,'腿酸了','#ffffff',2.6)}
   const coy=!a.ground&&a.offT<.4&&a.jumps===2;// just walked or got knocked off: still a full jump
   if(a===A[0]&&!a.ground&&!coy)done(2);a.v.y=(a.ground||coy?13:11)*(a.heavy>0?.7:1);a.jumps--;a.ground=false;a.gp=null;a.jbuf=0}
 function dodge(a){if(a.dcd>0||a.stun>0)return;if(!a.ground){if(a.airDash)return;a.airDash=1}
@@ -878,7 +882,7 @@ function frame(now){
       if(a===A[0]){$('big').textContent='复活 '+Math.ceil(a.rspT);$('big').style.opacity=1;bigTT=.3}if(a.rspT<=0)respawn(a)}continue}
     a.stun=Math.max(0,a.stun-dt);a.inv=Math.max(0,a.inv-dt);a.dash=Math.max(0,a.dash-dt);a.dcd=Math.max(0,a.dcd-dt);a.acd=Math.max(0,a.acd-dt);a.swing=Math.max(0,a.swing-dt);a.nip=Math.max(0,a.nip-dt);a.scd=Math.max(0,a.scd-dt);a.slow=Math.max(0,a.slow-dt);
     if(a.desc>0){a.desc-=dt;const k=Math.max(0,a.desc/.5);a.p.y=a.spY+5*k*k;a.v.set(0,0,0);a.ground=false;if(Math.random()<.7)burst(a.p.x,a.p.y+.5,a.p.z,1,[a.col,'#ffffff'],1,1,0,.24,.35);if(a.desc<=0){a.p.y=a.spY;landShock(a)}continue}
-    a.enLock=(a.enLock||0)-dt;a.uLate=(a.uLate||0)-dt;if(phase==='fight'&&!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+dt*.8*(ENM[a.sk]||1));
+    a.enLock=(a.enLock||0)-dt;a.uLate=(a.uLate||0)-dt;if(a.uWait&&!(a.ult>0)&&a.uLate<=0){a.uWait=0;if(a===A[0]){if(a.egUH)a.uMiss=0;else if((a.uMiss=(a.uMiss||0)+1)===3)eggSay(a,'空气被你打败了','#cfe3ff',3)}}if(phase==='fight'&&!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+dt*.8*(ENM[a.sk]||1));
     if(a.ult>0){a.ult-=dt;ultTick(a,dt)}
     if(a.bub>0){a.bubT=(a.bubT||0)-dt;if(a.bubT<=0)a.bub=0}a.frozen=Math.max(0,(a.frozen||0)-dt);a.flip=Math.max(0,(a.flip||0)-dt);a.heavy=Math.max(0,(a.heavy||0)-dt);if(a.tiny>0){a.tiny-=dt;if(a.tiny<=0)a.bigK=ev==='big'?1.5:bigBase}
     if(a.poison>0&&a.alive){a.poison-=dt;a.hp-=3*dt/HPK;a.lick=0;if(Math.random()<.35)burst(a.p.x,a.p.y+1.4,a.p.z,1,'#9ccc65',1,2,0,.24,.5);drawLabel(a);if(a.hp<=0){a.hp=0;a.poison=0;loseLife(a,a.last)}}a.vcd=Math.max(0,(a.vcd||0)-dt);a.ucd=Math.max(0,(a.ucd||0)-dt);if(a===A[0]&&TST.cd!==1){if(TST.cd===0)a.scd=a.vcd=a.ucd=0;else{const x=dt*(1/TST.cd-1);for(const f of['scd','vcd','ucd'])if(a[f]>0)a[f]=Math.max(0,a[f]-x)}}a.sil=Math.max(0,(a.sil||0)-dt);a.curl=Math.max(0,(a.curl||0)-dt);a.dead=Math.max(0,(a.dead||0)-dt);a.buffT=Math.max(0,(a.buffT||0)-dt);if(a.buffT<=0)a.buff=null;
