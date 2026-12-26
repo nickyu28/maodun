@@ -510,6 +510,14 @@ function fireRocket(a){a.fw=0;a.swing=.2;a.acd=.4;const tg=nearest(a,14);if(tg)a
   PJ.push({kind:'fw',g:h,o:a,dx:Math.sin(a.face),dz:Math.cos(a.face),y:a.p.y+1.2,tg,life:.75})}
 function throwBomb(a){const tg=nearest(a,12);let tx=a.p.x+Math.sin(a.face)*8,tz=a.p.z+Math.cos(a.face)*8,ty=a.p.y;if(tg){tx=tg.p.x;tz=tg.p.z;ty=tg.p.y;a.face=Math.atan2(tx-a.p.x,tz-a.p.z)}
   const g=ITEMS.bomb.make();g.position.set(a.p.x,a.p.y+2,a.p.z);S.add(g);const T=.6;PJ.push({kind:'bomb',g,o:a,v:new THREE.Vector3((tx-a.p.x)/T,(ty-a.p.y-2+.5*20*T*T)/T,(tz-a.p.z)/T),life:2});a.bomb=0;a.swing=.2;a.acd=.4}
+// 彩蛋：纯好玩，不影响任何东西
+const EGG=[];let lastIn=performance.now(),eggZ=0;
+function eggSay(a,t,col,dur,fixed){const sp=txtSprite(t,col);sp.scale.set(2.4,.9,1);S.add(sp);const P=a.p.clone();EGG.push({sp,a:fixed?null:a,P,t:0,d:dur})}
+function eggTick(dt){
+  if(phase==='fight'&&A[0]&&A[0].alive&&performance.now()-lastIn>67000){eggZ-=dt;if(eggZ<=0){eggZ=1.4;eggSay(A[0],'z','#cfe3ff',1.4)}}else eggZ=0;
+  for(let i=EGG.length-1;i>=0;i--){const e=EGG[i];e.t+=dt;const P=e.a?e.a.p:e.P;e.sp.position.set(P.x+(e.a?Math.sin(e.t*2)*.3:0),P.y+3.2+e.t*.6,P.z);e.sp.material.opacity=Math.max(0,1-Math.max(0,e.t-e.d*.6)/(e.d*.4));e.sp.material.transparent=true;
+    if(e.t>=e.d||(e.a&&!e.a.alive)){S.remove(e.sp);e.sp.material.map.dispose();e.sp.material.dispose();EGG.splice(i,1)}}}
+['keydown','pointerdown','touchstart'].forEach(k=>addEventListener(k,()=>{lastIn=performance.now()},{passive:true}));
 function say(a,s){if(a===A[0])feed('你'+s);}
 // events
 const EVS=[['low','低重力'],['wind','刮大风'],['ice','地面结冰'],['rain','道具雨'],['big','大猫时间'],['meteor','陨石雨'],['dark','停电'],['flip','反着走'],['crumble','台子塌']];
@@ -643,6 +651,7 @@ function loseLife(a,by){
   if(by&&by!==a)feed(by.name==='你'?'把 '+a.name+' 打飞了':a.name==='你'?'被 '+by.name+' 打飞了':by.name+' 把 '+a.name+' 打飞了');
   else feed(a===A[0]?'你掉下去了':a.name+' 自己掉下去了');
   a.last=null;
+  if(a===A[0]&&Math.random()<1/67)eggSay(a,'我会回来的','#ffd36b',2.6,1);
   a.alive=false;a.m.g.visible=false;a.m.sh.visible=false;ult5Clean(a);a.ult=0;a.flurry=0;
   if(a.lives>0){a.rspT=2.4;const sp=safeSpot(a);a.spP=sp;a.p.set(sp[0],sp[1]+5,sp[2]);a.v.set(0,0,0);
     if(!a.beam){a.beam=new THREE.Mesh(pillarGeo,new THREE.MeshBasicMaterial({color:a.col,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));S.add(a.beam)}
@@ -666,6 +675,7 @@ function reflect(f,att){f.fluff=0;att.pounce=0;att.lunge=0;att.roar=0;att.rush=0
 function showCombo(n){const e=$('combo');e.innerHTML=n+' 连<small>伤害 +'+Math.round(6*(n-1))+'%'+'</small>';e.style.opacity=1;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
 function hit(a,b,dmg,kb,src,mode){
   if(phase!=='fight'||!b.alive)return false;
+  if(TST.dummy&&a===A[0]&&b!==A[0]){b.egH=(b.egH||0)+1;if(b.egH===67)eggSay(b,'够了够了','#ffffff',3)}
   if(b.fluff>0&&!src&&a!==b){reflect(b,a);return false}
   if(a!==b){if(!(a.ult>0)&&!(a.enLock>0))a.en=Math.min(100,(a.en||0)+Math.min(5,dmg*.45)*(ENM[a.sk]||1));if(!(b.enLock>0))b.en=Math.min(100,(b.en||0)+Math.min(4,dmg*.35))}
   if(a!==b){if(a.cmbTg===b&&a.cmbT>0){if(!(mode==='hold'&&(src==='flurry'||src==='drag'||src==='bdisc')))a.cmb++;if(a.cmb===4)a.combos=(a.combos||0)+1}else a.cmb=1;a.cmbH=0;a.cmbTg=b;a.cmbT=1.2;dmg*=1+.06*(a.cmb-1);if(a===A[0]&&a.cmb>=2)showCombo(a.cmb);if(a.cmb%5===0&&a.cmb!==a.cmbH&&a!==NEU&&(a.cmbH=a.cmb))heal(a,10+2*a.cmb,'连招 '+a.cmb+' 下')}
@@ -1029,7 +1039,7 @@ function hud(){const m=A[0];
   const t=phase==='warm'?'练习中，别的猫不动':'还活着 '+A.filter(a=>a.alive||a.rspT>0).length+' 只　'+(TST.free?'不限时':Math.ceil(t0)+' 秒')+(TST.dummy||TST.inf?'　你打了 '+Math.round(tDmg)+' 血':'')+(ev?'':'　'+(evNext<6?'怪事快来了':''));if(t!==subS){subS=t;$('sub').textContent=t}}
 // camera: behind you, turned toward the nearest cat, pulls back when cats are far
 const camT=new THREE.Vector3(),camP=new THREE.Vector3(),tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();let camD=14;
-function render(dt,now){
+function render(dt,now){eggTick(dt);
   tickParts(dt);tickWaves(dt);
   for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t-=dt;if(f.pre){if(f.o&&f.o.roar<=0||f.t<=0){S.remove(f.m);FX.splice(i,1)}continue}if(f.bolt){f.m.material.opacity=f.t/f.T;f.m.visible=Math.floor(now/30)%2===0;if(f.t<=0){S.remove(f.m);FX.splice(i,1)}continue}const k=1-f.t/f.T;f.m.scale.setScalar(f.R*(.2+.8*Math.sqrt(k)));f.m.material.opacity=.45*(1-k);if(f.t<=0){S.remove(f.m);FX.splice(i,1)}}
   for(let i=UX.length-1;i>=0;i--){const f=UX[i];f.t-=dt;const k=1-Math.max(0,f.t)/f.T;
