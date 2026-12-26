@@ -16,7 +16,7 @@
         // forceKind 给测试用：直接指定事件
         function nightRareStart(forceKind) {
             nightRareStop();
-            if (!night || night.friendly || gState.tutorial) return;
+            if (!night || (!forceKind && (night.friendly || gState.tutorial))) return;   // 新手保护局和教程不出事件；测试指定种类时照出
             let net = typeof netOn === 'function' && netOn();
             let kind = forceKind || (net ? nightRareRoll(gState.nightSeed || 1, true) : (Math.random() * 100 < NRARE.chance ? ['dark', 'extra', 'cans'][Math.floor(Math.random() * 3)] : null));
             if (!kind) return;
