@@ -1372,6 +1372,7 @@
             indSyncFurn();   // 家具马上画出来（不等第一帧），进出时物体数每次一样
             ind.pdMesh = null; pdSync(); hmSync();   // 自己挖的水池也马上画（19-industry-pond.js）；石墙石地板（19-industry-home.js）
             ind.animalMesh = indModelBatch(120, indAnimalGeo);
+            slcAdd(indAdd, -27, 0, 19, 0.7, 1); slcAdd(indAdd, 27.5, 0, -6, -2.2, 1);   // 睡觉的猫（19-industry-sleepcat.js）
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             ind.devMesh = indModelBatch(IND_DEV_CAP, indDeviceGeo); ind.devDirty = true;
             ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;
@@ -1495,6 +1496,15 @@
                 });
             }
             ind.nodeDirty = true;
+            if (!M.moon) {   // 睡觉的猫摆设（19-industry-sleepcat.js）：出生点旁边两只，用 Math.random，不动地图的随机序列
+                let sp1 = M.spawn || { x: 0, z: -4 }, put = 0;
+                for (let t = 0; t < 40 && put < 2; t++) {
+                    let a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 8, px = sp1.x + Math.cos(a) * d, pz = sp1.z + Math.sin(a) * d, ph = indHeight(M, px, pz);
+                    if (ph < IND_WATER_Y + 0.6 || ph > 3 + (M.wild ? 30 : 0)) continue;
+                    if (Math.min(indHeight(M, px + 1, pz), indHeight(M, px - 1, pz), indHeight(M, px, pz + 1), indHeight(M, px, pz - 1)) < IND_WATER_Y + 0.4) continue;
+                    slcAdd(indAdd, px, ph + 0.15, pz, Math.random() * 6.28, 1); put++;
+                }
+            }
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             // 野生动物：平原有羊和牛，森林有狗和猫
             ind.wild = [];
@@ -1609,6 +1619,7 @@
             return true;
         }
         function indTick(dt) {
+            slcTick(dt, ind.p, !!(ind.panel || ind.paused || ind.dead));   // 睡觉的猫（19-industry-sleepcat.js）
             if (ind.paused) return;
             if (ind.dead) return;   // 死亡画面：游戏暂停，点"回基地"才继续
             ind.t += dt;

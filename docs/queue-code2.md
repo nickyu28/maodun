@@ -267,3 +267,5 @@
 
 12-26 找矿盘整个删了（作者说太强）：新档不送、配方和图标和箭头、地图标点都删，老存档读档时自动去掉。出生点附近保证有煤铜锡锌铁那条留着。
 12-26 小游戏里的猫盾戴玩家自己的表情（games/maodun.js 读 parent.myFace 和 faceTexFor）。配饰、宠物没戴，猫太小。o_brick、n_suspect、n_dark、n_army 交接员定了不换。
+
+12-26 睡觉的方块猫（摸摸）：新 js/19-industry-sleepcat.js（slcAdd、slcTick，E 或点提示摸，捕获阶段抢 E，背包还能按 B）。放了：工业基地 2 只、远征出生点旁 2 只、荒野营地 1 只、实验室 1 只；小游戏新 games/sleepcat.js，放在 stage.js 的五个场景（court、road、calendar、market、week，太空那个不放）。四种反应：蹭、呼噜、伸懒腰、翻身，连摸反应不同。不进碰撞、不存档、不发消息。看图猜：三张图都猜出是睡着的猫。

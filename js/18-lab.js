@@ -439,6 +439,7 @@
             labSign(st.trash.name, st.trash.x, 1.9, st.trash.z, 1.8, 0.45);
             labSign(st.table.name, -11.4, 3.0, 0, 2.4, 0.6);
             labSign('水池', LAB_POOL.x, 1.5, LAB_POOL.z, 1.8, 0.45);
+            if (typeof slcAdd === 'function') slcAdd(labAddObj, -X + 1.6, 0, Z - 1.6, 0.8, 0.8);   // 睡觉的猫摆设（19-industry-sleepcat.js）
         }
         function labBuildPlayer() {
             let me = raceMakeBody(mySkinColor(0x42a5f5), 0, true, gState.acc, myFace());
@@ -645,6 +646,7 @@
             labHoldTick(dt); labSyncSel();
             labGasTick(dt);
             labDecayTick(dt, Math.random);
+            if (typeof slcTick === 'function') slcTick(dt, lab.p, !!(lab.panel || lab.paused || document.getElementById('lab-panel')));
             // 任务 166：粒子不再散在地上自动拼，labAssemble 不再调用，改成原子拼合台手动拼
             labReact(dt);
             labFill();
