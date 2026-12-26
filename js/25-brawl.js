@@ -37,6 +37,8 @@
             if (practice) tutMark('brawl');
             addEventListener('message', brawlMsg);
         }
+        // 对战里冒出来的小字对应的彩蛋成就（作者 12-26：每个彩蛋都给成就）
+        const BRAWL_EGGS = { '喵': '开打喵', '就差一点': '就差一点', 'z': '发呆', '这么快？': '这么快？', '又是我': '又是我', '地板好滑': '地板好滑', '我会回来的': '我会回来的', '六七连！': '六七连！', '够了够了': '够了够了', '腿酸了': '腿酸了', '滑溜溜': '滑溜溜', '空气被你打败了': '空气被你打败了', '剩67血': '六七！' };
         function brawlExit() {
             if (!brawlRoot) return;
             removeEventListener('message', brawlMsg);
@@ -48,6 +50,7 @@
             let m = e.data;
             if (!brawlRoot || !m || m.src !== 'brawl') return;
             if (m.type === 'exit' || m.type === 'esc') { brawlExit(); return; }
+            if (m.type === 'egg') { let nm = BRAWL_EGGS[m.t]; if (nm) achEgg(nm); return; }
             if (m.type === 'end') {
                 // 打满一分钟才发币，防止开一局马上退来刷；赢了多一点，跟别的模式一个量级
                 if (Date.now() - brawlStart < 30000) return;

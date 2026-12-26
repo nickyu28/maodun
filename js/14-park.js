@@ -65,6 +65,7 @@
         let parkEditorBlocks = [];
 
         function parkEncode(by, p, details) {
+            if (by === gState.id && p && p.length) achBump('parkShare', 1);
             try { return btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({ by: by, p: p }, details))))); } catch (e) { return ''; }
         }
         function parkDecode(code) {
@@ -361,6 +362,11 @@
             let baseReward = Math.round(8 + (park.compiled.winScore || 10) * 1.2 + totalSpeed * 0.3);
             let reward = won ? baseReward : Math.max(1, Math.floor(baseReward * 0.3));
             coinsAdd('park', reward);
+            if (won) {
+                let nm = park.program && park.program.name || '';
+                if (nm.indexOf('鱼干捕手') === 0) { let A = achState(); A.c.parkOff = A.c.parkOff || {}; A.c.parkOff[nm] = 1; achCheck('bump'); }
+                if (park.program.creatorId && park.program.creatorId !== gState.id) achBump('parkOthers', 1);
+            }
             // G1：乐园也算进"全都玩过"（11 个模式）。乐园不走 coinsSettle，这里自己记一局；乐园是最后一个时成就也会弹
             if (typeof achCheck === 'function') achCheck('settle', { mode: 'park', won: won });
             if (park.program.creatorId && park.program.creatorId !== gState.id && roomPeers[park.program.creatorId]) {
@@ -385,6 +391,7 @@
                         c.cat.g.position.y = 0; c.cool = 1.6;
                         let dx = park.p.x - c.x, dz = park.p.z - c.z, n = Math.hypot(dx, dz) || 1, v = { x: dx / n, z: dz / n };
                         if (c.dir === 'n') v = { x: 0, z: -1 }; else if (c.dir === 's') v = { x: 0, z: 1 }; else if (c.dir === 'e') v = { x: 1, z: 0 }; else if (c.dir === 'w') v = { x: -1, z: 0 };
+                        achBump('parkCat', 1); if (achState().c.parkCat === 67) achEgg('喵！');
                         park.knock = { vx: v.x * c.power * 9, vz: v.z * c.power * 9, t: 0.4 };
                         try { sfxPlay([440, 220], 0.25, 0.05, 'square'); blazeFlash('被猫挠了一爪'); } catch (e) { }
                     }

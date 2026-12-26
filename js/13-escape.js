@@ -835,6 +835,7 @@
             let R = escapeRoom;
             for (let i = 0; i < R.lasers.length; i++) {
                 if (escLaserHits(a, R.lasers[i].def, R.clock)) {
+                    if (a.isPlayer) R.laserHit = true;
                     escRespawn(a, escCarrying(a) ? '碰到激光了，钥匙掉回原处' : '碰到激光了，回到检查点');
                     return;
                 }
@@ -918,9 +919,9 @@
             let order = M.def.order;
             if (order[M.seqPos] === i) {
                 M.seqPos++; sfxChime(1);
-                if (M.seqPos >= order.length) { M.done = true; escGateSet(M.gate, true); blazeFlash('顺序对了，门开了！'); }
+                if (M.seqPos >= order.length) { M.done = true; escGateSet(M.gate, true); blazeFlash('顺序对了，门开了！'); if (!M.wrong) achBump('escSeq', 1); }
             } else if (order.slice(0, M.seqPos).indexOf(i) < 0) {
-                M.seqPos = 0; sfxBuzz(); blazeFlash('顺序错了，从头再来');
+                M.seqPos = 0; M.wrong = true; sfxBuzz(); blazeFlash('顺序错了，从头再来');
             }
         }
 
@@ -967,7 +968,7 @@
                 escCodeClose();
                 if (escIsHost()) { M.done = true; escGateSet(M.gate, true); }
                 else bc.postMessage({ type: 'ESC_EV', target: '*', sender: gState.id, ev: 'code', m: M.idx });
-                blazeFlash('密码正确，门开了！'); sfxChime(2);
+                blazeFlash('密码正确，门开了！'); sfxChime(2); achBump('escCode', 1);
             } else {
                 R.codeBuf = ''; escCodeRender(); sfxBuzz();
                 let v = document.getElementById('esc-code-view'); if (v) v.innerText = '密码错误';
@@ -1487,6 +1488,7 @@
                 }
                 if (Math.floor(t * 100 + 1e-6) % 100 === 67) achEgg('67');
                 if (stars >= 3 && !special) achBump('escFull', 1);
+                if (!R.laserHit && R.lasers && R.lasers.length) achBump('escNoLaser', 1);
                 if (!special) {
                     P.best[n] = { t: prev ? Math.min(prev.t, tr) : tr, s: Math.max(prevS, stars) };
                     if (n < ESC_LEVELS.length && P.unlocked < n + 1) P.unlocked = n + 1;

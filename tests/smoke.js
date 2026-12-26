@@ -17976,9 +17976,9 @@ async function enterExit(tab, key) {
                 let nm = function (id) { let a = ACH_LIST.filter(function (x) { return x.id === id; })[0]; return a ? a.name : ''; };
                 o.ren = nm('auG') === '金色传说！' && nm('auR') === '金色2.0' && nm('auD') === '闪耀钻石！' && nm('auS') === '钻石2.0' && nm('auCG') === '我是金库' && nm('auCR') === '我是红库' && nm('dl7') === '固定打卡' && nm('tw30') === '进度条1/2' && nm('tw60') === '进度条100%' && nm('auK0') === '干饭王' && nm('auAll') === '资深收藏家';
                 o.fmt = escFmtTimeP(23.678) === '0:23.67' && escFmtTimeP(101.5) === '1:41.50';
-                ['cakeHit', 'cakeWin', 'cakeGames', 'cakeSurv', 'towerFall', 'escFull', 'auWin'].forEach(function (k) { achBump(k, 1); });
+                ['cakeHit', 'cakeWin', 'cakeGames', 'cakeSurv', 'towerFall', 'escFull', 'auWin', 'escCode', 'escSeq', 'escNoLaser'].forEach(function (k) { achBump(k, 1); });
                 achMax('cakeBest', 4);
-                let A = achState(); o.ck = !!A.done.ck1 && !!A.done.ck3 && !!A.done.ck5 && !!A.done.ck6; o.es = !!A.done.esF; o.au = !!A.done.auW;
+                let A = achState(); o.ck = !!A.done.ck1 && !!A.done.ck3 && !!A.done.ck5 && !!A.done.ck6; o.es = !!A.done.esF && !!A.done.esC && !!A.done.esS && !!A.done.esL; o.au = !!A.done.auW;
                 o.egg = ['摊成饼了', '67好吃', '别催', '67', '这个数好', '运气！！！', '完美', '从头再来', '崩溃了！'].every(function (n) { return EGG_ACH.some(function (e) { return e.n === n; }); });
                 o.stat = typeof auAchStat === 'function' && auAchStat('au_all') === 0 && auAchStat('au_k0') === 0;
                 openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = ['松饼大作战', '合作密室', '拍卖行', '爬塔'].every(function (g) { return h.indexOf(g) >= 0; });
@@ -17987,6 +17987,40 @@ async function enterExit(tab, key) {
             Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('成就 ' + k + ' 不对'); });
             await N.close();
             report('AC6 密室、松饼、拍卖行、爬塔成就：改名、新条目、百分位时间、分组', bad.length === 0, bad.join(' / '));
+        }
+        if (want('SC4')) {
+            // SC4 躲避球场边睡猫：开局两只、走近出摸摸按钮、比赛里不挠人、退出拆干净
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); dodgeBegin(false); true;`);
+            if (!(await until(N, `typeof SLEEPCAT !== 'undefined' && SLEEPCAT.run && SLEEPCAT.run.cats.length === 2 && dodge && dodge.me`, 20000))) bad.push('躲避球没出两只猫');
+            else {
+                if (await N.eval(`SLEEPCAT.run.o.swat !== false`)) bad.push('比赛里猫会挠人');
+                if (!(await N.eval(`(function () { let c = SLEEPCAT.run.cats[0].g.position; dodge.me.p.set(c.x + 6, 0, c.z); return sleepCatNear(SLEEPCAT.run) === SLEEPCAT.run.cats[0]; })()`))) bad.push('走到猫边上没认出最近的猫');
+                if (await N.eval(`(function () { let c = SLEEPCAT.run.cats[0].g.position; dodge.me.p.set(c.x + 80, 0, c.z); return !!sleepCatNear(SLEEPCAT.run); })()`)) bad.push('离远了还认得出猫');
+                await N.eval(`dodgeExit(); true;`);
+                if (await N.eval(`!!SLEEPCAT.run && SLEEPCAT.run.o.swat === false`)) bad.push('退出后躲避球的猫没拆');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('SC4 躲避球场边睡猫：两只、走近出按钮、不挠人、退出拆干净', bad.length === 0, bad.join(' / '));
+        }
+        if (want('AC7')) {
+            // AC7 对战彩蛋成就：壳版发 egg 消息，主游戏按小字给成就；没登记的字不给
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; brawlRoot = document.createElement('div');
+                brawlMsg({ data: { src: 'brawl', type: 'egg', t: '又是我' } }); brawlMsg({ data: { src: 'brawl', type: 'egg', t: '乱写的' } });
+                let A = achState(); o.got = A.eggs['又是我'] === 1; o.junk = Object.keys(A.eggs).length === 1;
+                o.reg = Object.keys(BRAWL_EGGS).every(function (k) { return EGG_ACH.some(function (e) { return e.n === BRAWL_EGGS[k]; }); });
+                brawlRoot = null; return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('对战彩蛋 ' + k + ' 不对'); });
+            const src = fs.readFileSync('games/brawl.html', 'utf8');
+            if (!/function eggHook/.test(src)) bad.push('壳版没带 eggHook');
+            await N.close();
+            report('AC7 对战彩蛋成就：消息认得出、乱写的不给、名字都登记了', bad.length === 0, bad.join(' / '));
         }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen

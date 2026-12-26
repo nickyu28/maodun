@@ -1463,7 +1463,7 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
                     if (!Array.isArray(gState.parkDraft)) gState.parkDraft = parkEditorBlocks.slice();
                     return gState.parkDraft;
                 },
-                test: function (list) { parkBegin({ name: gState.parkDraftName || '我做的小游戏', blocks: list.slice(), goal: gState.parkDraftGoal }); },
+                test: function (list) { if (list && list.length) achBump('parkMade', 1); parkBegin({ name: gState.parkDraftName || '我做的小游戏', blocks: list.slice(), goal: gState.parkDraftGoal }); },
                 code: function (list) { return parkEncode(gState.id, list, { name: gState.parkDraftName, goal: gState.parkDraftGoal }); }
             },
             escape: {
