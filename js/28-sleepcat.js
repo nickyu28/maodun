@@ -48,13 +48,12 @@
         function sleepCatMake(sc, col) {
             col = col || SLEEPCAT.cols[Math.floor(Math.random() * SLEEPCAT.cols.length)];
             let g = new THREE.Group();
-            let body = sleepCatBox(1.1, 0.55, 1.3, col, 0, 0.3, 0, g);
+            let body = sleepCatMerge([{ geo: new THREE.BoxGeometry(1.1, 0.55, 1.3), col: col }, { geo: new THREE.BoxGeometry(0.28, 0.2, 0.36), col: 0xffffff, x: -0.26, y: -0.18, z: 1.02 }, { geo: new THREE.BoxGeometry(0.28, 0.2, 0.36), col: 0xffffff, x: 0.26, y: -0.18, z: 1.02 }]); body.position.y = 0.3; g.add(body);
             let head = new THREE.Group(); head.position.set(0, 0.36, 0.62); g.add(head);
             let hm = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.85, 0.6, 0.75), col: col, y: 0.06 }, { geo: new THREE.ConeGeometry(0.18, 0.36, 4), col: col, x: -0.26, y: 0.5, ry: 0.78 }, { geo: new THREE.ConeGeometry(0.18, 0.36, 4), col: col, x: 0.26, y: 0.5, ry: 0.78 }, { geo: new THREE.BoxGeometry(0.12, 0.08, 0.05), col: 0xff8fa3, y: -0.02, z: 0.385 }]);
             head.add(hm);
             let em = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.22, 0.045, 0.04), col: 0x222222, x: -0.2 }, { geo: new THREE.BoxGeometry(0.22, 0.045, 0.04), col: 0x222222, x: 0.2 }]); em.position.set(0, 0.1, 0.385); head.add(em);
             let eyes = [em];
-            let pm = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.28, 0.2, 0.36), col: 0xffffff, x: -0.26, y: 0.12, z: 1.02 }, { geo: new THREE.BoxGeometry(0.28, 0.2, 0.36), col: 0xffffff, x: 0.26, y: 0.12, z: 1.02 }]); g.add(pm);
             let tail = new THREE.Group(); tail.position.set(0, 0.3, -0.62); tail.rotation.y = 2.4; g.add(tail);
             sleepCatBox(0.16, 0.16, 0.95, col, 0, 0, -0.45, tail);
             let sh = new THREE.Mesh(new THREE.CircleGeometry(0.95, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
@@ -63,7 +62,7 @@
             let hs = [0, 1, 2, 3, 4].map(function () { let s = sleepCatSprite('h', 0.4); g.add(s); return { s: s, t: 0, vx: 0 }; });
             let hand = new THREE.Group(); sleepCatBox(0.3, 0.2, 0.5, 0xf2c9a0, 0, 0, 0, hand); hand.visible = false; g.add(hand);
             g.scale.setScalar(sc || 1);
-            return { g: g, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1 };
+            return { g: g, sh: sh, body: body, head: head, tail: tail, eyes: eyes, zs: zs, hs: hs, hand: hand, ph: Math.random() * 6, petT: 0, petK: 0, flip: 0, hi: 0, scale: sc || 1 };
         }
         function sleepCatStart(o) {
             sleepCatStop();
@@ -135,6 +134,11 @@
             R.shown = show ? near : null;
             R.hint.style.display = show ? 'block' : 'none';
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
+            if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 90; c.far = dd > 35; c.sh.visible = !c.far; });
+            if (p) {
+                (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 70; });
+                if (R.eggs) { if (R.eggs.win) R.eggs.win.g.visible = Math.hypot(R.eggs.win.g.position.x - p.x, R.eggs.win.g.position.z - p.z) < 110; if (R.eggs.clock) R.eggs.clock.visible = Math.hypot(R.eggs.clock.position.x - p.x, R.eggs.clock.position.z - p.z) < 110; }
+            }
             if (R.o.feed) sleepCatFeedTick(R, dt, now / 1000, p, busy);
             if (R.sh) sleepCatShieldTick(R, dt, now / 1000, p);
             if (R.o.clockPos && typeof eggsLobbyTick === 'function') eggsLobbyTick(R, dt, now / 1000, p);
@@ -167,7 +171,7 @@
             if (c.flip > 0) { c.flip = Math.max(0, c.flip - dt); c.g.rotation.z = Math.sin((1 - c.flip / 0.7) * Math.PI) * 0.5; } else c.g.rotation.z *= 0.8;
             c.zs.forEach(function (s, i) {
                 let k = ((t * 0.35 + i / 3 + c.ph) % 1);
-                s.visible = true; s.position.set(0.15 + k * 0.5 + (i - 1) * 0.1, 0.9 + k * 0.9, 0.7); s.material.opacity = Math.sin(k * Math.PI); s.scale.set(0.25 + k * 0.25, 0.25 + k * 0.25, 1);
+                s.visible = !c.far; s.position.set(0.15 + k * 0.5 + (i - 1) * 0.1, 0.9 + k * 0.9, 0.7); s.material.opacity = Math.sin(k * Math.PI); s.scale.set(0.25 + k * 0.25, 0.25 + k * 0.25, 1);
             });
             c.hs.forEach(function (h) {
                 if (h.t > 0) { h.t -= dt; h.s.visible = true; h.s.position.y += dt * 0.9; h.s.position.x += h.vx * dt; h.s.material.opacity = Math.min(1, h.t * 2); if (h.t <= 0) h.s.visible = false; }

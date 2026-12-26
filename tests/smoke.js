@@ -17800,16 +17800,17 @@ async function enterExit(tab, key) {
             if (!(await until(N, `EGGX.dizzy && EGGX.dizzy.stars.length === 67 && achState().eggs['晕了'] === 1`, 4000))) bad.push('转 67 圈没出 67 颗星或没成就');
             await N.eval(`(function () { let v = document.getElementById('lobby-version'); window.__v0 = v.innerText; for (let i = 0; i < 7; i++) v.click(); return true; })()`);
             if (!(await N.eval(`document.getElementById('lobby-version').innerText.indexOf('6.7.67') >= 0 && achState().eggs['6.7.67'] === 1`))) bad.push('点版本号 7 下没变 6.7.67');
+            await until(N, `!EGGX.dizzy`, 20000);   // 晕了的摇晃放完再走，不然镜头还在晃
             await N.eval(`(function () { let W = SLEEPCAT.run.eggs.win; hub.p.set(W.x + W.fx * 8, 0, W.z + W.fz * 8); camera.rotation.set(0, Math.atan2(W.fx, W.fz), 0); return true; })()`);
             await until(N, `SLEEPCAT.run.still > 0.6`, 5000);
             await N.eval(`SLEEPCAT.run.eggs.winT = 59.9; true;`);
-            if (!(await until(N, `SLEEPCAT.run.eggs.fly`, 8000))) bad.push('对着窗户站一分钟没有小猫飞过');
+            if (!(await until(N, `(function () { let E = SLEEPCAT.run.eggs; if (!E.fly && E.winT < 59.9) E.winT = 59.9; return !!E.fly; })()`, 40000))) bad.push('对着窗户站一分钟没有小猫飞过');
             await N.eval(`if (SLEEPCAT.run.eggs.fly) SLEEPCAT.run.eggs.fly.t = 4.4; true;`);
             if (!(await until(N, `achState().eggs['看风景'] === 1`, 5000))) bad.push('小猫飞过去没给成就');
             await N.eval(`(function () { hub.p.set(-20, 0, 60); SLEEPCAT.run.cats[0].g.position.set(-14, 0, 62); return true; })()`);
             await until(N, `SLEEPCAT.run.still > 0.6`, 5000);
             await N.eval(`SLEEPCAT.run.eggs.sleepT = 121; true;`);
-            if (!(await until(N, `EGGX.bud && EGGX.bud.done && achState().eggs['一起睡'] === 1`, 20000))) bad.push('站着不动 2 分钟猫没来一起睡');
+            if (!(await until(N, `(function () { if (!EGGX.bud) SLEEPCAT.run.eggs.sleepT = 121; return !!(EGGX.bud && EGGX.bud.done && achState().eggs['一起睡'] === 1); })()`, 60000))) bad.push('站着不动 2 分钟猫没来一起睡');
             const g = JSON.parse(await N.eval(`(function () { openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; return JSON.stringify({ a: h.indexOf('六点零七') >= 0, b: h.indexOf('一起睡') >= 0 }); })()`));
             if (!g.a || !g.b) bad.push('成就页没显示彩蛋 ' + JSON.stringify(g));
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));

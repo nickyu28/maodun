@@ -99,7 +99,7 @@
             }
             if (EGGX.bud && !EGGX.bud.done) {
                 let B = EGGX.bud, c = B.c, dx = B.tx - c.g.position.x, dz = B.tz - c.g.position.z, d = Math.hypot(dx, dz);
-                if (d > 0.4) { let sp = Math.min(d, 7 * dt); c.g.position.x += dx / d * sp; c.g.position.z += dz / d * sp; c.g.rotation.y = Math.atan2(dx, dz); c.g.position.y = Math.abs(Math.sin(t * 14)) * 0.5; }
+                if (d > 0.4) { let sp = Math.min(d, 9 * dt); c.g.position.x += dx / d * sp; c.g.position.z += dz / d * sp; c.g.rotation.y = Math.atan2(dx, dz); c.g.position.y = Math.abs(Math.sin(t * 14)) * 0.5; }
                 else { B.done = true; c.g.position.y = 0; achEgg('一起睡'); }
             }
             if (!EGGX.bud || EGGX.bud.done) { if (R.still < 0.3) EGGX.bud = null; }
