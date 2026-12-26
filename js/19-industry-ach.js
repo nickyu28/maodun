@@ -27,7 +27,10 @@
             { id: 'm_steel', main: 1, name: '钢锭', desc: '获得钢锭' },
             { id: 'm_al', main: 2, name: '铝锭', desc: '获得铝锭' },
             { id: 'm_el', main: 3, name: '电解槽', desc: '获得电解槽' },
-            { id: 'm_asu', main: 4, name: '空气分离塔', desc: '获得空气分离塔' }
+            { id: 'm_asu', main: 4, name: '空气分离塔', desc: '获得空气分离塔' },
+            // 彩蛋成就（作者 12-26）：没拿到显示？？，不算进总数
+            { id: 'e_full', egg: 1, hide: 1, name: '撑了', desc: '一口气吃 6.7 个东西' },
+            { id: 'e_curl', egg: 1, hide: 1, name: '卷毛', desc: '对着熔炉站 67 秒' }
         ];
 
         // 成就图标：全是画的，不用 emoji（作者 11-19）。每个一个 24 × 24 的 svg，颜色区分
@@ -110,7 +113,7 @@
         }
         function achFixBase(b) {
             let A = {}; if (b.ach && typeof b.ach === 'object') Object.keys(b.ach).forEach(function (k) { if (ACH_BY[k]) A[k] = indNum(b.ach[k], 0, 0, 1e9); });
-            b.ach = A;
+            b.ach = A; if (typeof axFixBase === 'function') axFixBase(b);
             let T = {}; if (b.achT && typeof b.achT === 'object') Object.keys(b.achT).forEach(function (k) { if (IND_ANIMALS[k]) T[k] = 1; });
             b.achT = T;
         }
@@ -120,6 +123,7 @@
         function indAchRel(id) { let o = []; ACH_REL.forEach(function (e) { if (e[0] === id) o.push(e[1]); else if (e[1] === id) o.push(e[0]); }); return o; }
         function indAchState(a, A) {
             if (A[a.id] !== undefined) return 'got';
+            if (a.egg) return 'q';
             if (!a.hide) return 'todo';
             return indAchRel(a.id).some(function (r) { return A[r] !== undefined; }) ? 'q' : 'none';
         }

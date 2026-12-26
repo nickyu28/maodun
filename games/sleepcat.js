@@ -9,6 +9,7 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 function heart(c,x,y,s){c.beginPath();c.moveTo(x,y+s*.9);c.bezierCurveTo(x-s*1.5,y-s*.2,x-s*.6,y-s*1.1,x,y-s*.4);c.bezierCurveTo(x+s*.6,y-s*1.1,x+s*1.5,y-s*.2,x,y+s*.9);c.closePath();c.fill()}
 function pet(id){var s=st(id),now=performance.now()/1000;s.n=now-s.last<5?s.n+1:1;s.last=now;s.v=s.n<=3?s.n-1:3;if(Math.random()<.18&&!s.flip)s.v=3;s.pet=1.7;if(s.v===3&&!s.flip){s.flip=.9;s.fl=-s.fl}
  for(var i=0;i<2+s.v;i++)s.hs.push({x:(Math.random()-.5)*2,y:-3.2,vy:-2-Math.random(),t:1.1+i*.12});
+ try{if(parent&&parent.sleepCatPet)parent.sleepCatPet('mg_'+id)}catch(e){}
  try{if(parent&&parent.sfxPlay)parent.sfxPlay(s.v===1?[520,540,520]:[700,900,620],.3,.05,'triangle')}catch(e){}}
 function draw(c,x,y,u,id,dt){var s=st(id),t=performance.now()/1000;dt=dt||1/60;if(s.pet>0)s.pet-=dt;if(s.flip>0)s.flip-=dt;
  var br=Math.sin(t*1.7+s.ph),pt=s.pet>0?Math.min(1,s.pet/.4):0,k=1.7-s.pet,hop=s.flip>0?-Math.sin((1-s.flip/.9)*Math.PI)*u*1.6:0;

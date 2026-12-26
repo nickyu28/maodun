@@ -61,7 +61,7 @@
             wlFurnLoad(sv);
             ind.wild = ((sv && sv.pets) || []).map(function (a) { return Object.assign({}, a, { x: x + 1, z: z + 1, follow: true }); });
             ind.p.x = x; ind.p.z = z; ind.p.y = indHeight(M, x, z); ind.p.vy = 0;
-            { let ch = indHeight(M, 4.5, 3.5); if (ch > IND_WATER_Y + 0.6 && ch < 40) slcAdd(indAdd, 4.5, ch + 0.15, 3.5, 2.2, 1); }   // 营地边上睡觉的猫（19-industry-sleepcat.js）
+            { let ch = indHeight(M, 4.5, 3.5); if (ch > IND_WATER_Y + 0.6 && ch < 40) slcAdd(indAdd, 4.5, ch + 0.15, 3.5, 2.2, 1.6); }   // 营地边上睡觉的猫（19-industry-sleepcat.js）
             wlSync(true);
             wlTestPanel(M.test && wlDevOn());
             if (tutShouldPlay('wild')) setTimeout(function () { if (ind && ind.wildMode) wlTutPlay(); }, 400);
@@ -502,6 +502,7 @@
             else { S.energy = Math.min(100, S.energy + 40); if (cold) { S.hp = Math.max(1, S.hp - 25); S.temp = Math.min(S.temp, 33); } }
             if (bed) ind.wl.respawn = { x: bed.x, z: bed.z };
             if (inside) indAch('w_sleep');
+            if (!inside) egSleep(); else { EG.tree = null; EG.treeN = 0; }
             indSave(); indFlash('一觉睡到' + indClockTxt() + (inside ? '' : cold ? '，在外面冻着了' : '，没睡踏实'));
             return true;
         }

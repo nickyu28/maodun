@@ -259,7 +259,7 @@
             if (left) labDel(L.box, o.k, left);
             let reward = labOrderReward(o.k);
             gState.money += reward;
-            L.orders.splice(i, 1); labOrdersFill();
+            L.orders.splice(i, 1); L.ordersDone = (L.ordersDone || 0) + 1; labOrdersFill();
             labSyncSel(); lab.hudSig = '';
             labFlash('订单完成：' + labName(o.k) + (o.n > 1 ? ' ×' + o.n : '') + '，得到 ' + reward);
             saveProgress();
@@ -439,7 +439,7 @@
             labSign(st.trash.name, st.trash.x, 1.9, st.trash.z, 1.8, 0.45);
             labSign(st.table.name, -11.4, 3.0, 0, 2.4, 0.6);
             labSign('水池', LAB_POOL.x, 1.5, LAB_POOL.z, 1.8, 0.45);
-            if (typeof slcAdd === 'function') slcAdd(labAddObj, -X + 1.6, 0, Z - 1.6, 0.8, 0.8);   // 睡觉的猫摆设（19-industry-sleepcat.js）
+            if (typeof slcAdd === 'function') slcAdd(labAddObj, -X + 1.6, 0, Z - 1.6, Math.random() * 6.28, 1.3);   // 位置固定：LB1 数显存资源，猫在不在视野里会让数变   // 睡觉的猫摆设（19-industry-sleepcat.js）
         }
         function labBuildPlayer() {
             let me = raceMakeBody(mySkinColor(0x42a5f5), 0, true, gState.acc, myFace());
@@ -537,6 +537,7 @@
             let t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') { if ((e.key || '') === 'Escape' && !e.repeat) { try { e.target.blur(); } catch (x) { } e.preventDefault(); labCloseAll(); } return; }   // 输入框里按 Esc：输入框和所有窗口一起关（作者 11-19）
             let k = (e.key || '').toLowerCase();
             if (lab.trashAsk) { if (!e.repeat && k === 'escape') labCloseAll(); e.preventDefault(); return; }   // 扔东西的确认开着：Esc 一次全关，确认算取消，别的键不管用
+            if (k === 'h' && !e.repeat && !e.ctrlKey && !e.metaKey && (!lab.panel || lab.panel === 'ach')) { if (lab.panel) labPanelClose(); else axPanel('lab'); return; }   // H 成就（19-industry-ach2.js）
             if (k === 'z' && (e.ctrlKey || e.metaKey) && !e.repeat) { e.preventDefault(); labUndoTrash(); return; }   // Ctrl+Z 撤销最近扔掉的
             if (k === 't' && e.shiftKey && !e.repeat) { if (typeof labPanelGrab === 'function') labPanelGrab(); return; }   // Shift+T 自取材料，设置里的开关没开就什么也不做（19-industry-grab.js）
             if (LAB_KEYMAP[k]) { lab.k[LAB_KEYMAP[k]] = true; e.preventDefault(); return; }
@@ -646,7 +647,12 @@
             labHoldTick(dt); labSyncSel();
             labGasTick(dt);
             labDecayTick(dt, Math.random);
-            if (typeof slcTick === 'function') slcTick(dt, lab.p, !!(lab.panel || lab.paused || document.getElementById('lab-panel')));
+            if (typeof axTick === 'function') axTick('lab', dt);
+            if (typeof egLab === 'function') egLab(dt);
+            if (typeof slcTick === 'function') slcTick(dt, lab.p, !!(lab.panel || lab.paused || document.getElementById('lab-panel')), {
+                calm: true, scratch: true, push: function (x, z) { lab.p.x = x; lab.p.z = z; },
+                ok: function (x, z) { return Math.abs(x) < LAB_ROOM.x - 0.8 && Math.abs(z) < LAB_ROOM.z - 0.8 && Math.hypot(x - LAB_POOL.x, z - LAB_POOL.z) > 2.5; }
+            });
             // 任务 166：粒子不再散在地上自动拼，labAssemble 不再调用，改成原子拼合台手动拼
             labReact(dt);
             labFill();
@@ -1854,7 +1860,7 @@
             d.innerHTML =
                 '<div id="lab-status" style="position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);padding:7px 12px;border-radius:8px;font-size:16px;font-weight:bold;line-height:1.5;"></div>' +
                 '<div style="position:absolute;right:8px;top:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:60vw;pointer-events:auto;">' +
-                '<button id="lab-btn-list" style="' + LAB_BTN + '" onclick="labBook(\'list\')">配方清单</button><button id="lab-btn-book" style="' + LAB_BTN + '" onclick="labBook(\'table\')">手册</button>' +
+                '<button id="lab-btn-list" style="' + LAB_BTN + '" onclick="labBook(\'list\')">配方清单</button><button id="lab-btn-book" style="' + LAB_BTN + '" onclick="labBook(\'table\')">手册</button><button id="lab-btn-ach" style="' + LAB_BTN + '" onclick="axPanel(\'lab\')">成就 H</button>' +
                 (labDebugOn() ? '<button id="lab-btn-dbg" style="' + LAB_BTN + 'background:#e65100;" onclick="labDbgPanel()">发材料</button>' : '') +
                 '<button id="lab-btn-exit" style="' + LAB_BTN + 'background:#d84315;font-size:18px;padding:10px 16px;" onclick="labExit()">返回大厅</button></div>' +
                 '<div id="lab-hint" style="position:absolute;left:50%;bottom:150px;transform:translateX(-50%);color:#fff;padding:4px 12px;font-size:20px;font-weight:bold;white-space:nowrap;text-align:center;line-height:1.3;' + LAB_OUTLINE + '"></div>' +

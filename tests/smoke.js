@@ -14672,6 +14672,80 @@ async function enterExit(tab, key) {
             report('IND258 荒野联机 W9c：改动每秒发一次、收到当场生效、取少的、新人拿整份', bad.length === 0, bad.join(' / '));
         }
 
+        if (want('IND259')) {
+            // IND259 荒野联机 W9d、W10：房主走了换人、动物跟房主、箱子床炉子设备同步、箱子里的东西按差值合、地上的东西同步
+            const bad = [];
+            let T = await openTab(chrome, url, { query: 'hcdebug=1' }); await T.eval(`${HIDE} true;`);
+            await T.eval(`indSlotStart('wild'); WLN.on = true; WLN.seed = null; true;`);
+            if (!(await until(T, `ind && !ind.loading && ind.wildMode && !!ind.wl`, 20000))) bad.push('进不去荒野');
+            else { try {
+                const J = async (e) => { try { return JSON.parse(await T.eval(`JSON.stringify(${e})`)); } catch (x) { throw new Error('J(' + e + '): ' + x.message); } };
+                await T.eval(`window.__S = []; wnSend = function (m) { window.__S.push(m); }; WLN.hello = true; WLN.host = false; WLN.hostId = '甲'; WLN.hostSeen = performance.now(); true;`);
+                // 家具
+                let r = await J(`(function(){ let B = ind.base, c0 = B.chests.length, b0 = ind.wl.beds.length, k0 = B.cookers.length, d0 = B.devs.length, dv = Object.keys(IND_DEVS).filter(function (k) { return k !== 'anchor' && k !== 'gen'; })[0], ck = Object.keys(IND_COOK)[0];
+                    wnOn({ type: 'WL_FUR', sender: '甲', f: [{ t: 'c', x: 30, z: 30, big: false, items: { wood: 5 } }, { t: 'b', x: 34, z: 30 }, { t: 'k', ty: ck, x: 38, z: 30 }, { t: 'd', ty: dv, x: 42, z: 30 }, { t: 'c', x: 30, z: 30 }] });
+                    return { c: B.chests.length - c0, b: ind.wl.beds.length - b0, k: B.cookers.length - k0, d: B.devs.length - d0, w: (wn2ChestAt(30, 30) || { items: {} }).items.wood }; })()`);
+                if (r.c !== 1 || r.b !== 1 || r.k !== 1 || r.d !== 1) bad.push('家具没多或重复了 ' + JSON.stringify(r));
+                if (r.w !== 5) bad.push('新箱子里的东西没带过来 ' + JSON.stringify(r));
+                // 箱子差值：收到加上去、不倒着发回去；自己放进去的发出去
+                let r2 = await J(`(function(){ window.__S.length = 0; wnOn({ type: 'WL_CHEST', sender: '甲', x: 30, z: 30, d: { wood: 3, stone: 2 } }); wn2Sync(false); let c = wn2ChestAt(30, 30), echo = window.__S.filter(function (m) { return m.type === 'WL_CHEST'; }).length;
+                    wnOn({ type: 'WL_CHEST', sender: '甲', x: 30, z: 30, d: { wood: -100 } }); let low = c.items.wood;
+                    window.__S.length = 0; c.items.gold = 4; wn2Sync(false); let mine = window.__S.filter(function (m) { return m.type === 'WL_CHEST'; });
+                    return { wood: c.items.wood, low: low, stone: c.items.stone, echo: echo, mine: mine.length && mine[0].d }; })()`);
+                if (r2.stone !== 2 || r2.echo !== 0) bad.push('箱子差值没加上或回传了 ' + JSON.stringify(r2));
+                if (r2.low !== undefined) bad.push('箱子里的东西减成负数了 ' + JSON.stringify(r2));
+                // 地上的东西
+                let r3 = await J(`(function(){ let n0 = ind.tripGround.length; wnOn({ type: 'WL_DROP', sender: '甲', a: [{ u: '甲:1', k: Object.keys(IND_ITEMS)[0], x: 5, z: 5 }, { u: '甲:1', k: Object.keys(IND_ITEMS)[0], x: 5, z: 5 }, { u: 'x', k: 'zzz', x: 1, z: 1 }], r: [] }); let a1 = ind.tripGround.length - n0;
+                    wnOn({ type: 'WL_DROP', sender: '甲', a: [], r: ['甲:1'] }); let a2 = ind.tripGround.length - n0;
+                    window.__S.length = 0; ind.tripGround.push({ k: Object.keys(IND_ITEMS)[0], x: 1, z: 1 }); wn2Sync(false); let sent = window.__S.filter(function (m) { return m.type === 'WL_DROP' && m.a.length; }).length;
+                    ind.tripGround.pop(); window.__S.length = 0; wn2Sync(false); let gone = window.__S.filter(function (m) { return m.type === 'WL_DROP' && m.r.length; }).length;
+                    return { a1: a1, a2: a2, sent: sent, gone: gone }; })()`);
+                if (r3.a1 !== 1 || r3.a2 !== 0 || r3.sent !== 1 || r3.gone !== 1) bad.push('地上的东西同步不对 ' + JSON.stringify(r3));
+                // 动物：房主发，别人照着走；房主自己发
+                let r4 = await J(`(function(){ let W = ind.wl; W.ca['8,8'] = [{ id: 5, k: 'rabbit', x: 0, z: 0, hp: 10, wk: '8,8' }]; ind.wild.push(W.ca['8,8'][0]); let a = W.ca['8,8'][0];
+                    wnOn({ type: 'WL_ANI', sender: '甲', a: [['8,8', 5, 6, 0, 1, 7], ['bad', 1], [1]] }); wn2FollowAnimals(1); let moved = a.x > 2, hp = a.hp;
+                    WLN.host = true; window.__S.length = 0; ind.p.x = 2; ind.p.z = 2; wn2SendAnimals(); let m = window.__S.filter(function (x) { return x.type === 'WL_ANI'; })[0]; WLN.host = false;
+                    ind.wild = ind.wild.filter(function (x) { return x !== a; }); delete W.ca['8,8'];
+                    return { moved: moved, hp: hp, sent: !!m && m.a.some(function (e) { return e[1] === 5; }) }; })()`);
+                if (!r4.moved || r4.hp !== 7 || !r4.sent) bad.push('动物没跟着房主 ' + JSON.stringify(r4));
+                // 换房主
+                let r5 = await J(`(function(){ let o = {}; WLN.peers = { 'c': { x: 0, z: 0, last: performance.now() } }; WLN.hostId = 'a'; WLN.host = false; WLN.seed = 5;
+                    gState.id = 'b'; wnOn({ type: 'WL_BYE', sender: 'a' }); o.b = WLN.host; o.bid = WLN.hostId;
+                    WLN.host = false; WLN.hostId = 'a'; gState.id = 'd'; WLN.peers = { 'c': { x: 0, z: 0, last: performance.now() } }; wnOn({ type: 'WL_BYE', sender: 'a' }); o.c = WLN.host; o.cid = WLN.hostId;
+                    gState.id = 'b'; WLN.host = true; wnOn({ type: 'WL_HOST', sender: 'c' }); o.d = WLN.host;
+                    WLN.host = true; wnOn({ type: 'WL_HOST', sender: 'a' }); o.e = WLN.host; return o; })()`);
+                if (!r5.b || r5.bid !== 'b') bad.push('甲走了乙没接房主 ' + JSON.stringify(r5));
+                if (r5.c || r5.cid !== 'c') bad.push('丙更靠前却被别人当了 ' + JSON.stringify(r5));
+                if (r5.d !== true) bad.push('id 大的 WL_HOST 不该让我退位 ' + JSON.stringify(r5));
+                if (r5.e !== false) bad.push('id 小的 WL_HOST 没让我退位 ' + JSON.stringify(r5));
+                // 拆除同步：别人拆了我这边也没了，我拆了发出去
+                let r6 = await J(`(function(){ let B = ind.base, o = {}; wnOn({ type: 'WL_FUR', sender: 'a', f: [], rm: [{ t: 'c', x: 30, z: 30 }, { t: 'b', x: 34, z: 30 }] }); o.c = !wn2ChestAt(30, 30); o.b = !ind.wl.beds.some(function (b) { return Math.hypot(b.x - 34, b.z - 30) < 0.3; });
+                    window.__S.length = 0; let ck = B.cookers.findIndex(function (c) { return Math.abs(c.x - 38) < 0.3; }); if (ck >= 0) B.cookers.splice(ck, 1); wn2Sync(false);
+                    let m = window.__S.filter(function (x) { return x.type === 'WL_FUR' && x.rm && x.rm.length; })[0]; o.sent = !!m && m.rm[0].t === 'k'; return o; })()`);
+                if (!r6.c || !r6.b || !r6.sent) bad.push('拆除没同步 ' + JSON.stringify(r6));
+                // 抢东西：房主先收到谁的算谁的，后到的被收回
+                let r7 = await J(`(function(){ let o = {}, it = Object.keys(IND_ITEMS).filter(function (k) { return IND_ITEMS[k] && !IND_ITEMS[k].dev; })[0]; WLN.host = true; window.__S.length = 0;
+                    wnOn({ type: 'WL_DROP', sender: 'a', a: [{ u: 'a:9', k: it, x: 3, z: 3 }], r: [] }); wnOn({ type: 'WL_DROP', sender: 'a', a: [], r: ['a:9'] });
+                    wnOn({ type: 'WL_DROP', sender: 'c', a: [], r: ['a:9'] }); let rv = window.__S.filter(function (x) { return x.type === 'WL_REVOKE'; });
+                    o.rv = rv.length === 1 && rv[0].to === 'c' && rv[0].k === it;
+                    ind.bag[it] = 2; wnOn({ type: 'WL_REVOKE', sender: 'a', to: gState.id, k: it }); o.bag = ind.bag[it]; wnOn({ type: 'WL_REVOKE', sender: 'a', to: 'zz', k: it }); o.bag2 = ind.bag[it]; WLN.host = false; return o; })()`);
+                if (!r7.rv) bad.push('后到的没被收回 ' + JSON.stringify(r7));
+                if (r7.bag !== 1 || r7.bag2 !== 1) bad.push('收回数量不对 ' + JSON.stringify(r7));
+                // 先后顺序：我（房主）已经捡走了、别人的消息才到，也要收回后到的；我不是房主就留着让房主判
+                let r8 = await J(`(function(){ let o = {}, it = Object.keys(IND_ITEMS).filter(function (k) { return IND_ITEMS[k] && !IND_ITEMS[k].dev; })[0], S = wn2S(); WLN.host = true; window.__S.length = 0;
+                    S.d['q:1'] = 1; S.k = S.k || {}; S.k['q:1'] = it; wnOn({ type: 'WL_DROP', sender: 'c', a: [], r: ['q:1'] });
+                    let rv = window.__S.filter(function (x) { return x.type === 'WL_REVOKE'; }); o.rv = rv.length === 1 && rv[0].to === 'c'; o.keep = !!S.d['q:1'];
+                    WLN.host = false; S.d['q:2'] = 1; wnOn({ type: 'WL_DROP', sender: 'a', a: [], r: ['q:2'] }); o.keep2 = !!S.d['q:2'];
+                    let W = ind.wl, G = { id: 4242, k: it, x: 0, z: 0 }; W.cg['7,7'] = [G]; window.__S.length = 0; WLN.host = true; wnOn({ type: 'WL_MOD', sender: 'c', n: [], a: [], h: [], g: [['7,7', 4242]] });
+                    o.g = window.__S.filter(function (x) { return x.type === 'WL_REVOKE'; }).length; delete W.cg['7,7']; WLN.host = false; return o; })()`);
+                if (!r8.rv || !r8.keep || !r8.keep2) bad.push('先捡走后才收到别人的，没判 ' + JSON.stringify(r8));
+                await T.eval(`wnOn({ type: 'WL_FUR', sender: '甲', f: 5 }); wnOn({ type: 'WL_CHEST', sender: '甲', x: 'a', d: 5 }); wnOn({ type: 'WL_DROP', sender: '甲', a: [null, 3], r: [4] }); wnOn({ type: 'WL_ANI', sender: '甲', a: 9 }); true;`);
+            } catch (e) { bad.push('异常 ' + e.message); } }
+            if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
+            await T.close();
+            report('IND259 荒野联机 W9d、W10：换房主、动物跟房主、家具箱子地上的东西同步', bad.length === 0, bad.join(' / '));
+        }
+
         if (want('IND236')) {
             // IND236 缩短通关时间第 1 批（作者 11-29）：烧制和炼的速度 ×2，电解槽一轮 20 秒改 10 秒；冒烟网址带 notut=1 时默认关，旧检查不动
             const bad = [];
@@ -16180,7 +16254,8 @@ async function enterExit(tab, key) {
                 t = t.replace(/<[^>]*>/g, ''); const l2 = t.lastIndexOf('<'); if (l2 >= 0 && t.indexOf('>', l2) < 0 && /["= ]/.test(t.slice(l2))) t = t.slice(0, l2);
                 return t;
             };
-            const txHit = (s) => { const t = txVisible(s); return /[（）【】]/.test(t) || (TX_CJK.test(t) && TX_BR.test(t)); };
+            const txHit = (s) => { const t = txVisible(s).replace('我是猫（牛）顿！', '');   // 作者 12-26 点名要的成就名，例外（等作者回话）
+                 return /[（）【】]/.test(t) || (TX_CJK.test(t) && TX_BR.test(t)); };
 
             const self = txScan("let a = '提示（x）'; // 注释（x）\nlet r = /（/; let b = `你好${f(1)}（`; let c = '<a onclick=\"f(1)\">好</a>'; let d = '没括号';").map((x) => x.s).filter(txHit);
             if (self.length !== 2) bad.push('检测自测不对 ' + JSON.stringify(self));
@@ -16922,6 +16997,86 @@ async function enterExit(tab, key) {
             if (M.errors.length) bad.push(M.errors.slice(0, 2).join(' / '));
             await M.close();
             report('IND218 触屏按钮齐全：键盘每个动作都有按钮，真实触屏点得动，跑点一下开关，右键能按住，对着东西左键动作亮', bad.length === 0, bad.slice(0, 8).join(' / '));
+        }
+
+        if (want('IND231')) {
+            // IND231 实验室和荒野的成就（作者 12-26：每个模式 10 到 20 个）：数量对、id 不重复、名字说明没括号、图案都画得出、荒野存档只留认得的
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' });
+            try {
+                const r = JSON.parse(await T.eval(`JSON.stringify((function(){ let o = { n: {}, dup: [], br: [], noglyph: [], fix: null };
+                    let seen = {}; ['lab', 'wild'].forEach(function (m) { o.n[m] = AX[m].length; AX[m].forEach(function (a) { if (seen[a.id]) o.dup.push(a.id); seen[a.id] = 1; if (/[()（）\\[\\]【】]/.test(a.name.split('（牛）').join('') + a.desc)) o.br.push(a.id); if (!AX_GL[a.g] || a.desc.length > 30) o.noglych = 1, o.noglyph.push(a.id); if (!a.name || a.name.length > 8) o.br.push('名字太长 ' + a.id); }); });
+                    let b = { achW: { w_pick: 1, zzz: 1, l_o1: 1 } }; axFixBase(b); o.fix = Object.keys(b.achW); return o; })())`));
+                if (r.n.lab < 10 || r.n.lab > 20) bad.push('实验室成就数 ' + r.n.lab);
+                if (r.n.wild < 10 || r.n.wild > 20) bad.push('荒野成就数 ' + r.n.wild);
+                if (r.dup.length) bad.push('id 重复 ' + r.dup);
+                if (r.br.length) bad.push('名字说明有括号或太长 ' + r.br);
+                if (r.noglyph.length) bad.push('图案缺或说明超过 30 字 ' + r.noglyph);
+                if (JSON.stringify(r.fix) !== '["w_pick"]') bad.push('荒野存档读档该只留荒野认得的 ' + JSON.stringify(r.fix));
+            } finally { await T.close(); }
+            report('IND231 实验室和荒野成就：10 到 20 个、id 不重复、没括号、图案画得出、荒野存档只留认得的', bad.length === 0, bad.join('；'));
+        }
+
+        if (want('IND232')) {
+            // IND232 Code2 的彩蛋：连吃 7 个冒"撑了"、同一个小游戏连开 6 次再换第 7 个会提示、不影响别的数值
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' });
+            try {
+                if (!(await indTouchEnter(T))) bad.push('进不去');
+                else {
+                    const r = JSON.parse(await T.eval(`JSON.stringify((function(){ let seen = [], o = indFlash; indFlash = function (t) { seen.push(t); return o.apply(this, arguments); };
+                        let hp0 = ind.base.surv.hp; for (let i = 0; i < 6; i++) egEat(); let six = seen.length; egEat(); indFlash = o;
+                        for (let i = 0; i < 6; i++) egMini('x'); egMini('y'); let miniOk = EG.miniLast === 'y' && EG.miniN === 1; for (let i = 0; i < 3; i++) egMini('z');
+                        return { six: six, seven: seen.indexOf('撑了') >= 0, miniOk: miniOk, hp: ind.base.surv.hp === hp0 }; })())`));
+                    if (r.six !== 0) bad.push('吃 6 个就冒字了');
+                    if (!r.seven) bad.push('连吃 7 个没冒"撑了"');
+                    if (!r.miniOk) bad.push('小游戏换口味的计数不对');
+                    if (!r.hp) bad.push('彩蛋不该动血量');
+                }
+            } finally { await T.close(); }
+            report('IND232 彩蛋：连吃 7 个冒撑了、不影响数值、小游戏连开 6 次再换会提示', bad.length === 0, bad.join('；'));
+        }
+
+        if (want('IND230')) {
+            // IND230 睡觉的猫（作者 12-26）：站在猫旁边停半秒才出摸摸按钮，一动就收；按钮不跟任何按钮、HUD 叠；离猫远的时候 E 还是开背包；跳到猫身上被往外推、不扣血
+            const bad = [];
+            for (const mobile of [false, true]) {
+                const M = await openTab(chrome, url, mobile ? { mobile: true, query: 'hcdebug=1' } : { query: 'hcdebug=1' });
+                try {
+                    if (!(await indTouchEnter(M))) { bad.push((mobile ? '触屏' : '电脑') + '进不去'); continue; }
+                    const J = async (e) => JSON.parse(await M.eval(`JSON.stringify(${e})`));
+                    await M.eval(`indTeleport(SLC.list[0].x + 1.6, SLC.list[0].z + 0.9); camera.rotation.y = Math.PI / 2; true;`);
+                    await W(150);
+                    const early = await J(`(function(){ let h = document.getElementById('slc-hint'); return !h || h.style.display === 'none'; })()`);
+                    if (!early) bad.push((mobile ? '触屏' : '电脑') + '刚站住就出了按钮，应该停半秒才出');
+                    if (!(await until(M, `(function(){ let h = document.getElementById('slc-hint'); return !!h && h.style.display === 'block'; })()`, 4000))) { bad.push((mobile ? '触屏' : '电脑') + '站着不动半秒后没出摸摸按钮'); continue; }
+                    const ov = await J(`(function(){ let h = document.getElementById('slc-hint'), r = h.getBoundingClientRect(), hit = [];
+                        document.querySelectorAll('button, #ind-hud > div, #ind-hud > span, #ind-hud input').forEach(function (e) { if (e === h || !e.offsetParent) return; let q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return; if (r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top) hit.push((e.id || e.textContent || e.tagName).slice(0, 14)); });
+                        return { hit: hit, r: [r.left, r.top, r.width, r.height].map(Math.round), vw: innerWidth, vh: innerHeight }; })()`);
+                    if (ov.hit.length) bad.push((mobile ? '触屏' : '电脑') + '摸摸按钮压在别的按钮上 ' + JSON.stringify(ov));
+                    if (ov.r[0] < 0 || ov.r[1] < 0 || ov.r[0] + ov.r[2] > ov.vw || ov.r[1] + ov.r[3] > ov.vh) bad.push((mobile ? '触屏' : '电脑') + '摸摸按钮跑出屏幕 ' + JSON.stringify(ov));
+                    await M.eval(`ind.p.x += 0.5; true;`); await W(200);
+                    if (await J(`document.getElementById('slc-hint').style.display !== 'none'`)) bad.push((mobile ? '触屏' : '电脑') + '一动按钮没收起');
+                    if (!mobile) {
+                        await M.eval(`indTeleport(5, 5); true;`); await W(1000);
+                        await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'e', code: 'KeyE', text: 'e' }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE' }); await W(200);
+                        if ((await M.eval(`ind.panel`)) !== 'bag') bad.push('离猫远的时候 E 应该开背包 ' + (await M.eval(`ind.panel`)));
+                        await M.eval(`indPanelClose(); indTeleport(SLC.list[0].x + 1.6, SLC.list[0].z + 0.9); true;`);
+                        await until(M, `!!SLC.near`, 4000);
+                        await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'e', code: 'KeyE', text: 'e' }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE' }); await W(200);
+                        if ((await M.eval(`ind.panel`)) !== 'bag' || (await M.eval(`SLC.list[0].petT > 0`))) bad.push('靠近猫时 E 也应该只开背包、不摸猫');
+                        await M.eval(`indPanelClose(); true;`); await until(M, `!!SLC.near`, 4000);   // 面板开着时按钮收起，关了停半秒又出
+                        await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' }); await W(200);
+                        if (!(await M.eval(`SLC.list.some(function (c) { return c.petT > 0; })`))) bad.push('按钮亮着时按回车应该摸猫');
+                        const cat0 = await J(`({ x: SLC.list[0].x + 0.2, z: SLC.list[0].z + 0.3 })`);
+                        await M.eval(`indPanelClose(); indTeleport(SLC.list[0].x + 0.2, SLC.list[0].z + 0.3); ind.p.y = 0.6; ind.p.vy = -1; true;`); await W(700);
+                        const pu = await J(`({ x: ind.p.x, z: ind.p.z, hp: ind.base.surv.hp })`);
+                        if (Math.hypot(pu.x - cat0.x, pu.z - cat0.z) < 0.8) bad.push('跳到猫身上没被推开 ' + JSON.stringify(pu));
+                        if (pu.hp < 100) bad.push('被挠不该扣血 ' + pu.hp);
+                    }
+                } finally { await M.close(); }
+            }
+            report('IND230 睡觉的猫：停半秒才出摸摸按钮、不叠别的按钮、一动就收、E 永远开背包、回车摸猫、跳上去被往外推不扣血', bad.length === 0, bad.join('；'));
         }
 
         if (want('IND216')) {

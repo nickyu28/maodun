@@ -1372,7 +1372,8 @@
             indSyncFurn();   // 家具马上画出来（不等第一帧），进出时物体数每次一样
             ind.pdMesh = null; pdSync(); hmSync();   // 自己挖的水池也马上画（19-industry-pond.js）；石墙石地板（19-industry-home.js）
             ind.animalMesh = indModelBatch(120, indAnimalGeo);
-            slcAdd(indAdd, -27, 0, 19, 0.7, 1); slcAdd(indAdd, 27.5, 0, -6, -2.2, 1);   // 睡觉的猫（19-industry-sleepcat.js）
+            { let sp = [[-27, 19.6], [-12, 20.5], [0, 20.5], [12, 20.5], [27.5, 19.5], [27.5, -6], [27.5, 4], [3, -8], [-3, 10], [10, -8]].sort(function () { return Math.random() - 0.5; });   // 每次进基地位置随机
+                for (let q = 0, put = 0; q < sp.length && put < 2; q++) { if (put && Math.hypot(sp[q][0] - sp[0][0], sp[q][1] - sp[0][1]) < 15) continue; slcAdd(indAdd, sp[q][0], 0, sp[q][1], Math.random() * 6.28, 1.6); put++; } }   // 睡觉的猫（19-industry-sleepcat.js）
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             ind.devMesh = indModelBatch(IND_DEV_CAP, indDeviceGeo); ind.devDirty = true;
             ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;
@@ -1498,11 +1499,12 @@
             ind.nodeDirty = true;
             if (!M.moon) {   // 睡觉的猫摆设（19-industry-sleepcat.js）：出生点旁边两只，用 Math.random，不动地图的随机序列
                 let sp1 = M.spawn || { x: 0, z: -4 }, put = 0;
-                for (let t = 0; t < 40 && put < 2; t++) {
-                    let a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 8, px = sp1.x + Math.cos(a) * d, pz = sp1.z + Math.sin(a) * d, ph = indHeight(M, px, pz);
+                for (let t = 0; t < 120 && put < 2; t++) {
+                    let a = Math.random() * Math.PI * 2, d = 9 + Math.random() * 6, px = sp1.x + Math.cos(a) * d, pz = sp1.z + Math.sin(a) * d, ph = indHeight(M, px, pz);
+                    if (pz - sp1.z > -6 || Math.abs(px - sp1.x) < 0.25 * Math.abs(pz - sp1.z) || Math.abs(px - sp1.x) > 0.6 * Math.abs(pz - sp1.z)) continue;   // 摆在前面偏左偏右一点：不被玩家挡住，也在画面里
                     if (ph < IND_WATER_Y + 0.6 || ph > 3 + (M.wild ? 30 : 0)) continue;
                     if (Math.min(indHeight(M, px + 1, pz), indHeight(M, px - 1, pz), indHeight(M, px, pz + 1), indHeight(M, px, pz - 1)) < IND_WATER_Y + 0.4) continue;
-                    slcAdd(indAdd, px, ph + 0.15, pz, Math.random() * 6.28, 1); put++;
+                    slcAdd(indAdd, px, ph + 0.15, pz, Math.random() * 6.28, 1.6); put++;
                 }
             }
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
@@ -1619,7 +1621,20 @@
             return true;
         }
         function indTick(dt) {
-            slcTick(dt, ind.p, !!(ind.panel || ind.paused || ind.dead));   // 睡觉的猫（19-industry-sleepcat.js）
+            if (ind.wildMode) axTick('wild', dt);
+            egTick(dt);
+            slcTick(dt, ind.p, !!(ind.panel || ind.paused || ind.dead), {   // 睡觉的猫（19-industry-sleepcat.js）
+                calm: !(ind.redT > 0.05) && !(ind.mobs || []).some(function (m) { return !m.child && !m.dead && Math.hypot(m.x - ind.p.x, m.z - ind.p.z) < 14; }),   // 被打、旁边有怪的时候不出
+                scratch: true,
+                push: function (x, z) { ind.p.x = x; ind.p.z = z; },
+                ok: function (x, z, pp) {   // 推出去的地方得是平地：不是水、岩浆、墙、家具
+                    try {
+                        if (lvDist(x, z) < 2) return false;
+                        if (ind.where === 'base') return indMeFree(x, z) && !indWallBlocked(pp.x, pp.z, x, z);
+                        let h = indHeight(ind.map, x, z); return h > IND_WATER_Y + 0.3 && Math.abs(h - pp.y) < 1.2 && !indWallBlocked(pp.x, pp.z, x, z);
+                    } catch (e) { return false; }
+                }
+            });
             if (ind.paused) return;
             if (ind.dead) return;   // 死亡画面：游戏暂停，点"回基地"才继续
             ind.t += dt;
@@ -2152,7 +2167,7 @@
             if (k === 'cactus' && indHard() && indHurt(60, 'thorn', '生吃了带刺的仙人掌')) return true;
             if (e.f) S.food = Math.max(0, Math.min(100, S.food + e.f));
             if (e.cure && ind.wildMode) wlCure();   // 荒野：蒿草治伤口和发烧（19-industry-wild.js）
-            achEat(k); mbAte(k);
+            achEat(k); mbAte(k); egEat();
             if (e.w) { S.water = Math.max(0, Math.min(100, S.water + e.w)); if (e.w > 0 && !e.hot && S.temp > 38) S.temp = Math.max(37, S.temp - 0.5); }
             if (e.back) indGive(e.back, 1);
             let warm = false;
@@ -4072,7 +4087,7 @@
             if (k === 't' && e.shiftKey && !e.ctrlKey && !e.metaKey) { if (typeof indPanelGrab === 'function') indPanelGrab(); return; }   // Shift+T 自取材料，设置里的开关没开就什么也不做（19-industry-grab.js）
             if (k === 'c' && !e.ctrlKey && !e.metaKey && (!ind.panel || ind.panel === 'book')) { if (ind.panel) indPanelClose(); else indPanelBook(''); return; }   // 任务 126：C 配方查询，只能看，不能合成
             if (k === 't' && !e.shiftKey && !e.ctrlKey && !e.metaKey && (!ind.panel || ind.panel === 'elems')) { if (ind.panel) indPanelClose(); else indPanelElems(); return; }   // T 元素表
-            if (k === 'h' && !e.ctrlKey && !e.metaKey && (!ind.panel || ind.panel === 'ach')) { if (ind.panel) indPanelClose(); else achPanel(); return; }   // H 成就
+            if (k === 'h' && !e.ctrlKey && !e.metaKey && (!ind.panel || ind.panel === 'ach' || ind.panel === 'achw')) { if (ind.panel) indPanelClose(); else if (ind.wildMode) axPanel('wild'); else achPanel(); return; }   // H 成就
             if (k === 'j' && !ind.panel) { srToggleAim(); return; }   // 任务 152：切并联串联
             if (k === 'v' && !ind.panel) { ckKick(); return; }   // 踹炉子（硬核）
             if (k === 'q' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); indTrashHand(); return; }   // Ctrl+Q：销毁手上那一格（5 秒能撤销）
@@ -4138,7 +4153,7 @@
             d.innerHTML =
                 '<div style="position:absolute;left:8px;top:8px;"><div id="ind-status" style="background:rgba(255,255,255,.92);padding:7px 12px;border-radius:8px;font-size:14px;font-weight:bold;line-height:1.55;"></div>' +
                 '<div id="ind-wear" style="margin-top:4px;background:rgba(255,255,255,.92);padding:4px 10px;border-radius:8px;font-size:13px;pointer-events:auto;"></div></div>' +
-                '<div id="ind-toprow" style="position:absolute;right:8px;top:8px;pointer-events:auto;transform-origin:100% 0;"><button id="ind-btn-book" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="indPanelBook(\'\')">配方　C</button><button id="ind-btn-bag" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="if (ind && !ind.paused) { if (ind.panel === \'bag\') indPanelClose(); else indPanelBag(); }">背包</button><button id="ind-btn-up" style="' + IND_BTN + 'background:#e65100;font-size:16px;padding:10px 14px;display:none;" onclick="indAskHard()">升级成硬核</button><button id="ind-btn-map" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="if (ind && !ind.paused) wdMapToggle()">地图</button><button id="ind-btn-speed" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="spCycle()">倍速 ×1　Z</button><button id="ind-btn-elems" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="indPanelElems()">元素表　T</button><button id="ind-btn-prog" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="rkProgToggle()">进度　Tab</button><button id="ind-btn-ach" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="achPanel()">成就　H</button><button id="ind-btn-undo" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;opacity:.45;" onclick="if (ind && !ind.paused) { if (ind.undo && Date.now() < ind.undo.until) indUndo(); else indUndoStep(); }">撤销　Ctrl+Z</button><button id="ind-btn-pause" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="indPause()">暂停</button><button id="ind-btn-exit" style="' + IND_BTN + 'background:#d84315;font-size:18px;padding:10px 16px;" onclick="indExit()">返回大厅</button></div>' +
+                '<div id="ind-toprow" style="position:absolute;right:8px;top:8px;pointer-events:auto;transform-origin:100% 0;"><button id="ind-btn-book" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="indPanelBook(\'\')">配方　C</button><button id="ind-btn-bag" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="if (ind && !ind.paused) { if (ind.panel === \'bag\') indPanelClose(); else indPanelBag(); }">背包</button><button id="ind-btn-up" style="' + IND_BTN + 'background:#e65100;font-size:16px;padding:10px 14px;display:none;" onclick="indAskHard()">升级成硬核</button><button id="ind-btn-map" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="if (ind && !ind.paused) wdMapToggle()">地图</button><button id="ind-btn-speed" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="spCycle()">倍速 ×1　Z</button><button id="ind-btn-elems" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="indPanelElems()">元素表　T</button><button id="ind-btn-prog" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="rkProgToggle()">进度　Tab</button><button id="ind-btn-ach" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="ind.wildMode ? axPanel(\'wild\') : achPanel()">成就　H</button><button id="ind-btn-undo" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;opacity:.45;" onclick="if (ind && !ind.paused) { if (ind.undo && Date.now() < ind.undo.until) indUndo(); else indUndoStep(); }">撤销　Ctrl+Z</button><button id="ind-btn-pause" style="' + IND_BTN + 'font-size:16px;padding:10px 14px;" onclick="indPause()">暂停</button><button id="ind-btn-exit" style="' + IND_BTN + 'background:#d84315;font-size:18px;padding:10px 16px;" onclick="indExit()">返回大厅</button></div>' +
                 '<div id="ind-hint" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);max-width:70vw;color:#fff;padding:3px 12px;font-size:15px;line-height:1.35;white-space:nowrap;text-align:center;text-shadow:0 0 4px #000,0 0 4px #000;background:rgba(0,0,0,.28);border-radius:8px;pointer-events:none;z-index:6;"></div>' +
                 '<div id="ind-cross" style="position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.7);pointer-events:none;z-index:6;"></div>' +
                 '<div style="position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;"></div>' +
