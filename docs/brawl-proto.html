@@ -514,10 +514,19 @@ function throwBomb(a){const tg=nearest(a,12);let tx=a.p.x+Math.sin(a.face)*8,tz=
 const EGG=[];let lastIn=performance.now(),eggZ=0;
 function eggSay(a,t,col,dur,fixed){const sp=txtSprite(t,col);sp.scale.set(2.4,.9,1);S.add(sp);const P=a.p.clone();EGG.push({sp,a:fixed?null:a,P,t:0,d:dur})}
 function eggTick(dt){
-  if(phase==='fight'&&A[0]&&A[0].alive&&performance.now()-lastIn>67000){eggZ-=dt;if(eggZ<=0){eggZ=1.4;eggSay(A[0],'z','#cfe3ff',1.4)}}else eggZ=0;
+  if(phase==='fight'&&A[0]&&A[0].alive&&performance.now()-lastIn>6700){eggZ-=dt;if(eggZ<=0){eggZ=1.4;eggSay(A[0],'z','#cfe3ff',1.4)}}else eggZ=0;
   for(let i=EGG.length-1;i>=0;i--){const e=EGG[i];e.t+=dt;const P=e.a?e.a.p:e.P;e.sp.position.set(P.x+(e.a?Math.sin(e.t*2)*.3:0),P.y+3.2+e.t*.6,P.z);e.sp.material.opacity=Math.max(0,1-Math.max(0,e.t-e.d*.6)/(e.d*.4));e.sp.material.transparent=true;
     if(e.t>=e.d||(e.a&&!e.a.alive)){S.remove(e.sp);e.sp.material.map.dispose();e.sp.material.dispose();EGG.splice(i,1)}}}
-['keydown','pointerdown','touchstart'].forEach(k=>addEventListener(k,()=>{lastIn=performance.now()},{passive:true}));
+let AC=null;
+['keydown','pointerdown','touchstart'].forEach(k=>addEventListener(k,()=>{lastIn=performance.now();if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}else if(AC.state==='suspended')AC.resume()},{passive:true}));
+// 喵：一声约 0.5 秒，音高先升后落，过一个共鸣滤波
+function meowAt(t0,len){if(!AC)return;const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';f.type='bandpass';f.Q.value=4;
+  const L=.5*len;o.frequency.setValueAtTime(520,t0);o.frequency.linearRampToValueAtTime(880,t0+.18);o.frequency.linearRampToValueAtTime(600,t0+.5);
+  f.frequency.setValueAtTime(900,t0);f.frequency.linearRampToValueAtTime(1800,t0+.2);f.frequency.linearRampToValueAtTime(1100,t0+.5);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.35,t0+.04);g.gain.setValueAtTime(.35,t0+Math.max(.05,L-.08));g.gain.linearRampToValueAtTime(0,t0+L);
+  o.connect(f);f.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+L+.02)}
+// 喵 6.7 次：6 声整的，第 7 声只叫七成
+function meow67(){if(!AC)return;const t=AC.currentTime+.05;for(let i=0;i<7;i++)meowAt(t+i*.58,i<6?1:.7)}
 function say(a,s){if(a===A[0])feed('你'+s);}
 // events
 const EVS=[['low','低重力'],['wind','刮大风'],['ice','地面结冰'],['rain','道具雨'],['big','大猫时间'],['meteor','陨石雨'],['dark','停电'],['flip','反着走'],['crumble','台子塌']];
@@ -651,7 +660,7 @@ function loseLife(a,by){
   if(by&&by!==a)feed(by.name==='你'?'把 '+a.name+' 打飞了':a.name==='你'?'被 '+by.name+' 打飞了':by.name+' 把 '+a.name+' 打飞了');
   else feed(a===A[0]?'你掉下去了':a.name+' 自己掉下去了');
   a.last=null;
-  if(a===A[0]&&Math.random()<1/67)eggSay(a,'我会回来的','#ffd36b',2.6,1);
+  if(a===A[0]&&Math.random()<1/6.7){eggSay(a,'我会回来的','#ffd36b',2.6,1);meow67()}
   a.alive=false;a.m.g.visible=false;a.m.sh.visible=false;ult5Clean(a);a.ult=0;a.flurry=0;
   if(a.lives>0){a.rspT=2.4;const sp=safeSpot(a);a.spP=sp;a.p.set(sp[0],sp[1]+5,sp[2]);a.v.set(0,0,0);
     if(!a.beam){a.beam=new THREE.Mesh(pillarGeo,new THREE.MeshBasicMaterial({color:a.col,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));S.add(a.beam)}
