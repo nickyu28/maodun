@@ -3,16 +3,22 @@
         function egSfx(f, len, peak, ty) { try { if (typeof sfxPlay === 'function') sfxPlay(f, len, peak, ty || 'triangle'); } catch (e) { } }
         // 小特效：贴图精灵，跟着一个相对头顶的位置飘一会儿然后消失
         EG.fx = [];
+        EG.tex = {};
         function egTex(kind, text) {
+            let ck = kind + '|' + text; if (EG.tex[ck]) return EG.tex[ck];
             let cv = document.createElement('canvas'); cv.width = cv.height = 96; let c = cv.getContext('2d');
-            if (kind === 'bubble') {   // 气泡里写字
-                c.fillStyle = '#fff'; c.strokeStyle = '#555'; c.lineWidth = 4; c.beginPath(); c.moveTo(14, 8); c.lineTo(82, 8); c.quadraticCurveTo(90, 8, 90, 16); c.lineTo(90, 52); c.quadraticCurveTo(90, 60, 82, 60); c.lineTo(58, 60); c.lineTo(46, 80); c.lineTo(42, 60); c.lineTo(14, 60); c.quadraticCurveTo(6, 60, 6, 52); c.lineTo(6, 16); c.quadraticCurveTo(6, 8, 14, 8); c.fill(); c.stroke();
-                c.fillStyle = '#222'; c.font = 'bold 56px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 48, 36);
+            if (kind === 'bubble') {   // 圆气泡，尾巴朝左下指向嘴，里面写字
+                c.fillStyle = '#fff'; c.strokeStyle = '#444'; c.lineWidth = 5; c.beginPath(); c.ellipse(52, 38, 40, 30, 0, 0, 7); c.fill(); c.stroke();
+                c.beginPath(); c.moveTo(30, 58); c.lineTo(12, 86); c.lineTo(48, 66); c.closePath(); c.fill(); c.stroke();
+                c.fillStyle = '#fff'; c.fillRect(30, 56, 20, 8);
+                c.fillStyle = '#222'; c.font = 'bold 34px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 52, 40);
             } else if (kind === 'curl') {   // 小卷
                 c.strokeStyle = text || '#8d6e63'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath();
                 for (let a = 0; a < Math.PI * 5; a += 0.2) { let r = 4 + a * 3.4; let x = 48 + Math.cos(a) * r, y = 48 + Math.sin(a) * r; if (a === 0) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke();
             } else if (kind === 'star') {
                 c.fillStyle = '#ffd740'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 10; i++) { let r = i % 2 ? 14 : 34, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); } c.closePath(); c.stroke(); c.fill();
+            } else if (kind === 'ring') {
+                let g = c.createRadialGradient(48, 48, 10, 48, 48, 46); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.7, 'rgba(255,245,160,.85)'); g.addColorStop(.85, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96);
             } else if (kind === 'steam') {
                 let g = c.createRadialGradient(48, 48, 2, 48, 48, 40); g.addColorStop(0, 'rgba(255,214,170,.8)'); g.addColorStop(.6, 'rgba(255,170,110,.4)'); g.addColorStop(1, 'rgba(255,150,90,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96);
             } else if (kind === 'puff') {
@@ -20,7 +26,7 @@
             } else {   // 大字
                 c.fillStyle = '#ffeb3b'; c.strokeStyle = '#b71c1c'; c.lineWidth = 8; c.font = 'bold 60px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(text, 48, 50); c.fillText(text, 48, 50);
             }
-            return new THREE.CanvasTexture(cv);
+            return (EG.tex[ck] = new THREE.CanvasTexture(cv));
         }
         function egFx(kind, text, o) {   // o: { x, y, z（相对头顶）, vx, vy, vz, size, life, grow }
             let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: egTex(kind, text), transparent: true, depthTest: false })); sp.renderOrder = 6;
@@ -28,9 +34,9 @@
         }
         function egFxTick(dt) {
             EG.fx = EG.fx.filter(function (f) {
-                f.t += dt; let o = f.o; if (f.t >= o.life || !ind || !ind.p) { scene.remove(f.s); if (f.s.material.map) f.s.material.map.dispose(); f.s.material.dispose(); return false; }
+                f.t += dt; let o = f.o; if (f.t >= o.life || (!o.abs && (!ind || !ind.p))) { scene.remove(f.s); f.s.material.dispose(); return false; }
                 let sz = o.size * (1 + o.grow * f.t); f.s.scale.set(sz, sz, 1);
-                f.s.position.set(ind.p.x + o.x + o.vx * f.t, ind.p.y + 2.3 + o.y + o.vy * f.t, ind.p.z + o.z + o.vz * f.t);
+                if (o.abs) f.s.position.set(o.x + o.vx * f.t, o.y + o.vy * f.t, o.z + o.vz * f.t); else f.s.position.set(ind.p.x + o.x + o.vx * f.t, ind.p.y + 2.3 + o.y + o.vy * f.t, ind.p.z + o.z + o.vz * f.t);
                 f.s.material.opacity = Math.min(1, (o.life - f.t) * 2.5, f.t * 6 + 0.3); return true;
             });
         }
@@ -38,14 +44,14 @@
         function egWool(on) {
             if (EG.wool) { if (EG.wool.parent) EG.wool.parent.remove(EG.wool); EG.wool.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); EG.wool = null; }
             if (!on || !ind || !ind.me) return;
-            let g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0x3f9bf0 }), sp = [[5.4, 3, 0], [5.4, 6, 1.5], [5.4, 4.5, -2.5], [-5.4, 3, 1], [-5.4, 6, -1.5], [-5.4, 4.5, 2.5], [0, 7.2, -5.4], [2.5, 4, -5.4], [-2.5, 5.5, -5.4], [0, 2.5, -5.4], [0, 7.4, 5.4], [3, 3, 5.4]];
-            sp.forEach(function (q) { for (let i = 0; i < 5; i++) { let m = new THREE.Mesh(new THREE.SphereGeometry(0.85 + (i % 2) * 0.25, 8, 6), mat); m.position.set(q[0] + Math.cos(i * 1.3) * 1.1, q[1] + Math.sin(i * 2.1) * 1.1, q[2] + Math.sin(i * 1.7) * 0.9); g.add(m); } });
+            let g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0x5d3a1f }), sp = [[0, 13.2, 0], [-2.4, 12.6, 0.5], [2.4, 12.6, 0.5], [-4.6, 11.2, 0], [4.6, 11.2, 0], [-5.4, 6, 0], [5.4, 6, 0], [-5.4, 3, 1], [5.4, 3, 1], [0, 7.2, -5.4], [2.5, 4, -5.4], [-2.5, 5.5, -5.4]];
+            sp.forEach(function (q) { for (let i = 0; i < 3; i++) { let m = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.4, 6, 12), mat); m.position.set(q[0] + Math.cos(i * 2.1) * 0.9, q[1] + Math.sin(i * 2.7) * 0.8, q[2] + Math.sin(i * 1.7) * 0.7); m.rotation.set(i * 1.3 + q[0], i * 0.9, i * 2.1); g.add(m); } });
             ind.me.add(g); EG.wool = g;
         }
         // 1 吃撑了：一口气（90 秒内）吃到第 7 个，打个嗝，冒"撑了"
         function egEat() {
             let t = performance.now() / 1000; EG.eat = EG.eat.filter(function (x) { return t - x < 90; }); EG.eat.push(t);
-            if (EG.eat.length >= 7 && t - EG.eatAt > 120) { EG.eatAt = t; EG.eat = []; indFlash('撑了'); try { indAch('e_full'); } catch (e) { } egSfx([150, 95], 0.45, 0.07, 'sawtooth'); ind.egBelch = 0.9; egFx('bubble', '嗝', { vy: 0.15, size: 1.5, life: 1.8, y: 0.2 }); for (let i = 0; i < 4; i++) egFx('puff', '', { x: 0.3 + i * 0.15, y: -0.9 + i * 0.1, vx: 0.5, vy: 0.2, size: 0.5 + i * 0.15, life: 1.0, grow: 0.8 }); }
+            if (EG.eat.length >= 7 && t - EG.eatAt > 120) { EG.eatAt = t; EG.eat = []; indFlash('撑了'); try { indAch('e_full'); } catch (e) { } egSfx([150, 95], 0.45, 0.07, 'sawtooth'); ind.egBelch = 0.9; egFx('bubble', '嗝！', { x: 0.7, vy: 0.12, size: 1.7, life: 2.8, y: 0.3 }); for (let i = 0; i < 4; i++) egFx('puff', '', { x: 0.3 + i * 0.15, y: -0.9 + i * 0.1, vx: 0.5, vy: 0.2, size: 0.5 + i * 0.15, life: 1.0, grow: 0.8 }); }
         }
         // 2 对着熔炉站 67 秒：猫毛变卷，过 15 秒恢复；3 实验室：6 个一样的设备再加一个别的，闪一下；4 荒野苹果
         function egTick(dt) {
@@ -55,7 +61,7 @@
             EG.hot = hot ? EG.hot + dt : 0;
             if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); try { indAch('e_curl'); } catch (e) { } EG.curlAt = 0; egWool(true); }
             if (EG.frizz > 0) {
-                EG.frizz -= dt; EG.curlAt -= dt; if (EG.curlAt <= 0 && EG.frizz > 1) { EG.curlAt = 0.55; for (let i = 0; i < 2; i++) egFx('star', '', { x: (Math.random() - 0.5) * 1.1, y: -1.2, vy: 0.8 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.3, size: 0.14, life: 1.2, tint: 1 }); egFx('steam', '', { x: (Math.random() - 0.5) * 0.8, y: -1.4, z: (Math.random() - 0.5) * 0.4, vy: 0.9, vx: (Math.random() - 0.5) * 0.2, size: 0.5, grow: 0.6, life: 1.6 }); } if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) { ind.me.scale.setScalar(0.2); egWool(false); } }
+                EG.frizz -= dt; EG.curlAt -= dt; if (EG.curlAt <= 0 && EG.frizz > 1) { EG.curlAt = 0.55; for (let i = 0; i < 2; i++) egFx('star', '', { x: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.5), y: 0.1, vy: 0.8 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.3, size: 0.14, life: 1.2, tint: 1 }); egFx('steam', '', { x: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.3), y: 0.3, z: (Math.random() - 0.5) * 0.4, vy: 0.9, vx: (Math.random() - 0.5) * 0.2, size: 0.5, grow: 0.6, life: 1.6 }); } if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) { ind.me.scale.setScalar(0.2); egWool(false); } }
             }
             egFxTick(dt);
             let A = EG.apple; if (A) {
@@ -92,14 +98,21 @@
             c.fillStyle = '#757575'; c.fillRect(39, 62, 18, 5); c.fillRect(41, 67, 14, 5); c.fillStyle = '#424242'; c.fillRect(44, 72, 8, 4); c.strokeStyle = '#424242'; c.lineWidth = 1.5; c.strokeRect(39, 62, 18, 5); c.strokeRect(41, 67, 14, 5); c.strokeStyle = '#ff8f00'; c.lineWidth = 2; c.beginPath(); c.moveTo(43, 48); c.lineTo(43, 38); c.lineTo(48, 42); c.lineTo(53, 38); c.lineTo(53, 48); c.stroke();
             let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); sp.renderOrder = 5; sp.visible = false; scene.add(sp); return sp;
         }
+        function egLabSparks() {
+            (lab.devs || []).slice(0, 40).forEach(function (d) {
+                egFx('ring', '', { abs: 1, x: d.x, y: 0.9, z: d.z, vy: 0.3, size: 1.0, grow: 1.6, life: 0.9 });
+                for (let i = 0; i < 4; i++) { let a = Math.random() * 6.28; egFx('star', '', { abs: 1, x: d.x, y: 1.0, z: d.z, vx: Math.cos(a) * 1.4, vz: Math.sin(a) * 1.4, vy: 0.8 + Math.random() * 0.8, size: 0.28, life: 0.9 }); }
+            });
+        }
         function egLab(dt) {
+            egFxTick(dt);
             if (!lab || !lab.devs) return;
             let c = {}; lab.devs.forEach(function (d) { c[d.ty] = (c[d.ty] || 0) + 1; });
             let on = Object.keys(c).some(function (k) { return c[k] >= 6; }) && Object.keys(c).length >= 2 && lab.devs.length >= 7;
             if (on && !EG.labPrev) {
-                let o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:55;background:#fff;opacity:.55;pointer-events:none;transition:opacity .6s;'; document.body.appendChild(o);
+                let o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:55;background:#fff;opacity:.22;pointer-events:none;transition:opacity .6s;'; document.body.appendChild(o);
                 setTimeout(function () { o.style.opacity = '0'; }, 30); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 800);
-                egSfx([880, 1320, 1760], 0.35, 0.05, 'sine'); axGive('lab', 'l_egg'); try { labFlash('设备一起眨了眼'); } catch (e) { }
+                egSfx([880, 1320, 1760], 0.35, 0.05, 'sine'); axGive('lab', 'l_egg'); egLabSparks(); try { labFlash('设备一起眨了眼'); } catch (e) { }
             }
             EG.labPrev = on;
         }

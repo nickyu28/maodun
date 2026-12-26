@@ -2,7 +2,7 @@
         // 纯动画：不给东西、不存档、不进碰撞、AI 和追捕者不理它、联机各画各的。样子照 docs/brawl-proto.html 的方块猫。
         // 用法：slcAdd(addFn, x, y, z, rotY, scale)；addFn 是 indAdd 或 labAddObj。每帧调 slcTick(dt, 玩家位置, 要不要藏提示)。
         const SLC = { list: [], last: 0, near: null, hint: null, tex: {} };
-        const SLC_COLS = [0xf0a64a, 0x9e9e9e, 0xeceff1, 0x6d4c41, 0xffcc80, 0x90a4ae, 0xffab91, 0xd7ccc8];
+        const SLC_COLS = [0xf0a64a, 0x7b8a8f, 0x37474f, 0x6d4c41, 0xe65100, 0x546e7a, 0xd84315, 0x8d6e63];   // 不要白和浅米，趴在浅地上看不清
         function slcTex(kind) {
             if (SLC.tex[kind]) return SLC.tex[kind];
             let cv = document.createElement('canvas'); cv.width = cv.height = 64; let c = cv.getContext('2d');

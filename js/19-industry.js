@@ -1499,8 +1499,9 @@
             ind.nodeDirty = true;
             if (!M.moon) {   // 睡觉的猫摆设（19-industry-sleepcat.js）：出生点旁边两只，用 Math.random，不动地图的随机序列
                 let sp1 = M.spawn || { x: 0, z: -4 }, put = 0;
-                for (let t = 0; t < 40 && put < 2; t++) {
-                    let a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 8, px = sp1.x + Math.cos(a) * d, pz = sp1.z + Math.sin(a) * d, ph = indHeight(M, px, pz);
+                for (let t = 0; t < 120 && put < 2; t++) {
+                    let a = Math.random() * Math.PI * 2, d = 9 + Math.random() * 6, px = sp1.x + Math.cos(a) * d, pz = sp1.z + Math.sin(a) * d, ph = indHeight(M, px, pz);
+                    if (pz - sp1.z > -6 || Math.abs(px - sp1.x) < 0.25 * Math.abs(pz - sp1.z) || Math.abs(px - sp1.x) > 0.6 * Math.abs(pz - sp1.z)) continue;   // 摆在前面偏左偏右一点：不被玩家挡住，也在画面里
                     if (ph < IND_WATER_Y + 0.6 || ph > 3 + (M.wild ? 30 : 0)) continue;
                     if (Math.min(indHeight(M, px + 1, pz), indHeight(M, px - 1, pz), indHeight(M, px, pz + 1), indHeight(M, px, pz - 1)) < IND_WATER_Y + 0.4) continue;
                     slcAdd(indAdd, px, ph + 0.15, pz, Math.random() * 6.28, 1.6); put++;
