@@ -13,6 +13,8 @@
                 for (let a = 0; a < Math.PI * 5; a += 0.2) { let r = 4 + a * 3.4; let x = 48 + Math.cos(a) * r, y = 48 + Math.sin(a) * r; if (a === 0) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke();
             } else if (kind === 'star') {
                 c.fillStyle = '#ffd740'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 10; i++) { let r = i % 2 ? 14 : 34, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); } c.closePath(); c.stroke(); c.fill();
+            } else if (kind === 'steam') {
+                let g = c.createRadialGradient(48, 48, 2, 48, 48, 40); g.addColorStop(0, 'rgba(255,214,170,.8)'); g.addColorStop(.6, 'rgba(255,170,110,.4)'); g.addColorStop(1, 'rgba(255,150,90,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96);
             } else if (kind === 'puff') {
                 let g = c.createRadialGradient(48, 48, 4, 48, 48, 44); g.addColorStop(0, 'rgba(205,220,160,.9)'); g.addColorStop(1, 'rgba(205,220,160,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96);
             } else {   // 大字
@@ -32,6 +34,14 @@
                 f.s.material.opacity = Math.min(1, (o.life - f.t) * 2.5, f.t * 6 + 0.3); return true;
             });
         }
+        // 毛卷了：身上长出一簇一簇的小卷毛（一团小球），像泰迪；恢复时拿掉
+        function egWool(on) {
+            if (EG.wool) { if (EG.wool.parent) EG.wool.parent.remove(EG.wool); EG.wool.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); EG.wool = null; }
+            if (!on || !ind || !ind.me) return;
+            let g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: 0x3f9bf0 }), sp = [[5.4, 3, 0], [5.4, 6, 1.5], [5.4, 4.5, -2.5], [-5.4, 3, 1], [-5.4, 6, -1.5], [-5.4, 4.5, 2.5], [0, 7.2, -5.4], [2.5, 4, -5.4], [-2.5, 5.5, -5.4], [0, 2.5, -5.4], [0, 7.4, 5.4], [3, 3, 5.4]];
+            sp.forEach(function (q) { for (let i = 0; i < 5; i++) { let m = new THREE.Mesh(new THREE.SphereGeometry(0.85 + (i % 2) * 0.25, 8, 6), mat); m.position.set(q[0] + Math.cos(i * 1.3) * 1.1, q[1] + Math.sin(i * 2.1) * 1.1, q[2] + Math.sin(i * 1.7) * 0.9); g.add(m); } });
+            ind.me.add(g); EG.wool = g;
+        }
         // 1 吃撑了：一口气（90 秒内）吃到第 7 个，打个嗝，冒"撑了"
         function egEat() {
             let t = performance.now() / 1000; EG.eat = EG.eat.filter(function (x) { return t - x < 90; }); EG.eat.push(t);
@@ -43,9 +53,9 @@
             if (ind.egBelch > 0) { ind.egBelch -= dt; if (ind.me) { let k = 1 + 0.3 * Math.sin(Math.min(1, (0.9 - ind.egBelch) / 0.9) * Math.PI); ind.me.scale.set(0.2 * k, 0.2, 0.2 * k); if (ind.egBelch <= 0) ind.me.scale.setScalar(0.2); } }
             let hot = false; try { hot = ind.where === 'base' && indCooks().some(function (c) { return c.C && c.C.temp > 100 && Math.hypot(ind.p.x - c.x, ind.p.z - c.z) < 3.5; }); } catch (e) { }
             EG.hot = hot ? EG.hot + dt : 0;
-            if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); try { indAch('e_curl'); } catch (e) { } EG.curlAt = 0; }
+            if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); try { indAch('e_curl'); } catch (e) { } EG.curlAt = 0; egWool(true); }
             if (EG.frizz > 0) {
-                EG.frizz -= dt; EG.curlAt -= dt; if (EG.curlAt <= 0 && EG.frizz > 1) { EG.curlAt = 0.7; egFx('curl', '#6d4c41', { x: (Math.random() - 0.5) * 0.9, y: -0.1, vy: 0.35, size: 0.5, life: 1.8 }); } if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) ind.me.scale.setScalar(0.2); }
+                EG.frizz -= dt; EG.curlAt -= dt; if (EG.curlAt <= 0 && EG.frizz > 1) { EG.curlAt = 0.55; for (let i = 0; i < 2; i++) egFx('star', '', { x: (Math.random() - 0.5) * 1.1, y: -1.2, vy: 0.8 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.3, size: 0.14, life: 1.2, tint: 1 }); egFx('steam', '', { x: (Math.random() - 0.5) * 0.8, y: -1.4, z: (Math.random() - 0.5) * 0.4, vy: 0.9, vx: (Math.random() - 0.5) * 0.2, size: 0.5, grow: 0.6, life: 1.6 }); } if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) { ind.me.scale.setScalar(0.2); egWool(false); } }
             }
             egFxTick(dt);
             let A = EG.apple; if (A) {
