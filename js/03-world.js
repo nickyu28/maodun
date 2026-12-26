@@ -203,7 +203,7 @@
             // 上一局技能刚用完、冷却还没走完就退出，下一局技能会一直显示"还在冷却"，
             // 看着就跟坏掉了一样，实际是上一局的残留状态。
             abilityCd = 0; abilityActive = 0; gHpRegenAcc = 0;
-            gState.safeOpenedThisGame = false; gState.backpackOpen = false; gState.largeMapOpen = false; gState.monstersSpawned = false; gState.inSafeZone = true; gState.needsLock = false; gState.pAtkCd = 0; gState.timeStop = 0;
+            gState.safeOpenedThisGame = false; gState.huntMyChest = false; gState.backpackOpen = false; gState.largeMapOpen = false; gState.monstersSpawned = false; gState.inSafeZone = true; gState.needsLock = false; gState.pAtkCd = 0; gState.timeStop = 0;
             gState.debuff = { type: 0, timer: 0, cooldown: 0 };
             gState.maxHp = 100; gState.hp = effectiveMaxHp(); huntMaxHpSync(true);
             huntMergeReset(); gState.godcatUsed = false; gState.speedT = 0; gState.springT = 0; gState.stimT = 0; gState.reviveT = 0; gState.whistle = null; gState.whistleT = 0;   // H22：护身符本局用过没有、加速药剂、弹簧鞋的剩余秒数，每局归零

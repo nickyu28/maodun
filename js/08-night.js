@@ -3832,7 +3832,7 @@
             gState.inv[gState.selectedSlot] = null; updateHUD();
             if (t.human) bc.postMessage({ type: 'HUNT_REVIVE', target: t.id, sender: gState.id });
             else { t.e.userData.hp = HUNT_REVIVE_HP; }
-            blazeFlash('把 ' + (t.human ? dispNameText(t.id) : '队友') + ' 救起来了');
+            blazeFlash('把 ' + (t.human ? dispNameText(t.id) : '队友') + ' 救起来了'); achBump('huntNip', 1);
         }
         // 被救的人这边：只认自己队里真人发来的（发送者以连接为准，房主转发时已经改写成真实的）
         function huntOnRevive(m) {
@@ -4442,6 +4442,11 @@
 
         // 玩家开了一个箱子。开到保险柜：记下这局开过，单人时把 S4 累加的概率清零（有真人队友时累加概率不起作用，也不清零）
         function huntOnChestOpened(boxType) {
+            if (!gState.tutorial) {
+                gState.huntMyChest = true; achBump('huntChest', 1);
+                if (achState().c.huntChest === 67) { achEgg('开箱狂'); if (typeof eggsStarBurst === 'function') eggsStarBurst(camera.position); }
+                huntAllOpenedCheck();
+            }
             if (boxType === 'safe') { gState.safeOpenedThisGame = true; if (!huntHasHumanMates()) huntSafeReset(); }
         }
         function handlePlayerEngine(dt) {
@@ -4673,7 +4678,7 @@
             let b = document.getElementById('progress-bg'); if (b && !actionTarget) { b.style.display = 'block'; document.getElementById('progress-fill').style.width = Math.min(100, gState.whistleT / HUNT_WHISTLE_SECS * 100) + '%'; }
             if (gState.whistleT < HUNT_WHISTLE_SECS) return;
             huntWhistleStop();
-            w.item.uses = 0;
+            w.item.uses = 0; achBump('huntWhistle', 1);
             camera.position.set(TILE, 9, TILE); pVel.set(0, 0, 0); onGround = true;
             // 传回起点后，导航绿线和信号接收器蓝线都从新位置重画
             navRouteTick(true); signalRouteTick(true);

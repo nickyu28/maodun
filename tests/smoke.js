@@ -4250,7 +4250,7 @@ async function enterExit(tab, key) {
                 out.treeN = t.count; out.inst = !!t.isInstancedMesh;
                 out.plat = hub.platforms.some(function (p) { return Object.keys(hub.bg).some(function (n) { return hub.bg[n] === p.mesh; }); });
                 out.half = HUB.plazaHalf; out.y = hub.p.y;
-                const fl = scene.children.filter(function (c) { return c.geometry && c.geometry.type === 'PlaneGeometry' && c.material.map; });
+                const fl = scene.children.filter(function (c) { return c.geometry && c.geometry.type === 'PlaneGeometry' && c.material.map && c.geometry.parameters.width > 500; });
                 out.floor = fl.length; out.floorTex = fl.length ? !!fl[0].material.map.image : false;
                 out.skyOrder = hub.bg.sky.renderOrder; out.skyBack = hub.bg.sky.material.side === THREE.BackSide;
                 return JSON.stringify(out); })()`));
@@ -17842,6 +17842,29 @@ async function enterExit(tab, key) {
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
             report('EG2 拍卖厅木槌：拿起、扔出窗外、拍卖师要赔 10 元、赔不扣钱、新木槌放回桌上', bad.length === 0, bad.join(' / '));
+        }
+        if (want('AC1')) {
+            // AC1 寻宝成就：开箱计数、第 67 箱彩蛋、带东西回家、一局带回值多少、空手回来、全开完；成就页按模式分组
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; gState.tutorial = false; gState.chemHunt = false; chests = [];
+                for (let i = 0; i < 66; i++) huntOnChestOpened('normal');
+                o.n66 = !achState().eggs['开箱狂'] && !!achState().done.hu1;
+                huntOnChestOpened('normal'); o.n67 = achState().eggs['开箱狂'] === 1;
+                gState.team = []; gState.id = 'me';
+                huntAchOnHome([{ v: 1000000 }, { v: 5 }], true);
+                let A = achState(); o.home = !!A.done.hu2 && !!A.done.hu4 && !!A.done.hu5 && !!A.done.hu8 && A.eggs['富到流油'] === 1;
+                huntAchOnHome([], false); o.empty = A.eggs['空着手回来了'] === 1;
+                chests = [{ userData: { opened: true } }, { userData: { opened: true } }, { userData: { opened: true } }, { userData: { opened: true } }]; huntAllOpenedCheck(); o.all = A.eggs['一个不留'] === 1;
+                gState.tutorial = true; let before = A.c.huntChest; huntOnChestOpened('normal'); o.tut = A.c.huntChest === before; gState.tutorial = false;
+                openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('猫盾寻宝') >= 0 && h.indexOf('第一箱') >= 0;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('寻宝成就 ' + k + ' 不对'); });
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('AC1 寻宝成就：开箱、第 67 箱彩蛋、回家、一局带回、空手、全开完、教程不算、成就页分组', bad.length === 0, bad.join(' / '));
         }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen

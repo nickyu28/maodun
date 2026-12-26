@@ -30,16 +30,31 @@
             m.position.set(x, y, z); parent.add(m); return m;
         }
         // 造一只：返回 { g, ... }。大小按 1 米左右画，sc 是缩放。
+        // 把几块不一起动的小零件合成一个网格（顶点上色），少画几次。parts: [{ geo, col, x, y, z, ry }]
+        function sleepCatMerge(parts) {
+            let pos = [], nor = [], colr = [], idx = [], base = 0;
+            parts.forEach(function (pt) {
+                let g = pt.geo.index ? pt.geo : pt.geo.toNonIndexed(), m = new THREE.Matrix4().makeRotationY(pt.ry || 0); m.setPosition(pt.x || 0, pt.y || 0, pt.z || 0);
+                g = g.clone(); g.applyMatrix4(m);
+                let P = g.attributes.position, Nn = g.attributes.normal, c = new THREE.Color(pt.col);
+                for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(Nn.getX(i), Nn.getY(i), Nn.getZ(i)); colr.push(c.r, c.g, c.b); }
+                if (g.index) { for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + base); } else { for (let i = 0; i < P.count; i++) idx.push(base + i); }
+                base += P.count;
+            });
+            let geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); geo.setIndex(idx);
+            return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        }
         function sleepCatMake(sc, col) {
             col = col || SLEEPCAT.cols[Math.floor(Math.random() * SLEEPCAT.cols.length)];
             let g = new THREE.Group();
             let body = sleepCatBox(1.1, 0.55, 1.3, col, 0, 0.3, 0, g);
             let head = new THREE.Group(); head.position.set(0, 0.36, 0.62); g.add(head);
-            sleepCatBox(0.85, 0.6, 0.75, col, 0, 0.06, 0, head);
-            [-0.26, 0.26].forEach(function (sx) { let e = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.36, 4), new THREE.MeshLambertMaterial({ color: col })); e.position.set(sx, 0.5, 0); e.rotation.y = 0.78; head.add(e); });
-            let eyes = [-0.2, 0.2].map(function (sx) { return sleepCatBox(0.22, 0.045, 0.04, 0x222222, sx, 0.1, 0.385, head); });
-            sleepCatBox(0.12, 0.08, 0.05, 0xff8fa3, 0, -0.02, 0.385, head);
-            [-0.26, 0.26].forEach(function (sx) { sleepCatBox(0.28, 0.2, 0.36, 0xffffff, sx, 0.12, 1.02, g); });
+            let hm = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.85, 0.6, 0.75), col: col, y: 0.06 }, { geo: new THREE.ConeGeometry(0.18, 0.36, 4), col: col, x: -0.26, y: 0.5, ry: 0.78 }, { geo: new THREE.ConeGeometry(0.18, 0.36, 4), col: col, x: 0.26, y: 0.5, ry: 0.78 }, { geo: new THREE.BoxGeometry(0.12, 0.08, 0.05), col: 0xff8fa3, y: -0.02, z: 0.385 }]);
+            head.add(hm);
+            let em = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.22, 0.045, 0.04), col: 0x222222, x: -0.2 }, { geo: new THREE.BoxGeometry(0.22, 0.045, 0.04), col: 0x222222, x: 0.2 }]); em.position.set(0, 0.1, 0.385); head.add(em);
+            let eyes = [em];
+            let pm = sleepCatMerge([{ geo: new THREE.BoxGeometry(0.28, 0.2, 0.36), col: 0xffffff, x: -0.26, y: 0.12, z: 1.02 }, { geo: new THREE.BoxGeometry(0.28, 0.2, 0.36), col: 0xffffff, x: 0.26, y: 0.12, z: 1.02 }]); g.add(pm);
             let tail = new THREE.Group(); tail.position.set(0, 0.3, -0.62); tail.rotation.y = 2.4; g.add(tail);
             sleepCatBox(0.16, 0.16, 0.95, col, 0, 0, -0.45, tail);
             let sh = new THREE.Mesh(new THREE.CircleGeometry(0.95, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));

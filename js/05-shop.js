@@ -460,6 +460,15 @@
             { id: 'auS', name: '亮瞎眼', desc: '拍卖行拍下第一件极光钻', stat: 'au_sdiamond', goal: 1, coin: 500 },
             { id: 'auC', name: '集邮达人', desc: '拍卖行拍下一个类别的全部东西', stat: 'au_cat', goal: 1, coin: 100 },
             { id: 'auCG', name: '金的全要', desc: '拍卖行拍下一个类别的全部金色', stat: 'au_catg', goal: 1, coin: 60 },
+            { id: 'hu1', g: '猫盾寻宝', name: '第一箱', desc: '开第一个宝箱', stat: 'huntChest', goal: 1, coin: 10 },
+            { id: 'hu2', g: '猫盾寻宝', name: '平安到家', desc: '带着东西回家 1 次', stat: 'huntHome', goal: 1, coin: 20 },
+            { id: 'hu3', g: '猫盾寻宝', name: '常回家看看', desc: '一共回家 30 次', stat: 'huntHome', goal: 30, coin: 60 },
+            { id: 'hu4', g: '猫盾寻宝', name: '大丰收', desc: '一局带回的东西值 20 万', stat: 'huntBest', goal: 200000, coin: 60 },
+            { id: 'hu5', g: '猫盾寻宝', name: '满载而归', desc: '挎包塞满了回家', stat: 'huntFull', goal: 1, coin: 30 },
+            { id: 'hu6', g: '猫盾寻宝', name: '吹哨的', desc: '用一次回家哨', stat: 'huntWhistle', goal: 1, coin: 10 },
+            { id: 'hu7', g: '猫盾寻宝', name: '猫薄荷上头', desc: '一共用 10 次猫薄荷', stat: 'huntNip', goal: 10, coin: 30 },
+            { id: 'hu8', g: '猫盾寻宝', name: '一个人也行', desc: '单人局带东西回家', stat: 'huntSolo', goal: 1, coin: 30 },
+            { id: 'hu9', g: '猫盾寻宝', name: '全队到家', desc: '一局里全队都回家', stat: 'huntTeam', goal: 1, coin: 30 },
             { id: 'nope', egg: 1, name: '无效！', desc: '用盾牌挡住猫的一爪', stat: 'nope', goal: 1, coin: 20 },
             { id: 'fatcat', egg: 1, name: '大肥猫', desc: '一天把馋猫喂满 10 次', stat: 'fatcat', goal: 1, coin: 20 },
             { id: 'catlover', egg: 1, name: 'cat lover', desc: '对同一只睡觉的猫连续摸 10 下', stat: 'catlover', goal: 1, coin: 20 },
@@ -512,12 +521,26 @@
             if (got && kind === 'catch') setTimeout(function () { nightFlash('解锁：' + got); sfxChime(2); }, 400);
             return got;
         }
+        const ACH_GROUPS = ['猫盾寻宝', '猫盾追逃', '猫盾竞技', '竞速', '推推乐', '监狱救援', '躲避球', '合作密室', '猫盾乐园', '松饼大作战', '拍卖行', '爬塔'];
         // 彩蛋成就：名字和说明在这里登记，没拿到成就页显示 ???。achEgg(名字) 拿到、只有真人拿
         const EGG_ACH = [
+            { n: '空着手回来了', d: '一个宝都不捡就回家' },
+            { n: '开箱狂', d: '一共开 67 个宝箱' },
+            { n: '一个不留', d: '一局开完地图上全部宝箱' },
+            { n: '富到流油', d: '一局赚 100 万' },
             { n: '六点零七', d: '大厅的钟走到 6:07' }, { n: '晕了', d: '大厅原地转 67 圈' }, { n: '看风景', d: '对着大厅的窗户站一分钟' },
             { n: '6.7.67', d: '连着点大厅的版本号 7 下' }, { n: '一起睡', d: '在大厅站着不动 2 分钟' }, { n: '赔我 10 元', d: '把拍卖厅的木槌扔出窗外' },
             { n: '换口味了', d: '连着打开同一个小游戏 6 次再换第 7 个' }
         ];
+        // 普通成就的计数：achBump 加一，achMax 取最大值；只有真人自己做的事才调，教程里不算
+        function achBump(key, n) {
+            if (gState.tutorial || (typeof CRAZY !== 'undefined' && CRAZY.on)) return;
+            let A = achState(); A.c[key] = (A.c[key] || 0) + (n === undefined ? 1 : n); achCheck('bump');
+        }
+        function achMax(key, v) {
+            if (gState.tutorial || (typeof CRAZY !== 'undefined' && CRAZY.on)) return;
+            let A = achState(); if (v > (A.c[key] || 0)) { A.c[key] = v; achCheck('bump'); }
+        }
         function achEgg(name) {
             if (typeof CRAZY !== 'undefined' && CRAZY.on) return false;
             let A = achState(); if (A.eggs[name]) return false;
@@ -626,7 +649,8 @@
                         '<div style="height:4px; background:#eee; border-radius:2px; margin-top:3px;"><div style="height:4px; width:' + Math.round(v / a.goal * 100) + '%; background:' + (done ? '#66bb6a' : '#ba68c8') + '; border-radius:2px;"></div></div></div>' +
                         '<div style="white-space:nowrap;">' + right + '</div></div>';
                 };
-                html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' + ACH_LIST.filter(function (a) { return !a.egg; }).map(achRow).join('') +
+                html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' + ACH_LIST.filter(function (a) { return !a.egg && !a.g; }).map(achRow).join('') +
+                    ACH_GROUPS.map(function (gn) { let l = ACH_LIST.filter(function (a) { return !a.egg && a.g === gn; }); return l.length ? '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#2c5d8f;">' + gn + '</div>' + l.map(achRow).join('') : ''; }).join('') +
                     '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#6a1b9a;">彩蛋</div>' + ACH_LIST.filter(function (a) { return a.egg; }).map(achRow).join('') +
                     EGG_ACH.map(function (e) {
                         return A.eggs[e.n] ? '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">' + e.n + '</b><div style="font-size:12px; color:#777;">' + e.d + '</div></div><span style="color:#66bb6a; font-size:12px;">拿到了</span></div>'
