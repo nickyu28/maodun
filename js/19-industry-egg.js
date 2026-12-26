@@ -19,9 +19,10 @@
             let A = EG.apple; if (A) {
                 A.t += dt; let f = Math.max(0, Math.min(1, A.t / 0.7)), y = ind.p.y + 6 - f * (6 - 1.6);
                 A.m.position.set(ind.p.x, y, ind.p.z);
-                if (A.t >= 0.7 && !A.hit) { A.hit = 1; egSfx([180, 120], 0.2, 0.08, 'sine'); indFlash('咚，一个苹果'); }
+                if (A.t >= 0.7 && !A.hit) { A.hit = 1; egSfx([180, 120], 0.2, 0.08, 'sine'); indFlash('咚，一个苹果'); A.b = egBulb(); }
+                if (A.b) { let bt = A.t - 0.9; A.b.visible = bt > 0 && A.t < 4.2; A.b.position.set(ind.p.x, ind.p.y + 2.5 + Math.min(0.3, Math.max(0, bt)) * 0.6, ind.p.z); let sz = 0.9 * (1 + 0.1 * Math.sin(A.t * 14)); A.b.scale.set(sz, sz, 1); if (A.t >= 4.2) { scene.remove(A.b); A.b = null; } }
                 if (A.t > 1.6) { A.m.position.y = ind.p.y + 0.1; A.m.position.x += 0.5; A.m.position.z += 0.3; }
-                if (A.t > 5) { scene.remove(A.m); EG.apple = null; }
+                if (A.t > 5) { scene.remove(A.m); if (A.b) scene.remove(A.b); EG.apple = null; }
             }
         }
         // 4 荒野：在同一棵树下睡 3 晚，早上掉一个苹果砸头，不扣血
@@ -37,6 +38,16 @@
                 let st = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.04), new THREE.MeshLambertMaterial({ color: 0x5d4037 })); st.position.y = 0.3; m.add(st);
                 EG.apple = { m: m, t: -0.6, hit: 0 };
             }
+        }
+        // 头上的电灯泡：画出来的，不用 emoji
+        function egBulb() {
+            let cv = document.createElement('canvas'); cv.width = cv.height = 96; let c = cv.getContext('2d');
+            let g = c.createRadialGradient(48, 38, 4, 48, 38, 44); g.addColorStop(0, 'rgba(255,245,157,.9)'); g.addColorStop(1, 'rgba(255,245,157,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96);
+            c.strokeStyle = '#ffd54f'; c.lineWidth = 4; c.lineCap = 'round'; for (let i = 0; i < 7; i++) { let a = -Math.PI + i * Math.PI / 6; c.beginPath(); c.moveTo(48 + Math.cos(a) * 30, 38 + Math.sin(a) * 30); c.lineTo(48 + Math.cos(a) * 40, 38 + Math.sin(a) * 40); c.stroke(); }
+            c.fillStyle = '#fff59d'; c.strokeStyle = '#8d6e63'; c.lineWidth = 3; c.beginPath(); c.arc(48, 36, 18, 0, 7); c.fill(); c.stroke();
+            c.fillStyle = '#fff59d'; c.beginPath(); c.moveTo(38, 48); c.lineTo(58, 48); c.lineTo(55, 62); c.lineTo(41, 62); c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = '#9e9e9e'; c.fillRect(40, 62, 16, 5); c.fillRect(42, 67, 12, 5); c.strokeStyle = '#ff8f00'; c.lineWidth = 2; c.beginPath(); c.moveTo(43, 48); c.lineTo(43, 38); c.lineTo(48, 42); c.lineTo(53, 38); c.lineTo(53, 48); c.stroke();
+            let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); sp.renderOrder = 5; sp.visible = false; scene.add(sp); return sp;
         }
         function egLab(dt) {
             if (!lab || !lab.devs) return;

@@ -49,7 +49,7 @@
                 { id: 'w_boat', g: 'boat', c: '#0288d1', name: '水上漂', desc: '坐上筏子' },
                 { id: 'w_cave', g: 'hill', c: '#455a64', name: '钻洞', desc: '进一个矿洞' },
                 { id: 'w_bag', g: 'box', c: '#fb8c00', name: '杂货铺', desc: '身上有 15 种东西' },
-                { id: 'w_egg', g: 'star', c: '#e53935', name: '苹果砸头', desc: '在同一棵树下睡 3 晚', egg: 1, hide: 1 }
+                { id: 'w_egg', g: 'star', c: '#e53935', name: '我是猫（牛）顿！', desc: '在同一棵树下睡 3 晚', egg: 1, hide: 1 }
             ]
         };
         const AX_BY = {}; Object.keys(AX).forEach(function (m) { AX[m].forEach(function (a) { AX_BY[a.id] = a; }); });

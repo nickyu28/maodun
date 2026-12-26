@@ -16180,7 +16180,8 @@ async function enterExit(tab, key) {
                 t = t.replace(/<[^>]*>/g, ''); const l2 = t.lastIndexOf('<'); if (l2 >= 0 && t.indexOf('>', l2) < 0 && /["= ]/.test(t.slice(l2))) t = t.slice(0, l2);
                 return t;
             };
-            const txHit = (s) => { const t = txVisible(s); return /[（）【】]/.test(t) || (TX_CJK.test(t) && TX_BR.test(t)); };
+            const txHit = (s) => { const t = txVisible(s).replace('我是猫（牛）顿！', '');   // 作者 12-26 点名要的成就名，例外（等作者回话）
+                 return /[（）【】]/.test(t) || (TX_CJK.test(t) && TX_BR.test(t)); };
 
             const self = txScan("let a = '提示（x）'; // 注释（x）\nlet r = /（/; let b = `你好${f(1)}（`; let c = '<a onclick=\"f(1)\">好</a>'; let d = '没括号';").map((x) => x.s).filter(txHit);
             if (self.length !== 2) bad.push('检测自测不对 ' + JSON.stringify(self));
@@ -16930,7 +16931,7 @@ async function enterExit(tab, key) {
             const T = await openTab(chrome, url, { query: 'hcdebug=1' });
             try {
                 const r = JSON.parse(await T.eval(`JSON.stringify((function(){ let o = { n: {}, dup: [], br: [], noglyph: [], fix: null };
-                    let seen = {}; ['lab', 'wild'].forEach(function (m) { o.n[m] = AX[m].length; AX[m].forEach(function (a) { if (seen[a.id]) o.dup.push(a.id); seen[a.id] = 1; if (/[()（）\\[\\]【】]/.test(a.name + a.desc)) o.br.push(a.id); if (!AX_GL[a.g] || a.desc.length > 30) o.noglych = 1, o.noglyph.push(a.id); if (!a.name || a.name.length > 8) o.br.push('名字太长 ' + a.id); }); });
+                    let seen = {}; ['lab', 'wild'].forEach(function (m) { o.n[m] = AX[m].length; AX[m].forEach(function (a) { if (seen[a.id]) o.dup.push(a.id); seen[a.id] = 1; if (/[()（）\\[\\]【】]/.test(a.name.split('（牛）').join('') + a.desc)) o.br.push(a.id); if (!AX_GL[a.g] || a.desc.length > 30) o.noglych = 1, o.noglyph.push(a.id); if (!a.name || a.name.length > 8) o.br.push('名字太长 ' + a.id); }); });
                     let b = { achW: { w_pick: 1, zzz: 1, l_o1: 1 } }; axFixBase(b); o.fix = Object.keys(b.achW); return o; })())`));
                 if (r.n.lab < 10 || r.n.lab > 20) bad.push('实验室成就数 ' + r.n.lab);
                 if (r.n.wild < 10 || r.n.wild > 20) bad.push('荒野成就数 ' + r.n.wild);
