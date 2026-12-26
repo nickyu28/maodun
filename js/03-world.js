@@ -1692,8 +1692,8 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-323', date: '12 月 26 日', title: '最近更新', items: [
-                    '成就页加了猫盾追逃分组'
+                id: '2026.11.5-325', date: '12 月 26 日', title: '最近更新', items: [
+                    '成就页加了猫盾追逃和猫盾竞技分组'
                 ]
             },
             {

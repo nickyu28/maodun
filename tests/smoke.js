@@ -17888,6 +17888,25 @@ async function enterExit(tab, key) {
             await N.close();
             report('AC2 追逃成就：修好、逃出、全抓了、放假、莫名其妙的赢了、一直在修、新手局不算、成就页分组', bad.length === 0, bad.join(' / '));
         }
+        if (want('AC3')) {
+            // AC3 竞技成就：开箱、打掉、一局五只、秒了、成就页分组
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; gState.tutorial = false;
+                let me = { isPlayer: true, name: '我', team: 0, alive: true }, foe = { name: '它', team: 1, alive: false };
+                blaze = { me: me, actors: [me, foe], clock: 2, ffa: false, tomb: false, laws: {}, score: [0, 0] };
+                try { blazeOnKill(me, foe); } catch (e) { o.err = String(e); }
+                let A = achState(); o.kill = !!A.done.bl3; o.egg = A.eggs['秒了'] === 1;
+                blaze.clock = 30; for (let i = 0; i < 4; i++) { try { blazeOnKill(me, foe); } catch (e) { } }
+                o.five = !!achState().done.bl4;
+                blaze = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('猫盾竞技') >= 0 && h.indexOf('第一桶金') >= 0;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (k === 'err' ? !!r[k] : !r[k]) bad.push('竞技成就 ' + k + ' 不对 ' + (r.err || '')); });
+            await N.close();
+            report('AC3 竞技成就：打掉、一局五只、秒了、成就页分组', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

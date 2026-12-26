@@ -96,6 +96,7 @@
         }
 
         function blazeFfaOpenChest(a, c) {
+            if (a && a.isPlayer) achBump('blazeChest', 1);
             blazeBurst(c.mesh.position.x, c.mesh.position.z, c.gold ? 0xffd54f : 0xffca28, 8, 20, 0.5);
             sfxPlay(c.gold ? [784, 1046, 1318] : [660, 880], 0.2, 0.06, 'triangle');
             if (c.gold) {
@@ -2260,6 +2261,11 @@
         function blazeOnKill(src, tgt) {
             if (!blaze || !tgt) return;
             let mine = blaze.me;
+            if (src && src !== tgt && src.isPlayer && !src.isAI && !blaze.friendlyRun) {
+                achBump('blazeKill', 1); blaze.myKills = (blaze.myKills || 0) + 1; achMax('blazeKillMax', blaze.myKills);
+                if (!blaze.anyKill && blaze.clock < 5) achEgg('秒了');
+            }
+            blaze.anyKill = true;
             if (!src || src === tgt) {
                 blazeFlash(tgt.name + ' 倒下了');
                 sfxPlay([220, 165], 0.35, 0.05, 'sine');
@@ -4297,6 +4303,7 @@
             let list = blazeFfaRank();
             let place = list.indexOf(blaze.me) + 1;
             blazeMasteryEnd(place === 1);
+            if (place === 1 && !blaze.ffaDuo) achBump('blazeFfaWin', 1);
             let gain = coinsSettle('blaze', place <= 3);
             // 结算就报一个名次，别再糊一屏数字
             let txt = '<div style="font-size:34px; font-weight:bold; color:#ff9800;">第 ' + place + ' 名</div>' +
@@ -4360,6 +4367,7 @@
                 let win = winner === blaze.me.team;
                 rankAdd('blaze', win);
                 blazeMasteryEnd(win);
+                if (win && !blaze.tomb && !blaze.ffa) achBump('blazeTeamWin', 1);
                 let gain = coinsSettle('blaze', win);
                 let lad = ladderResult(win);
                 showSysModal(win ? '猫盾竞技 · 你赢了' : '猫盾竞技 · 你输了',
