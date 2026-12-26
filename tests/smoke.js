@@ -14731,6 +14731,14 @@ async function enterExit(tab, key) {
                     ind.bag[it] = 2; wnOn({ type: 'WL_REVOKE', sender: 'a', to: gState.id, k: it }); o.bag = ind.bag[it]; wnOn({ type: 'WL_REVOKE', sender: 'a', to: 'zz', k: it }); o.bag2 = ind.bag[it]; WLN.host = false; return o; })()`);
                 if (!r7.rv) bad.push('后到的没被收回 ' + JSON.stringify(r7));
                 if (r7.bag !== 1 || r7.bag2 !== 1) bad.push('收回数量不对 ' + JSON.stringify(r7));
+                // 先后顺序：我（房主）已经捡走了、别人的消息才到，也要收回后到的；我不是房主就留着让房主判
+                let r8 = await J(`(function(){ let o = {}, it = Object.keys(IND_ITEMS).filter(function (k) { return IND_ITEMS[k] && !IND_ITEMS[k].dev; })[0], S = wn2S(); WLN.host = true; window.__S.length = 0;
+                    S.d['q:1'] = 1; S.k = S.k || {}; S.k['q:1'] = it; wnOn({ type: 'WL_DROP', sender: 'c', a: [], r: ['q:1'] });
+                    let rv = window.__S.filter(function (x) { return x.type === 'WL_REVOKE'; }); o.rv = rv.length === 1 && rv[0].to === 'c'; o.keep = !!S.d['q:1'];
+                    WLN.host = false; S.d['q:2'] = 1; wnOn({ type: 'WL_DROP', sender: 'a', a: [], r: ['q:2'] }); o.keep2 = !!S.d['q:2'];
+                    let W = ind.wl, G = { id: 4242, k: it, x: 0, z: 0 }; W.cg['7,7'] = [G]; window.__S.length = 0; WLN.host = true; wnOn({ type: 'WL_MOD', sender: 'c', n: [], a: [], h: [], g: [['7,7', 4242]] });
+                    o.g = window.__S.filter(function (x) { return x.type === 'WL_REVOKE'; }).length; delete W.cg['7,7']; WLN.host = false; return o; })()`);
+                if (!r8.rv || !r8.keep || !r8.keep2) bad.push('先捡走后才收到别人的，没判 ' + JSON.stringify(r8));
                 await T.eval(`wnOn({ type: 'WL_FUR', sender: '甲', f: 5 }); wnOn({ type: 'WL_CHEST', sender: '甲', x: 'a', d: 5 }); wnOn({ type: 'WL_DROP', sender: '甲', a: [null, 3], r: [4] }); wnOn({ type: 'WL_ANI', sender: '甲', a: 9 }); true;`);
             } catch (e) { bad.push('异常 ' + e.message); } }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));

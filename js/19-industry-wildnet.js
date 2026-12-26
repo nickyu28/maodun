@@ -144,7 +144,7 @@
             });
             (Array.isArray(m.g) ? m.g : []).forEach(function (e) {
                 let k = String(e[0]), id = +e[1]; if (!/^-?\d+,-?\d+$/.test(k) || !isFinite(id)) return;
-                let a = W.gmods[k] || (W.gmods[k] = []); if (a.indexOf(id) < 0) a.push(id); S.g[k + ':' + id] = 1;
+                let a = W.gmods[k] || (W.gmods[k] = []), here = wn2GroundHere(k, id); if (a.indexOf(id) < 0) a.push(id); if (here) S.g[k + ':' + id] = 1;   // 我这边已经捡走了：留着不标，下一秒我自己报，让房主判
                 let L = W.cg[k]; if (!L) return;
                 for (let i = 0; i < L.length; i++) if (L[i].id === id) { let j = ind.tripGround.indexOf(L[i]); if (j >= 0) ind.tripGround.splice(j, 1); ind.itemDirty = true; break; }
             });
@@ -166,7 +166,7 @@
         // 房主：开房的人。房主 7 秒没消息（或发了离开），剩下的人里 id 排最前的接着当房主，新房主开始发 WL_GO、回新人的 HELLO、发动物位置。两个人同时认为自己是房主，id 小的算。
         // 动物：房主每 0.5 秒把离人 70 米内的野生动物位置发出来，别人照着走；打死走 W9c 的改动表。怪各人身边各刷各的，不同步。
         // 箱子里的东西不是整份覆盖，是各自把"跟上次比多了几个少了几个"发出来，收到的加上去，所以两个人同时放同时拿不会互相盖掉，房主走了也不受影响。
-        function wn2S() { return WLN.s2 || (WLN.s2 = { f: {}, c: {}, d: {}, seq: 0, t: 0, at: 0 }); }
+        function wn2S() { return WLN.s2 || (WLN.s2 = { f: {}, c: {}, d: {}, g_: {}, seq: 0, t: 0, at: 0 }); }
         function wn2Key(t, x, z, ty) { return t + '|' + (ty || '') + '|' + Math.round(x * 10) + '|' + Math.round(z * 10); }
         function wn2Num(v) { return typeof v === 'number' && isFinite(v) && Math.abs(v) < 1e6; }
         function wn2Elect(lost) {
@@ -248,6 +248,7 @@
             return false;
         }
         function wn2Revoke(k) { if (IND_ITEMS[k] && (ind.bag[k] || 0) >= 1) { try { indBagDel(k, 1); indFlash('被别人先捡走了'); } catch (e) { } } }
+        function wn2GroundHere(key, id) { let L = ind.wl && ind.wl.cg[key]; if (!L) return true; for (let i = 0; i < L.length; i++) if (L[i].id === id) return ind.tripGround.indexOf(L[i]) >= 0; return true; }
         function wn2GroundKind(key, id) { let q = key.split(','); try { let L = wlGroundOf(+q[0], +q[1]); for (let i = 0; i < L.length; i++) if (L[i].id === id) return L[i].k; } catch (e) { } return null; }
         function wn2Sync(full) {
             let S = wn2S(), B = ind.base;
@@ -329,8 +330,13 @@
                 S.d[e.u] = 1; (S.k || (S.k = {}))[e.u] = e.k; ind.tripGround.push({ k: e.k, x: +e.x, z: +e.z, nu: e.u }); ind.itemDirty = true;
             });
             (Array.isArray(m.r) ? m.r : []).forEach(function (u) {
-                if (typeof u !== 'string') return; delete S.d[u]; if (WLN.host && m.sender) wn2Claim('d|' + u, m.sender, S.k && S.k[u]);
-                for (let i = 0; i < ind.tripGround.length; i++) if (ind.tripGround[i].nu === u) { ind.tripGround.splice(i, 1); ind.itemDirty = true; break; }
+                if (typeof u !== 'string') return;
+                let found = -1; for (let i = 0; i < ind.tripGround.length; i++) if (ind.tripGround[i].nu === u) { found = i; break; }
+                if (found >= 0) { ind.tripGround.splice(found, 1); ind.itemDirty = true; delete S.d[u]; if (WLN.host && m.sender) wn2Claim('d|' + u, m.sender, S.k && S.k[u]); }
+                else if (WLN.host && m.sender) {   // 房主：我这边已经捡走了（下一秒我自己会报）就先记我；已经记给别人的，后到的这个收回
+                    if (S.d[u]) wn2Claim('d|' + u, gState.id, S.k && S.k[u]);
+                    wn2Claim('d|' + u, m.sender, S.k && S.k[u]);
+                }
             });
         }
         function wn2On(m) {
@@ -338,7 +344,7 @@
             if (m.type === 'WL_GO' || m.type === 'WL_HOST') { if (WLN.on && !WLN.host) { WLN.hostId = m.sender; WLN.hostSeen = now; } if (m.type === 'WL_HOST' && WLN.host && m.sender < gState.id) { WLN.host = false; WLN.hostId = m.sender; WLN.hostSeen = now; } return m.type === 'WL_HOST'; }
             if (m.type === 'WL_POS') { if (m.sender === WLN.hostId) WLN.hostSeen = now; return false; }
             if (m.type === 'WL_REVOKE') { if (m.to === gState.id && typeof m.k === 'string') wn2Revoke(m.k); return true; }
-            if (m.type === 'WL_MOD' && WLN.host && WLN.on && ind && ind.wl && Array.isArray(m.g)) m.g.forEach(function (e) { if (Array.isArray(e) && /^-?\d+,-?\d+$/.test(String(e[0]))) { let k = wn2GroundKind(String(e[0]), +e[1]); if (k) wn2Claim('g|' + e[0] + ':' + e[1], m.sender, k); } });
+            if (m.type === 'WL_MOD' && WLN.host && WLN.on && ind && ind.wl && Array.isArray(m.g)) m.g.forEach(function (e) { if (Array.isArray(e) && /^-?\d+,-?\d+$/.test(String(e[0]))) { let k = wn2GroundKind(String(e[0]), +e[1]), key = 'g|' + e[0] + ':' + e[1]; if (!k) return; if (!wn2GroundHere(String(e[0]), +e[1]) && !wn2S().g_[key]) { (wn2S().g_)[key] = 1; wn2Claim(key, gState.id, k); } wn2Claim(key, m.sender, k); } });
             if (m.type === 'WL_BYE') { if (WLN.on && !WLN.host && m.sender === WLN.hostId) { let p = WLN.peers[m.sender]; if (p) { if (p.body && p.body.parent) p.body.parent.remove(p.body); delete WLN.peers[m.sender]; } wn2Elect(m.sender); } return false; }
             if (!WLN.on || !ind || !ind.wildMode || !ind.wl) return m.type === 'WL_ANI' || m.type === 'WL_FUR' || m.type === 'WL_CHEST' || m.type === 'WL_DROP';
             if (m.type === 'WL_ANI') { if (!WLN.host) wn2ApplyAnimals(m); return true; }
