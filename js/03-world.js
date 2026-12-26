@@ -1692,6 +1692,13 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
+                id: '2026.11.5-320', date: '12 月 26 日', title: '最近更新', items: [
+                    '成就页按模式分组，先加了猫盾寻宝',
+                    '拍卖行揭晓时，东西身上的格子线没了',
+                    '土豪夜的箱子有机会开出更贵的'
+                ]
+            },
+            {
                 id: '2026.11.5-318', date: '12 月 26 日', title: '最近更新', items: [
                     '大厅里多了钟和窗户',
                     '成就页的彩蛋分组里，拿到的会亮出来'
@@ -1703,14 +1710,8 @@
                     '大厅地上有面盾牌，举起来能挡猫爪',
                     '成就页多了彩蛋分组'
                 ]
-            },
-            {
-                id: '2026.11.5-315', date: '12 月 26 日', title: '最近更新', items: [
-                    '拍卖行的箱子摆得更满了',
-                    '亮出来的东西不再被格子线切开',
-                    '摸猫、喂猫改按 Enter'
-                ]
             }
+
         ];
         function changelogHasUnseen() {
             try { return localStorage.getItem('TH_changelog_seen') !== CHANGELOG[0].id; } catch (e) { return false; }

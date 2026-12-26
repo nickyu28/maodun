@@ -111,6 +111,11 @@
                 let d = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z);
                 if (d < bd && Math.abs((c.g.position.y || 0) - (p.y || 0)) < (R.o.dy || 40)) { bd = d; best = c; }
             });
+            // 手上有小鱼干、今天还能喂，馋猫在范围里就先选它，别被旁边另一只抢走
+            if (R.fat && R.carry > 0 && sleepCatFedLeft() > 0 && best !== R.fat) {
+                let d2 = Math.hypot(R.fat.g.position.x - p.x, R.fat.g.position.z - p.z);
+                if (d2 < (R.o.range || 3.2) && Math.abs((R.fat.g.position.y || 0) - (p.y || 0)) < (R.o.dy || 40)) best = R.fat;
+            }
             return best;
         }
         function sleepCatLoop() {
