@@ -17529,11 +17529,14 @@ async function enterExit(tab, key) {
             const st = JSON.parse(await N.eval(`(function () { let f = document.querySelector('#brawl-root iframe'); let w = f && f.contentWindow; let d = w && w.document; return JSON.stringify({ intro: !!(d && d.getElementById('go')), cats: !!(d && d.querySelector('canvas')), seen: !!(gState.tutSeen && gState.tutSeen.brawl), hash: f ? f.src.indexOf('practice') > 0 : false }); })()`));
             if (!st.intro || !st.cats) bad.push('对战页没起来 ' + JSON.stringify(st));
             if (!st.seen) bad.push('第一次进没记 tutSeen.brawl');
+            await until(N, `(function () { let w = document.querySelector('#brawl-root iframe').contentWindow; return !!(w.BWT && w.BWT().length === 8); })()`, 20000);
+            const bodies = await N.eval(`(function () { let w = document.querySelector('#brawl-root iframe').contentWindow; return w.BWT ? w.BWT().filter(function (a) { return a.m.pivot && a.m.legs; }).length + '/' + w.BWT().length : 'none'; })()`);
+            if (bodies !== '8/8') bad.push('对战里的猫不是猫盾身体 ' + bodies);
             await N.eval(`window.postMessage({ src: 'brawl', type: 'exit' }, '*'); true;`);
             if (!(await until(N, `!document.getElementById('brawl-root')`, 3000))) bad.push('退出没回大厅');
             if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
             await N.close();
-            report('BW1 对战：大厅入口、全屏壳、页面起得来、第一次练习记 tutSeen、退出回大厅', bad.length === 0, bad.join(' / '));
+            report('BW1 对战：大厅入口、全屏壳、页面起得来、8 只都是猫盾身体、第一次练习记 tutSeen、退出回大厅', bad.length === 0, bad.join(' / '));
         }
         if (want('RC1')) {
             // RC1 竞速联机：别的真人放的技能（RACE_SKILL）在本机那具身体上照放，桥铺出来、变小生效；不替别的真人随机发技能

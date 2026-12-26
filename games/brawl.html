@@ -104,7 +104,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1b2350;color:#fff;fon
 <div class="lv"><span>人机</span><input type="range" id="aid" min="0" max="100" step="1"><b id="aidv"></b></div><button id="go">开始</button>
 </div></div>
 <div class="ov" id="end" hidden><div class="card"><h1 id="endT">你赢了</h1><p id="endP"></p><div class="row"><button id="again">再来一局</button><button id="chg" class="gray">换技能</button></div></div></div>
-<script src="../vendor/three-r128.min.js"></script>
+<script src="../vendor/three-r128.min.js"></script><script>try{if(parent!==window&&parent.raceMakeBody&&parent.THREE)window.MD=parent}catch(e){}</script>
 <script>{
 const $=id=>document.getElementById(id);
 const CFG=(()=>{try{return JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch(e){return{}}})(),TSTON=!!CFG.test;
@@ -113,7 +113,7 @@ const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:devicePixelRatio<1.5,powerPreference:'high-performance'});
 let dpr=Math.min(touch?1.5:1.5,devicePixelRatio);R.setPixelRatio(dpr);
 const S=new THREE.Scene();S.background=new THREE.Color('#1b2350');S.fog=new THREE.Fog('#1b2350',70,170);
-const C=new THREE.PerspectiveCamera(58,1,.1,220);
+const C=new THREE.PerspectiveCamera(58,1,.1,220);window.BWC=C;
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.fov=C.aspect<1?72:58;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 S.add(new THREE.HemisphereLight('#dfe8ff','#3a3060',.9));
@@ -147,7 +147,7 @@ const windG=new THREE.BufferGeometry(),windA=new Float32Array(240*3);for(let i=0
 windG.setAttribute('position',new THREE.BufferAttribute(windA,3));const windP=new THREE.Points(windG,new THREE.PointsMaterial({color:'#dff6ff',size:.35,transparent:true,opacity:.8}));windP.visible=false;S.add(windP);
 // cats
 const black=new THREE.Color(0),red=new THREE.Color('#ff3030'),gold=new THREE.Color('#ffb300');
-function makeCat(col,me){
+function makeCatBlock(col,me){
   const g=new THREE.Group(),M=L;
   const bm=M(col);
   const body=new THREE.Mesh(new THREE.BoxGeometry(1,1.1,1.3),bm);body.position.y=.75;g.add(body);
@@ -165,18 +165,58 @@ function makeCat(col,me){
   const tng=new THREE.Group();for(let k=0;k<3;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(.75,.07,5,20),M('#e53935'));t.rotation.set(Math.PI/2+(k-1)*.5,k*.8,0);t.position.y=.5+k*.35;tng.add(t)}tng.visible=false;g.add(tng);
   const spk=new THREE.Group();for(let i=0;i<14;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.16,.7,5),M('#ffd36b'));const u=i*2.4,w=Math.acos(1-2*(i+.5)/14);const v=new THREE.Vector3(Math.sin(w)*Math.cos(u),Math.cos(w),Math.sin(w)*Math.sin(u));c.position.copy(v).multiplyScalar(.95);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);spk.add(c)}spk.position.y=1;spk.visible=false;g.add(spk);
   const bombH=ITEMS.bomb.make();bombH.scale.setScalar(.75);bombH.position.y=2.55;bombH.visible=false;g.add(bombH);
-  let mark=null;if(me){mark=new THREE.Mesh(new THREE.ConeGeometry(.28,.45,4),new THREE.MeshBasicMaterial({color:'#ffd36b'}));mark.rotation.x=Math.PI;mark.position.y=3.75;g.add(mark)}
+  let mark=null;if(me){mark=new THREE.Mesh(new THREE.ConeGeometry(.28,.45,4),new THREE.MeshBasicMaterial({color:'#ffd36b'}));mark.rotation.x=Math.PI;mark.position.y=4.1;g.add(mark)}
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.75,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;
-  const lab=document.createElement('canvas');lab.width=256;lab.height=96;
-  const tex=new THREE.CanvasTexture(lab);const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));spr.scale.set(2.6,.975,1);spr.position.y=2.9;spr.renderOrder=2;g.add(spr);
+  const lab=document.createElement('canvas');lab.width=256;lab.height=116;
+  const tex=new THREE.CanvasTexture(lab);const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));spr.scale.set(2.6,1.18,1);spr.position.y=3.2;spr.renderOrder=2;g.add(spr);
   S.add(g);S.add(sh);
   return {g,bm,paw,pm,tail,sh,lab,tex,ham,mark,bombH,spk,tng,bubM,iceM2};
 }
+const MS=.18;// 猫盾身体缩到跟原来的方块猫一样大：宽约 1.1、高约 2.5，碰撞不变
+function makeCat(col,me,idx){
+  const r=makeCatBlock(col,me);
+  if(!window.MD||idx==null)return r;
+  const g=r.g,lk=(CFG.looks&&CFG.looks[idx])||{};
+  if(g.children[9]!==r.ham)return r;
+  for(let i=0;i<9;i++)g.children[i].visible=false;// 原来的方块身体、头、耳朵、眼睛、鼻子、尾巴、爪子
+  const vis=MD.raceMakeBody(col,null,true,lk.a||null,lk.f||'cat');
+  const ring=vis.userData.ring;if(ring)ring.visible=false;
+  // 大厅页造的东西放进这页渲染：几何的数组要换成这页的类型（跨页的索引数组会被当成 float 画不出来），贴图也要换成这页的
+  const xg=new Map();
+  vis.traverse(o=>{if(!o.isMesh)return;const g0=o.geometry;let ng=xg.get(g0);
+    if(!ng){ng=new THREE.BufferGeometry();
+      for(const k in g0.attributes){const at=g0.attributes[k];ng.setAttribute(k,new THREE.BufferAttribute(new Float32Array(at.array),at.itemSize))}
+      if(g0.index)ng.setIndex(new THREE.BufferAttribute(g0.index.count>65535?new Uint32Array(g0.index.array):new Uint16Array(g0.index.array),1));
+      g0.groups.forEach(q=>ng.addGroup(q.start,q.count,q.materialIndex));xg.set(g0,ng);
+      if(g0.type==='PlaneGeometry'&&g0.parameters.width===4.2)ng.userData.face=1}
+    o.geometry=ng;const m=o.material;
+    if(m&&m.map&&m.map.image&&THREE[m.type]){const t=new THREE.CanvasTexture(m.map.image);o.material=new THREE[m.type]({map:t,color:m.color.getHex(),transparent:m.transparent,depthWrite:m.depthWrite,depthTest:m.depthTest,opacity:m.opacity,side:m.side,blending:m.blending,alphaTest:m.alphaTest});
+      if(ng.userData.face){o.position.z+=.3;o.renderOrder=1}}});
+  vis.scale.setScalar(MS);vis.position.y=-1.1;
+  const pivot=new THREE.Group();pivot.position.y=1.1;pivot.add(vis);g.add(pivot);
+  const tm=new THREE.MeshLambertMaterial({color:col}),tg=new THREE.Group();tg.position.set(0,.75,-.5);
+  const tb=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.8),tm);tb.position.z=-.4;tg.add(tb);
+  const tb2=new THREE.Mesh(new THREE.BoxGeometry(.28,.28,.28),new THREE.MeshLambertMaterial({color:'#ffffff'}));tb2.position.z=-.85;tg.add(tb2);g.add(tg);
+  const U=vis.userData;
+  r.bm=U.body.material;r.pm=U.hands[1].material;r.tail=tg;r.pivot=pivot;r.legs=U.legs;r.arms=U.arms;r.hands=U.hands;r.ears=U.ears;
+  r.punch=function(sw,ch){// 挥爪：右手往前抡、手变大，左手跟着带一下；攒力时两手往后拉
+    U.arms[1].rotation.x=-sw*2.4+ch*.9;U.arms[0].rotation.x=-sw*.7+ch*.9;
+    const k=1+sw*1.5+ch*.4;U.hands[1].scale.setScalar(k);U.hands[0].scale.setScalar(1+ch*.4);};
+  r.anim=function(now,spd,a){// 跑起来腿甩、耳朵抖；被打飞整只翻滚；晕了转圈歪头
+    const w=Math.min(1,spd/6),t=now/(70-w*10);
+    U.legs[0].rotation.x=Math.sin(t)*.9*w;U.legs[1].rotation.x=-Math.sin(t)*.9*w;
+    U.ears[0].rotation.z=.06+Math.sin(now/130+idx)*.05+w*.12;U.ears[1].rotation.z=-.06-Math.sin(now/130+idx)*.05-w*.12;
+    pivot.position.y=1.1+(a.ground&&w>.1?Math.abs(Math.sin(t))*.07:0);
+    if(a.stun>0&&!a.ground)pivot.rotation.x=now/85;else pivot.rotation.x*=.6;
+    if(a.stun>0&&a.ground)pivot.rotation.z=Math.sin(now/90)*.25;else pivot.rotation.z*=.6;};
+  return r;
+}
 function drawLabel(a){
-  const x=a.m.lab.getContext('2d');x.clearRect(0,0,256,96);
-  x.fillStyle='#0b1030dd';x.fillRect(18,8,220,34);x.fillStyle=a.col;x.font='bold 24px sans-serif';x.textAlign='center';x.fillText(a.name,128,34);
-  x.fillStyle='#0b1030dd';x.fillRect(18,50,220,18);x.fillStyle=a.hp>50?'#4cd964':a.hp>25?'#ffc84a':'#ff5a5a';x.fillRect(21,53,214*a.hp/100,12);
-  for(let i=0;i<Math.max(3,a.lives);i++){x.fillStyle=i<a.lives?'#ffd36b':'#ffffff40';x.beginPath();x.arc(104+i*24,84,7,0,7);x.fill()}
+  const x=a.m.lab.getContext('2d');x.clearRect(0,0,256,116);
+  if(a.title){x.fillStyle='#0b1030dd';x.fillRect(58,0,140,20);x.fillStyle=a.title.c;x.font='bold 15px sans-serif';x.textAlign='center';x.fillText(a.title.n,128,16)}
+  x.fillStyle='#0b1030dd';x.fillRect(18,28,220,34);x.fillStyle=a.col;x.font='bold 24px sans-serif';x.textAlign='center';x.fillText(a.name,128,54);
+  x.fillStyle='#0b1030dd';x.fillRect(18,70,220,18);x.fillStyle=a.hp>50?'#4cd964':a.hp>25?'#ffc84a':'#ff5a5a';x.fillRect(21,73,214*a.hp/100,12);
+  for(let i=0;i<Math.max(3,a.lives);i++){x.fillStyle=i<a.lives?'#ffd36b':'#ffffff40';x.beginPath();x.arc(104+i*24,104,7,0,7);x.fill()}
   a.m.tex.needsUpdate=true;
 }
 // effects
@@ -319,7 +359,7 @@ function useSkill(a,pw,k){if(k==='vamp')return;pw=pw||0;k=k||a.sk;const sl=slotO
   else if(k==='dead'){a.dead=2;a.stun=0;a.v.x*=.2;a.v.z*=.2;a.charge=-1;a.skCh=-1;burst(a.p.x,a.p.y+1,a.p.z,10,['#ffffff','#9e9e9e'],2,2,0,.24,.4);A.forEach(c=>{if(c.tg===a)c.tg=null})}
   else if(k==='sand'){let tx=a.p.x+dx*6,tz=a.p.z+dz*6,ty=a.p.y;if(tg){tx=tg.p.x;tz=tg.p.z;ty=tg.p.y}const g=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),L('#d7b98e'));g.position.set(a.p.x,a.p.y+1.6,a.p.z);S.add(g);const T=.5;
     PJ.push({kind:'sand',g,o:a,v:new THREE.Vector3((tx-a.p.x)/T,(ty-a.p.y-1.6+.5*20*T*T)/T,(tz-a.p.z)/T),life:2});a.swing=.2}
-  else if(k==='decoy'){const m=makeCat(a.col,false);m.g.position.copy(a.p);m.g.rotation.y=a.face;S.add(m.g);{const sp=m.g.children.find(c=>c.isSprite);if(sp)sp.material.map=a.m.tex}m.lab.visible=false;DC.push({m,o:a,x:a.p.x,y:a.p.y,z:a.p.z,life:4.5});a.hidT=1.4;
+  else if(k==='decoy'){const m=makeCat(a.col,false,A.indexOf(a));m.g.position.copy(a.p);m.g.rotation.y=a.face;S.add(m.g);{const sp=m.g.children.find(c=>c.isSprite);if(sp)sp.material.map=a.m.tex}m.lab.visible=false;DC.push({m,o:a,x:a.p.x,y:a.p.y,z:a.p.z,life:4.5});a.hidT=1.4;
     A.forEach(c=>{if(c.tg===a)c.goDc=DC[DC.length-1]});const fx=Math.sin(a.face),fz=Math.cos(a.face);a.v.x=fx*20;a.v.z=fz*20;a.dash=.25;burst(a.p.x,a.p.y+1,a.p.z,12,[a.col,'#ffffff'],3,2,0,.24,.4)}
   else if(k==='steal'){const t=tg;if(t){let got=[];stunB(t,.5*(PWM.steal||1));t.charge=-1;t.skCh=-1;const e=Math.min(35*(PWM.steal||1),t.en||0);if(e>0){t.en-=e;a.en=Math.min(100,(a.en||0)+e);got.push('能量')}
       for(const f of['ham','nip','bub','fw','buffT']){if(t[f]>0){a[f]=t[f];if(f==='buffT')a.buff=t.buff;if(f==='bub')a.bubT=t.bubT;t[f]=0;got.push({ham:'大锤',nip:'猫薄荷',bub:'泡泡',fw:'烟花',buffT:'加成'}[f]);break}}
@@ -537,12 +577,13 @@ let bigTT=0;function bigText(s){$('big').textContent=s;$('big').style.opacity=1;
 // game state
 const DEF0=[['你','#2f8cff',0],['橘子','#ff9f43',1],['煤球','#4a4f5c',1],['奶盖','#f5ead6',1],['豆包','#8d6e63',1],['芝麻','#9e9e9e',1],['可乐','#c0392b',1],['布丁','#f4c430',1]];
 const DEF=DEF0.map((d,i)=>[d[0],(CFG.cols&&CFG.cols[i])||d[1],d[2]]);
+window.BWT=()=>A;// 给冒烟和截图用的口子
 const SPAWN=[...Array(8)].map((_,i)=>{const an=Math.PI*.75+i*Math.PI/4;return [Math.round(Math.cos(an)*34),0,Math.round(Math.sin(an)*22)]});
 let hs=0,kzT=0,cntShown=0,A=[],t0,over=false,yaw=0,feedT=0,manualT=0,shake=0,phase='warm',cnt=0,firstGame=CFG.practice!==0,simT=0;
 const TS=.82;// whole game a bit slower
 function start(){
   A.forEach(a=>{S.remove(a.m.g);S.remove(a.m.sh);if(a.beam)S.remove(a.beam)});HILLS.sort(()=>Math.random()-.5);hill.t=40;hill.i=0;placeHill();A.forEach(c=>{c.goZT=0});MT.forEach(q=>{S.remove(q.m);S.remove(q.r)});MT.length=0;PL.forEach(p=>{if(p.crT>0||p.downT>0){p.crT=0;p.downT=0;p[1]=p.y0;p.g.position.set(p[0],p[1],p[2]);p.g.visible=true}});zoneOn=0;zoneK=1;PADS.forEach(p=>{p.k=null;p.t=6+Math.random()*10;if(p.spr){p.g.remove(p.spr);p.spr=null}});clearItems();clearShots();if(ev)endEvent();evNext=28;itemT=3.5;
-  A=DEF.map((d,i)=>{const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2]),p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?ATK[Math.floor(Math.random()*5)]:MY.sk,ex:d[2]?EXK[Math.floor(Math.random()*10)]:MY.ex,vcd:0,ucd:0,dmgOut:0,dmgIn:0,hillT:0,scd:0,roar:0,slow:0,bomb:0,star:0,skCh:-1,rush:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
+  A=DEF.map((d,i)=>{const a={name:d[0],col:d[1],ai:d[2],m:makeCat(d[1],!d[2],i),title:(CFG.looks&&CFG.looks[i]&&CFG.looks[i].t)||null,p:new THREE.Vector3(...SPAWN[i]),v:new THREE.Vector3(),face:0,hp:100,lives:3,jumps:2,ground:false,stun:0,inv:0,dash:0,dcd:0,charge:-1,acd:0,swing:0,alive:true,ko:0,think:Math.random(),hold:0,flash:0,nip:0,ham:0,bigK:1,gp:null,sk:d[2]?ATK[Math.floor(Math.random()*5)]:MY.sk,ex:d[2]?EXK[Math.floor(Math.random()*10)]:MY.ex,vcd:0,ucd:0,dmgOut:0,dmgIn:0,hillT:0,scd:0,roar:0,slow:0,bomb:0,star:0,skCh:-1,rush:0,pounce:0,lunge:0,combo:0,lastSw:-9,want:new THREE.Vector3(),jit:Math.random()*3};
     a.fightT=simT+4;a.spawnT=simT+4;a.hiding=0;a.streak=0;a.bounty=0;a.poison=0;a.flip=0;a.tiny=0;a.heavy=0;a.sv=SUR.includes(a.ex)?a.ex:null;a.su=SUP.includes(a.ex)||ATK.includes(a.ex)?a.ex:null;a.face=Math.atan2(-a.p.x,-a.p.z);drawLabel(a);return a});
   {const rn=pickRule();A.forEach(a=>{a.bigK=bigBase;if(rule==='one')a.lives=1});if(rule==='chaos')evNext=10;ruleName=rn}
   tstStart();
@@ -994,7 +1035,7 @@ function frame(now){
     if(a.hidT>0){a.hidT-=dt;a.m.g.visible=a===A[0]?Math.floor(now/90)%2===0:false;a.m.sh.visible=a===A[0];if(a.hidT<=0){a.m.g.visible=true;a.m.sh.visible=true}}
     const g=a.m.g;g.position.copy(a.p);g.rotation.y=a.face;
     const sq=a.charge>0?1-Math.min(.25,a.charge*.2):1,bk=a.bigK;g.scale.set((1/sq*.98+.02)*bk,sq*bk,(1/sq*.98+.02)*bk);
-    const sw=a.swing>0?Math.sin((1-a.swing/.2)*Math.PI):0;a.m.paw.position.set(.45-sw*.4,.9+sw*.35,.5+sw*.8);a.m.paw.rotation.y=sw*.8;
+    const sw=a.swing>0?Math.sin((1-a.swing/.2)*Math.PI):0;if(a.m.punch)a.m.punch(sw,a.charge>.3?Math.min(1,(a.charge-.3)/.6):0);else{a.m.paw.position.set(.45-sw*.4,.9+sw*.35,.5+sw*.8);a.m.paw.rotation.y=sw*.8}
     g.rotation.x=a.pounce>0?-.6:0;
     if(a.pounce>0)g.scale.set(.85*bk,.85*bk,1.35*bk);
     if(a.roar>0){const k=1+(.35-a.roar)*.9;g.scale.set(k*bk,k*bk,k*bk)}
@@ -1003,15 +1044,15 @@ function frame(now){
     if(a===A[0]){const on=a.charge>.3&&a.alive;aimM.visible=on;if(on){const Ld=2.5+3.5*pw(a.charge),fx=Math.sin(a.face),fz=Math.cos(a.face);aimM.scale.set(1.1*a.bigK,Ld,1);aimM.position.set(a.p.x+fx*(Ld/2+.6),a.p.y+.06,a.p.z+fz*(Ld/2+.6));aimM.rotation.set(-Math.PI/2,0,a.face+Math.PI);aimM.material.color.set(a.aimLock?'#ff5a5a':'#ffd36b');aimM.material.opacity=.35+.35*pw(a.charge)}}
     a.m.bubM.visible=a.bub>0;a.m.iceM2.visible=a.frozen>0;if(a.ult>0)g.rotation.y=now/45;if(a.met>0){g.scale.multiplyScalar(1.2);g.rotation.x=now/55}else g.rotation.x=0;if(a.en>=100&&Math.random()<.15)burst(a.p.x,a.p.y+1.2,a.p.z,1,'#ffd36b',1.5,1.5,0,.18,.4);
     if(a.curl>0)g.scale.set(1.25*bk,.65*bk,1.25*bk);if(a.dead>0){g.rotation.z=Math.PI/2;g.position.y+=.5}else g.rotation.z=0;
-    if(a.bounty&&!a.bty){a.bty=txtSprite('悬赏','#ff5252');a.bty.position.y=3.4;a.m.g.add(a.bty)}if(a.bty)a.bty.visible=!!a.bounty&&a.alive;
+    if(a.bounty&&!a.bty){a.bty=txtSprite('悬赏','#ff5252');a.bty.position.y=3.9;a.m.g.add(a.bty)}if(a.bty)a.bty.visible=!!a.bounty&&a.alive;
     a.m.tng.visible=a.tangle>0;if(a.tangle>0)a.m.tng.rotation.y+=dt*3;
     a.m.g.scale.z*=a.rush>0?1.35:1;
     a.m.spk.visible=a.fluff>0;if(a.fluff>0){a.m.spk.rotation.y+=dt*8;a.m.spk.scale.setScalar(1+.15*Math.sin(now/40))}
     a.m.bombH.visible=a.bomb>0;if(a.bomb>0&&a.m.bombH.sp)a.m.bombH.sp.visible=Math.floor(now/(a.bomb<2?50:140))%2===0;
     if(a.star>0){a.m.bm.emissive.setRGB(.45+.25*Math.sin(now/60),.32,0);if(Math.random()<.5)burst(a.p.x,a.p.y+1+Math.random(),a.p.z,1,'#ffe27a',2,2,4,.15,.4)}
     a.m.ham.visible=a.ham>0;a.m.ham.rotation.x=-sw*1.4;
-    a.m.tail.rotation.x=.6+Math.sin(now/180+a.p.x)*.25;
-    if(a.m.mark)a.m.mark.position.y=3.75+Math.sin(now/200)*.12;
+    a.m.tail.rotation.x=a.m.anim?.35+Math.sin(now/180+a.p.x)*.25:.6+Math.sin(now/180+a.p.x)*.25;if(a.m.anim)a.m.anim(now,Math.hypot(a.v.x,a.v.z),a);
+    if(a.m.mark)a.m.mark.position.y=4.1+Math.sin(now/200)*.12;
     g.rotation.z=a.stun>0?Math.sin(now/40)*.3:0;
     g.visible=a.dash>0?Math.floor(now/50)%2===0:a.inv>0?Math.floor(now/110)%3!==0:true;
     if(a.star>0){}else if(a.nip>0)a.m.bm.emissive.setRGB(0,.12+.08*Math.sin(now/80),0);else if(a.flash<=0&&a.slow<=0)a.m.bm.emissive.copy(black);
