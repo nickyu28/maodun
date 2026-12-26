@@ -17723,6 +17723,8 @@ async function enterExit(tab, key) {
             await N.eval(`let id = gState.id; gState.au = null; loadProgress(id); true;`);
             const back = await N.eval(`gState.au ? gState.au.assets + ',' + gState.au.cols : 'none'`);
             if (back !== '7777,15') bad.push('存档读回来不对 ' + back);
+            const v67 = await N.eval(`(function () { let it = AU_ITEMS.filter(function (i) { return i.name === '67 摆件'; })[0]; let n = 0; for (let k = 1; k < 400 && !n; k++) { let b = auGenBox(AU_SITES[AU_SITES.length - 1].key, k * 977); b.items.forEach(function (e) { if (e.id === it.id && e.v !== 676767 && !e.up) n = -1; if (e.id === it.id && e.v === 676767) n = n || 1; }); } return it.vmin + ',' + it.vmax + ',' + auFmt(676767) + ',' + n; })()`);
+            if (v67.indexOf('676767,676767,676767') !== 0 || v67.slice(-2) === '-1') bad.push('67 摆件的值不是正好 676767 ' + v67);
             await N.eval(`auCatalogOpen(); true;`);
             const cat = await N.eval(`document.querySelectorAll('#au-cat canvas').length === AU_ITEMS.length`);
             if (!cat) bad.push('图鉴没画全');
@@ -17773,7 +17775,7 @@ async function enterExit(tab, key) {
             await N.eval(`gState.au = null; auState().assets = 50000; auEnter(); auEnterSite(3); true;`);
             const wf = await N.eval(`AUG.bidders.length === 4 && AUG.bidders.every(function (b) { return b.face !== undefined && 'acc' in b; })`);
             if (wf !== true) bad.push('每只猫该有 face 和 acc');
-            const nv = await N.eval(`(function () { let bad = 0, n = 0; AU_ITEMS.forEach(function (i) { if (AU_NICE.indexOf(i.vmin) < 0 || AU_NICE.indexOf(i.vmax) < 0) bad++; }); ['flea', 'normal', 'antique', 'lux', 'night'].forEach(function (k) { for (let i = 0; i < 6; i++) { let b = auGenBox(k, 900 + i); b.items.forEach(function (e) { n++; if (AU_NICE.indexOf(e.v) < 0) bad++; }); let r = auSettleBox(b, Math.random); r.rows.forEach(function (x) { n++; if (AU_NICE.indexOf(x.v) < 0) bad++; }); } }); return bad === 0 && n > 100 && auNiceVal(3847) === 3800; })()`);
+            const nv = await N.eval(`(function () { let bad = 0, n = 0; AU_ITEMS.forEach(function (i) { if ((AU_NICE.indexOf(i.vmin) < 0 || AU_NICE.indexOf(i.vmax) < 0) && i.vmin !== 676767) bad++; }); ['flea', 'normal', 'antique', 'lux', 'night'].forEach(function (k) { for (let i = 0; i < 6; i++) { let b = auGenBox(k, 900 + i); b.items.forEach(function (e) { n++; if (AU_NICE.indexOf(e.v) < 0 && e.v !== 676767) bad++; }); let r = auSettleBox(b, Math.random); r.rows.forEach(function (x) { n++; if (AU_NICE.indexOf(x.v) < 0 && x.v !== 676767) bad++; }); } }); return bad === 0 && n > 100 && auNiceVal(3847) === 3800; })()`);
             if (nv !== true) bad.push('价值不是整数或重复数字');
             report('AU3 拍卖行第三批：类别、套装加成、红色、卡片档位、图鉴搜索筛选', bad.length === 0, bad.join(' / '));
             await N.close();

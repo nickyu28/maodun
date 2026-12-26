@@ -271,7 +271,7 @@ const AU_ITEMS = (function () {
         let r = AU_QRANGE[d[1]], exc = d[5] === 1, base2 = exc ? auQBase(d[1] + 1, Math.max(1, cells - 4)) : base;
         // 作者 12-24：每件一个准确的值，图鉴写一个数，开箱就是它。原来的范围取中间
         let fv = auNiceVal((auNiceVal(exc ? base2 * 0.85 : Math.max(r[0], base * 0.8)) + auNiceVal(exc ? base2 * 1.15 : Math.min(r[1], base * 1.2))) / 2);
-        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: fv, vmax: fv, series: d[3], draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[d[0]]) ? auFit(AU_ART2[d[0]], shape) : auFit(d[4], shape), cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
+        return { id: 'it' + i, name: d[0], q: d[1], shape: shape, cells: cells, vmin: d[0] === '67 摆件' ? 676767 : fv, vmax: d[0] === '67 摆件' ? 676767 : fv, series: d[3], draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[d[0]]) ? auFit(AU_ART2[d[0]], shape) : auFit(d[4], shape), cat: AU_CAT_OF[d[0]], exc: exc, gift: d[6] === 1, winter: d[3] === 17, desc: d[6] === 1 ? '开箱时随机变成一件金色或红色的东西，值按变出来的算' : undefined };
     });
     AU_FX.forEach(function (f) { let shape = auShapeOf(f.shape), cells = auCells(shape); a.push({ id: f.id, name: f.name, q: 0, shape: shape, cells: cells, vmin: 100, vmax: 120, series: null, draw: (typeof AU_ART2 !== 'undefined' && AU_ART2[f.name]) ? auFit(AU_ART2[f.name], shape) : auFit(f.d, shape), fx: true, desc: f.desc, cat: '特效' }); });
     return a;
@@ -346,7 +346,7 @@ function auGenBox(siteKey, seed) {
             for (let k = 0; k < 10 && !ok; k++) {
                 let q = pickQ(cap), pool = AU_ITEMS.filter(function (i) { return !i.fx && i.q === q && (!i.winter || auWinter()); });
                 if (rnd() < 0.1) pool = AU_FX.map(function (f) { return AU_BY_ID[f.id]; });
-                it = pool[Math.floor(rnd() * pool.length)]; v = auNiceVal(it.vmin + (it.vmax - it.vmin) * rnd()); iq = it.q;
+                it = pool[Math.floor(rnd() * pool.length)]; let rv = rnd(); v = it.vmin === it.vmax ? it.vmin : auNiceVal(it.vmin + (it.vmax - it.vmin) * rv); iq = it.q;
                 if (it.gift) { iq = site.maxQ >= 6 && rnd() < 0.5 ? 6 : 5; let rg = AU_QRANGE[iq]; v = auNiceVal(Math.max(rg[0], Math.min(rg[1], auQBase(iq, it.cells) * (0.8 + 0.4 * rnd())))); }
                 // 还够放：后面还要放的件数各留一份最低价
                 if (total + v + (n - items.length - 1) * 100 <= site.maxVal) ok = true; else cap = Math.max(0, cap - 1);
