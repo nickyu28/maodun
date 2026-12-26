@@ -1,5 +1,5 @@
         // ════════════════════════════════════════════════════════
-        //  睡觉的方块猫（作者 12-26）：摆设，蜷着睡，走近停下来半秒出一个小按钮，点它或按 G 就是摸摸。
+        //  睡觉的方块猫（作者 12-26）：摆设，蜷着睡，走近停下来半秒出一个小按钮，点它或按 Enter 就是摸摸。
         //  样子照对战丑版的方块猫。纯动画：不给钱、不影响任何数值、不进碰撞、AI 和追捕者不理它、联机不发消息。
         //  成就 cat lover：对同一只猫连续摸 10 下（两下之间不超过 3 秒、不走开、不换猫），摸完才算，次数不存。
         //  用法：sleepCatStart({ scene, spots: [{ x, y, z, rot, sc }], pos: () => {x,y,z}, range, busy: () => 要不要藏, alive: () => 模式还在不在 })
@@ -55,7 +55,7 @@
             let b = document.createElement('button');
             b.id = 'sleepcat-btn'; b.type = 'button';
             b.style.cssText = 'position:fixed; left:50%; transform:translateX(-50%); bottom:150px; z-index:40; display:none; padding:8px 14px; border:2px solid #fff; border-radius:20px; background:#ff6b8a; color:#fff; font:bold 15px system-ui,sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.35);';
-            b.innerText = (gState.control === 'pad' ? '摸摸' : '摸摸 G');
+            b.innerText = (gState.control === 'pad' ? '摸摸' : '摸摸 Enter');
             b.onclick = function () { sleepCatPetNear(); };
             document.body.appendChild(b); R.hint = b;
             SLEEPCAT.run = R;
@@ -140,4 +140,8 @@
             let A = achState();
             if (!A.c.catlover) { A.c.catlover = 1; achCheck('catlover'); }
         }
-        keyRegister('all', 'sleepcat', 'g', '摸睡觉的猫', function () { sleepCatPetNear(); });
+        keyRegister('all', 'sleepcat', 'enter', '摸猫、喂猫', null);
+        (function () {
+            let k = keyEntry('all', 'sleepcat');
+            if (k) k.fn = function (e) { if (sleepCatPetNear() && e && e.stopImmediatePropagation) { e.stopImmediatePropagation(); e.preventDefault(); } };
+        })();

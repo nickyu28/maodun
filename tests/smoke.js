@@ -17699,6 +17699,9 @@ async function enterExit(tab, key) {
             if (!(await until(N, `document.getElementById('sleepcat-btn').style.display === 'none'`, 4000))) bad.push('走开了按钮没收');
             await N.eval(`(function () { let c = SLEEPCAT.run.cats[0].g.position; hub.p.set(c.x + 6, 0, c.z + 6); return true; })()`);
             await until(N, `document.getElementById('sleepcat-btn').style.display === 'block'`, 8000);
+            await N.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); true;`);
+            if (!(await until(N, `SLEEPCAT.run.cats.some(function (c) { return c.petT > 0; })`, 3000))) bad.push('按 Enter 没摸到猫');
+            await N.eval(`SLEEPCAT.run.cats.forEach(function (c) { c.petT = 0; }); SLEEPCAT.pets = { cat: null, n: 0, t: 0 }; true;`);
             const r = JSON.parse(await N.eval(`(function () {
                 let o = {}; gState.ach = null; let A = achState();
                 let c0 = SLEEPCAT.run.cats[0], c1 = SLEEPCAT.run.cats[1];
