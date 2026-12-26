@@ -16924,6 +16924,24 @@ async function enterExit(tab, key) {
             report('IND218 触屏按钮齐全：键盘每个动作都有按钮，真实触屏点得动，跑点一下开关，右键能按住，对着东西左键动作亮', bad.length === 0, bad.slice(0, 8).join(' / '));
         }
 
+        if (want('IND231')) {
+            // IND231 实验室和荒野的成就（作者 12-26：每个模式 10 到 20 个）：数量对、id 不重复、名字说明没括号、图案都画得出、荒野存档只留认得的
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' });
+            try {
+                const r = JSON.parse(await T.eval(`JSON.stringify((function(){ let o = { n: {}, dup: [], br: [], noglyph: [], fix: null };
+                    let seen = {}; ['lab', 'wild'].forEach(function (m) { o.n[m] = AX[m].length; AX[m].forEach(function (a) { if (seen[a.id]) o.dup.push(a.id); seen[a.id] = 1; if (/[()（）\\[\\]【】]/.test(a.name + a.desc)) o.br.push(a.id); if (!AX_GL[a.g] || a.desc.length > 30) o.noglych = 1, o.noglyph.push(a.id); if (!a.name || a.name.length > 8) o.br.push('名字太长 ' + a.id); }); });
+                    let b = { achW: { w_pick: 1, zzz: 1, l_o1: 1 } }; axFixBase(b); o.fix = Object.keys(b.achW); return o; })())`));
+                if (r.n.lab < 10 || r.n.lab > 20) bad.push('实验室成就数 ' + r.n.lab);
+                if (r.n.wild < 10 || r.n.wild > 20) bad.push('荒野成就数 ' + r.n.wild);
+                if (r.dup.length) bad.push('id 重复 ' + r.dup);
+                if (r.br.length) bad.push('名字说明有括号或太长 ' + r.br);
+                if (r.noglyph.length) bad.push('图案缺或说明超过 30 字 ' + r.noglyph);
+                if (JSON.stringify(r.fix) !== '["w_pick"]') bad.push('荒野存档读档该只留荒野认得的 ' + JSON.stringify(r.fix));
+            } finally { await T.close(); }
+            report('IND231 实验室和荒野成就：10 到 20 个、id 不重复、没括号、图案画得出、荒野存档只留认得的', bad.length === 0, bad.join('；'));
+        }
+
         if (want('IND230')) {
             // IND230 睡觉的猫（作者 12-26）：站在猫旁边停半秒才出摸摸按钮，一动就收；按钮不跟任何按钮、HUD 叠；离猫远的时候 E 还是开背包；跳到猫身上被往外推、不扣血
             const bad = [];

@@ -259,7 +259,7 @@
             if (left) labDel(L.box, o.k, left);
             let reward = labOrderReward(o.k);
             gState.money += reward;
-            L.orders.splice(i, 1); labOrdersFill();
+            L.orders.splice(i, 1); L.ordersDone = (L.ordersDone || 0) + 1; labOrdersFill();
             labSyncSel(); lab.hudSig = '';
             labFlash('订单完成：' + labName(o.k) + (o.n > 1 ? ' ×' + o.n : '') + '，得到 ' + reward);
             saveProgress();
@@ -537,6 +537,7 @@
             let t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') { if ((e.key || '') === 'Escape' && !e.repeat) { try { e.target.blur(); } catch (x) { } e.preventDefault(); labCloseAll(); } return; }   // 输入框里按 Esc：输入框和所有窗口一起关（作者 11-19）
             let k = (e.key || '').toLowerCase();
             if (lab.trashAsk) { if (!e.repeat && k === 'escape') labCloseAll(); e.preventDefault(); return; }   // 扔东西的确认开着：Esc 一次全关，确认算取消，别的键不管用
+            if (k === 'h' && !e.repeat && !e.ctrlKey && !e.metaKey && (!lab.panel || lab.panel === 'ach')) { if (lab.panel) labPanelClose(); else axPanel('lab'); return; }   // H 成就（19-industry-ach2.js）
             if (k === 'z' && (e.ctrlKey || e.metaKey) && !e.repeat) { e.preventDefault(); labUndoTrash(); return; }   // Ctrl+Z 撤销最近扔掉的
             if (k === 't' && e.shiftKey && !e.repeat) { if (typeof labPanelGrab === 'function') labPanelGrab(); return; }   // Shift+T 自取材料，设置里的开关没开就什么也不做（19-industry-grab.js）
             if (LAB_KEYMAP[k]) { lab.k[LAB_KEYMAP[k]] = true; e.preventDefault(); return; }
@@ -646,6 +647,7 @@
             labHoldTick(dt); labSyncSel();
             labGasTick(dt);
             labDecayTick(dt, Math.random);
+            if (typeof axTick === 'function') axTick('lab', dt);
             if (typeof slcTick === 'function') slcTick(dt, lab.p, !!(lab.panel || lab.paused || document.getElementById('lab-panel')), {
                 calm: true, scratch: true, push: function (x, z) { lab.p.x = x; lab.p.z = z; },
                 ok: function (x, z) { return Math.abs(x) < LAB_ROOM.x - 0.8 && Math.abs(z) < LAB_ROOM.z - 0.8 && Math.hypot(x - LAB_POOL.x, z - LAB_POOL.z) > 2.5; }
@@ -1857,7 +1859,7 @@
             d.innerHTML =
                 '<div id="lab-status" style="position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);padding:7px 12px;border-radius:8px;font-size:16px;font-weight:bold;line-height:1.5;"></div>' +
                 '<div style="position:absolute;right:8px;top:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:60vw;pointer-events:auto;">' +
-                '<button id="lab-btn-list" style="' + LAB_BTN + '" onclick="labBook(\'list\')">配方清单</button><button id="lab-btn-book" style="' + LAB_BTN + '" onclick="labBook(\'table\')">手册</button>' +
+                '<button id="lab-btn-list" style="' + LAB_BTN + '" onclick="labBook(\'list\')">配方清单</button><button id="lab-btn-book" style="' + LAB_BTN + '" onclick="labBook(\'table\')">手册</button><button id="lab-btn-ach" style="' + LAB_BTN + '" onclick="axPanel(\'lab\')">成就 H</button>' +
                 (labDebugOn() ? '<button id="lab-btn-dbg" style="' + LAB_BTN + 'background:#e65100;" onclick="labDbgPanel()">发材料</button>' : '') +
                 '<button id="lab-btn-exit" style="' + LAB_BTN + 'background:#d84315;font-size:18px;padding:10px 16px;" onclick="labExit()">返回大厅</button></div>' +
                 '<div id="lab-hint" style="position:absolute;left:50%;bottom:150px;transform:translateX(-50%);color:#fff;padding:4px 12px;font-size:20px;font-weight:bold;white-space:nowrap;text-align:center;line-height:1.3;' + LAB_OUTLINE + '"></div>' +

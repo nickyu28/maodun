@@ -110,7 +110,7 @@
         }
         function achFixBase(b) {
             let A = {}; if (b.ach && typeof b.ach === 'object') Object.keys(b.ach).forEach(function (k) { if (ACH_BY[k]) A[k] = indNum(b.ach[k], 0, 0, 1e9); });
-            b.ach = A;
+            b.ach = A; if (typeof axFixBase === 'function') axFixBase(b);
             let T = {}; if (b.achT && typeof b.achT === 'object') Object.keys(b.achT).forEach(function (k) { if (IND_ANIMALS[k]) T[k] = 1; });
             b.achT = T;
         }
