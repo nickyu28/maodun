@@ -17924,6 +17924,26 @@ async function enterExit(tab, key) {
             await T.close();
             report('PK2 乐园睡觉的猫：被挠弹开、力度方向收范围', bad.length === 0, bad.join(' / '));
         }
+        if (want('AC4')) {
+            // AC4 竞速成就：跑完、第一、进决赛、老司机计数、卡点冲线、成就页分组
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; gState.tutorial = false; race = { net: false, round: 0 };
+                let me = { finished: true, place: 1, time: 30 };
+                raceAchRound(me, [me], false, false); let A = achState(); o.run = !!A.done.rc1; o.first = !!A.done.rc3; o.games = A.c.raceGames === 1;
+                raceAchRound(me, [me], true, false); o.final = !!achState().done.rc2; o.once = achState().c.raceGames === 1;
+                let w = { finished: true, place: 1, time: 20 }, m2 = { finished: true, place: 2, time: 26.7 };
+                raceAchRound(m2, [w, m2], false, false); o.egg = achState().eggs['卡点冲线'] === 1;
+                let m3 = { finished: true, place: 2, time: 28 }; let before = achState().c.raceFirst;
+                raceAchRound(m3, [w, m3], false, true); o.out = achState().c.raceFirst === before;
+                race = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = h.indexOf('竞速') >= 0 && h.indexOf('跑完了') >= 0;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('竞速成就 ' + k + ' 不对'); });
+            await N.close();
+            report('AC4 竞速成就：跑完、第一、进决赛、老司机、卡点冲线、淘汰后不算、成就页分组', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

@@ -1464,6 +1464,18 @@
             blazeFlash(line);
         }
 
+        // 竞速成就：跑完一轮、拿第一、撑到最后一轮、卡点冲线、打满 50 局
+        function raceAchRound(me, order, last, wasOut) {
+            if (!me || wasOut) return;
+            if (me.finished) {
+                achBump('raceRound', 1);
+                if (me.place === 1) achBump('raceFirst', 1);
+                let t1 = order[0] && order[0].finished ? order[0].time : null;
+                if (t1 !== null && me.place > 1 && me.time - t1 >= 6.5 && me.time - t1 <= 6.9) achEgg('卡点冲线');
+            }
+            if (last) achBump('raceFinal', 1);
+            if (!race.achGame) { race.achGame = true; achBump('raceGames', 1); }
+        }
         function raceRoundOver() {
             race.phase = 'result';
             let alive = race.racers.filter(function (r) { return !r.out; });
@@ -1475,6 +1487,7 @@
             if (race.fixedMap != null) { raceMapOver(order); return; }
 
             let next = RACE.ladder[race.round + 1] || 1;
+            let wasOut0 = !!race.racers[0].out;
             let cut = order.slice(next);
             cut.forEach(function (r) { r.out = true; r.mesh.visible = false; });
             let isChampionRound = next <= 1 || race.round + 1 >= RACE.ladder.length;
@@ -1491,6 +1504,7 @@
             // 记录：这一轮跑完的时间，按段数分栏
             let me = race.racers[0];
             if (me.finished) raceSubmitRecord(race.round + 1, me.time);
+            raceAchRound(me, order, race.round + 1 >= RACE.ladder.length || next <= 1, wasOut0);
 
             let lines = order.slice(0, 8).map(function (r, i) {
                 return (i + 1) + '. ' + r.name + (r.finished ? '　' + r.time.toFixed(2) + 's' : '　未完赛') +
