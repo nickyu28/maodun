@@ -17099,7 +17099,7 @@ async function enterExit(tab, key) {
                         await M.eval(`window.__maxY = 0; setInterval(function () { if (ind) window.__maxY = Math.max(window.__maxY, ind.p.y); }, 16); true;`);
                         await ts(pj[0], pj[1]); await W(30); await te(); await W(700);
                         const y1 = await M.eval(`window.__maxY`);
-                        if (!(y1 > 0.3)) bad.push('触屏点一下跳没跳起来 ' + y1);
+                        if (!(y1 > 0.3)) bad.push('触屏点一下跳没跳起来 ' + y1 + ' ' + await M.eval(`(function(){ let e = document.elementFromPoint(${pj[0]}, ${pj[1]}); return JSON.stringify({ top: e && (e.id || e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 12)), paused: ind.paused, panel: !!ind.panel, over: !!ind.over, dead: !!ind.dead, ride: !!ind.ride, k: ind.k, vp: [innerWidth, innerHeight], btn: ${JSON.stringify(pj)} }); })()`));
                         await ts(pr[0], pr[1]); await W(40); await te(); await W(150); const kr = await J(`ind.runLock === true`);
                         await ts(pr[0], pr[1]); await W(40); await te(); await W(150); const kr2 = await J(`ind.runLock === false`);
                         if (!kr || !kr2) bad.push('点一下跑开、再点一下关 ' + kr + ' ' + kr2);
