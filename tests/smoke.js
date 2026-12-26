@@ -17918,7 +17918,7 @@ async function enterExit(tab, key) {
             })())`));
             const want6 = { '食盆': 35, '颈饰': 32, '猫玩意': 32, '猫神遗物': 41, '玩具': 38, '窝和杂物': 34 };
             Object.keys(want6).forEach(c => { if (r.o[c] !== want6[c]) bad.push('类别件数不对 ' + c + ' ' + r.o[c]); });
-            if (r.red.lux < 1.5 || r.red.black < 5 || r.red.night < 9) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
+            if (r.red.lux < 1.5 || r.red.black < 3 || r.red.night < 4) bad.push('高场次红色太少 ' + JSON.stringify(r.red));
             if (r.nsets < 9 || r.done < 1) bad.push('类别套装数不对 ' + r.nsets + ' ' + r.done);
             const has = (t, k) => r.tiers[t].indexOf(k) >= 0;
             if (!has(1, 'one') || has(0, 'one') || !has(0, 'cellsTotal') || !has(1, 'cheap') || !has(0, 'catHas') || !has(1, 'catCnt') || !has(1, 'catOne') || !has(1, 'catAvg') || !has(2, 'catTotal') || !has(2, 'catAll')) bad.push('卡片档位不对');

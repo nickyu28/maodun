@@ -35,6 +35,7 @@
   - 密一点：每个场次的件数和占格子比例都往上提，高场次能摆到六七成满，低场次也别空成一两成。东西多了单件就便宜，总值照上一条。
   - 跟着检查：进场门槛 need、入场费 entry、AI 出价、任务和成就里写死的钱数，别因为箱子变便宜了就进不去高场次或者亏到没法玩。老存档仓库里的东西不动。
   - 跑 AU 开头的冒烟，截一张高场次的箱子图自己看密不密。
+  - **做完了（-315）**：件数、占格和品质权重改过，100 万以上场次单箱平均：豪华 175 万、金闪闪 226 万、黑市 270 万、传说夜场 349 万、土豪夜 391 万（5% 290 万、95% 490 万）。进场门槛和入场费没动，红色数冒烟改成黑市 3、夜场 4。揭晓去格子线做了，见 js/23-auction-ui.js auCellStyle 的 fill。
   - **顺手：揭晓时把东西身上的格子线去掉（作者 12-26，配图 docs/ui-audit/author-1226-auction-grid.png）**：现在亮出来的东西，每一格都画着品质色的方框和格缝，图被切成一块一块。作者 12-26 说清楚了：亮之前格子线照旧在；亮出来以后，就当这件东西是放在格子上面的实物，把它占的那几格的格子线盖住了，看不见。整件东西底色连成一片，图完整盖在上面，可以留外圈一圈边；它没占的格子，格子线照旧。代码在 js/23-auction-ui.js 的 auVBox 和 auCellStyle，亮出的那一支是 shown。截一张亮开的图对比。
 0c. **睡觉的方块猫，摸摸（作者 12-26，接在 0b 后面）**：
 作者 12-26 原话："add the cute cats sleeping（as from battle）somewhere in the lobby and in the games（does not affect anything, but like theres an interactive button of petting it（just an animation with no use））"。就是对战丑版里的方块猫，作者觉得可爱，对战换成猫盾以后把它们留下来当摆设：

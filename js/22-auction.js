@@ -288,17 +288,17 @@ const AU_SITES = [
     { key: 'blind', cnt: [16, 22], lo: 10000, name: '盲盒场', bid: 'round', blind: true, tier: '中', need: 40000, entry: 4000, maxVal: 200000, maxQ: 5, rounds: 3, info: [], crush: 2.5 },
     { key: 'antique', cnt: [18, 24], lo: 50000, name: '古董场', bid: 'round', tier: '中高', need: 100000, entry: 10000, maxVal: 500000, maxQ: 5, rounds: 4, info: [1, 3], crush: 2 },
     { key: 'jewel', cnt: [20, 27], lo: 100000, name: '珠宝场', bid: 'round', tier: '中高', need: 200000, entry: 20000, maxVal: 1000000, maxQ: 6, rounds: 4, info: [2, 3], crush: 2 },
-    { key: 'lux', cnt: [24, 32], lo: 500000, name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 5000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
-    { key: 'black', cnt: [28, 36], lo: 2000000, name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 15000000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
-    { key: 'night', cnt: [30, 39], lo: 5000000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 20000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 },
+    { key: 'lux', cnt: [36, 46], lo: 600000, name: '豪华拍卖会', bid: 'round', tier: '高', need: 1000000, entry: 100000, maxVal: 2500000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8 },
+    { key: 'black', cnt: [40, 50], lo: 1200000, name: '黑市', bid: 'round', blind: true, tier: '极高', need: 3000000, entry: 300000, maxVal: 3500000, maxQ: 6, rounds: 5, info: [3], crush: 1.6 },
+    { key: 'night', cnt: [42, 52], lo: 1800000, name: '传说夜场', bid: 'round', blind: true, tier: '极高', need: 4000000, entry: 400000, maxVal: 4500000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5 },
     // 限时场次：只在 AU_TIMED 里写的时间开。黄金场金色多，土豪夜红色多、升品机会翻倍
-    { key: 'gala', cnt: [24, 32], lo: 800000, name: '金闪闪场', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 6000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
-    { key: 'royal', cnt: [32, 40], lo: 8000000, name: '土豪夜', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 40000000, maxQ: 6, rounds: 5, info: [1, 3, 5], crush: 1.5, timed: true, upMul: 2 }
+    { key: 'gala', cnt: [38, 48], lo: 900000, name: '金闪闪场', bid: 'round', tier: '高', need: 1500000, entry: 150000, maxVal: 3000000, maxQ: 6, rounds: 4, info: [1, 2, 3], crush: 1.8, timed: true },
+    { key: 'royal', cnt: [44, 56], lo: 2800000, name: '土豪夜', bid: 'round', blind: true, tier: '最高', need: 6000000, entry: 600000, maxVal: 4900000, maxQ: 6, rounds: 5, info: [1, 3, 5], tp: 1, crush: 1.5, timed: true, upMul: 2 }
 ];
 function auSite(key) { return AU_SITES.filter(function (s) { return s.key === key; })[0]; }
 function auRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // 各档品质权重，灰白绿蓝紫金红。越高的场次红金越多
-const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [10, 14, 20, 22, 18, 10, 6], high: [1, 3, 8, 15, 24, 26, 23], black: [0, 1, 2, 5, 12, 30, 50], night: [0, 0, 0, 2, 6, 27, 65], gala: [2, 4, 10, 18, 26, 30, 10], royal: [0, 0, 0, 1, 3, 20, 76] };
+const AU_QW = { low: [40, 30, 18, 8, 3, 0.8, 0.2], mid: [25, 25, 22, 15, 9, 3, 1], midhigh: [10, 14, 20, 22, 18, 10, 6], high: [2, 6, 14, 24, 30, 20, 4], black: [0, 2, 8, 16, 30, 34, 10], night: [0, 1, 5, 14, 28, 38, 14], gala: [1, 4, 10, 20, 30, 28, 7], royal: [0, 0, 3, 12, 32, 43, 10] };
 const AU_SITE_QW = { flea: 'low', junk: 'low', normal: 'mid', fast: 'mid', blind: 'mid', antique: 'midhigh', jewel: 'midhigh', lux: 'high', black: 'black', night: 'night', gala: 'gala', royal: 'royal' };
 // 一箱：15 行 30 列，东西不转方向。东西件数在 11 到 39 件之间，越高的场次件数越多（每个场次有自己的范围 cnt）。
 // 先抽一个目标总值（lo 到上限之间），多摆几份挑最接近的；总值不超过场次上限，品质不超过场次上限，每件不低于 100
@@ -333,7 +333,7 @@ function auGenBox(siteKey, seed) {
     let site = auSite(siteKey), rnd = auRng(seed);
     let w = AU_QW[AU_SITE_QW[siteKey]].slice(0, site.maxQ + 1);
     let pickQ = function (cap) { let ww = w.slice(0, cap + 1), t = ww.reduce(function (a, b) { return a + b; }, 0) * rnd(), q = 0; while (q < ww.length - 1 && t >= ww[q]) { t -= ww[q]; q++; } return q; };
-    let target = site.lo + (site.maxVal - site.lo) * Math.pow(rnd(), site.maxQ === 6 ? 0.6 : 1.5), best = null;
+    let target = site.lo + (site.maxVal - site.lo) * Math.pow(rnd(), site.tp || (site.maxQ === 6 ? 0.6 : 1.5)), best = null;
     for (let attempt = 0; attempt < 24; attempt++) {
         let n = site.cnt[0] + Math.floor(rnd() * (site.cnt[1] - site.cnt[0] + 1)), grid = [], items = [], total = 0, tries = 0;
         for (let r = 0; r < AU_ROWS; r++) grid.push(new Array(AU_COLS).fill(false));

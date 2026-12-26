@@ -707,9 +707,16 @@ function auVVen() {
     return '<details ' + (a.games ? '' : 'open') + '><summary>怎么玩</summary><ul><li>一局只拍一箱，箱子 15 行 30 列，开拍时什么都看不见。</li><li>信息卡三张挑一张，同一轮所有人都是同一档，一局能换 3 次。</li><li>喊价场有起拍价，只能按定好的几档加，6 秒没人跟就落锤。</li><li>每轮出价场没有起拍价，大家每轮偷偷出一个价一起亮，下一轮要比上轮最高价高。</li><li>第一名到了第二名的几倍就算碾压，立刻成交。有的场次不亮价，只看排名。</li><li>赚亏是箱子总值减出价减入场，金红也算。算完金红自动进仓库挂机，不能卖。仓库靠做任务变大。</li><li>场次越高，入场越贵，箱子越值钱，能开出的品质越高。</li><li>玩完钱不够再进这个场次，能领破产金，数目只看场次，每天 3 次。</li><li>图鉴随时能看，一共 ' + AU_ITEMS.length + ' 件，' + AU_FX.length + ' 件是特效道具。</li></ul></details>' +
         '<h2>选角色</h2><div class="chars">' + ch + '</div><h2>选场次</h2><div class="ven">' + vs + '</div><p class="mute">打了 ' + a.games + ' 局，拍下 ' + a.boxes + ' 箱，一共赚过 ' + auFmt(a.totalGain) + '。</p>';
 }
-function auCellStyle(id, r, c, occ, col) {
+function auCellStyle(id, r, c, occ, col, fill) {
     let e = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]].map(function (x) { return x[0] < 0 || x[0] >= occ.length || x[1] < 0 || x[1] >= occ[0].length || occ[x[0]][x[1]] !== id; });
-    let sh = [e[0] ? 'inset 0 2px 0 ' + col : '', e[1] ? 'inset -2px 0 0 ' + col : '', e[2] ? 'inset 0 -2px 0 ' + col : '', e[3] ? 'inset 2px 0 0 ' + col : ''].filter(Boolean).join(',');
+    let sh = [e[0] ? 'inset 0 2px 0 ' + col : '', e[1] ? 'inset -2px 0 0 ' + col : '', e[2] ? 'inset 0 -2px 0 ' + col : '', e[3] ? 'inset 2px 0 0 ' + col : ''];
+    if (fill) {
+        let same = function (rr, cc) { return rr >= 0 && rr < occ.length && cc >= 0 && cc < occ[0].length && occ[rr][cc] === id; };
+        if (!e[1]) sh.push('1px 0 0 ' + fill);
+        if (!e[2]) sh.push('0 1px 0 ' + fill);
+        if (!e[1] && !e[2] && same(r + 1, c + 1)) sh.push('1px 1px 0 ' + fill);
+    }
+    sh = sh.filter(Boolean).join(',');
     return 'box-shadow:' + (sh || 'none');
 }
 function auVBox() {
@@ -720,7 +727,7 @@ function auVBox() {
         h += '<div class="lb ' + (K.rowHit[r] ? 'hit' : '') + '" style="grid-area:' + (r + 2) + '/1">' + (r + 1) + '</div>';
         for (let c = 0; c < AU_COLS; c++) {
             let id = occ[r][c], key = r * AU_COLS + c, cls = 'c', sty = 'grid-area:' + (r + 2) + '/' + (c + 2) + ';', tt = '', da = '', shown = id >= 0 && (rev.has(id) || (!open && K.qual.has(id)) || id === G.spot);
-            if (shown) { let e = items[id], q = e.q; cls += ' k' + (e.up ? ' upg' : '') + (q >= 8 ? ' qs' : q >= 7 ? ' qd' : '') + (id === G.spot ? ' spl' : ''); sty += (q >= 7 ? '' : 'background:' + AU_QCOL[q] + ';') + auCellStyle(id, r, c, occ, '#1d1a17'); tt = rev.has(id) || K.full.has(id) ? auEName(e) + ' ' + auFmt(e.v) : auQL(e.q) + (K.val.has(id) ? ' ' + auFmt(e.v) : ''); da = ' data-a="dexs" data-v="' + id + '"'; }
+            if (shown) { let e = items[id], q = e.q; cls += ' k' + (e.up ? ' upg' : '') + (q >= 8 ? ' qs' : q >= 7 ? ' qd' : '') + (id === G.spot ? ' spl' : ''); sty += (q >= 7 ? '' : 'background:' + AU_QCOL[q] + ';') + auCellStyle(id, r, c, occ, '#1d1a17', rev.has(id) ? (q >= 7 ? '#9fd8ff' : AU_QCOL[q]) : null); tt = rev.has(id) || K.full.has(id) ? auEName(e) + ' ' + auFmt(e.v) : auQL(e.q) + (K.val.has(id) ? ' ' + auFmt(e.v) : ''); da = ' data-a="dexs" data-v="' + id + '"'; }
             else if (id >= 0 && K.outline.has(id)) { cls += ' out'; sty += auCellStyle(id, r, c, occ, '#f4efe7'); tt = K.val.has(id) ? '值 ' + auFmt(items[id].v) : '点一下查图鉴'; da = ' data-a="dexs" data-v="' + id + '"'; }
             else if (K.empty.has(key) || (open && G.stage !== 'reveal' && id < 0)) cls += ' emp';
             h += '<div class="' + cls + '"' + (tt ? ' title="' + tt + '"' : '') + ' style="' + sty + '"' + da + '></div>';
