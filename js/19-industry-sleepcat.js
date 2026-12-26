@@ -49,7 +49,9 @@
             c.petT = 1.7; c.petAge = 0;
             if (c.var === 3 && c.flipT <= 0) { c.flipT = 0.9; c.flipFrom = c.g.rotation.y; }
             c.hs.forEach(function (h, i) { if (i < 2 + c.var) { h.t = 1.1 + i * 0.12; h.vx = (Math.random() - 0.5) * 0.5; h.s.position.set((Math.random() - 0.5) * 0.5, 0.9 + i * 0.12, 0.5 + Math.random() * 0.3); } });
-            if (typeof sleepCatPet === 'function') { try { sleepCatPet(c); } catch (e) { } }   // 连摸 10 下给成就，计数在 Code1 那边
+            // 连摸 10 下给成就 cat lover：同一只、两下之间不超过 3 秒才接着数。Code1 的 sleepCatPet 会连动画一起做在它自己的猫上，这里只借它发成就的 sleepCatLover
+            SLC.pn = (SLC.pc === c && now - SLC.pt < 3 ? SLC.pn : 0) + 1; SLC.pc = c; SLC.pt = now;
+            if (SLC.pn >= 10) { SLC.pn = 0; if (typeof sleepCatLover === 'function') { try { sleepCatLover(); } catch (e) { } } }
             try { if (typeof sfxPlay === 'function') sfxPlay(c.var === 1 ? [520, 540, 520] : [700, 900, 620], 0.3, 0.05, 'triangle'); } catch (e) { }
         }
         function slcNearest(px, py, pz) {
@@ -79,7 +81,7 @@
             }
             return null;
         }
-        try { keyRegister('all', 'sleepcat', 'enter', '摸睡觉的猫', null); } catch (e) { }   // 设置里能改；E 永远是背包
+        try { keyRegister('all', 'sleepcat', 'enter', '摸睡觉的猫', function () { if (typeof sleepCatPetNear === 'function') sleepCatPetNear(); }); } catch (e) { }   // 设置里能改；E 永远是背包
         function slcKeyName() { let k = 'enter'; try { k = keyOf('all', 'sleepcat') || 'enter'; } catch (e) { } return k === 'enter' ? '回车' : k === ' ' ? '空格' : k.toUpperCase(); }
         window.addEventListener('keydown', function (e) {   // 捕获阶段先接：按钮亮着（站住半秒）时按这个键才算摸
             let t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || (e.target && e.target.isContentEditable)) return;
