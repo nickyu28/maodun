@@ -5,6 +5,7 @@
 var Maodun=(function(){
 function skin(){try{var c=parent.mySkinColor(0x42a5f5);return '#'+('000000'+c.toString(16)).slice(-6)}catch(e){return '#42a5f5'}}
 function shade(hex,a){var m=/^#([0-9a-f]{6})$/i.exec(hex);if(!m)return hex;var n=parseInt(m[1],16),r=n>>16,g=(n>>8)&255,b=n&255;var f=function(v){return Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)))};return 'rgb('+f(r)+','+f(g)+','+f(b)+')'}
+function faceImg(k){try{if(!k)k=parent.myFace();if(!k||k==='cat')return null;var t=parent.faceTexFor(k);return t&&t.image?t.image:null}catch(e){return null}}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function draw(c,x,y,u,o){o=o||{};var col=o.color||skin(),mood=o.mood||'idle',tt=o.tt!==undefined?o.tt:performance.now()/1000,fl=o.flip||1;
  c.save();c.translate(x,y);c.scale(u*fl,u);c.lineJoin='round';c.lineCap='round';
@@ -20,7 +21,9 @@ function draw(c,x,y,u,o){o=o||{};var col=o.color||skin(),mood=o.mood||'idle',tt=
  c.fillStyle=shade(col,0.25);rr(c,-2.2,-10.4,1.2,6,0.6);c.globalAlpha=.45;c.fill();c.globalAlpha=1;
  // 小爪子，跑的时候甩
  c.fillStyle=col;[-1,1].forEach(function(s,i){var sw=o.walk?Math.sin(tt*10+i*3.14)*0.5:(mood==='happy'?Math.sin(tt*9+i)*0.6:0);c.save();c.translate(s*3.1,-9.1);c.rotate(sw*s);c.beginPath();c.arc(0,0.3,0.9,0,Math.PI);c.closePath();c.fill();c.stroke();c.restore()});
- // 脸
+ // 脸：商店买的表情用游戏里画好的那张图，默认戴玩家自己的（opts.face 可以指定，'cat' 是默认脸）
+ var fi=faceImg(o.face);
+ if(fi){c.drawImage(fi,-2.1,-10.1,4.2,4.2);c.restore();return}
  var ey=-7.4;c.fillStyle='#1c1c20';c.strokeStyle='#1c1c20';c.lineWidth=0.5;
  var blink=(Math.floor(tt*0.9)%4===0&&(tt*0.9%1)<0.1);
  if(mood==='happy'){c.lineWidth=0.55;[-1.3,1.3].forEach(function(ex){c.beginPath();c.arc(ex,ey+0.2,0.55,Math.PI,0);c.stroke()})}
