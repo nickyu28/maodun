@@ -490,6 +490,7 @@ function auAiBid(a, need) {
 function auSay(b, t) { b.say = t; b.sayAt = Date.now(); b.flash = true; if (typeof auHallSay === 'function') auHallSay(b, t); }
 function auResolve(my) {
     let G = AUG, need = G.bidders.map(auNeed);
+    if (my === 676767) achEgg('这个数好');
     G.bidders[0].act = my; G.bidders.slice(1).forEach(function (a, i) { a.act = auAiBid(a, need[i + 1]); });
     G.bidders.forEach(function (b) { if (b.act !== null && b.act !== undefined) { b.bid = b.act; b.tb = Math.random(); auSay(b, G.v.blind && !b.me ? '举牌' : auFmt(b.act)); } else auSay(b, '不出'); });
     if (G.v.blind) G.log.push('第 ' + G.round + ' 轮' + (my === null ? '你没出' : '你出 ' + auFmt(my)) + '，排名：' + auRankList().filter(function (b) { return b.bid; }).map(function (b) { return b.name; }).join('，'));
@@ -542,6 +543,12 @@ function auOpenBox() {
     G.box.items.forEach(function (e) { a.seen[e.id] = (a.seen[e.id] || 0) + 1; });
     let paid = w && w.me ? w.bid : 0, fin = auFinishGame(G.v.key, G.box, !!(w && w.me), paid, true);
     G.myP = fin.gain; G.gain = fin.gain;
+    if (w && w.me) {
+        achBump('auWin', 1);
+        let bids = G.bidders.map(function (b) { return b.bid || 0; }).sort(function (x, y) { return y - x; });
+        if (bids[1] > 0 && bids[0] >= bids[1] * 5 && fin.gain > 0) achEgg('运气！！！');
+        if (G.crushed && fin.gain > 0) achEgg('完美');
+    }
     G.toWh = []; if (w && w.me) res.rows.filter(function (r) { return G.box.items[r.i].q >= 5 && !AU_BY_ID[r.id].fx; }).forEach(function (r) { G.toWh.push(auENameH(G.box.items[r.i]) + ' 进仓库'); });
     let after = auRoleList().filter(function (r) { return r.done; }).map(function (r) { return r.key; });
     G.unlock = []; let c2 = auCols(); if (c2 > G.before.cols) G.unlock.push('仓库多了 ' + (c2 - G.before.cols) + ' 列，现在 8×' + c2);

@@ -287,7 +287,9 @@
             victim.mesh.visible = false;
             cakeBurst(victim.p.x, victim.p.z, 0xff7043);
             if (victim.isPlayer) { blazeFlash('你被 ' + tagger.name + ' 拍出局了！'); sfxBuzz(); }
-            else if (tagger.isPlayer) { blazeFlash('你把 ' + victim.name + ' 拍出局了！'); sfxThud(true); }
+            else if (tagger.isPlayer) { blazeFlash('你把 ' + victim.name + ' 拍出局了！'); sfxThud(true); achBump('cakeHit', 1); if (achState().c.cakeHit === 67) achEgg('67好吃'); }
+            if (victim.isPlayer && cake.clock < 6.7) achEgg('摊成饼了');
+            if (tagger.isPlayer) achMax('cakeBest', cake.me.kills || 0);
             else aiSay(tagger, tagger.name, 'catch', CAKE_LINES.catch);
             cakeCheckWin();
         }
@@ -313,6 +315,7 @@
             let me = cake.me;
             let text = CAKE_LINES[reason] + '<br>你一共拍出局 ' + (me.kills || 0) + ' 人。';
             let title = !winner ? '平局' : (winner === me ? '你赢了！' : winner.name + ' 获胜');
+            achBump('cakeGames', 1); if (winner === me) achBump('cakeWin', 1); if (!me.out && reason === 'time') achBump('cakeSurv', 1);
             coinsSettle('cake', winner === me); text += coinsLine();
             showSysModal(title, text, [{ label: '返回大厅', color: '#5cb85c', onClick: function () { cakeExit(); } }]);
         }

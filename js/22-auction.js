@@ -550,6 +550,12 @@ function auFinishGame(siteKey, box, won, paid, feePaid) {
 function auAchStat(key) {
     let a = auState();
     if (key === 'au_gold') return a.gold || 0; if (key === 'au_red') return a.red || 0; if (key === 'au_diamond') return a.diamond || 0; if (key === 'au_sdiamond') return a.sdiamond || 0;
+    let has = function (i) { return !!(a.got && a.got[i.id]); }, pool = AU_ITEMS.filter(function (i) { return !i.fx; });
+    if (key === 'au_all') return pool.length && pool.every(has) ? 1 : 0;
+    if (key === 'au_allg') { let l = pool.filter(function (i) { return i.q === 5; }); return l.length && l.every(has) ? 1 : 0; }
+    if (key === 'au_allr') { let l = pool.filter(function (i) { return i.q === 6; }); return l.length && l.every(has) ? 1 : 0; }
+    let km = /^au_k(\d)$/.exec(key);
+    if (km) { let l = pool.filter(function (i) { return i.cat === AU_CATS[+km[1]]; }); return l.length && l.every(has) ? 1 : 0; }
     let n = 0;
     AU_CATS.forEach(function (c) {
         let all = AU_ITEMS.filter(function (i) { return !i.fx && i.cat === c; }), pick = function (list) { return list.length && list.every(function (i) { return a.got && a.got[i.id]; }); };
