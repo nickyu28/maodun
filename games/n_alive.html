@@ -18,6 +18,7 @@ input[type=text]:focus{border-color:var(--g)}
 .pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
 .pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
 </style>
+<script src="maodun.js"></script>
 <script>
 var S={on:false,c:null,
  init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
@@ -53,7 +54,7 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:
 </style></head><body>
 <div id="top"><b>谁同时活着</b><span id="sc" class="mut" style="font-size:13px"></span></div>
 <div id="q"></div>
-<div id="room"><div id="table"><svg id="host" width="64" height="60" viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="20" ry="14" fill="#e8964a"/><circle cx="32" cy="28" r="17" fill="#e8964a"/><path d="M17 20 L20 4 L29 14Z M47 20 L44 4 L35 14Z" fill="#e8964a"/><circle cx="26" cy="27" r="2.6" fill="#222"/><circle cx="38" cy="27" r="2.6" fill="#222"/><path d="M28 34 q4 3 8 0" stroke="#222" stroke-width="1.8" fill="none"/><path d="M20 10 h24 v-4 h-24z" fill="#fff"/></svg></div><div id="bench"></div><div id="gantt"></div>
+<div id="room"><div id="table"><svg id="host" width="64" height="60" viewBox="0 0 64 64"><image id="hostimg" x="14" y="0" width="36" height="64"/><path d="M20 10 h24 v-4 h-24z" fill="#fff"/></svg></div><div id="bench"></div><div id="gantt"></div>
 <div id="bot"><div id="say">把能和他同时活着的人拖到桌子上。</div><button id="go" class="y">开饭</button></div></div>
 <script>
 var P=[['孔子',-551,-479],['苏格拉底',-470,-399],['柏拉图',-427,-347],['亚里士多德',-384,-322],['孟子',-372,-289],['亚历山大大帝',-356,-323],['阿基米德',-287,-212],['秦始皇',-259,-210],['汉尼拔',-247,-183],['汉武帝',-156,-87],['凯撒',-100,-44],['埃及艳后',-69,-30],['张衡',78,139],['曹操',155,220],['诸葛亮',181,234],
@@ -86,4 +87,5 @@ $('go').onclick=function(){if(done){newR();return}done=true;var gain=0,hit=0,wro
  $('gantt').innerHTML=h+'</div>';$('bench').style.display='none';$('gantt').style.display='block';$('table').querySelectorAll('.chip').forEach(function(c){c.style.fontSize='11px'});
  $('say').textContent='坐对 '+hit+'，坐错 '+wrong+'，漏请 '+missed+'，得 '+gain+' 分。金框里是他在世的时间，绿条是同时活着的人。';S.tone(gain>=20?784:300,.15,'triangle',.07);$('go').textContent='换一桌';sc()};
 sndBtn();newR();
+try{document.getElementById('hostimg').setAttribute('href',Maodun.img(36,64,{tt:0}))}catch(e){}
 </script></body></html>

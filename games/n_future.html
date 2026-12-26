@@ -18,6 +18,7 @@ input[type=text]:focus{border-color:var(--g)}
 .pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
 .pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
 </style>
+<script src="maodun.js"></script>
 <script>
 var S={on:false,c:null,
  init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
@@ -52,7 +53,7 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden;user-select:
 </style></head><body>
 <div id="top"><b>宇宙的未来</b><span id="sc" class="mut" style="font-size:13px"></span></div>
 <div id="ask">把这几件事按先后拖一拖，最先发生的放最上面。</div>
-<div id="stage"><div id="tl"></div><div id="bot"><svg id="cat" viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="20" ry="14" fill="#e8964a"/><circle cx="32" cy="28" r="17" fill="#e8964a"/><path d="M17 20 L20 4 L29 14Z M47 20 L44 4 L35 14Z" fill="#e8964a"/><circle cx="26" cy="27" r="2.6" fill="#222"/><circle cx="38" cy="27" r="2.6" fill="#222"/><path d="M28 34 q4 3 8 0" stroke="#222" stroke-width="1.8" fill="none"/></svg><div id="say"></div><button id="go" class="y">排好了</button></div></div>
+<div id="stage"><div id="tl"></div><div id="bot"><svg id="cat" viewBox="0 0 64 64"><image id="catimg" x="14" y="0" width="36" height="64"/></svg><div id="say"></div><button id="go" class="y">排好了</button></div></div>
 <script>
 var E=[[4.08,'织女星当北极星','大约一万二千年后，地轴慢慢转过去，织女星会变成北极星。'],[4.7,'参宿四爆炸','猎户座的参宿四随时可能变成超新星，也许就在这十万年里。到时候白天都看得见它。'],[5,'北斗变形','十万年后，北斗七星的勺子会变形，认不太出来了。'],[6.11,'路过的恒星','大约一百三十万年后，一颗叫格利泽 710 的恒星会从太阳系边上擦过去。'],
 [7.6,'火卫一碎了','火星的卫星火卫一会越转越近，最后被扯碎，可能变成一圈环。'],[7.7,'地中海没了','非洲一直在往北挤，几千万年后会撞上欧洲，地中海会被挤没。'],[8.4,'大陆又拼成一块','大约两亿五千万年后，大陆会重新挤成一整块。'],[8.78,'最后一次日全食','月亮每年离地球远一点点。大约六亿年后，它就挡不住整个太阳了。'],
@@ -79,4 +80,5 @@ $('go').onclick=function(){if(locked){newRound();return}locked=true;var right=ca
  // 对错揭晓后，按正确顺序滑回去
  setTimeout(function(){cards.forEach(function(c){c.pos=right.indexOf(c)});layout()},900)};
 sndBtn();newRound();
+try{document.getElementById('catimg').setAttribute('href',Maodun.img(36,64,{tt:0}))}catch(e){}
 </script></body></html>

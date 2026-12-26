@@ -49,6 +49,7 @@ canvas{width:100%;max-width:340px;aspect-ratio:3/4;background:#0a1117;border-rad
 </div>
 <div class="msg" id="msg"></div>
 <div id="ov"><div class="card" id="cd"></div></div>
+<script src="maodun.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const RN=['炼气境','筑基境','金丹期','元婴境','化神期'];
@@ -169,10 +170,7 @@ const cloud=[...Array(5)].map((_,i)=>({x:i*150,y:30+Math.random()*80,s:.6+Math.r
 function mount(c,x,y,w,h){cx.fillStyle=c;cx.beginPath();cx.moveTo(x-w/2,y);cx.lineTo(x-w*.1,y-h);cx.lineTo(x+w*.05,y-h*.8);cx.lineTo(x+w*.2,y-h*.95);cx.lineTo(x+w/2,y);cx.fill()}
 function catSit(x,y,sc,glow){cx.save();cx.translate(x,y);cx.scale(sc,sc);
  if(glow>0){const g=cx.createRadialGradient(0,-30,10,0,-30,90);g.addColorStop(0,'rgba(255,255,220,'+glow*.5+')');g.addColorStop(1,'rgba(255,255,220,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,-30,90,0,7);cx.fill()}
- cx.fillStyle='#e8964a';cx.beginPath();cx.ellipse(0,-14,26,22,0,0,7);cx.fill();cx.beginPath();cx.ellipse(-24,0,16,8,0,0,7);cx.ellipse(24,0,16,8,0,0,7);cx.fill();
- cx.beginPath();cx.arc(0,-48,20,0,7);cx.fill();cx.beginPath();cx.moveTo(-18,-60);cx.lineTo(-14,-80);cx.lineTo(-4,-64);cx.moveTo(18,-60);cx.lineTo(14,-80);cx.lineTo(4,-64);cx.fill();
- cx.strokeStyle='#222';cx.lineWidth=2;cx.beginPath();cx.arc(-8,-50,4,0,Math.PI);cx.stroke();cx.beginPath();cx.arc(8,-50,4,0,Math.PI);cx.stroke();cx.fillStyle='#e07a5a';cx.beginPath();cx.arc(0,-44,2,0,7);cx.fill();
- cx.strokeStyle='#e8964a';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();cx.moveTo(24,-6);cx.quadraticCurveTo(46,-10+Math.sin(t*2)*4,40,-30);cx.stroke();cx.restore()}
+ Maodun.draw(cx,0,8,6.4,{mood:glow>0.5?'happy':'idle',tt:t});cx.restore()}
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;t+=dt;const r=S.realm,pal=PAL[r];
  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);cx.fillStyle=g;cx.fillRect(0,0,W,H);
  cx.fillStyle='#fff';stars.forEach(q=>{cx.globalAlpha=.4+.4*Math.sin(t*2+q[0]);cx.fillRect(q[0],q[1],q[2],q[2])});cx.globalAlpha=1;

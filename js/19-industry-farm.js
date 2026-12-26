@@ -234,7 +234,7 @@
         function fmNodeCol(n) { let k = (IND_NODES[n.key] && IND_NODES[n.key].out) || n.key, it = IND_ITEMS_RAW[k]; return it && it.col !== undefined ? it.col : 0x795548; }
         function fmMapDrawMore(g, px) {
             (ind.nodes || []).forEach(function (n) {
-                if (!(n.seen || n.prosp) || n.dead || n.tree || n.dry) return;   // 采完的油点（干井）不再标
+                if (!n.seen || n.dead || n.tree || n.dry) return;   // 采完的油点（干井）不再标
                 g.fillStyle = '#' + ('000000' + fmNodeCol(n).toString(16)).slice(-6); g.fillRect((n.x + IND_MAP) * px - 1.5, (n.z + IND_MAP) * px - 1.5, 3, 3);
             });
             if (typeof odMapDraw === 'function') odMapDraw(g, px);   // 钉住的块（19-industry-outdoor.js）
