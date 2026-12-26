@@ -18,6 +18,7 @@ input[type=text]:focus{border-color:var(--g)}
 .pnl>div{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:14px 18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:14px}
 .pnl p{margin:6px 0}.pnl h3{margin:0 0 8px;color:var(--g);font-size:17px}
 </style>
+<script src="maodun.js"></script>
 <script>
 var S={on:false,c:null,
  init:function(){if(!this.c){try{this.c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},
@@ -56,7 +57,7 @@ canvas{touch-action:none;border-radius:4px;box-shadow:0 2px 10px #0008;max-width
 </style></head><body>
 <div id="top"><b>凭记忆画国旗</b><span id="st" class="mut" style="font-size:13px"></span></div>
 <div id="task"></div><div id="sub">凭记忆画出来，画好了点对答案</div>
-<div id="wrap"><canvas id="c"></canvas><canvas id="ans" style="display:none"></canvas><div id="bub"></div><svg id="painter" viewBox="0 0 104 110"><ellipse cx="52" cy="82" rx="30" ry="26" fill="#e8964a"/><circle cx="52" cy="44" r="26" fill="#e8964a"/><path d="M30 30 L34 8 L48 24Z M74 30 L70 8 L56 24Z" fill="#e8964a"/><ellipse cx="52" cy="52" rx="14" ry="10" fill="#f6c98a"/><circle cx="42" cy="42" r="3.2" fill="#222"/><circle cx="62" cy="42" r="3.2" fill="#222"/><circle cx="52" cy="49" r="2.4" fill="#e07a5a"/><path d="M20 36 q-10 20 -2 34 M84 36 q10 20 2 34" stroke="#e8964a" stroke-width="0" fill="none"/><g class="brush"><rect x="68" y="58" width="5" height="34" rx="2" fill="#a8742c"/><ellipse cx="70.5" cy="56" rx="6" ry="9" fill="#d52b1e"/><ellipse cx="78" cy="94" rx="11" ry="7" fill="#e8964a"/></g><ellipse cx="30" cy="100" rx="12" ry="7" fill="#e8964a"/></svg></div>
+<div id="wrap"><canvas id="c"></canvas><canvas id="ans" style="display:none"></canvas><div id="bub"></div><svg id="painter" viewBox="0 0 104 110"><image id="pimg" x="14" y="0" width="76" height="110"/><g class="brush"><rect x="68" y="58" width="5" height="34" rx="2" fill="#a8742c"/><ellipse cx="70.5" cy="56" rx="6" ry="9" fill="#d52b1e"/><ellipse cx="78" cy="94" rx="11" ry="7" id="ppaw"/></g></svg></div>
 <div id="pal"></div>
 <div class="row"><button id="pen" class="on">画笔</button><button id="fill">倒颜料</button><button id="clr">清空</button><button id="done" class="y">对答案</button><button id="skip">换一个</button></div>
 <script>
@@ -91,4 +92,5 @@ $('done').onclick=function(){if(shown){next();return}var T=truth(),ok=0;for(var 
  shown=true;av.style.display='block';size();$('sub').textContent=pct+'% 画对了'+(pct>=98?'，满分':pct>=85?'，记得很清楚':pct>=60?'，差一点':'，再看一眼记住它')+'。下面是正确答案，红叉是画错的格子。';$('done').textContent='下一面';stat();
  S.tone(pct>=85?784:330,.2,'triangle',.08)};
 addEventListener('resize',size);sndBtn();(function(){var sub=$('sub'),b=$('bub');new MutationObserver(function(){var t=sub.textContent;if(shown&&t){b.textContent=t.split('，')[0].slice(0,14);b.style.display='block'}else b.style.display='none'}).observe(sub,{childList:true,characterData:true,subtree:true})})();next();
+try{document.getElementById('pimg').setAttribute('href',Maodun.img(76,110,{tt:0,mood:'happy'}));document.getElementById('ppaw').setAttribute('fill',Maodun.skin())}catch(e){}
 </script></body></html>

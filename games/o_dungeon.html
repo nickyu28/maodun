@@ -45,6 +45,7 @@ p{margin:6px 0;color:var(--dim)}
 <div id="log"></div>
 </div>
 <div id="ov"><div class="card" id="cd"></div></div>
+<script src="maodun.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const N=15,TS=32;const cv=$('c'),ctx=cv.getContext('2d');cv.width=cv.height=N*TS;
@@ -188,10 +189,7 @@ function monSprite(x,t,px,py,ph){const c=ET[t].c;x.save();x.translate(px+TS/2,py
  else if(t==='knight'){x.fillStyle='#9aa6b3';x.beginPath();x.ellipse(0,5,9,10,0,0,7);x.fill();x.beginPath();x.arc(0,-8,7,0,7);x.fill();x.fillStyle='#222';x.fillRect(-5,-9,10,3);x.fillStyle='#d6dce4';x.fillRect(9,-12,3,22)}
  else{x.scale(1.1,1.1);x.fillRect(-12,-4,24,18);x.beginPath();x.arc(0,-9,9,0,7);x.fill();x.fillRect(-18,-2,6,14);x.fillRect(12,-2,6,14);x.fillStyle='#fff';x.fillRect(-6,-12,4,4);x.fillRect(2,-12,4,4)}
  x.restore()}
-function catSprite(x,px,py,ph){x.save();x.translate(px+TS/2,py+TS/2);const b=Math.sin(ph*4)*1;x.fillStyle='#e9a24f';x.beginPath();x.ellipse(0,7+b,9,8,0,0,7);x.fill();
- x.strokeStyle='#e9a24f';x.lineWidth=3;x.beginPath();x.moveTo(8,10);x.quadraticCurveTo(18,4,14,-4+Math.sin(ph*5)*3);x.stroke();
- x.beginPath();x.arc(0,-4+b,8,0,7);x.fill();x.beginPath();x.moveTo(-7,-8);x.lineTo(-6,-16);x.lineTo(-1,-10);x.fill();x.beginPath();x.moveTo(7,-8);x.lineTo(6,-16);x.lineTo(1,-10);x.fill();
- x.fillStyle='#2b1d00';x.beginPath();x.arc(-3,-5+b,1.3,0,7);x.arc(3,-5+b,1.3,0,7);x.fill();x.fillStyle='#d9647e';x.fillRect(-1,-2+b,2,1.5);
+function catSprite(x,px,py,ph){x.save();x.translate(px+TS/2,py+TS/2);const b=Math.sin(ph*4)*1;Maodun.draw(x,0,11+b,1.45,{tt:ph,walk:true});
  x.fillStyle='#ccc';x.fillRect(11,-2,2,12);x.fillStyle='#e0b25a';x.fillRect(9,-3,6,2);x.restore()}
 const _draw=draw;
 draw=function(){_draw();if(!G||!G.seen)return;const x=ctx,ph=performance.now()/1000;
@@ -209,9 +207,7 @@ function banner(){const c=$('ban');if(!c)return;const x=c.getContext('2d');
   x.fillStyle='#3b3429';for(let i=0;i<8;i++)for(let j=0;j<3;j++)x.fillRect(i*52+(j%2)*26-10,j*38+4,48,34);
   x.fillStyle='#0b0a08';x.beginPath();x.moveTo(250,110);x.lineTo(250,40);x.quadraticCurveTo(300,0,350,40);x.lineTo(350,110);x.fill();
   const fl=.7+.3*Math.sin(t*9);for(const tx of[230,370]){x.fillStyle='rgba(255,170,60,'+(.25*fl)+')';x.beginPath();x.arc(tx,40,26,0,7);x.fill();x.fillStyle='#ffb347';x.beginPath();x.ellipse(tx,38,5,9*fl,0,0,7);x.fill();x.fillStyle='#6b4a2a';x.fillRect(tx-2,46,4,16)}
-  x.save();x.translate(110,66);x.fillStyle='#e9a24f';x.beginPath();x.ellipse(0,16,22,18,0,0,7);x.fill();x.beginPath();x.arc(0,-10,17,0,7);x.fill();x.beginPath();x.moveTo(-15,-18);x.lineTo(-12,-34);x.lineTo(-2,-24);x.fill();x.beginPath();x.moveTo(15,-18);x.lineTo(12,-34);x.lineTo(2,-24);x.fill();
-  x.strokeStyle='#e9a24f';x.lineWidth=6;x.beginPath();x.moveTo(-18,24);x.quadraticCurveTo(-44,18+Math.sin(t*3)*8,-36,-8);x.stroke();
-  x.fillStyle='#2b1d00';x.beginPath();x.arc(-6,-12,2.4,0,7);x.arc(6,-12,2.4,0,7);x.fill();x.fillStyle='#d9647e';x.fillRect(-2,-6,4,3);
+  x.save();x.translate(110,66);Maodun.draw(x,0,34,2.6,{tt:t,mood:'happy'});
   x.fillStyle='#ccc';x.fillRect(24,-4,4,34);x.fillStyle='#e0b25a';x.fillRect(18,-6,16,4);x.restore()})()}
 G=null;menu();
 window.__dbg={blast,ignite,fireTick,throwFire,throwIce,get G(){return G},get state(){return state},get META(){return META},newRun,act,drink,bomb,scroll,distField,altarPick,altar,endRun,menu};

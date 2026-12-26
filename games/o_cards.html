@@ -56,6 +56,7 @@ h1{margin:0 0 6px;font-size:26px;color:var(--gold)}h2{margin:0 0 8px;color:var(-
 <div id="hand"></div>
 </div>
 <div id="ov"><div class="box" id="bx"></div></div>
+<script src="maodun.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
@@ -172,12 +173,7 @@ function witch(x,y,t){const f=Math.sin(t*2)*4;cx.save();cx.translate(x,y+f);cx.s
  cx.fillStyle='#7fd38d';cx.beginPath();cx.arc(12,10,4+(A.cast>0?3:0),0,7);cx.fill();cx.restore()}
 function cat(x,y,k,hit,atk,blk){cx.save();cx.translate(x+atk*40-(hit?Math.sin(hit*30)*6:0),y+Math.sin(A.ph*3)*1.5);cx.scale(k,k);
  if(hit>0)cx.globalAlpha=.55+.45*Math.pow(Math.sin(hit*40),2);
- cx.fillStyle='#e9a24f';cx.beginPath();cx.ellipse(0,18,26,22,0,0,7);cx.fill();
- cx.beginPath();cx.moveTo(22,28);cx.quadraticCurveTo(48,20+Math.sin(A.ph*4)*8,40,-4);cx.lineWidth=7;cx.strokeStyle='#e9a24f';cx.stroke();
- cx.beginPath();cx.arc(0,-12,20,0,7);cx.fill();cx.beginPath();cx.moveTo(-18,-20);cx.lineTo(-14,-40);cx.lineTo(-3,-28);cx.fill();cx.beginPath();cx.moveTo(18,-20);cx.lineTo(14,-40);cx.lineTo(3,-28);cx.fill();
- cx.fillStyle='#fbe0b0';cx.beginPath();cx.ellipse(0,-5,10,8,0,0,7);cx.fill();
- cx.fillStyle='#2b1d00';if(hit>0){cx.fillRect(-11,-17,8,2);cx.fillRect(3,-17,8,2)}else{cx.beginPath();cx.arc(-8,-15,2.6,0,7);cx.arc(8,-15,2.6,0,7);cx.fill()}
- cx.fillStyle='#d9647e';cx.beginPath();cx.arc(0,-8,2,0,7);cx.fill();
+ Maodun.draw(cx,0,48,4.6,{mood:hit>0?'sad':atk>0?'happy':'idle',tt:A.ph,walk:atk>0});
  if(blk>0){cx.strokeStyle='#5aa9e6';cx.lineWidth=3;cx.beginPath();cx.arc(0,6,42,-1.2,1.2);cx.stroke()}
  if(atk>0){cx.strokeStyle='#fff';cx.lineWidth=3;for(var i=0;i<3;i++){cx.beginPath();cx.moveTo(28,-8+i*9);cx.lineTo(48,-12+i*9);cx.stroke()}}
  cx.restore()}
