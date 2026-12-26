@@ -460,7 +460,9 @@
             { id: 'auS', name: '亮瞎眼', desc: '拍卖行拍下第一件极光钻', stat: 'au_sdiamond', goal: 1, coin: 500 },
             { id: 'auC', name: '集邮达人', desc: '拍卖行拍下一个类别的全部东西', stat: 'au_cat', goal: 1, coin: 100 },
             { id: 'auCG', name: '金的全要', desc: '拍卖行拍下一个类别的全部金色', stat: 'au_catg', goal: 1, coin: 60 },
-            { id: 'catlover', name: 'cat lover', desc: '对同一只睡觉的猫连续摸 10 下', stat: 'catlover', goal: 1, coin: 20 },
+            { id: 'nope', egg: 1, name: '无效！', desc: '用盾牌挡住猫的一爪', stat: 'nope', goal: 1, coin: 20 },
+            { id: 'fatcat', egg: 1, name: '大肥猫', desc: '一天把馋猫喂满 10 次', stat: 'fatcat', goal: 1, coin: 20 },
+            { id: 'catlover', egg: 1, name: 'cat lover', desc: '对同一只睡觉的猫连续摸 10 下', stat: 'catlover', goal: 1, coin: 20 },
             { id: 'auCR', name: '红的全要', desc: '拍卖行拍下一个类别的全部红色', stat: 'au_catr', goal: 1, coin: 100 }
         ];
         // buy: 价格；ach: 哪个成就送的
@@ -598,8 +600,9 @@
             };
             html += '<div style="display:flex; gap:6px; justify-content:center; margin-bottom:10px;">' + tabBtn('ach', '成就') + tabBtn('title', '称号') + '</div>';
             if (tab === 'ach') {
-                html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' + ACH_LIST.map(function (a) {
+                let achRow = function (a) {
                     let v = Math.min(a.goal, achStat(a.stat)), done = A.done[a.id] || v >= a.goal, got = A.got[a.id];
+                    if (a.egg && !done) return '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:#9e9e9e; font-size:12px;">???</span></div>';
                     let right = got ? '<span style="color:#9e9e9e; font-size:12px;">已领</span>' :
                         done ? '<button onclick="achClaim(\'' + a.id + '\')" style="margin:0; padding:4px 10px; font-size:12px; background:#e6a23c; color:#fff; border:none;">领取</button>' :
                             '<span style="color:#9e9e9e; font-size:12px;">' + v + ' / ' + a.goal + '</span>';
@@ -608,7 +611,9 @@
                         '<div style="font-size:12px; color:#777;">' + a.desc + '　' + coinBadgeHtml('+' + a.coin, 13) + '</div>' +
                         '<div style="height:4px; background:#eee; border-radius:2px; margin-top:3px;"><div style="height:4px; width:' + Math.round(v / a.goal * 100) + '%; background:' + (done ? '#66bb6a' : '#ba68c8') + '; border-radius:2px;"></div></div></div>' +
                         '<div style="white-space:nowrap;">' + right + '</div></div>';
-                }).join('') + '</div>';
+                };
+                html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' + ACH_LIST.filter(function (a) { return !a.egg; }).map(achRow).join('') +
+                    '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#6a1b9a;">彩蛋</div>' + ACH_LIST.filter(function (a) { return a.egg; }).map(achRow).join('') + '</div>';
             } else {
                 let cur = myTitle();
                 html += '<div style="font-size:12px; color:#777; margin-bottom:6px;">戴上以后名字上面会显示。现在有 ' + coinBadgeHtml(coinsShow(), 14) + '</div>';

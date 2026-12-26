@@ -17719,6 +17719,74 @@ async function enterExit(tab, key) {
             await N.close();
             report('SC1 睡觉的猫：站定出按钮、走开收、不叠别的按钮、连摸十下成就', bad.length === 0, bad.join(' / '));
         }
+        if (want('SC2')) {
+            // SC2 大厅喂馋猫：捡小鱼干、喂一次 +10 币猫胖一点、第 10 次给大肥猫成就、第 11 次喂不了、改日期后重置；跳到猫身上被推开
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.fat && SLEEPCAT.run.fish.length === 3`, 30000))) bad.push('大厅没有馋猫或小鱼干不是 3 块');
+            const r = JSON.parse(await N.eval(`(async function () {
+                let o = {}, R = SLEEPCAT.run; gState.catFeed = null; gState.ach = null; gState.mcoin = 0;
+                let f0 = R.fish[0]; hub.p.set(f0.x, 0, f0.z);
+                await new Promise(function (r) { setTimeout(r, 600); });
+                o.pick = R.carry === 1 && R.fish.length === 2;
+                let cat = R.fat.g.position; hub.p.set(cat.x + 6, 0, cat.z + 6);
+                R.carry = 3;
+                let w = 0; while (!R.feedShown && w++ < 80) await new Promise(function (r) { setTimeout(r, 100); });
+                o.btn = !!R.feedShown && document.getElementById('sleepcat-feed-btn').style.display === 'block';
+                let s0 = R.fat.g.scale.x, c0 = gState.mcoin || 0;
+                o.feed1 = sleepCatFeedNear() && gState.mcoin - c0 === 10 && gState.catFeed.n === 1;
+                await new Promise(function (r) { setTimeout(r, 1700); });
+                o.fatter = R.fat.g.scale.x > s0;
+                for (let i = 0; i < 9; i++) { R.carry = 1; R.feedShown = true; sleepCatFeedNear(); }
+                o.n10 = gState.catFeed.n === 10 && !!achState().done.fatcat && gState.mcoin === 100;
+                R.carry = 1; R.feedShown = true; o.no11 = sleepCatFeedNear() === false && gState.catFeed.n === 10;
+                o.noFish = R.fish.length === 0 && !R.bubble.visible;
+                gState.catFeed.d = '2000-1-1'; o.reset = sleepCatFed() === 0 && sleepCatFedLeft() === 10;
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('喂猫 ' + k + ' 不对'); });
+            // 跳到猫身上：被推开一小段，不动血
+            await N.eval(`(function () { let R = SLEEPCAT.run, c = R.cats[1] || R.cats[0], g = c.g.position; hub.p.set(g.x + 0.5, 6, g.z); hub.vy = -10; window.__p0 = { x: hub.p.x, z: hub.p.z }; return true; })()`);
+            await until(N, `!hub.knock && Math.hypot(hub.p.x - __p0.x, hub.p.z - __p0.z) > 3`, 3000).then(function (ok) { if (!ok) bad.push('跳到猫身上没被推开'); });
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('SC2 大厅喂馋猫：捡小鱼干、喂一次加 10 币、第 10 次成就、第 11 次不行、隔天重置、跳上去被推开', bad.length === 0, bad.join(' / '));
+        }
+        if (want('SC3')) {
+            // SC3 大厅盾牌：地上有盾，走过去捡起；正对着猫举盾挡住那一爪不被推并给成就无效！；背对或没举照常被推
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.sh && !SLEEPCAT.run.sh.has`, 30000))) bad.push('大厅没有盾牌');
+            await N.eval(`(function () { let c = SLEEPCAT.run.o.shieldCfg; hub.p.set(c.x, 0, c.z); return true; })()`);
+            if (!(await until(N, `SLEEPCAT.run.sh.has && SLEEPCAT.run.sh.mesh`, 4000))) bad.push('走到盾牌上没捡起来');
+            const ach = JSON.parse(await N.eval(`(function () { gState.ach = null; openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; let o = { egg: h.indexOf('彩蛋') >= 0, q: h.indexOf('???') >= 0, noName: h.indexOf('无效！') < 0 && h.indexOf('大肥猫') < 0 }; achState().done.nope = 1; openAchievements('ach'); o.shown = document.getElementById('sys-modal-text').innerText.indexOf('无效！') >= 0; gState.ach = null; return JSON.stringify(o); })()`));
+            if (!ach.egg || !ach.q || !ach.noName || !ach.shown) bad.push('成就页彩蛋分组不对 ' + JSON.stringify(ach));
+            const t = async function (up, faceToward) {
+                return JSON.parse(await N.eval(`(async function () {
+                    let R = SLEEPCAT.run, c = R.cats[1], g = c.g.position; c.swatCd = 0; c.swatPend = 0; hub.knock = null;
+                    hub.p.set(g.x + 6, 0, g.z); hub.vy = 0;
+                    hub.faceDir = ${faceToward ? '{ x: -1, z: 0 }' : '{ x: 1, z: 0 }'};
+                    R.sh.up = ${up}; R.sh.k = ${up ? 1 : 0};
+                    hub.p.set(g.x + 1.5, 6, g.z); hub.vy = -10;
+                    let x0 = hub.p.x, z0 = hub.p.z;
+                    await new Promise(function (r) { setTimeout(r, 1500); });
+                    return JSON.stringify({ moved: Math.hypot(hub.p.x - x0, hub.p.z - z0), nope: !!(gState.ach && gState.ach.done && gState.ach.done.nope), up: R.sh.up });
+                })()`));
+            };
+            await N.eval(`gState.ach = null; true;`);
+            let r1 = await t(true, true);
+            if (r1.moved > 2 || !r1.nope) bad.push('正对举盾没挡住 ' + JSON.stringify(r1));
+            await N.eval(`gState.ach = null; true;`);
+            let r2 = await t(true, false);
+            if (r2.moved < 3 || r2.nope) bad.push('背对举盾也挡住了 ' + JSON.stringify(r2));
+            let r3 = await t(false, true);
+            if (r3.moved < 3) bad.push('没举盾也没被推 ' + JSON.stringify(r3));
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('SC3 大厅盾牌：捡起来、正对举盾挡住不被推并给无效！、背对或没举照常被推', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

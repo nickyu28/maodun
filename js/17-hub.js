@@ -664,6 +664,11 @@
             let prevPx = hub.p.x, prevPz = hub.p.z;
             hubPlatformsTick(dt);
             hubPlayerMove(dt);
+            if (hub.knock) {
+                let kn = hub.knock, step = Math.min(dt, kn.t), nx = hub.p.x + kn.x * step, nz = hub.p.z + kn.z * step;
+                if (!hubInHill(nx, hub.p.y, nz) && Math.abs(nx) < HUB.plazaHalf - 4 && Math.abs(nz) < HUB.plazaHalf - 4) { hub.p.x = nx; hub.p.z = nz; }
+                kn.t -= dt; if (kn.t <= 0) hub.knock = null;
+            }
             hubBackdropTick(dt);
             hub.spd = Math.hypot(hub.p.x - prevPx, hub.p.z - prevPz) / dt;
             hub.wanderers.forEach(function (w) {
@@ -788,13 +793,27 @@
             };
             hubBuildWorld();
             hubMergeStatic();
-            // 睡觉的猫（摆设，js/28-sleepcat.js）：广场里几处不挡路的角落，走近停下来出摸摸按钮
+            // 睡觉的猫（摆设，js/28-sleepcat.js）：每次进来随机摆几处，第一只是馋猫。走近停下来出摸摸按钮，跳上去会被挠一下
             (function () {
-                let h0 = hub;
+                let h0 = hub, cand = [[-46, 34], [58, 62], [-80, -20], [20, 90], [-100, 70], [90, 20], [-60, -60], [100, -20], [-30, 100], [70, 110]];
+                cand = cand.filter(function (q) { return !hubInHill(q[0], 0, q[1]); });
+                for (let k = cand.length - 1; k > 0; k--) { let m = Math.floor(Math.random() * (k + 1)), t = cand[k]; cand[k] = cand[m]; cand[m] = t; }
+                let spots = cand.slice(0, 5).map(function (q) { return { x: q[0], z: q[1], rot: Math.random() * 6.28, sc: 4 }; });
                 sleepCatStart({
-                    scene: scene, range: 16, dy: 12,
-                    spots: [{ x: -46, z: 34, rot: 0.8, sc: 4 }, { x: 58, z: 62, rot: -2.2, sc: 4 }, { x: -80, z: -20, rot: 1.9, sc: 4 }, { x: 20, z: 90, rot: 3.5, sc: 4 }],
+                    scene: scene, range: 16, dy: 12, feed: { cat: 0 },
+                    shieldCfg: { x: 14, z: 40, body: function () { return h0.mesh; }, face: function () { return h0.faceDir; } },
+                    spots: spots,
                     pos: function () { return h0.p; },
+                    air: function () { return { up: h0.p.y - hubGroundYAt(h0.p.x, h0.p.z, h0.p.y), vy: h0.vy || 0 }; },
+                    push: function (nx, nz, f) { if (hubGroundYAt(h0.p.x, h0.p.z, h0.p.y) > 1.5) return; h0.knock = { x: nx * f / 0.3, z: nz * f / 0.3, t: 0.3 }; },
+                    freeSpot: function () {
+                        for (let k = 0; k < 20; k++) {
+                            let x = (Math.random() - 0.5) * 240, z = (Math.random() - 0.5) * 240;
+                            if (hubInHill(x, 0, z) || (x > 10 && z < 0 && z > -215) || Math.hypot(x - h0.p.x, z - h0.p.z) < 12 || Math.hypot(x, z + 30) < 14) continue;
+                            return { x: x, z: z, y: 0 };
+                        }
+                        return null;
+                    },
                     busy: function () { let a = document.getElementById('hub-prompt'), b = document.getElementById('hub-board-prompt'); return !!((a && a.style.display !== 'none') || (b && b.style.display !== 'none')); },
                     alive: function () { return hub === h0; }
                 });
