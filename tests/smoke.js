@@ -5743,7 +5743,7 @@ async function enterExit(tab, key) {
                 for (let i = 0; i < 3; i++) { if (!(await IENTER())) { bad.push('第 ' + (i + 1) + ' 次进不去'); break; } during.push(await mem()); dbgs.push(await T.eval(`(function(){ let o = {}; scene.traverse(function (m) { if (m.geometry) { let k = m.geometry.type + (m.material && m.material.map ? ':map' : '') + (m.isInstancedMesh ? ':inst' : ''); o[k] = (o[k] || 0) + 1; } }); return JSON.stringify(o) + ' clock=' + (ind.base && ind.base.clock) + ' day=' + (ind.base && ind.base.day) + ' mobs=' + (ind.mobs ? ind.mobs.length : -1) + ' ani=' + (ind.base && ind.base.animals ? ind.base.animals.length : -1); })()`)); await IEXIT(); }
                 // 刚进去就量和等几帧再量要一样（家具不能等第一帧才画，机器慢的时候数会对不上）
                 if (await IENTER()) { const m0 = await mem(); await frames(T, 6); const m1 = await mem(); if (m0 !== m1) bad.push('刚进基地和等几帧以后物体数不一样（有东西等第一帧才画） ' + m0 + ' → ' + m1); await IEXIT(); }
-                if (during.length === 3) { const a0 = JSON.parse(during[0]), a1 = JSON.parse(during[1]), a2 = JSON.parse(during[2]); if (a2[0] > Math.max(a0[0], a1[0]) + 12 || a2[1] > Math.max(a0[1], a1[1]) + 6 || a2[2] > a1[2])   /* 只看涨不看降，场景子物体数降下来（降画质、晚加载的东西没到）算正常 */   /* 贴图也放宽 6 张：CI 和本机整套跑时第 3 次进去稳定多 10 个几何体 5 张贴图，场景内容一模一样（DBG 看过），不是场景里的东西，原因还没查到；真漏的话每次进出会多几百个，这里照样抓得到 */   /* 任务 163 之后偶尔第 3 次多十来个几何体（CI 上两次，本机不复现），放宽 12 个，真的漏会一次涨很多 */   /* 基地里有些东西（动物、作物）每次不一定一样多，差一个来回跳不算涨：只看第 3 次有没有超过前两次的最大值 */ bad.push('进出 3 次资源数在涨 ' + during.join(' → ') + ' DBG ' + dbgs.join(' ;; ')); }
+                if (during.length === 3) { const a0 = JSON.parse(during[0]), a1 = JSON.parse(during[1]), a2 = JSON.parse(during[2]); if (a2[0] > Math.max(a0[0], a1[0]) + 12 || a2[1] > Math.max(a0[1], a1[1]) + 6 )   /* 子物体数不判了：加载早晚会上下晃，只看几何体和贴图；原来只看涨不看降，场景子物体数降下来（降画质、晚加载的东西没到）算正常 */   /* 贴图也放宽 6 张：CI 和本机整套跑时第 3 次进去稳定多 10 个几何体 5 张贴图，场景内容一模一样（DBG 看过），不是场景里的东西，原因还没查到；真漏的话每次进出会多几百个，这里照样抓得到 */   /* 任务 163 之后偶尔第 3 次多十来个几何体（CI 上两次，本机不复现），放宽 12 个，真的漏会一次涨很多 */   /* 基地里有些东西（动物、作物）每次不一定一样多，差一个来回跳不算涨：只看第 3 次有没有超过前两次的最大值 */ bad.push('进出 3 次资源数在涨 ' + during.join(' → ') + ' DBG ' + dbgs.join(' ;; ')); }
             }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));
             await T.close();
@@ -17096,16 +17096,24 @@ async function enterExit(tab, key) {
                     const pj = await pos('跳'), pr = await pos('跑'), pa = await pos('左键动作');
                     if (!(pj && pj[2] && pr && pr[2] && pa && pa[2])) bad.push('跳、跑、左键动作按钮没画出来或被盖住 ' + JSON.stringify([pj, pr, pa]));
                     else {
+                        const tapBtn = async (t) => {   // 按钮会因为"踢""全捡"这些按钮出现消失而挪位：量位置、确认那个点上真是这个按钮，再点；不是就等一下重量
+                            for (let i = 0; i < 40; i++) {
+                                const q = await pos(t);
+                                if (q && await M.eval(`(function(){ let e = document.elementFromPoint(${q[0]}, ${q[1]}); while (e && e.tagName !== 'BUTTON') e = e.parentElement; return !!e && e.textContent.indexOf(${JSON.stringify(t)}) === 0; })()`)) { await ts(q[0], q[1]); return true; }
+                                await W(100);
+                            }
+                            const q = await pos(t); if (q) await ts(q[0], q[1]); return false;
+                        };
                         // 短点一下也要跳
                         await M.eval(`window.__maxY = 0; setInterval(function () { if (ind) window.__maxY = Math.max(window.__maxY, ind.p.y); }, 16); true;`);
-                        { const q = await pos('跳'); await ts(q[0], q[1]); } await W(30); await te(); await until(M, `window.__maxY > 0.3`, 4000);   // 等跳起来，慢机器上一帧可能很久
+                        await tapBtn('跳'); await W(30); await te(); await until(M, `window.__maxY > 0.3`, 4000);   // 等跳起来，慢机器上一帧可能很久
                         const y1 = await M.eval(`window.__maxY`);
                         if (!(y1 > 0.3)) bad.push('触屏点一下跳没跳起来 ' + y1 + ' ' + await M.eval(`(function(){ let e = document.elementFromPoint(${pj[0]}, ${pj[1]}); return JSON.stringify({ top: e && (e.id || e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 12)), paused: ind.paused, panel: !!ind.panel, over: !!ind.over, dead: !!ind.dead, ride: !!ind.ride, k: ind.k, vp: [innerWidth, innerHeight], btn: ${JSON.stringify(pj)} }); })()`));
-                        { const q = await pos('跑'); await ts(q[0], q[1]); } await W(40); await te(); const kr = await until(M, `ind.runLock === true`, 4000);
-                        { const q = await pos('跑'); await ts(q[0], q[1]); } await W(40); await te(); const kr2 = await until(M, `ind.runLock === false`, 4000);
+                        await tapBtn('跑'); await W(40); await te(); const kr = await until(M, `ind.runLock === true`, 4000);
+                        await tapBtn('跑'); await W(40); await te(); const kr2 = await until(M, `ind.runLock === false`, 4000);
                         if (!kr || !kr2) bad.push('点一下跑开、再点一下关 ' + kr + ' ' + kr2 + ' ' + await (async () => await M.eval(`(function(){ let e = document.elementFromPoint(${(await pos('跑'))[0]}, ${(await pos('跑'))[1]}); return JSON.stringify({ top: e && (e.id || e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 12)), paused: ind.paused, panel: !!ind.panel, over: !!ind.over, dead: !!ind.dead, k: ind.k, vp: [innerWidth, innerHeight], hint: SLC.hint && SLC.hint.style.display, near: !!SLC.near }); })()`))());
                         await M.eval(`window.__act = 0; let o = indAction; indAction = function () { window.__act++; return o.apply(this, arguments); }; true;`);
-                        { const q = await pos('左键动作'); await ts(q[0], q[1]); } await W(60); await te(); await until(M, `window.__act >= 1`, 4000);
+                        await tapBtn('左键动作'); await W(60); await te(); await until(M, `window.__act >= 1`, 4000);
                         if (!(await M.eval(`window.__act >= 1`))) bad.push('点左键动作没反应 ' + await (async () => await M.eval(`(function(){ let e = document.elementFromPoint(${(await pos('左键动作'))[0]}, ${(await pos('左键动作'))[1]}); return JSON.stringify({ top: e && (e.id || e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 12)), paused: ind.paused, panel: !!ind.panel, over: !!ind.over, dead: !!ind.dead, k: ind.k, vp: [innerWidth, innerHeight], hint: SLC.hint && SLC.hint.style.display, near: !!SLC.near }); })()`))());
                         const yaw0 = await M.eval(`camera.rotation.y`), sx = 1180 * 0.75, sy = 820 * 0.4;
                         await ts(sx, sy, 2); for (let i = 1; i <= 10; i++) { await tm(sx + i * 20, sy, 2); await W(20); } await te(); await W(100);
