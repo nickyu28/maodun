@@ -1372,7 +1372,8 @@
             indSyncFurn();   // 家具马上画出来（不等第一帧），进出时物体数每次一样
             ind.pdMesh = null; pdSync(); hmSync();   // 自己挖的水池也马上画（19-industry-pond.js）；石墙石地板（19-industry-home.js）
             ind.animalMesh = indModelBatch(120, indAnimalGeo);
-            slcAdd(indAdd, -27, 0, 19, 0.7, 1); slcAdd(indAdd, 27.5, 0, -6, -2.2, 1);   // 睡觉的猫（19-industry-sleepcat.js）
+            { let sp = [[-27, 19.6], [-12, 20.5], [0, 20.5], [12, 20.5], [27.5, 19.5], [27.5, -6], [27.5, 4], [3, -8], [-3, 10], [10, -8]].sort(function () { return Math.random() - 0.5; });   // 每次进基地位置随机
+                for (let q = 0, put = 0; q < sp.length && put < 2; q++) { if (put && Math.hypot(sp[q][0] - sp[0][0], sp[q][1] - sp[0][1]) < 15) continue; slcAdd(indAdd, sp[q][0], 0, sp[q][1], Math.random() * 6.28, 1); put++; } }   // 睡觉的猫（19-industry-sleepcat.js）
             ind.fireMesh = indInst(new THREE.ConeGeometry(0.45, 0.9, 7), 30); ind.fireDirty = true;
             ind.devMesh = indModelBatch(IND_DEV_CAP, indDeviceGeo); ind.devDirty = true;
             ind.wireLine = new THREE.LineSegments(indGeo(new THREE.BufferGeometry()), indMat(new THREE.LineBasicMaterial({ color: 0xff7043 }))); ind.wireLine.frustumCulled = false; indAdd(ind.wireLine); ind.wireDirty = true;

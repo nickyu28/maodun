@@ -16932,7 +16932,7 @@ async function enterExit(tab, key) {
                 try {
                     if (!(await indTouchEnter(M))) { bad.push((mobile ? '触屏' : '电脑') + '进不去'); continue; }
                     const J = async (e) => JSON.parse(await M.eval(`JSON.stringify(${e})`));
-                    await M.eval(`indTeleport(-25.4, 20.4); camera.rotation.y = Math.PI / 2; true;`);
+                    await M.eval(`indTeleport(SLC.list[0].x + 1.6, SLC.list[0].z + 0.9); camera.rotation.y = Math.PI / 2; true;`);
                     await W(150);
                     const early = await J(`(function(){ let h = document.getElementById('slc-hint'); return !h || h.style.display === 'none'; })()`);
                     if (!early) bad.push((mobile ? '触屏' : '电脑') + '刚站住就出了按钮，应该停半秒才出');
@@ -16948,9 +16948,10 @@ async function enterExit(tab, key) {
                         await M.eval(`indTeleport(5, 5); true;`); await W(1000);
                         await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'e', code: 'KeyE', text: 'e' }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE' }); await W(200);
                         if ((await M.eval(`ind.panel`)) !== 'bag') bad.push('离猫远的时候 E 应该开背包 ' + (await M.eval(`ind.panel`)));
-                        await M.eval(`indPanelClose(); indTeleport(-26.8, 19.3); ind.p.y = 0.6; ind.p.vy = -1; true;`); await W(700);
+                        const cat0 = await J(`({ x: SLC.list[0].x + 0.2, z: SLC.list[0].z + 0.3 })`);
+                        await M.eval(`indPanelClose(); indTeleport(SLC.list[0].x + 0.2, SLC.list[0].z + 0.3); ind.p.y = 0.6; ind.p.vy = -1; true;`); await W(700);
                         const pu = await J(`({ x: ind.p.x, z: ind.p.z, hp: ind.base.surv.hp })`);
-                        if (Math.hypot(pu.x + 26.8, pu.z - 19.3) < 0.8) bad.push('跳到猫身上没被推开 ' + JSON.stringify(pu));
+                        if (Math.hypot(pu.x - cat0.x, pu.z - cat0.z) < 0.8) bad.push('跳到猫身上没被推开 ' + JSON.stringify(pu));
                         if (pu.hp < 100) bad.push('被挠不该扣血 ' + pu.hp);
                     }
                 } finally { await M.close(); }
