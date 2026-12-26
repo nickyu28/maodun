@@ -15,6 +15,15 @@
 
 **【作者 12-26，最先做】删掉找矿盘**：交接员跟作者讲了找矿盘怎么用，作者说"wait this is too op delete this"。整个删掉：新档不送、配方删掉、箭头和地图标点删掉。老存档背包、箱子里已经有的，读档时自动去掉，别报错，配方表只能往最后加的规矩照守，删的那条留空位或改成别的，别挪下标。出生点 60 米内保证有煤铜锡锌铁那条先留着，作者没说删。pacing.md 和相关 IND 检查跟着改。做完推 main 发交接员一句。
 
+**【作者 12-26，最先做】睡觉的方块猫，摸摸**：
+作者 12-26 原话："add the cute cats sleeping（as from battle）somewhere in the lobby and in the games（does not affect anything, but like theres an interactive button of petting it（just an animation with no use））"。就是对战丑版里的方块猫，作者觉得可爱，对战换成猫盾以后把它们留下来当摆设：
+- 样子照 docs/brawl-proto.html 里的方块猫，颜色随机，蜷着睡觉，呼吸起伏、尾巴偶尔动、头上飘 z。
+- 走近了出一个小提示，电脑按 E、手机点那只猫，就是摸摸：手伸过去，猫蹭一下、眯眼、冒小心心，叫一声，可能翻个身接着睡。连摸几下有点不同的反应。纯动画，不给钱、不算成就、不存档、不影响任何数值。
+- 摆在不挡路的地方，墙角、沙发、箱子上。不进碰撞，不挡视线和镜头，追捕者和 AI 不理它。联机里每台机器自己显示，不发消息，NET_PROTO 不动。
+- 它是摆设动物，不是角色，不用换成猫盾，也不用戴外观。
+- 截图自己看，看图猜让子代理认得出是睡觉的猫。
+- 你这边放：猫盾工业的家里和野外各几只、实验室一只、荒野营地一只。小游戏里有场景的挑几个放，画面小的别塞。Code1 会在主游戏里做一个 sleepCatAdd，你照 CLAUDE.md 的分工复制一份，别改它的文件。做完推 main 发交接员一句。
+
 **【作者 12-26，排第一】角色都用猫盾**：作者原话"for characters, use maodun（since its maodun's game）and like for others, allowed to use others"，已写进 CLAUDE.md。查你那边：猫盾工业、实验室、荒野、分给你的小游戏，玩家和顶替玩家的 AI 是不是游戏里猫盾的身体，外观照 CLAUDE.md 戴。列在本条下面，不是的换掉，手感不动。怪、动物、机器、道具不用换。拿不准的写进列表发交接员。做完推 main 发交接员一句。
 
 **【12-25 交接员定的，作者说"你先定几件"，排第一】猫盾工业头一小时的节奏**（docs/fun-rank.md：头一小时跑图找矿，来回走很久；docs/pacing.md 有每段时间）：
