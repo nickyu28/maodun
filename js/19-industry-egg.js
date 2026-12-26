@@ -1,0 +1,62 @@
+        // ── 彩蛋（作者 12-26，docs/easter-eggs.md 第二批 Code2 的 5 个）：只冒字、出声、小动画，不给东西，不影响任何数值，不存档，只真人触发。
+        const EG = { eat: [], eatAt: -1e9, hot: 0, frizz: 0, tree: null, treeN: 0, apple: null, labPrev: false, miniLast: null, miniN: 0 };
+        function egSfx(f, len, peak, ty) { try { if (typeof sfxPlay === 'function') sfxPlay(f, len, peak, ty || 'triangle'); } catch (e) { } }
+        // 1 吃撑了：一口气（90 秒内）吃到第 7 个，打个嗝，冒"撑了"
+        function egEat() {
+            let t = performance.now() / 1000; EG.eat = EG.eat.filter(function (x) { return t - x < 90; }); EG.eat.push(t);
+            if (EG.eat.length >= 7 && t - EG.eatAt > 120) { EG.eatAt = t; EG.eat = []; indFlash('撑了'); egSfx([150, 95], 0.45, 0.07, 'sawtooth'); ind.egBelch = 0.7; }
+        }
+        // 2 对着熔炉站 67 秒：猫毛变卷，过 15 秒恢复；3 实验室：6 个一样的设备再加一个别的，闪一下；4 荒野苹果
+        function egTick(dt) {
+            if (!ind || ind.paused || ind.dead) return;
+            if (ind.egBelch > 0) { ind.egBelch -= dt; if (ind.me) { let k = 1 + 0.12 * Math.sin(Math.min(1, (0.7 - ind.egBelch) / 0.7) * Math.PI); ind.me.scale.set(0.2 * k, 0.2, 0.2 * k); if (ind.egBelch <= 0) ind.me.scale.setScalar(0.2); } }
+            let hot = false; try { hot = ind.where === 'base' && indCooks().some(function (c) { return c.C && c.C.temp > 100 && Math.hypot(ind.p.x - c.x, ind.p.z - c.z) < 3.5; }); } catch (e) { }
+            EG.hot = hot ? EG.hot + dt : 0;
+            if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); }
+            if (EG.frizz > 0) {
+                EG.frizz -= dt; if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) ind.me.scale.setScalar(0.2); }
+            }
+            let A = EG.apple; if (A) {
+                A.t += dt; let f = Math.max(0, Math.min(1, A.t / 0.7)), y = ind.p.y + 6 - f * (6 - 1.6);
+                A.m.position.set(ind.p.x, y, ind.p.z);
+                if (A.t >= 0.7 && !A.hit) { A.hit = 1; egSfx([180, 120], 0.2, 0.08, 'sine'); indFlash('咚，一个苹果'); }
+                if (A.t > 1.6) { A.m.position.y = ind.p.y + 0.1; A.m.position.x += 0.5; A.m.position.z += 0.3; }
+                if (A.t > 5) { scene.remove(A.m); EG.apple = null; }
+            }
+        }
+        // 4 荒野：在同一棵树下睡 3 晚，早上掉一个苹果砸头，不扣血
+        function egSleep() {
+            if (!ind || !ind.wildMode) return;
+            let best = null, bd = 4; (ind.nodes || []).forEach(function (n) { if (n.tree && !n.dead) { let d = Math.hypot(n.x - ind.p.x, n.z - ind.p.z); if (d < bd) { bd = d; best = n; } } });
+            if (!best) { EG.tree = null; EG.treeN = 0; return; }
+            let key = Math.round(best.x) + ',' + Math.round(best.z);
+            EG.treeN = EG.tree === key ? EG.treeN + 1 : 1; EG.tree = key;
+            if (EG.treeN >= 3) {
+                EG.treeN = 0;
+                let m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshLambertMaterial({ color: 0xd32f2f })); scene.add(m);
+                let st = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.04), new THREE.MeshLambertMaterial({ color: 0x5d4037 })); st.position.y = 0.3; m.add(st);
+                EG.apple = { m: m, t: -0.6, hit: 0 };
+            }
+        }
+        function egLab(dt) {
+            if (!lab || !lab.devs) return;
+            let c = {}; lab.devs.forEach(function (d) { c[d.ty] = (c[d.ty] || 0) + 1; });
+            let on = Object.keys(c).some(function (k) { return c[k] >= 6; }) && Object.keys(c).length >= 2 && lab.devs.length >= 7;
+            if (on && !EG.labPrev) {
+                let o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:55;background:#fff;opacity:.55;pointer-events:none;transition:opacity .6s;'; document.body.appendChild(o);
+                setTimeout(function () { o.style.opacity = '0'; }, 30); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 800);
+                egSfx([880, 1320, 1760], 0.35, 0.05, 'sine'); try { labFlash('设备一起眨了眼'); } catch (e) { }
+            }
+            EG.labPrev = on;
+        }
+        // 5 小游戏：连着打开同一个 6 次，第 7 次换了别的，进去冒"换口味了"
+        function egMini(id) {
+            if (id === EG.miniLast) { EG.miniN++; return; }
+            let show = EG.miniLast !== null && EG.miniN >= 6; EG.miniLast = id; EG.miniN = 1;
+            if (!show) return;
+            setTimeout(function () {
+                let o = document.createElement('div'); o.textContent = '换口味了';
+                o.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:200;padding:8px 20px;border-radius:20px;background:rgba(30,30,50,.85);color:#fff;font:700 20px system-ui,sans-serif;pointer-events:none;transition:opacity .7s;';
+                document.body.appendChild(o); setTimeout(function () { o.style.opacity = '0'; }, 1600); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 2400);
+            }, 500);
+        }

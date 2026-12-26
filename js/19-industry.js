@@ -1621,6 +1621,7 @@
         }
         function indTick(dt) {
             if (ind.wildMode) axTick('wild', dt);
+            egTick(dt);
             slcTick(dt, ind.p, !!(ind.panel || ind.paused || ind.dead), {   // 睡觉的猫（19-industry-sleepcat.js）
                 calm: !(ind.redT > 0.05) && !(ind.mobs || []).some(function (m) { return !m.child && !m.dead && Math.hypot(m.x - ind.p.x, m.z - ind.p.z) < 14; }),   // 被打、旁边有怪的时候不出
                 scratch: true,
@@ -2165,7 +2166,7 @@
             if (k === 'cactus' && indHard() && indHurt(60, 'thorn', '生吃了带刺的仙人掌')) return true;
             if (e.f) S.food = Math.max(0, Math.min(100, S.food + e.f));
             if (e.cure && ind.wildMode) wlCure();   // 荒野：蒿草治伤口和发烧（19-industry-wild.js）
-            achEat(k); mbAte(k);
+            achEat(k); mbAte(k); egEat();
             if (e.w) { S.water = Math.max(0, Math.min(100, S.water + e.w)); if (e.w > 0 && !e.hot && S.temp > 38) S.temp = Math.max(37, S.temp - 0.5); }
             if (e.back) indGive(e.back, 1);
             let warm = false;

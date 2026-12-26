@@ -648,6 +648,7 @@
             labGasTick(dt);
             labDecayTick(dt, Math.random);
             if (typeof axTick === 'function') axTick('lab', dt);
+            if (typeof egLab === 'function') egLab(dt);
             if (typeof slcTick === 'function') slcTick(dt, lab.p, !!(lab.panel || lab.paused || document.getElementById('lab-panel')), {
                 calm: true, scratch: true, push: function (x, z) { lab.p.x = x; lab.p.z = z; },
                 ok: function (x, z) { return Math.abs(x) < LAB_ROOM.x - 0.8 && Math.abs(z) < LAB_ROOM.z - 0.8 && Math.hypot(x - LAB_POOL.x, z - LAB_POOL.z) > 2.5; }

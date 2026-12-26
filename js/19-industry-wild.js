@@ -502,6 +502,7 @@
             else { S.energy = Math.min(100, S.energy + 40); if (cold) { S.hp = Math.max(1, S.hp - 25); S.temp = Math.min(S.temp, 33); } }
             if (bed) ind.wl.respawn = { x: bed.x, z: bed.z };
             if (inside) indAch('w_sleep');
+            if (!inside) egSleep(); else { EG.tree = null; EG.treeN = 0; }
             indSave(); indFlash('一觉睡到' + indClockTxt() + (inside ? '' : cold ? '，在外面冻着了' : '，没睡踏实'));
             return true;
         }

@@ -16942,6 +16942,26 @@ async function enterExit(tab, key) {
             report('IND231 实验室和荒野成就：10 到 20 个、id 不重复、没括号、图案画得出、荒野存档只留认得的', bad.length === 0, bad.join('；'));
         }
 
+        if (want('IND232')) {
+            // IND232 Code2 的彩蛋：连吃 7 个冒"撑了"、同一个小游戏连开 6 次再换第 7 个会提示、不影响别的数值
+            const bad = [];
+            const T = await openTab(chrome, url, { query: 'hcdebug=1' });
+            try {
+                if (!(await indTouchEnter(T))) bad.push('进不去');
+                else {
+                    const r = JSON.parse(await T.eval(`JSON.stringify((function(){ let seen = [], o = indFlash; indFlash = function (t) { seen.push(t); return o.apply(this, arguments); };
+                        let hp0 = ind.base.surv.hp; for (let i = 0; i < 6; i++) egEat(); let six = seen.length; egEat(); indFlash = o;
+                        for (let i = 0; i < 6; i++) egMini('x'); egMini('y'); let miniOk = EG.miniLast === 'y' && EG.miniN === 1; for (let i = 0; i < 3; i++) egMini('z');
+                        return { six: six, seven: seen.indexOf('撑了') >= 0, miniOk: miniOk, hp: ind.base.surv.hp === hp0 }; })())`));
+                    if (r.six !== 0) bad.push('吃 6 个就冒字了');
+                    if (!r.seven) bad.push('连吃 7 个没冒"撑了"');
+                    if (!r.miniOk) bad.push('小游戏换口味的计数不对');
+                    if (!r.hp) bad.push('彩蛋不该动血量');
+                }
+            } finally { await T.close(); }
+            report('IND232 彩蛋：连吃 7 个冒撑了、不影响数值、小游戏连开 6 次再换会提示', bad.length === 0, bad.join('；'));
+        }
+
         if (want('IND230')) {
             // IND230 睡觉的猫（作者 12-26）：站在猫旁边停半秒才出摸摸按钮，一动就收；按钮不跟任何按钮、HUD 叠；离猫远的时候 E 还是开背包；跳到猫身上被往外推、不扣血
             const bad = [];

@@ -124,8 +124,9 @@
                 if (c.cool > 0) c.cool -= dt;
                 if (c.pushT > 0) { c.pushT -= dt; let f = 1 - Math.max(0, c.pushT) / 0.28; ctx.push(c.px0 + (c.px1 - c.px0) * f, c.pz0 + (c.pz1 - c.pz0) * f); }
                 if (!(c.cool > 0) && c.g.parent && Math.hypot(pp.x - c.x, pp.z - c.z) < 0.8 * c.sc && pp.y > c.y + 0.2 && pp.y < c.y + 1.1 && (pp.vy || 0) <= 0.5) {
-                    let a = Math.atan2(pp.z - c.z, pp.x - c.x), tx = pp.x + Math.cos(a) * 1.5, tz = pp.z + Math.sin(a) * 1.5;
-                    if (!ctx.ok || ctx.ok(tx, tz, pp)) { c.px0 = pp.x; c.pz0 = pp.z; c.px1 = tx; c.pz1 = tz; c.pushT = 0.28; }
+                    let a0 = Math.atan2(pp.z - c.z, pp.x - c.x), tx = 0, tz = 0, found = false;
+                    [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14].some(function (da) { tx = pp.x + Math.cos(a0 + da) * 1.5; tz = pp.z + Math.sin(a0 + da) * 1.5; return (found = !ctx.ok || ctx.ok(tx, tz, pp)); });   // 往外推，那边不行就换个方向
+                    if (found) { c.px0 = pp.x; c.pz0 = pp.z; c.px1 = tx; c.pz1 = tz; c.pushT = 0.28; }
                     c.cool = 3; c.scratchT = 0.9;
                     try { if (typeof sfxPlay === 'function') sfxPlay([900, 420], 0.25, 0.06, 'sawtooth'); } catch (e) { }
                 }
