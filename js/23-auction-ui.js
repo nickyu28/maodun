@@ -53,7 +53,7 @@ const AUI_CSS = '.au{--bg:#fff;--ink:#16130f;--mute:#6b645b;--line:#e4dfd7;--pan
     '@media(prefers-reduced-motion:reduce){.au *{animation:none!important;transition:none!important}}';
 let auClipN = 0;
 const auRM = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const auFmt = function (n) { n = Math.round(n); let ng = n < 0; n = Math.abs(n); let s; if (n >= 1e4) { let v = n / 1e4; s = (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + ' 万'; } else s = String(n); return (ng ? '-' : '') + s; };
+const auFmt = function (n) { n = Math.round(n); if (n === 676767) return '676767'; let ng = n < 0; n = Math.abs(n); let s; if (n >= 1e4) { let v = n / 1e4; s = (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + ' 万'; } else s = String(n); return (ng ? '-' : '') + s; };
 const auNice = function (x) { return x >= 1e5 ? Math.round(x / 1e3) * 1e3 : x >= 1e4 ? Math.round(x / 100) * 100 : x >= 1e3 ? Math.round(x / 10) * 10 : Math.round(x); };
 const auRi = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }, auPick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
 const auWpick = function (w) { let t = w.reduce(function (a, b) { return a + b; }, 0), x = Math.random() * t; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; };
