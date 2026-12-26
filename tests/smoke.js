@@ -14718,6 +14718,19 @@ async function enterExit(tab, key) {
                 if (r5.c || r5.cid !== 'c') bad.push('丙更靠前却被别人当了 ' + JSON.stringify(r5));
                 if (r5.d !== true) bad.push('id 大的 WL_HOST 不该让我退位 ' + JSON.stringify(r5));
                 if (r5.e !== false) bad.push('id 小的 WL_HOST 没让我退位 ' + JSON.stringify(r5));
+                // 拆除同步：别人拆了我这边也没了，我拆了发出去
+                let r6 = await J(`(function(){ let B = ind.base, o = {}; wnOn({ type: 'WL_FUR', sender: 'a', f: [], rm: [{ t: 'c', x: 30, z: 30 }, { t: 'b', x: 34, z: 30 }] }); o.c = !wn2ChestAt(30, 30); o.b = !ind.wl.beds.some(function (b) { return Math.hypot(b.x - 34, b.z - 30) < 0.3; });
+                    window.__S.length = 0; let ck = B.cookers.findIndex(function (c) { return Math.abs(c.x - 38) < 0.3; }); if (ck >= 0) B.cookers.splice(ck, 1); wn2Sync(false);
+                    let m = window.__S.filter(function (x) { return x.type === 'WL_FUR' && x.rm && x.rm.length; })[0]; o.sent = !!m && m.rm[0].t === 'k'; return o; })()`);
+                if (!r6.c || !r6.b || !r6.sent) bad.push('拆除没同步 ' + JSON.stringify(r6));
+                // 抢东西：房主先收到谁的算谁的，后到的被收回
+                let r7 = await J(`(function(){ let o = {}, it = Object.keys(IND_ITEMS).filter(function (k) { return IND_ITEMS[k] && !IND_ITEMS[k].dev; })[0]; WLN.host = true; window.__S.length = 0;
+                    wnOn({ type: 'WL_DROP', sender: 'a', a: [{ u: 'a:9', k: it, x: 3, z: 3 }], r: [] }); wnOn({ type: 'WL_DROP', sender: 'a', a: [], r: ['a:9'] });
+                    wnOn({ type: 'WL_DROP', sender: 'c', a: [], r: ['a:9'] }); let rv = window.__S.filter(function (x) { return x.type === 'WL_REVOKE'; });
+                    o.rv = rv.length === 1 && rv[0].to === 'c' && rv[0].k === it;
+                    ind.bag[it] = 2; wnOn({ type: 'WL_REVOKE', sender: 'a', to: gState.id, k: it }); o.bag = ind.bag[it]; wnOn({ type: 'WL_REVOKE', sender: 'a', to: 'zz', k: it }); o.bag2 = ind.bag[it]; WLN.host = false; return o; })()`);
+                if (!r7.rv) bad.push('后到的没被收回 ' + JSON.stringify(r7));
+                if (r7.bag !== 1 || r7.bag2 !== 1) bad.push('收回数量不对 ' + JSON.stringify(r7));
                 await T.eval(`wnOn({ type: 'WL_FUR', sender: '甲', f: 5 }); wnOn({ type: 'WL_CHEST', sender: '甲', x: 'a', d: 5 }); wnOn({ type: 'WL_DROP', sender: '甲', a: [null, 3], r: [4] }); wnOn({ type: 'WL_ANI', sender: '甲', a: 9 }); true;`);
             } catch (e) { bad.push('异常 ' + e.message); } }
             if (T.errors.length) bad.push(T.errors.slice(0, 2).join(' / '));

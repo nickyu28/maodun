@@ -118,7 +118,7 @@
             let W = ind.wl, S = WLN.sent, out = { n: [], g: [], a: [], h: [] };
             wlFlushNodes(); wlFlushGround(); wlFlushAnimals();
             Object.keys(W.nmods).forEach(function (k) { let m = W.nmods[k]; Object.keys(m).forEach(function (id) { let sk = k + ':' + id; if (full || S.n[sk] !== m[id]) { out.n.push([k, +id, m[id]]); S.n[sk] = m[id]; } }); });
-            Object.keys(W.gmods).forEach(function (k) { W.gmods[k].forEach(function (id) { let sk = k + ':' + id; if (full || !S.g[sk]) { out.g.push([k, id]); S.g[sk] = 1; } }); });
+            Object.keys(W.gmods).forEach(function (k) { W.gmods[k].forEach(function (id) { let sk = k + ':' + id; if (full || !S.g[sk]) { out.g.push([k, id]); if (!S.g[sk] && WLN.host) { let gk = wn2GroundKind(k, id); if (gk) wn2Claim('g|' + sk, gState.id, gk); } S.g[sk] = 1; } }); });
             Object.keys(W.amods).forEach(function (k) { W.amods[k].forEach(function (id) { let sk = k + ':' + id; if (full || !S.a[sk]) { out.a.push([k, id]); S.a[sk] = 1; } }); });
             (ind.base.houses || []).forEach(function (h) { let sk = wnHKey(h); if (full || !S.h[sk]) { out.h.push({ ty: h.ty, x: h.x, z: h.z, side: h.side }); S.h[sk] = 1; } });
             return out;
@@ -212,19 +212,47 @@
             });
         }
         // 家具（箱子、床、炉子、设备）和地上的东西
-        function wn2FurList(full) {
-            let S = wn2S(), out = [], B = ind.base, add = function (key, o) { if (full || !S.f[key]) { S.f[key] = 1; out.push(o); } };
-            (B.chests || []).forEach(function (c) { add(wn2Key('c', c.x, c.z), { t: 'c', x: c.x, z: c.z, big: !!c.big, lead: !!c.lead, cold: !!c.cold, items: full ? wn2Items(c.items) : {} }); });
-            (ind.wl.beds || []).forEach(function (b) { add(wn2Key('b', b.x, b.z), { t: 'b', x: b.x, z: b.z }); });
-            (B.cookers || []).forEach(function (c) { add(wn2Key('k', c.x, c.z, c.ty), { t: 'k', ty: c.ty, x: c.x, z: c.z }); });
-            (B.devs || []).forEach(function (d) { add(wn2Key('d', d.x, d.z, d.ty), { t: 'd', ty: d.ty, x: d.x, z: d.z }); });
+        function wn2FurAll() {
+            let B = ind.base, out = {};
+            (B.chests || []).forEach(function (c) { out[wn2Key('c', c.x, c.z)] = { t: 'c', x: c.x, z: c.z, big: !!c.big, lead: !!c.lead, cold: !!c.cold, o: c }; });
+            (ind.wl.beds || []).forEach(function (b) { out[wn2Key('b', b.x, b.z)] = { t: 'b', x: b.x, z: b.z, o: b }; });
+            (B.cookers || []).forEach(function (c) { out[wn2Key('k', c.x, c.z, c.ty)] = { t: 'k', ty: c.ty, x: c.x, z: c.z, o: c }; });
+            (B.devs || []).forEach(function (d) { out[wn2Key('d', d.x, d.z, d.ty)] = { t: 'd', ty: d.ty, x: d.x, z: d.z, o: d }; });
             return out;
+        }
+        function wn2FurList(full) {
+            let S = wn2S(), out = [], all = wn2FurAll();
+            Object.keys(all).forEach(function (key) {
+                if (!full && S.f[key]) return; S.f[key] = 1;
+                let e = all[key], o = { t: e.t, x: e.x, z: e.z }; if (e.ty) o.ty = e.ty;
+                if (e.t === 'c') { o.big = e.big; o.lead = e.lead; o.cold = e.cold; o.items = full ? wn2Items(e.o.items) : {}; }
+                out.push(o);
+            });
+            return out;
+        }
+        // 拆掉的：以前发过或收到过、现在没有了
+        function wn2FurGone() {
+            let S = wn2S(), all = wn2FurAll(), rm = [];
+            Object.keys(S.f).forEach(function (key) { if (!all[key]) { let q = key.split('|'); rm.push({ t: q[0], ty: q[1] || undefined, x: +q[2] / 10, z: +q[3] / 10 }); delete S.f[key]; delete S.c[key]; } });
+            return rm;
         }
         function wn2Items(it) { let o = {}; Object.keys(it || {}).forEach(function (k) { if (k.indexOf('inst:') !== 0 && IND_ITEMS[k] && it[k] > 0) o[k] = it[k]; }); return o; }
         function wn2ChestAt(x, z) { let L = ind.base.chests || []; for (let i = 0; i < L.length; i++) if (Math.hypot(L[i].x - x, L[i].z - z) < 0.3) return L[i]; return null; }
+        // 抢东西：同一个东西两个人几乎同时捡，以房主先收到的为准，另一个人拿到的那一份收回去
+        function wn2Claim(key, who, k) {
+            let S = wn2S(), T = S.taken || (S.taken = {});
+            if (!T[key]) { if (Object.keys(T).length > 3000) S.taken = T = {}; T[key] = who; return true; }
+            if (T[key] === who) return true;
+            if (who === gState.id) wn2Revoke(k);
+            else wnSend({ type: 'WL_REVOKE', to: who, k: k });
+            return false;
+        }
+        function wn2Revoke(k) { if (IND_ITEMS[k] && (ind.bag[k] || 0) >= 1) { try { indBagDel(k, 1); indFlash('被别人先捡走了'); } catch (e) { } } }
+        function wn2GroundKind(key, id) { let q = key.split(','); try { let L = wlGroundOf(+q[0], +q[1]); for (let i = 0; i < L.length; i++) if (L[i].id === id) return L[i].k; } catch (e) { } return null; }
         function wn2Sync(full) {
             let S = wn2S(), B = ind.base;
             let fur = wn2FurList(full); if (fur.length) wnSend({ type: 'WL_FUR', f: fur.slice(0, 40) });
+            let gone = wn2FurGone(); if (gone.length) wnSend({ type: 'WL_FUR', f: [], rm: gone.slice(0, 40) });
             // 箱子：跟上次比的差
             (B.chests || []).forEach(function (c) {
                 let key = wn2Key('c', c.x, c.z), snap = S.c[key] || (S.c[key] = {}), cur = wn2Items(c.items), d = {}, any = false;
@@ -236,9 +264,9 @@
             (ind.tripGround || []).forEach(function (o) {
                 if (o.wk || o.id !== undefined || !IND_ITEMS[o.k]) return;
                 if (!o.nu) o.nu = gState.id + ':' + (++S.seq);
-                now[o.nu] = 1; if (!S.d[o.nu]) { S.d[o.nu] = 1; if (add.length < 60) add.push({ u: o.nu, k: o.k, x: Math.round(o.x * 100) / 100, z: Math.round(o.z * 100) / 100 }); else delete S.d[o.nu]; }
+                now[o.nu] = 1; (S.k || (S.k = {}))[o.nu] = o.k; if (!S.d[o.nu]) { S.d[o.nu] = 1; if (add.length < 60) add.push({ u: o.nu, k: o.k, x: Math.round(o.x * 100) / 100, z: Math.round(o.z * 100) / 100 }); else delete S.d[o.nu]; }
             });
-            Object.keys(S.d).forEach(function (u) { if (!now[u]) { rm.push(u); delete S.d[u]; } });
+            Object.keys(S.d).forEach(function (u) { if (!now[u]) { rm.push(u); delete S.d[u]; if (WLN.host) wn2Claim('d|' + u, gState.id, S.k && S.k[u]); } });
             if (add.length || rm.length) wnSend({ type: 'WL_DROP', a: add, r: rm.slice(0, 100) });
         }
         function wn2Snap() {
@@ -253,8 +281,8 @@
                 if (!e || !wn2Num(+e.x) || !wn2Num(+e.z)) return;
                 let x = +e.x, z = +e.z, key;
                 if (e.t === 'c') {
-                    key = wn2Key('c', x, z); S.f[key] = 1; if (wn2ChestAt(x, z)) return;
-                    if ((B.chests || []).length >= 60) return;
+                    key = wn2Key('c', x, z); if (wn2ChestAt(x, z)) { S.f[key] = 1; return; }
+                    if ((B.chests || []).length >= 60) return; S.f[key] = 1;
                     let it = {}; if (e.items && typeof e.items === 'object') Object.keys(e.items).forEach(function (k) { let v = +e.items[k]; if (IND_ITEMS[k] && k.indexOf('inst:') !== 0 && wn2Num(v) && v > 0) it[k] = Math.floor(v); });
                     B.chests.push({ id: ++B.cid, x: x, z: z, big: !!e.big, lead: !!e.lead, cold: !!e.cold, iceT: 0, items: it }); S.c[key] = wn2Items(it); ind.furnDirty = true;
                 } else if (e.t === 'b') {
@@ -264,11 +292,23 @@
                     key = wn2Key('k', x, z, e.ty); S.f[key] = 1; if (B.cookers.some(function (c) { return Math.hypot(c.x - x, c.z - z) < 0.3; })) return;
                     B.cookers.push(Object.assign({ id: ++B.cseq, ty: e.ty, x: x, z: z }, ckNewState())); ind.furnDirty = true;
                 } else if (e.t === 'd' && IND_DEVS[e.ty] && e.ty !== 'anchor') {
-                    key = wn2Key('d', x, z, e.ty); S.f[key] = 1; if (B.devs.some(function (d) { return Math.hypot(d.x - x, d.z - z) < 0.3; }) || B.devs.length >= IND_DEV_CAP) return;
+                    key = wn2Key('d', x, z, e.ty); if (B.devs.some(function (d) { return Math.hypot(d.x - x, d.z - z) < 0.3; })) { S.f[key] = 1; return; } if (B.devs.length >= IND_DEV_CAP) return; S.f[key] = 1;
                     let nd = { id: ++B.dseq, ty: e.ty, x: x, z: z, bats: 0, u: 0, on: true, ft: 20, st: {} };
                     if (nd.ty === 'gen') { nd.self = true; nd.fi = {}; nd.fu = 0; nd.lit = false; nd.wt = 0; nd.wm = 'wood'; }
                     B.devs.push(nd); ind.devDirty = true;
                 }
+            });
+        }
+        function wn2ApplyFurRm(m) {
+            let S = wn2S(), B = ind.base;
+            (Array.isArray(m.rm) ? m.rm : []).forEach(function (e) {
+                if (!e || !wn2Num(+e.x) || !wn2Num(+e.z)) return;
+                let x = +e.x, z = +e.z, key = wn2Key(e.t, x, z, e.ty || ''), near = function (o) { return Math.hypot(o.x - x, o.z - z) < 0.3; };
+                delete S.f[key]; delete S.c[key];
+                if (e.t === 'c') { let i = B.chests.findIndex(near); if (i >= 0) { B.chests.splice(i, 1); ind.furnDirty = true; } }
+                else if (e.t === 'b') { let i = ind.wl.beds.findIndex(near); if (i >= 0) { let b = ind.wl.beds[i]; (b.m || []).forEach(function (q) { if (q && q.parent) q.parent.remove(q); }); ind.wl.beds.splice(i, 1); } }
+                else if (e.t === 'k') { let i = B.cookers.findIndex(near); if (i >= 0) { B.cookers.splice(i, 1); ind.furnDirty = true; ind.fireDirty = true; } }
+                else if (e.t === 'd') { let i = B.devs.findIndex(near); if (i >= 0) { B.devs.splice(i, 1); ind.devDirty = true; } }
             });
         }
         function wn2ApplyChest(m) {
@@ -286,10 +326,10 @@
             (Array.isArray(m.a) ? m.a : []).forEach(function (e) {
                 if (!e || typeof e.u !== 'string' || e.u.length > 40 || !IND_ITEMS[e.k] || !wn2Num(+e.x) || !wn2Num(+e.z)) return;
                 if (S.d[e.u] || ind.tripGround.length >= IND_ITEM_CAP) return;
-                S.d[e.u] = 1; ind.tripGround.push({ k: e.k, x: +e.x, z: +e.z, nu: e.u }); ind.itemDirty = true;
+                S.d[e.u] = 1; (S.k || (S.k = {}))[e.u] = e.k; ind.tripGround.push({ k: e.k, x: +e.x, z: +e.z, nu: e.u }); ind.itemDirty = true;
             });
             (Array.isArray(m.r) ? m.r : []).forEach(function (u) {
-                if (typeof u !== 'string') return; delete S.d[u];
+                if (typeof u !== 'string') return; delete S.d[u]; if (WLN.host && m.sender) wn2Claim('d|' + u, m.sender, S.k && S.k[u]);
                 for (let i = 0; i < ind.tripGround.length; i++) if (ind.tripGround[i].nu === u) { ind.tripGround.splice(i, 1); ind.itemDirty = true; break; }
             });
         }
@@ -297,10 +337,12 @@
             let now = performance.now();
             if (m.type === 'WL_GO' || m.type === 'WL_HOST') { if (WLN.on && !WLN.host) { WLN.hostId = m.sender; WLN.hostSeen = now; } if (m.type === 'WL_HOST' && WLN.host && m.sender < gState.id) { WLN.host = false; WLN.hostId = m.sender; WLN.hostSeen = now; } return m.type === 'WL_HOST'; }
             if (m.type === 'WL_POS') { if (m.sender === WLN.hostId) WLN.hostSeen = now; return false; }
+            if (m.type === 'WL_REVOKE') { if (m.to === gState.id && typeof m.k === 'string') wn2Revoke(m.k); return true; }
+            if (m.type === 'WL_MOD' && WLN.host && WLN.on && ind && ind.wl && Array.isArray(m.g)) m.g.forEach(function (e) { if (Array.isArray(e) && /^-?\d+,-?\d+$/.test(String(e[0]))) { let k = wn2GroundKind(String(e[0]), +e[1]); if (k) wn2Claim('g|' + e[0] + ':' + e[1], m.sender, k); } });
             if (m.type === 'WL_BYE') { if (WLN.on && !WLN.host && m.sender === WLN.hostId) { let p = WLN.peers[m.sender]; if (p) { if (p.body && p.body.parent) p.body.parent.remove(p.body); delete WLN.peers[m.sender]; } wn2Elect(m.sender); } return false; }
             if (!WLN.on || !ind || !ind.wildMode || !ind.wl) return m.type === 'WL_ANI' || m.type === 'WL_FUR' || m.type === 'WL_CHEST' || m.type === 'WL_DROP';
             if (m.type === 'WL_ANI') { if (!WLN.host) wn2ApplyAnimals(m); return true; }
-            if (m.type === 'WL_FUR') { wn2ApplyFur(m); return true; }
+            if (m.type === 'WL_FUR') { wn2ApplyFur(m); wn2ApplyFurRm(m); return true; }
             if (m.type === 'WL_CHEST') { wn2ApplyChest(m); return true; }
             if (m.type === 'WL_DROP') { wn2ApplyDrop(m); return true; }
             return false;
