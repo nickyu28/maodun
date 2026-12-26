@@ -4,7 +4,7 @@
         // 1 吃撑了：一口气（90 秒内）吃到第 7 个，打个嗝，冒"撑了"
         function egEat() {
             let t = performance.now() / 1000; EG.eat = EG.eat.filter(function (x) { return t - x < 90; }); EG.eat.push(t);
-            if (EG.eat.length >= 7 && t - EG.eatAt > 120) { EG.eatAt = t; EG.eat = []; indFlash('撑了'); egSfx([150, 95], 0.45, 0.07, 'sawtooth'); ind.egBelch = 0.7; }
+            if (EG.eat.length >= 7 && t - EG.eatAt > 120) { EG.eatAt = t; EG.eat = []; indFlash('撑了'); try { indAch('e_full'); } catch (e) { } egSfx([150, 95], 0.45, 0.07, 'sawtooth'); ind.egBelch = 0.7; }
         }
         // 2 对着熔炉站 67 秒：猫毛变卷，过 15 秒恢复；3 实验室：6 个一样的设备再加一个别的，闪一下；4 荒野苹果
         function egTick(dt) {
@@ -12,7 +12,7 @@
             if (ind.egBelch > 0) { ind.egBelch -= dt; if (ind.me) { let k = 1 + 0.12 * Math.sin(Math.min(1, (0.7 - ind.egBelch) / 0.7) * Math.PI); ind.me.scale.set(0.2 * k, 0.2, 0.2 * k); if (ind.egBelch <= 0) ind.me.scale.setScalar(0.2); } }
             let hot = false; try { hot = ind.where === 'base' && indCooks().some(function (c) { return c.C && c.C.temp > 100 && Math.hypot(ind.p.x - c.x, ind.p.z - c.z) < 3.5; }); } catch (e) { }
             EG.hot = hot ? EG.hot + dt : 0;
-            if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); }
+            if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); try { indAch('e_curl'); } catch (e) { } }
             if (EG.frizz > 0) {
                 EG.frizz -= dt; if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) ind.me.scale.setScalar(0.2); }
             }
@@ -32,7 +32,7 @@
             let key = Math.round(best.x) + ',' + Math.round(best.z);
             EG.treeN = EG.tree === key ? EG.treeN + 1 : 1; EG.tree = key;
             if (EG.treeN >= 3) {
-                EG.treeN = 0;
+                EG.treeN = 0; axGive('wild', 'w_egg');
                 let m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshLambertMaterial({ color: 0xd32f2f })); scene.add(m);
                 let st = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.04), new THREE.MeshLambertMaterial({ color: 0x5d4037 })); st.position.y = 0.3; m.add(st);
                 EG.apple = { m: m, t: -0.6, hit: 0 };
@@ -45,7 +45,7 @@
             if (on && !EG.labPrev) {
                 let o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:55;background:#fff;opacity:.55;pointer-events:none;transition:opacity .6s;'; document.body.appendChild(o);
                 setTimeout(function () { o.style.opacity = '0'; }, 30); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 800);
-                egSfx([880, 1320, 1760], 0.35, 0.05, 'sine'); try { labFlash('设备一起眨了眼'); } catch (e) { }
+                egSfx([880, 1320, 1760], 0.35, 0.05, 'sine'); axGive('lab', 'l_egg'); try { labFlash('设备一起眨了眼'); } catch (e) { }
             }
             EG.labPrev = on;
         }
@@ -57,6 +57,7 @@
             setTimeout(function () {
                 let o = document.createElement('div'); o.textContent = '换口味了';
                 o.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:200;padding:8px 20px;border-radius:20px;background:rgba(30,30,50,.85);color:#fff;font:700 20px system-ui,sans-serif;pointer-events:none;transition:opacity .7s;';
-                document.body.appendChild(o); setTimeout(function () { o.style.opacity = '0'; }, 1600); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 2400);
+                document.body.appendChild(o); try { if (!localStorage.getItem('TH_egg_mini')) { localStorage.setItem('TH_egg_mini', '1'); o.textContent = '换口味了　成就：换口味了'; } } catch (e) { }
+                setTimeout(function () { o.style.opacity = '0'; }, 1600); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 2400);
             }, 500);
         }

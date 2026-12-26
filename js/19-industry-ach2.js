@@ -31,7 +31,8 @@
                 { id: 'l_o10', g: 'flask', c: '#2e7d32', name: '打工人', desc: '完成 10 张订单' },
                 { id: 'l_m10', g: 'atom', c: '#5e35b1', name: '十样了', desc: '做出 10 种东西' },
                 { id: 'l_m30', g: 'atom', c: '#d81b60', name: '三十样了', desc: '做出 30 种东西' },
-                { id: 'l_box', g: 'box', c: '#ef6c00', name: '仓库快爆了', desc: '仓库箱里放了 20 种东西' }
+                { id: 'l_box', g: 'box', c: '#ef6c00', name: '仓库快爆了', desc: '仓库箱里放了 20 种东西' },
+                { id: 'l_egg', g: 'star', c: '#fdd835', name: '一起闪', desc: '摆 6 个一样的设备再加 1 个别的', egg: 1, hide: 1 }
             ],
             wild: [
                 { id: 'w_pick', g: 'hill', c: '#8d6e63', name: '有镐了', desc: '身上有一把镐' },
@@ -47,7 +48,8 @@
                 { id: 'w_far2', g: 'hill', c: '#1b5e20', name: '出国了', desc: '离出生点超过 1000 米', hide: 1 },
                 { id: 'w_boat', g: 'boat', c: '#0288d1', name: '水上漂', desc: '坐上筏子' },
                 { id: 'w_cave', g: 'hill', c: '#455a64', name: '钻洞', desc: '进一个矿洞' },
-                { id: 'w_bag', g: 'box', c: '#fb8c00', name: '杂货铺', desc: '身上有 15 种东西' }
+                { id: 'w_bag', g: 'box', c: '#fb8c00', name: '杂货铺', desc: '身上有 15 种东西' },
+                { id: 'w_egg', g: 'star', c: '#e53935', name: '苹果砸头', desc: '在同一棵树下睡 3 晚', egg: 1, hide: 1 }
             ]
         };
         const AX_BY = {}; Object.keys(AX).forEach(function (m) { AX[m].forEach(function (a) { AX_BY[a.id] = a; }); });
@@ -71,13 +73,15 @@
         }
         function axPanel(mode) {
             let list = AX[mode], A = axStore(mode) || {};
-            let vis = list.filter(function (a) { return !a.hide || A[a.id]; });
+            let vis = list.filter(function (a) { return !a.hide || A[a.id]; }), eggs = list.filter(function (a) { return a.egg && !A[a.id]; });
             let n = list.filter(function (a) { return A[a.id]; }).length;
             let html = '<div style="font-size:14px;color:#777;margin-bottom:8px;">已获得 ' + n + ' / ' + vis.length + '</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;">' + vis.map(function (a) {
                 let got = !!A[a.id];
                 return '<div style="display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:' + (got ? '#fff8e1' : '#f3f3f3') + ';border:1px solid ' + (got ? '#ffd54f' : '#e0e0e0') + ';">' +
                     '<div style="flex:none;width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;">' + axSvg(a, 24, got) + '</div>' +
                     '<div style="min-width:0;"><b style="font-size:14px;color:' + (got ? '#222' : '#888') + ';">' + a.name + '</b><br><span style="font-size:12px;color:#777;">' + a.desc + '</span></div></div>';
+            }).join('') + eggs.map(function (a) {
+                return '<div style="display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:#f3f3f3;border:1px dashed #cfcfcf;"><div style="flex:none;width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:#bbb;font:700 18px system-ui;">?</div><div><b style="font-size:14px;color:#aaa;">？？？</b><br><span style="font-size:12px;color:#bbb;">彩蛋</span></div></div>';
             }).join('') + '</div>';
             if (mode === 'lab') labPanelOpen('ach', '成就', html); else indPanelShow('achw', '<div style="font-size:18px;font-weight:bold;margin-bottom:6px;">成就</div>' + html);
         }
