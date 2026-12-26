@@ -1,11 +1,11 @@
         // ════════════════════════════════════════════════════════
         //  猫盾追逃稀有事件（作者 12-25 定）：每局约 2 成概率出 1 个，开局大字提示。
-        //   停电：全图变暗，只剩自己身边一圈，30 秒，追捕者也看不远。
-        //   多一只追捕者：45 秒，跟着最近的逃生者咬。只在没联机时出，联机里追捕者的位置不同步。
-        //   猫罐头雨：地上落一把猫罐头，捡了回满血，60 秒后消失。
+        //   停电：全图变暗，只剩自己身边一圈，140 秒，追捕者也看不远。
+        //   多一只追捕者：16 秒，跟着最近的逃生者咬。只在没联机时出，联机里追捕者的位置不同步。
+        //   猫罐头雨：地上落一把猫罐头，捡了回满血，130 秒后消失。
         //  联机：事件种类由房间种子定，所有人一样；AI 也照样受影响。
         // ════════════════════════════════════════════════════════
-        const NRARE = { chance: 20, darkT: 30, extraT: 45, cansT: 60, canN: 7 };
+        const NRARE = { chance: 20, darkT: 140, extraT: 16, cansT: 130, canN: 14, extraSpd: 0.65, extraCd: 4, darkSight: 0.3 };
         function nightRareRoll(seed, net) {
             let x = (((seed | 0) * 2654435761) + 40503) >>> 0;
             x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; x >>>= 0;
@@ -119,8 +119,8 @@
                             let aim = new THREE.Vector3().subVectors(tgt.p, h.p).setY(0).normalize();
                             nightSlashFx(h.p, aim, true);
                             if (tgt.decoy) nightPopDecoy(tgt); else nightDamage(tgt);
-                            h.cd = 3.5;
-                        } else nightMoveToward(h, tgt.p, nightHunterSpeed() * 0.8, dt);
+                            h.cd = NRARE.extraCd;
+                        } else nightMoveToward(h, tgt.p, nightHunterSpeed() * NRARE.extraSpd, dt);
                     }
                     nightSyncMesh(h);
                     if (h.mesh) h.mesh.rotation.y = -(h.faceA || 0) + Math.PI / 2;

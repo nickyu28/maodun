@@ -17517,6 +17517,50 @@ async function enterExit(tab, key) {
             await N.close();
             report('LD1 猫盾竞技段位：赢加星输扣星、5 星升段送称号、0 星不掉段、AI 戴得到、存档', bad.length === 0, bad.join(' / '));
         }
+        if (want('SC1')) {
+            // SC1 睡觉的猫：大厅有猫，站定半秒出摸摸按钮、一动就收；按钮不盖别的按钮和画面中间；连摸同一只十下拿成就，换猫重数
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.cats.length >= 3`, 30000))) bad.push('大厅没有睡觉的猫');
+            await N.eval(`(function () { let c = SLEEPCAT.run.cats[0].g.position; hub.p.set(c.x + 6, 0, c.z + 6); return true; })()`);
+            if (!(await until(N, `document.getElementById('sleepcat-btn').style.display === 'block'`, 8000))) bad.push('站在猫旁边没出摸摸按钮');
+            const ov = JSON.parse(await N.eval(`(function () {
+                let b = document.getElementById('sleepcat-btn').getBoundingClientRect(), o = { hit: [], centre: false };
+                document.querySelectorAll('button, #hub-prompt, #lobby-tl, #lobby-tr, #blaze-roster').forEach(function (e) {
+                    if (e.id === 'sleepcat-btn') return;
+                    let r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+                    if (!r.width || !r.height || cs.display === 'none' || cs.visibility === 'hidden') return;
+                    if (e.offsetParent === null && cs.position !== 'fixed') return;
+                    if (b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) o.hit.push(e.id || e.innerText.slice(0, 8));
+                });
+                let cx = innerWidth / 2, cy = innerHeight / 2;
+                o.centre = b.left < cx + 40 && b.right > cx - 40 && b.top < cy + 40 && b.bottom > cy - 40;
+                return JSON.stringify(o);
+            })()`));
+            if (ov.hit.length) bad.push('按钮盖住了 ' + ov.hit.slice(0, 3).join(','));
+            if (ov.centre) bad.push('按钮盖住画面中间');
+            await N.eval(`hub.p.x += 40; true;`);
+            if (!(await until(N, `document.getElementById('sleepcat-btn').style.display === 'none'`, 4000))) bad.push('走开了按钮没收');
+            await N.eval(`(function () { let c = SLEEPCAT.run.cats[0].g.position; hub.p.set(c.x + 6, 0, c.z + 6); return true; })()`);
+            await until(N, `document.getElementById('sleepcat-btn').style.display === 'block'`, 8000);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; let A = achState();
+                let c0 = SLEEPCAT.run.cats[0], c1 = SLEEPCAT.run.cats[1];
+                for (let i = 0; i < 9; i++) { c0.petT = 0; sleepCatPet(c0); }
+                o.n9 = SLEEPCAT.pets.n === 9 && !A.done.catlover;
+                c1.petT = 0; sleepCatPet(c1); o.reset = SLEEPCAT.pets.n === 1;
+                for (let i = 0; i < 10; i++) { c0.petT = 0; sleepCatPet(c0); }
+                o.n10 = !!achState().done.catlover;
+                return JSON.stringify(o);
+            })()`));
+            if (!r.n9) bad.push('九下就拿了成就');
+            if (!r.reset) bad.push('换猫没重数');
+            if (!r.n10) bad.push('连摸十下没拿成就');
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('SC1 睡觉的猫：站定出按钮、走开收、不叠别的按钮、连摸十下成就', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

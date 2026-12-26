@@ -788,6 +788,17 @@
             };
             hubBuildWorld();
             hubMergeStatic();
+            // 睡觉的猫（摆设，js/28-sleepcat.js）：广场里几处不挡路的角落，走近停下来出摸摸按钮
+            (function () {
+                let h0 = hub;
+                sleepCatStart({
+                    scene: scene, range: 16, dy: 12,
+                    spots: [{ x: -46, z: 34, rot: 0.8, sc: 4 }, { x: 58, z: 62, rot: -2.2, sc: 4 }, { x: -80, z: -20, rot: 1.9, sc: 4 }, { x: 20, z: 90, rot: 3.5, sc: 4 }],
+                    pos: function () { return h0.p; },
+                    busy: function () { let a = document.getElementById('hub-prompt'), b = document.getElementById('hub-board-prompt'); return !!((a && a.style.display !== 'none') || (b && b.style.display !== 'none')); },
+                    alive: function () { return hub === h0; }
+                });
+            })();
             hubSpawnWanderers();
             hubLodSetup();
             camera.rotation.set(0, 0, 0);   // 面朝 -Z，正对着广场中央和跑酷那一侧

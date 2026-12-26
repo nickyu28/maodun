@@ -749,7 +749,7 @@
             if (nightInvisible(a)) return false;   // 7 号隐身中
             if (!nightSameLevel(h.p, a.p)) return false;
             let d = nightFlatDist(h.p, a.p);
-            if (d > NIGHT.hunterSight * nightSkillK().sight * (nightRareDark() ? 0.55 : 1)) return false;   // 停电时追捕者也看不远
+            if (d > NIGHT.hunterSight * nightSkillK().sight * (nightRareDark() ? NRARE.darkSight : 1)) return false;   // 停电时追捕者也看不远
             if (!nightClearShot(h.p, a.p)) return false;
             if (d <= NIGHT.atkRange + 12) return true;
             if (h.faceA === undefined) return true;

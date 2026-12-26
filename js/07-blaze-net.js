@@ -283,7 +283,6 @@
 
             if (gState.nightSeed) gameSeed = gState.nightSeed;
             nightSpawnActors(side);
-            nightRareStart();
             nightResetCamera(side);
             pVel.set(0, 0, 0); onGround = true;
             night.char = charKey || (side === 'hunter' ? 'hunter' : 'cat');
@@ -291,6 +290,7 @@
             if (side === 'survivor') night.survivors[0].charKey = night.char;
 
             night.friendly = (side === 'survivor') && nightIsFriendly();
+            nightRareStart();   // 新手保护局不出事件，所以放在判完保护局之后
 
             let hunterPool = ['hunter', 'hmi', 'hgou', 'hmeow', 'h3', 'h4'];
             if (side === 'hunter') night.hunterChar = night.char;

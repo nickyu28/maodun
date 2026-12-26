@@ -460,6 +460,7 @@
             { id: 'auS', name: '亮瞎眼', desc: '拍卖行拍下第一件极光钻', stat: 'au_sdiamond', goal: 1, coin: 500 },
             { id: 'auC', name: '集邮达人', desc: '拍卖行拍下一个类别的全部东西', stat: 'au_cat', goal: 1, coin: 100 },
             { id: 'auCG', name: '金的全要', desc: '拍卖行拍下一个类别的全部金色', stat: 'au_catg', goal: 1, coin: 60 },
+            { id: 'catlover', name: 'cat lover', desc: '对同一只睡觉的猫连续摸 10 下', stat: 'catlover', goal: 1, coin: 20 },
             { id: 'auCR', name: '红的全要', desc: '拍卖行拍下一个类别的全部红色', stat: 'au_catr', goal: 1, coin: 100 }
         ];
         // buy: 价格；ach: 哪个成就送的
