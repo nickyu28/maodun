@@ -149,3 +149,63 @@
                 }
             });
         }
+
+        // ── 拍卖厅：场边小桌上有把备用木槌，拿起来走到窗边扔出去，拍卖师再掏一把要你赔 10 元 ──
+        // 点赔也不扣钱。不动拍卖本身，什么时候都能玩；扔几次都一样。
+        function eggsHallInit(A, S) {
+            let E = { held: false, fly: null, ask: false, ui: null, cd: 0, bubT: 0 };
+            let table = new THREE.Mesh(new THREE.BoxGeometry(9, 4.5, 6), new THREE.MeshLambertMaterial({ color: 0x7b4a2d })); table.position.set(-46, 2.25, -60); S.scene.add(table);
+            E.table = table; E.prop = eggsGavelMesh(); E.prop.position.set(-46, 5.4, -60); S.scene.add(E.prop);
+            E.win = eggsWindowBuild(S.scene, -104, 28, Math.PI / 2);
+            let host = S.host || (S.renderer.domElement.parentNode);
+            if (host && getComputedStyle(host).position === 'static') host.style.position = 'relative';
+            let b = document.createElement('button'); b.type = 'button';
+            b.style.cssText = 'position:absolute; left:50%; top:44px; transform:translateX(-50%); z-index:20; display:none; padding:7px 14px; border:2px solid #fff; border-radius:18px; background:#8d5a2b; color:#fff; font:bold 14px system-ui,sans-serif;';
+            b.onclick = function () { eggsHallPress(A, S); };
+            let q = document.createElement('div'); q.style.cssText = 'position:absolute; left:50%; top:44px; transform:translateX(-50%); z-index:20; display:none; gap:8px; align-items:center; background:rgba(40,25,15,.88); color:#fff; padding:8px 12px; border-radius:14px; font:bold 14px system-ui,sans-serif;';
+            q.innerHTML = '<span>拍卖师：赔我 10 元</span>';
+            ['赔', '不赔'].forEach(function (t, i) { let bb = document.createElement('button'); bb.type = 'button'; bb.innerText = t; bb.style.cssText = 'padding:5px 12px; border:none; border-radius:10px; background:' + (i ? '#8e8e93' : '#43a047') + '; color:#fff; font:bold 14px system-ui,sans-serif;'; bb.onclick = function () { eggsHallAnswer(A, S, i === 0); }; q.appendChild(bb); });
+            host.appendChild(b); host.appendChild(q); E.btn = b; E.q = q; A.egg = E;
+        }
+        function eggsGavelMesh() {
+            let g = new THREE.Group();
+            let h = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 0.8), new THREE.MeshLambertMaterial({ color: 0x8d6e63 })); h.position.y = 2.5; g.add(h);
+            let m = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 2.4), new THREE.MeshLambertMaterial({ color: 0x5d4037 })); m.position.y = 5.2; g.add(m);
+            g.rotation.z = -0.6; return g;
+        }
+        function eggsHallPress(A, S) {
+            let E = A.egg; if (!E || E.fly || E.ask) return;
+            if (!E.held) { E.held = true; E.prop.visible = false; A.me.m.userData.gav = eggsGavelMesh(); A.me.m.add(A.me.m.userData.gav); A.me.m.userData.gav.position.set(5, 9, 4); A.me.m.userData.gav.scale.setScalar(0.6); return; }
+            let gv = A.me.m.userData.gav; if (gv) { A.me.m.remove(gv); A.me.m.userData.gav = null; }
+            E.held = false;
+            let f = eggsGavelMesh(); f.position.set(A.pos.x, 10, A.pos.z); S.scene.add(f);
+            E.fly = { m: f, t: 0, x0: A.pos.x, z0: A.pos.z };
+            try { sfxPlay([500, 700], 0.2, 0.06, 'triangle'); } catch (e) { }
+            achEgg('赔我 10 元');
+        }
+        function eggsHallAnswer(A, S, pay) {
+            let E = A.egg; if (!E) return; E.ask = false; E.q.style.display = 'none';
+            let sp = auhBubble(pay ? '谢谢' : '哼'); sp.position.set(0, 34, 0); sp.scale.set(14, 3.5, 1); S.auct.add(sp); E.say = { sp: sp, t: 2 };
+            E.back = 1.5;
+            try { sfxPlay(pay ? [660, 880] : [300, 240], 0.2, 0.06, 'sine'); } catch (e) { }
+        }
+        function eggsHallTick(A, S, t, dt) {
+            if (!A.egg) eggsHallInit(A, S);
+            let E = A.egg, p = A.pos, moving = A.keys && (A.keys.u || A.keys.d || A.keys.l || A.keys.r);
+            E.still = moving ? 0 : (E.still || 0) + dt;
+            let nearTable = Math.hypot(p.x + 46, p.z + 60) < 14, nearWin = p.x < -78 && Math.abs(p.z - 28) < 22;
+            let showB = !E.fly && !E.ask && !A.act && E.still > 0.4 && ((!E.held && nearTable && E.prop.visible) || (E.held && nearWin));
+            E.btn.style.display = showB ? 'block' : 'none'; E.btn.innerText = E.held ? '扔出窗外' : '拿起木槌';
+            if (E.prop.visible) { E.prop.rotation.y = Math.sin(t * 1.5) * 0.15; }
+            if (E.fly) {
+                let F = E.fly; F.t += dt; let k = F.t / 1.1;
+                F.m.position.set(F.x0 + (-150 - F.x0) * k, 10 + Math.sin(Math.min(1, k) * Math.PI) * 14 - k * k * 10, F.z0 + (28 - F.z0) * Math.min(1, k * 1.3)); F.m.rotation.z -= dt * 14;
+                if (k >= 1) { S.scene.remove(F.m); E.fly = null; E.ask = true; E.q.style.display = 'flex'; let sp = auhBubble('我的槌！'); sp.position.set(0, 34, 0); sp.scale.set(14, 3.5, 1); S.auct.add(sp); E.say = { sp: sp, t: 2.5 }; }
+            }
+            if (E.say) { E.say.t -= dt; if (E.say.t <= 0) { S.auct.remove(E.say.sp); E.say = null; } }
+            if (E.back > 0) { E.back -= dt; if (E.back <= 0) { E.prop.visible = true; } }
+        }
+        function eggsHallStop(A) {
+            let E = A && A.egg; if (!E) return;
+            [E.btn, E.q].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); });
+        }

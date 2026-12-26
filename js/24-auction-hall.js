@@ -199,6 +199,7 @@ function auHallSeat() { if (!AUH || AUH.act) return; AUH.goal = null; AUH.after 
 function auHallDir(d, v) { if (AUH && !AUH.act) { AUH.keys[d] = v; if (v) { AUH.auto = false; AUH.after = null; } } }
 function auhStop() {
     if (!AUH) return;
+    if (typeof eggsHallStop === 'function') eggsHallStop(AUH);
     cancelAnimationFrame(AUH.raf); removeEventListener('keydown', AUH.kd); removeEventListener('keyup', AUH.ku); removeEventListener('resize', AUH.rs);
     let S = AUH.S; S.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { let ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); }); } });
     S.renderer.dispose(); if (S.renderer.domElement.parentNode) S.renderer.domElement.parentNode.removeChild(S.renderer.domElement);
@@ -245,6 +246,7 @@ function auhLoop(now) {
     S.lamps.forEach(function (l, i) { l.rotation.z = Math.sin(t * 0.8 + i) * 0.03; });
     S.spot.material.opacity = 0.09 + Math.sin(t * 2) * 0.015; S.crate.rotation.y = Math.sin(t * 0.6) * 0.12;
     auhActTick(A, S, m, t, dt); auhGavelTick(A, S, t, dt);
+    if (typeof eggsHallTick === 'function') eggsHallTick(A, S, t, dt);
     // 镜头：在猫身后、略高，慢慢跟
     let cp = new THREE.Vector3(A.pos.x * 0.8, 28 + (moving ? 2 : 0) + ((A.back || 1) - 1) * 12, A.pos.z + 44 * (A.back || 1)), cl = new THREE.Vector3(A.pos.x * 0.55, 12, A.pos.z - 70);
     A.camP.lerp(cp, Math.min(1, dt * 3.5)); A.camL.lerp(cl, Math.min(1, dt * 3.5)); S.cam.position.copy(A.camP); if (S.shake > 0.01) { S.cam.position.x += (Math.random() - 0.5) * S.shake; S.cam.position.y += (Math.random() - 0.5) * S.shake; S.shake *= 0.88; } S.cam.lookAt(A.camL);

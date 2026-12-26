@@ -17816,6 +17816,33 @@ async function enterExit(tab, key) {
             await N.close();
             report('EG1 大厅彩蛋：钟 6:07 猫喵、转 67 圈、点版本号、窗外小猫、一起睡，成就页都认', bad.length === 0, bad.join(' / '));
         }
+        if (want('EG2')) {
+            // EG2 拍卖厅木槌：小桌上拿起、走到窗边扔出去，拍卖师要你赔 10 元，赔和不赔都不扣钱，成就赔我 10 元
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`${HIDE} nav('screen-lobby'); document.getElementById('mode-detail-panel').classList.remove('hidden'); document.getElementById('btn-mode-auction').click(); gState.au = null; gState.ach = null; auState().assets = 50000; document.getElementById('lobby-start-btn').click(); true;`);
+            await until(N, `!!auRoot && !!auRoot.querySelector('.ven button')`, 8000);
+            await N.eval(`auEnterSite(3); true;`);
+            if (!(await until(N, `typeof AUH !== 'undefined' && AUH && AUH.egg`, 15000))) bad.push('拍卖厅没起来');
+            else {
+                const a0 = await N.eval(`auState().assets`);
+                await N.eval(`AUH.pos.x = -46; AUH.pos.z = -52; true;`);
+                if (!(await until(N, `AUH.egg.btn.style.display === 'block' && AUH.egg.btn.innerText === '拿起木槌'`, 6000))) bad.push('站在小桌旁没出拿起木槌');
+                await N.eval(`AUH.egg.btn.click(); true;`);
+                if (!(await N.eval(`AUH.egg.held === true`))) bad.push('没拿起来');
+                await N.eval(`AUH.pos.x = -90; AUH.pos.z = 28; true;`);
+                if (!(await until(N, `AUH.egg.btn.style.display === 'block' && AUH.egg.btn.innerText === '扔出窗外'`, 6000))) bad.push('走到窗边没出扔出窗外');
+                await N.eval(`AUH.egg.btn.click(); true;`);
+                if (!(await until(N, `AUH.egg.ask === true && AUH.egg.q.style.display === 'flex'`, 12000))) bad.push('扔出去后拍卖师没来要赔');
+                await N.eval(`AUH.egg.q.querySelectorAll('button')[0].click(); true;`);
+                if (!(await until(N, `AUH.egg.prop.visible === true`, 8000))) bad.push('新木槌没放回桌上');
+                if ((await N.eval(`auState().assets`)) !== a0) bad.push('点赔扣钱了');
+                if (!(await N.eval(`achState().eggs['赔我 10 元'] === 1`))) bad.push('没给成就');
+            }
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('EG2 拍卖厅木槌：拿起、扔出窗外、拍卖师要赔 10 元、赔不扣钱、新木槌放回桌上', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];
