@@ -255,3 +255,5 @@
 - 小游戏新加 games/maodun.js（2D 猫盾身体，`Maodun.draw` 和 `Maodun.img`，读玩家皮肤色，表情 idle/happy/sad）。已换成猫盾：stage.js 的六个场景小游戏（n_checklist n_day n_lifestats n_review n_settle n_stock）、n_button、n_circle、n_ambient、n_flag（画师）、n_alive（主持）、n_future、o_cards、o_dungeon（游戏里和标题画面）、o_xiu、o_mow。
 - 没换，拿不准：o_brick（猫头是砖块敌人，算怪）、n_suspect（嫌疑猫是路人动物）、n_army（兵种小人）、n_dark（猫粮箱子是道具）。这几个没有玩家角色，不是猫盾身体也行，请交接员定。
 - 外观（表情、配饰、宠物）：小游戏里只换了身体和皮肤色，没戴配饰，需要的话再接。
+
+12-26 找矿盘整个删了（作者说太强）：新档不送、配方和图标和箭头、地图标点都删，老存档读档时自动去掉。出生点附近保证有煤铜锡锌铁那条留着。

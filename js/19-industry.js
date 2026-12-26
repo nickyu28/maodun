@@ -520,7 +520,7 @@
         // 存档位（作者 11-29）：悠闲 pc_、硬核 ph_、荒野 w_ 各一份，互不影响。IND_SLOT 为空是老流程（冒烟默认），用老的 p_；老存档永远留着不删
         let IND_SLOT = null;
         function indKey() { return (IND_SLOT === 'casual' ? 'pc_' : IND_SLOT === 'hard' ? 'ph_' : 'p_') + (gState.id || 'guest'); }
-        const IND_START_BOX = { pick_stone: 1, shears: 1, compass: 1, prospect: 1, bucket: 2, seed_wheat: 6, seed_potato: 4, seed_cotton: 4, seed_cabbage: 3, wood: 8, salt: 2, bake_potato: 3 };
+        const IND_START_BOX = { pick_stone: 1, shears: 1, compass: 1, bucket: 2, seed_wheat: 6, seed_potato: 4, seed_cotton: 4, seed_cabbage: 3, wood: 8, salt: 2, bake_potato: 3 };
         const IND_V3_GIFT = { seed_cotton: 4, seed_cabbage: 3 };
         const IND_V12_GIFT = { compass: 1 };   // 存档版本 12：新号送一个指南针，老档读档时补一个
         const IND_V9_GIFT = { shears: 1 };   // 存档版本 9：新号送一把剪刀，老档读档时补一把
@@ -548,6 +548,7 @@
         // 读档整理：先认搬着的家具（carried），再按它整理别的
         function indFixBase(b) {
             if (!b || typeof b !== 'object') b = indNewBase();
+            (function drop(o, d) { if (!o || typeof o !== 'object' || d > 6) return; if (!Array.isArray(o)) delete o.prospect; Object.keys(o).forEach(function (k) { drop(o[k], d + 1); }); })(b, 0);   // 找矿盘已删：老存档里的自动去掉
             if (typeof ckPreFix === 'function') ckPreFix(b);   // 任务 94：铁槽换成砖槽、退铁锭
             if (!b.carried || typeof b.carried !== 'object' || Array.isArray(b.carried)) b.carried = {};
             Object.keys(b.carried).forEach(function (id) {
@@ -1226,7 +1227,7 @@
             document.body.onmousedown = null;
             if (R.onMouse) { document.removeEventListener('mouseup', R.onMouseUp); document.removeEventListener('mousedown', R.onMouse); document.removeEventListener('contextmenu', R.onCtx); }
             if (document.pointerLockElement) document.exitPointerLock();
-            ['ind-touch-css', 'ind-hud', 'ind-night', 'ind-red', 'ind-dead', 'ind-compass', 'ind-prospect', 'ind-rad', 'ind-geiger', 'ind-flash', 'ind-undo', 'ind-goal', 'ind-carve'].forEach(function (id) { let e = document.getElementById(id); if (e && e.parentNode) e.parentNode.removeChild(e); });
+            ['ind-touch-css', 'ind-hud', 'ind-night', 'ind-red', 'ind-dead', 'ind-compass', 'ind-rad', 'ind-geiger', 'ind-flash', 'ind-undo', 'ind-goal', 'ind-carve'].forEach(function (id) { let e = document.getElementById(id); if (e && e.parentNode) e.parentNode.removeChild(e); });
             document.body.classList.remove('ind-touch');
             indClearWorld();
             if (R.me) scene.remove(R.me);
@@ -4147,7 +4148,7 @@
             if (R.panel === 'el' && (R.panelDirty || tick)) { let p = document.getElementById('ind-panel'), d = indDev(R.panelEl); if (p && d) { indPanelSet(p, indElHtml(d)); R.panelDirty = false; } }
             if (IND_DEV_HTML[R.panel] && (R.panelDirty || tick)) { let p = document.getElementById('ind-panel'), d = indDev(R.panelEl); if (p && d) { indPanelSet(p, IND_DEV_HTML[R.panel](d)); R.panelDirty = false; } }
             if ((R.panel === 'comp' || R.panel === 'press') && (R.panelDirty || tick)) { let p = document.getElementById('ind-panel'), d = indDev(R.panelEl); if (p && d) { indPanelSet(p, R.panel === 'comp' ? indCompHtml(d) : indPressHtml(d)); R.panelDirty = false; } }
-            wdCompassTick(); wdProspectTick(); if (R.panel === 'map') wdMapDraw();   // 指南针、地图（19-industry-world.js）
+            wdCompassTick(); if (R.panel === 'map') wdMapDraw();   // 指南针、地图（19-industry-world.js）
             { let rb = document.getElementById('ind-btn-run'); if (rb) { rb.textContent = R.runLock ? '跑　开' : '跑　Shift'; rb.style.background = R.runLock ? '#2e7d32' : '#455a64'; }
               if (!R.aimT || R.t - R.aimT > 0.2 || R.t < R.aimT) { R.aimT = R.t; if (typeof indTouchHud === 'function') indTouchHud(); let ab = document.getElementById('ind-btn-act'); if (ab) { let on = false; try { on = !R.panel && !!indAim(); } catch (e) { } ab.style.background = on ? '#2e7d32' : '#455a64'; } }
               if (!R.pickT || R.t - R.pickT > 0.3 || R.t < R.pickT) { R.pickT = R.t; let pb = document.getElementById('ind-btn-pickall'); if (pb) { let n = 0; try { n = indGroundNear().length; } catch (e) { } pb.style.display = n >= 2 ? '' : 'none'; } }
