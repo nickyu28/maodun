@@ -17968,9 +17968,9 @@ async function enterExit(tab, key) {
                 let nm = function (id) { let a = ACH_LIST.filter(function (x) { return x.id === id; })[0]; return a ? a.name : ''; };
                 o.ren = nm('auG') === '金色传说！' && nm('auR') === '金色2.0' && nm('auD') === '闪耀钻石！' && nm('auS') === '钻石2.0' && nm('auCG') === '我是金库' && nm('auCR') === '我是红库' && nm('dl7') === '固定打卡' && nm('tw30') === '进度条1/2' && nm('tw60') === '进度条100%' && nm('auK0') === '干饭王' && nm('auAll') === '资深收藏家';
                 o.fmt = escFmtTimeP(23.678) === '0:23.67' && escFmtTimeP(101.5) === '1:41.50';
-                ['cakeHit', 'cakeWin', 'cakeGames', 'cakeSurv', 'towerFall', 'escFull', 'auWin'].forEach(function (k) { achBump(k, 1); });
+                ['cakeHit', 'cakeWin', 'cakeGames', 'cakeSurv', 'towerFall', 'escFull', 'auWin', 'escCode', 'escSeq', 'escNoLaser'].forEach(function (k) { achBump(k, 1); });
                 achMax('cakeBest', 4);
-                let A = achState(); o.ck = !!A.done.ck1 && !!A.done.ck3 && !!A.done.ck5 && !!A.done.ck6; o.es = !!A.done.esF; o.au = !!A.done.auW;
+                let A = achState(); o.ck = !!A.done.ck1 && !!A.done.ck3 && !!A.done.ck5 && !!A.done.ck6; o.es = !!A.done.esF && !!A.done.esC && !!A.done.esS && !!A.done.esL; o.au = !!A.done.auW;
                 o.egg = ['摊成饼了', '67好吃', '别催', '67', '这个数好', '运气！！！', '完美', '从头再来', '崩溃了！'].every(function (n) { return EGG_ACH.some(function (e) { return e.n === n; }); });
                 o.stat = typeof auAchStat === 'function' && auAchStat('au_all') === 0 && auAchStat('au_k0') === 0;
                 openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = ['松饼大作战', '合作密室', '拍卖行', '爬塔'].every(function (g) { return h.indexOf(g) >= 0; });

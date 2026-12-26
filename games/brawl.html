@@ -733,6 +733,7 @@ function check(){
     const e67=!out&&win===A[0]&&Math.ceil(A[0].hp*HPK)===67;
     $('endT').textContent=out?'你出局了，第 '+(al.length+1)+' 名':win&&win.name==='你'?'你赢了':(win?win.name+' 赢了':'平局');
     $('endP').textContent=(out?'还有 '+al.length+' 只在打。':'')+'你打飞了 '+A[0].ko+' 次，占山头 '+Math.round(A[0].hillT)+' 秒，还剩 '+Math.max(0,A[0].lives)+' 条命。'+(e67?'剩 67 血赢的，六七！':'');
+    if(e67)eggHook('剩67血');
     bA.classList.remove('on');toParent({type:'end',win:!!(win&&win.name==='你'),ko:A[0].ko,hill:Math.round(A[0].hillT),lives:Math.max(0,A[0].lives),n:A.length});tstOpen([$('endT').textContent,$('endP').textContent]);
   }
 }

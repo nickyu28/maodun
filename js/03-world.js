@@ -1692,11 +1692,12 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-331', date: '12 月 26 日', title: '最近更新', items: [
+                id: '2026.11.5-332', date: '12 月 26 日', title: '最近更新', items: [
                     '成就页每个模式一组，拍卖行成就改了名',
                     '乐园多了睡觉的猫积木，走近会被挠开',
                     '躲避球场边睡着两只猫，可以摸',
-                    '对战里的小彩蛋也能在成就页拿'
+                    '对战里的小彩蛋也能在成就页拿',
+                    '密室和乐园多了几个成就'
                 ]
             },
             {

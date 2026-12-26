@@ -454,6 +454,9 @@
             { id: 'tw60', g: '爬塔', name: '进度条100%', desc: '爬塔爬到顶', stat: 'tower', goal: 60, coin: 40, title: 'tower' },
             { id: 'es1', g: '合作密室', name: '第一关', desc: '过第一关', stat: 'escLevels', goal: 1, coin: 10 },
             { id: 'esF', g: '合作密室', name: '满星', desc: '一关拿满三颗星', stat: 'escFull', goal: 1, coin: 20 },
+            { id: 'esC', g: '合作密室', name: '密码对了', desc: '解开一个密码锁', stat: 'escCode', goal: 1, coin: 10 },
+            { id: 'esS', g: '合作密室', name: '一次过', desc: '顺序板一次都没踩错', stat: 'escSeq', goal: 1, coin: 20 },
+            { id: 'esL', g: '合作密室', name: '没碰激光', desc: '一关一次激光都没碰', stat: 'escNoLaser', goal: 1, coin: 30 },
             { id: 'es15', g: '合作密室', name: '密室大师', desc: '合作密室所有关都过', stat: 'escLevels', goal: 22, coin: 60, title: 'escape' },
             { id: 'es30', g: '合作密室', name: '星星收集', desc: '合作密室拿到 30 颗星', stat: 'escStars', goal: 30, coin: 40 },
             { id: 'dl7', g: '合作密室', name: '固定打卡', desc: '今日密室通关 7 天', stat: 'escDaily', goal: 7, coin: 30 },
@@ -519,6 +522,10 @@
             { id: 'ck5', g: '松饼大作战', name: '一局四个', desc: '一局拍出局 4 个', stat: 'cakeBest', goal: 4, coin: 40 },
             { id: 'ck6', g: '松饼大作战', name: '撑到时间到', desc: '时间到还没出局', stat: 'cakeSurv', goal: 1, coin: 20 },
             { id: 'ck7', g: '松饼大作战', name: '松饼常客', desc: '打完 30 局松饼大作战', stat: 'cakeGames', goal: 30, coin: 60 },
+            { id: 'pk1', g: '猫盾乐园', name: '拼一个', desc: '做出第一个小游戏', stat: 'parkMade', goal: 1, coin: 10 },
+            { id: 'pk2', g: '猫盾乐园', name: '分享出去', desc: '生成一次分享码', stat: 'parkShare', goal: 1, coin: 10 },
+            { id: 'pk3', g: '猫盾乐园', name: '官方关全过', desc: '两个官方难度都过', stat: 'parkOffN', goal: 2, coin: 30 },
+            { id: 'pk4', g: '猫盾乐园', name: '串门', desc: '玩赢 10 个别人做的', stat: 'parkOthers', goal: 10, coin: 40 },
             { id: 'nope', egg: 1, name: '无效！', desc: '用盾牌挡住猫的一爪', stat: 'nope', goal: 1, coin: 20 },
             { id: 'fatcat', egg: 1, name: '大肥猫', desc: '一天把馋猫喂满 10 次', stat: 'fatcat', goal: 1, coin: 20 },
             { id: 'catlover', egg: 1, name: 'cat lover', desc: '对同一只睡觉的猫连续摸 10 下', stat: 'catlover', goal: 1, coin: 20 },
@@ -613,6 +620,8 @@
             { n: '腿酸了', d: '对战里一共跳 67 次' },
             { n: '滑溜溜', d: '对战里一共冲刺 67 次' },
             { n: '空气被你打败了', d: '对战里大招打空' },
+            { n: '六七！', d: '对战赢的时候正好剩 67 血' },
+            { n: '喵！', d: '乐园里一共被猫挠 67 次' },
             { n: '六点零七', d: '大厅的钟走到 6:07' }, { n: '晕了', d: '大厅原地转 67 圈' }, { n: '看风景', d: '对着大厅的窗户站一分钟' },
             { n: '6.7.67', d: '连着点大厅的版本号 7 下' }, { n: '一起睡', d: '在大厅站着不动 2 分钟' }, { n: '赔我 10 元', d: '把拍卖厅的木槌扔出窗外' },
             { n: '换口味了', d: '连着打开同一个小游戏 6 次再换第 7 个' }
@@ -643,6 +652,7 @@
             let A = achState();
             if (key.indexOf('au_') === 0) return typeof auAchStat === 'function' ? auAchStat(key) : 0;
             if (key === 'modes') return Object.keys(A.modes).length;
+            if (key === 'parkOffN') return Object.keys(A.c.parkOff || {}).length;
             if (key === 'tower') return gState.towerBest || 0;
             if (key === 'coins') return coinsOf();
             if (key === 'escLevels') { let P = escProg(); return Object.keys(P.best || {}).length; }
