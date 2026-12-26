@@ -439,7 +439,7 @@
             labSign(st.trash.name, st.trash.x, 1.9, st.trash.z, 1.8, 0.45);
             labSign(st.table.name, -11.4, 3.0, 0, 2.4, 0.6);
             labSign('水池', LAB_POOL.x, 1.5, LAB_POOL.z, 1.8, 0.45);
-            if (typeof slcAdd === 'function') slcAdd(labAddObj, -X + 1.6, 0, Z - 1.6, Math.random() * 6.28, 0.8);   // 位置固定：LB1 数显存资源，猫在不在视野里会让数变   // 睡觉的猫摆设（19-industry-sleepcat.js）
+            if (typeof slcAdd === 'function') slcAdd(labAddObj, -X + 1.6, 0, Z - 1.6, Math.random() * 6.28, 1.3);   // 位置固定：LB1 数显存资源，猫在不在视野里会让数变   // 睡觉的猫摆设（19-industry-sleepcat.js）
         }
         function labBuildPlayer() {
             let me = raceMakeBody(mySkinColor(0x42a5f5), 0, true, gState.acc, myFace());

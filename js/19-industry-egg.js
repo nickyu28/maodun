@@ -1,25 +1,58 @@
         // ── 彩蛋（作者 12-26，docs/easter-eggs.md 第二批 Code2 的 5 个）：只冒字、出声、小动画，不给东西，不影响任何数值，不存档，只真人触发。
-        const EG = { eat: [], eatAt: -1e9, hot: 0, frizz: 0, tree: null, treeN: 0, apple: null, labPrev: false, miniLast: null, miniN: 0 };
+        const EG = { curlAt: 0, eat: [], eatAt: -1e9, hot: 0, frizz: 0, tree: null, treeN: 0, apple: null, labPrev: false, miniLast: null, miniN: 0 };
         function egSfx(f, len, peak, ty) { try { if (typeof sfxPlay === 'function') sfxPlay(f, len, peak, ty || 'triangle'); } catch (e) { } }
+        // 小特效：贴图精灵，跟着一个相对头顶的位置飘一会儿然后消失
+        EG.fx = [];
+        function egTex(kind, text) {
+            let cv = document.createElement('canvas'); cv.width = cv.height = 96; let c = cv.getContext('2d');
+            if (kind === 'bubble') {   // 气泡里写字
+                c.fillStyle = '#fff'; c.strokeStyle = '#555'; c.lineWidth = 4; c.beginPath(); c.moveTo(14, 8); c.lineTo(82, 8); c.quadraticCurveTo(90, 8, 90, 16); c.lineTo(90, 52); c.quadraticCurveTo(90, 60, 82, 60); c.lineTo(58, 60); c.lineTo(46, 80); c.lineTo(42, 60); c.lineTo(14, 60); c.quadraticCurveTo(6, 60, 6, 52); c.lineTo(6, 16); c.quadraticCurveTo(6, 8, 14, 8); c.fill(); c.stroke();
+                c.fillStyle = '#333'; c.font = 'bold 34px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 48, 34);
+            } else if (kind === 'curl') {   // 小卷
+                c.strokeStyle = text || '#8d6e63'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath();
+                for (let a = 0; a < Math.PI * 5; a += 0.2) { let r = 4 + a * 3.4; let x = 48 + Math.cos(a) * r, y = 48 + Math.sin(a) * r; if (a === 0) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke();
+            } else if (kind === 'star') {
+                c.fillStyle = '#ffd740'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 10; i++) { let r = i % 2 ? 14 : 34, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); } c.closePath(); c.stroke(); c.fill();
+            } else if (kind === 'puff') {
+                let g = c.createRadialGradient(48, 48, 4, 48, 48, 44); g.addColorStop(0, 'rgba(205,220,160,.9)'); g.addColorStop(1, 'rgba(205,220,160,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96);
+            } else {   // 大字
+                c.fillStyle = '#ffeb3b'; c.strokeStyle = '#b71c1c'; c.lineWidth = 8; c.font = 'bold 60px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(text, 48, 50); c.fillText(text, 48, 50);
+            }
+            return new THREE.CanvasTexture(cv);
+        }
+        function egFx(kind, text, o) {   // o: { x, y, z（相对头顶）, vx, vy, vz, size, life, grow }
+            let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: egTex(kind, text), transparent: true, depthTest: false })); sp.renderOrder = 6;
+            scene.add(sp); EG.fx.push({ s: sp, t: 0, o: Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0.4, vz: 0, size: 0.8, life: 1.5, grow: 0 }, o || {}) }); return sp;
+        }
+        function egFxTick(dt) {
+            EG.fx = EG.fx.filter(function (f) {
+                f.t += dt; let o = f.o; if (f.t >= o.life || !ind || !ind.p) { scene.remove(f.s); if (f.s.material.map) f.s.material.map.dispose(); f.s.material.dispose(); return false; }
+                let sz = o.size * (1 + o.grow * f.t); f.s.scale.set(sz, sz, 1);
+                f.s.position.set(ind.p.x + o.x + o.vx * f.t, ind.p.y + 2.3 + o.y + o.vy * f.t, ind.p.z + o.z + o.vz * f.t);
+                f.s.material.opacity = Math.min(1, (o.life - f.t) * 2.5, f.t * 6 + 0.3); return true;
+            });
+        }
         // 1 吃撑了：一口气（90 秒内）吃到第 7 个，打个嗝，冒"撑了"
         function egEat() {
             let t = performance.now() / 1000; EG.eat = EG.eat.filter(function (x) { return t - x < 90; }); EG.eat.push(t);
-            if (EG.eat.length >= 7 && t - EG.eatAt > 120) { EG.eatAt = t; EG.eat = []; indFlash('撑了'); try { indAch('e_full'); } catch (e) { } egSfx([150, 95], 0.45, 0.07, 'sawtooth'); ind.egBelch = 0.7; }
+            if (EG.eat.length >= 7 && t - EG.eatAt > 120) { EG.eatAt = t; EG.eat = []; indFlash('撑了'); try { indAch('e_full'); } catch (e) { } egSfx([150, 95], 0.45, 0.07, 'sawtooth'); ind.egBelch = 0.9; egFx('bubble', '嗝', { vy: 0.15, size: 1.5, life: 1.8, y: 0.2 }); for (let i = 0; i < 4; i++) egFx('puff', '', { x: 0.3 + i * 0.15, y: -0.9 + i * 0.1, vx: 0.5, vy: 0.2, size: 0.5 + i * 0.15, life: 1.0, grow: 0.8 }); }
         }
         // 2 对着熔炉站 67 秒：猫毛变卷，过 15 秒恢复；3 实验室：6 个一样的设备再加一个别的，闪一下；4 荒野苹果
         function egTick(dt) {
             if (!ind || ind.paused || ind.dead) return;
-            if (ind.egBelch > 0) { ind.egBelch -= dt; if (ind.me) { let k = 1 + 0.12 * Math.sin(Math.min(1, (0.7 - ind.egBelch) / 0.7) * Math.PI); ind.me.scale.set(0.2 * k, 0.2, 0.2 * k); if (ind.egBelch <= 0) ind.me.scale.setScalar(0.2); } }
+            if (ind.egBelch > 0) { ind.egBelch -= dt; if (ind.me) { let k = 1 + 0.3 * Math.sin(Math.min(1, (0.9 - ind.egBelch) / 0.9) * Math.PI); ind.me.scale.set(0.2 * k, 0.2, 0.2 * k); if (ind.egBelch <= 0) ind.me.scale.setScalar(0.2); } }
             let hot = false; try { hot = ind.where === 'base' && indCooks().some(function (c) { return c.C && c.C.temp > 100 && Math.hypot(ind.p.x - c.x, ind.p.z - c.z) < 3.5; }); } catch (e) { }
             EG.hot = hot ? EG.hot + dt : 0;
-            if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); try { indAch('e_curl'); } catch (e) { } }
+            if (EG.hot >= 67 && !(EG.frizz > 0)) { EG.frizz = 15; EG.hot = 0; indFlash('毛有点卷了'); try { indAch('e_curl'); } catch (e) { } EG.curlAt = 0; }
             if (EG.frizz > 0) {
-                EG.frizz -= dt; if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) ind.me.scale.setScalar(0.2); }
+                EG.frizz -= dt; EG.curlAt -= dt; if (EG.curlAt <= 0 && EG.frizz > 1) { EG.curlAt = 0.7; egFx('curl', '#6d4c41', { x: (Math.random() - 0.5) * 0.9, y: -0.1, vy: 0.35, size: 0.5, life: 1.8 }); } if (ind.me && !(ind.egBelch > 0)) { let t = performance.now() / 1000, on = EG.frizz > 0; ind.me.scale.set(0.2 * (on ? 1.1 + 0.05 * Math.sin(t * 16) : 1), 0.2, 0.2 * (on ? 1.1 + 0.05 * Math.cos(t * 16) : 1)); if (!on) ind.me.scale.setScalar(0.2); }
             }
+            egFxTick(dt);
             let A = EG.apple; if (A) {
                 A.t += dt; let f = Math.max(0, Math.min(1, A.t / 0.7)), y = ind.p.y + 6 - f * (6 - 1.6);
                 A.m.position.set(ind.p.x, y, ind.p.z);
-                if (A.t >= 0.7 && !A.hit) { A.hit = 1; egSfx([180, 120], 0.2, 0.08, 'sine'); indFlash('咚，一个苹果'); A.b = egBulb(); }
+                if (A.t >= 0.7 && !A.hit) { A.hit = 1; egSfx([180, 120], 0.2, 0.08, 'sine'); indFlash('咚，一个苹果'); A.b = egBulb(); egFx('word', '咚', { y: 0.5, vy: 0.5, size: 1.5, life: 1.1 }); for (let i = 0; i < 6; i++) { let a = i * Math.PI / 3; egFx('star', '', { x: Math.cos(a) * 0.2, z: Math.sin(a) * 0.2, y: 0.1, vx: Math.cos(a) * 1.6, vz: Math.sin(a) * 1.6, vy: 0.9, size: 0.45, life: 0.9 }); } EG.squash = 0.35; }
+                if (EG.squash > 0) { EG.squash -= dt; if (ind.me) { let q = Math.sin(Math.max(0, EG.squash) / 0.35 * Math.PI); ind.me.scale.set(0.2 * (1 + 0.25 * q), 0.2 * (1 - 0.35 * q), 0.2 * (1 + 0.25 * q)); if (EG.squash <= 0) ind.me.scale.setScalar(0.2); } }
                 if (A.b) { let bt = A.t - 0.9; A.b.visible = bt > 0 && A.t < 4.2; A.b.position.set(ind.p.x, ind.p.y + 2.5 + Math.min(0.3, Math.max(0, bt)) * 0.6, ind.p.z); let sz = 0.9 * (1 + 0.1 * Math.sin(A.t * 14)); A.b.scale.set(sz, sz, 1); if (A.t >= 4.2) { scene.remove(A.b); A.b = null; } }
                 if (A.t > 1.6) { A.m.position.y = ind.p.y + 0.1; A.m.position.x += 0.5; A.m.position.z += 0.3; }
                 if (A.t > 5) { scene.remove(A.m); if (A.b) scene.remove(A.b); EG.apple = null; }

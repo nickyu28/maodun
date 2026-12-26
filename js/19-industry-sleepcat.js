@@ -53,7 +53,7 @@
             try { if (typeof sfxPlay === 'function') sfxPlay(c.var === 1 ? [520, 540, 520] : [700, 900, 620], 0.3, 0.05, 'triangle'); } catch (e) { }
         }
         function slcNearest(px, py, pz) {
-            let best = null, bd = 2.7;
+            let best = null, bd = 3.2;
             SLC.list.forEach(function (c) { if (!c.g.parent) return; let d = Math.hypot(c.x - px, c.z - pz); if (d < bd && Math.abs(c.y - py) < 4) { bd = d; best = c; } });
             return best;
         }

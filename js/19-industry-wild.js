@@ -61,7 +61,7 @@
             wlFurnLoad(sv);
             ind.wild = ((sv && sv.pets) || []).map(function (a) { return Object.assign({}, a, { x: x + 1, z: z + 1, follow: true }); });
             ind.p.x = x; ind.p.z = z; ind.p.y = indHeight(M, x, z); ind.p.vy = 0;
-            { let ch = indHeight(M, 4.5, 3.5); if (ch > IND_WATER_Y + 0.6 && ch < 40) slcAdd(indAdd, 4.5, ch + 0.15, 3.5, 2.2, 1); }   // 营地边上睡觉的猫（19-industry-sleepcat.js）
+            { let ch = indHeight(M, 4.5, 3.5); if (ch > IND_WATER_Y + 0.6 && ch < 40) slcAdd(indAdd, 4.5, ch + 0.15, 3.5, 2.2, 1.6); }   // 营地边上睡觉的猫（19-industry-sleepcat.js）
             wlSync(true);
             wlTestPanel(M.test && wlDevOn());
             if (tutShouldPlay('wild')) setTimeout(function () { if (ind && ind.wildMode) wlTutPlay(); }, 400);
