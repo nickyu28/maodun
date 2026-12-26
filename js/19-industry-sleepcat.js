@@ -23,15 +23,15 @@
         }
         function slcAdd(addFn, x, y, z, rotY, sc) {
             let col = SLC_COLS[Math.floor(Math.random() * SLC_COLS.length)], g = new THREE.Group();
-            let body = slcBox(1.1, 0.55, 1.3, col, 0, 0.3, 0, g);
+            let body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 9), new THREE.MeshLambertMaterial({ color: col })); body.scale.set(1.15, 0.75, 1.35); body.position.set(0, 0.36, 0); g.add(body);
             let head = new THREE.Group(); head.position.set(0, 0.36, 0.62); g.add(head);
             slcBox(0.85, 0.6, 0.75, col, 0, 0.06, 0, head);
-            [-0.26, 0.26].forEach(function (sx) { let e = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.36, 4), new THREE.MeshLambertMaterial({ color: col })); e.position.set(sx, 0.5, -0.02); e.rotation.y = 0.78; head.add(e); });
-            let eyes = [-0.2, 0.2].map(function (sx) { return slcBox(0.22, 0.045, 0.04, 0x222222, sx, 0.1, 0.385, head); });
+            [-0.26, 0.26].forEach(function (sx) { let e = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 4), new THREE.MeshLambertMaterial({ color: col })); e.position.set(sx, 0.5, -0.02); e.rotation.y = 0.78; head.add(e); });
+            let eyes = [-0.2, 0.2].map(function (sx) { let e = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 5, 10, Math.PI), new THREE.MeshBasicMaterial({ color: 0x222222 })); e.position.set(sx, 0.1, 0.385); e.rotation.z = Math.PI; head.add(e); return e; });
             slcBox(0.12, 0.08, 0.05, 0xff8fa3, 0, -0.02, 0.385, head);
             [-0.26, 0.26].forEach(function (sx) { slcBox(0.28, 0.2, 0.36, 0xffffff, sx, 0.12, 1.02, g); });
-            let tail = new THREE.Group(); tail.position.set(0, 0.3, -0.62); tail.rotation.y = 2.4; g.add(tail);
-            slcBox(0.16, 0.16, 0.95, col, 0, 0, -0.45, tail);
+            let tail = new THREE.Group(); tail.position.set(0, 0.2, 0); g.add(tail);
+            for (let i = 0; i < 7; i++) { let a = Math.PI + 0.25 + i * 0.36, r = 0.78; slcBox(0.17 - i * 0.008, 0.17, 0.3, i === 6 ? 0xffffff : col, Math.cos(a) * r * 0.82, 0, Math.sin(a) * r * 1.0, tail).rotation.y = -a; }
             let sh = new THREE.Mesh(new THREE.CircleGeometry(0.95, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
             let zs = [0, 1, 2].map(function () { let s = slcSprite('z', 0.4); g.add(s); return s; });
             let hs = [0, 1, 2, 3, 4].map(function () { let s = slcSprite('h', 0.4); g.add(s); return { s: s, t: 0, vx: 0 }; });
@@ -101,7 +101,7 @@
                 c.head.position.y = 0.36 + (pet ? 0.08 * Math.sin(Math.min(1, k) * Math.PI) : 0);
                 c.eyes.forEach(function (e, i) { e.rotation.z = pet ? (i ? -0.5 : 0.5) : 0; e.scale.y = pet ? 1.8 : 1; });
                 c.wag = c.petT > 0 ? 1 : (Math.sin(t * 0.37 + c.ph * 3) > 0.96 ? 0.6 : 0);
-                c.tail.rotation.y = 2.4 + (c.wag ? Math.sin(t * 9) * 0.5 * c.wag : 0);
+                c.tail.rotation.y = (c.wag ? Math.sin(t * 9) * 0.5 * c.wag : 0);
                 if (c.flipT > 0) { c.flipT -= dt; let f = 1 - Math.max(0, c.flipT) / 0.9; c.g.rotation.y = c.flipFrom + Math.PI * (f * f * (3 - 2 * f)); c.g.position.y = c.y + Math.sin(f * Math.PI) * 0.35 * c.sc; }
                 else c.g.position.y = c.y;
                 c.zs.forEach(function (s, i) { let ph = (t * 0.3 + i / 3 + c.ph) % 1; s.visible = true; s.position.set(0.1 + ph * 0.45 + Math.sin(ph * 6) * 0.08, 0.95 + ph * 0.9, 0.55); s.material.opacity = Math.sin(ph * Math.PI); let sz = 0.25 + ph * 0.3; s.scale.set(sz, sz, 1); });

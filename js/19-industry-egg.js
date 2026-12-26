@@ -7,7 +7,7 @@
             let cv = document.createElement('canvas'); cv.width = cv.height = 96; let c = cv.getContext('2d');
             if (kind === 'bubble') {   // 气泡里写字
                 c.fillStyle = '#fff'; c.strokeStyle = '#555'; c.lineWidth = 4; c.beginPath(); c.moveTo(14, 8); c.lineTo(82, 8); c.quadraticCurveTo(90, 8, 90, 16); c.lineTo(90, 52); c.quadraticCurveTo(90, 60, 82, 60); c.lineTo(58, 60); c.lineTo(46, 80); c.lineTo(42, 60); c.lineTo(14, 60); c.quadraticCurveTo(6, 60, 6, 52); c.lineTo(6, 16); c.quadraticCurveTo(6, 8, 14, 8); c.fill(); c.stroke();
-                c.fillStyle = '#333'; c.font = 'bold 34px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 48, 34);
+                c.fillStyle = '#222'; c.font = 'bold 56px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 48, 36);
             } else if (kind === 'curl') {   // 小卷
                 c.strokeStyle = text || '#8d6e63'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath();
                 for (let a = 0; a < Math.PI * 5; a += 0.2) { let r = 4 + a * 3.4; let x = 48 + Math.cos(a) * r, y = 48 + Math.sin(a) * r; if (a === 0) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke();
@@ -63,7 +63,7 @@
                 A.m.position.set(ind.p.x, y, ind.p.z);
                 if (A.t >= 0.7 && !A.hit) { A.hit = 1; egSfx([180, 120], 0.2, 0.08, 'sine'); indFlash('咚，一个苹果'); A.b = egBulb(); egFx('word', '咚', { y: 0.5, vy: 0.5, size: 1.5, life: 1.1 }); for (let i = 0; i < 6; i++) { let a = i * Math.PI / 3; egFx('star', '', { x: Math.cos(a) * 0.2, z: Math.sin(a) * 0.2, y: 0.1, vx: Math.cos(a) * 1.6, vz: Math.sin(a) * 1.6, vy: 0.9, size: 0.45, life: 0.9 }); } EG.squash = 0.35; }
                 if (EG.squash > 0) { EG.squash -= dt; if (ind.me) { let q = Math.sin(Math.max(0, EG.squash) / 0.35 * Math.PI); ind.me.scale.set(0.2 * (1 + 0.25 * q), 0.2 * (1 - 0.35 * q), 0.2 * (1 + 0.25 * q)); if (EG.squash <= 0) ind.me.scale.setScalar(0.2); } }
-                if (A.b) { let bt = A.t - 0.9; A.b.visible = bt > 0 && A.t < 4.2; A.b.position.set(ind.p.x, ind.p.y + 2.5 + Math.min(0.3, Math.max(0, bt)) * 0.6, ind.p.z); let sz = 0.9 * (1 + 0.1 * Math.sin(A.t * 14)); A.b.scale.set(sz, sz, 1); if (A.t >= 4.2) { scene.remove(A.b); A.b = null; } }
+                if (A.b) { let bt = A.t - 0.9; A.b.visible = bt > 0 && A.t < 4.2; A.b.position.set(ind.p.x, ind.p.y + 2.5 + Math.min(0.3, Math.max(0, bt)) * 0.6, ind.p.z); let sz = 1.4; A.b.scale.set(sz, sz, 1); let fl = bt > 0.15 && bt < 0.6 ? (Math.floor((bt - 0.15) / 0.15) % 2 === 1 ? 0.12 : 1) : 1; A.b.material.opacity = fl; /* 亮之前闪两下 */ if (A.t >= 4.2) { scene.remove(A.b); A.b = null; } }
                 if (A.t > 1.6) { A.m.position.y = ind.p.y + 0.1; A.m.position.x += 0.5; A.m.position.z += 0.3; }
                 if (A.t > 5) { scene.remove(A.m); if (A.b) scene.remove(A.b); EG.apple = null; }
             }
@@ -87,9 +87,9 @@
             let cv = document.createElement('canvas'); cv.width = cv.height = 96; let c = cv.getContext('2d');
             let g = c.createRadialGradient(48, 38, 4, 48, 38, 44); g.addColorStop(0, 'rgba(255,245,157,.9)'); g.addColorStop(1, 'rgba(255,245,157,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96);
             c.strokeStyle = '#ffd54f'; c.lineWidth = 4; c.lineCap = 'round'; for (let i = 0; i < 7; i++) { let a = -Math.PI + i * Math.PI / 6; c.beginPath(); c.moveTo(48 + Math.cos(a) * 30, 38 + Math.sin(a) * 30); c.lineTo(48 + Math.cos(a) * 40, 38 + Math.sin(a) * 40); c.stroke(); }
-            c.fillStyle = '#fff59d'; c.strokeStyle = '#8d6e63'; c.lineWidth = 3; c.beginPath(); c.arc(48, 36, 18, 0, 7); c.fill(); c.stroke();
+            c.fillStyle = '#fff59d'; c.strokeStyle = '#5d4037'; c.lineWidth = 4; c.beginPath(); c.arc(48, 36, 19, 0, 7); c.fill(); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(48, 36, 13, 3.4, 4.5); c.stroke();
             c.fillStyle = '#fff59d'; c.beginPath(); c.moveTo(38, 48); c.lineTo(58, 48); c.lineTo(55, 62); c.lineTo(41, 62); c.closePath(); c.fill(); c.stroke();
-            c.fillStyle = '#9e9e9e'; c.fillRect(40, 62, 16, 5); c.fillRect(42, 67, 12, 5); c.strokeStyle = '#ff8f00'; c.lineWidth = 2; c.beginPath(); c.moveTo(43, 48); c.lineTo(43, 38); c.lineTo(48, 42); c.lineTo(53, 38); c.lineTo(53, 48); c.stroke();
+            c.fillStyle = '#757575'; c.fillRect(39, 62, 18, 5); c.fillRect(41, 67, 14, 5); c.fillStyle = '#424242'; c.fillRect(44, 72, 8, 4); c.strokeStyle = '#424242'; c.lineWidth = 1.5; c.strokeRect(39, 62, 18, 5); c.strokeRect(41, 67, 14, 5); c.strokeStyle = '#ff8f00'; c.lineWidth = 2; c.beginPath(); c.moveTo(43, 48); c.lineTo(43, 38); c.lineTo(48, 42); c.lineTo(53, 38); c.lineTo(53, 48); c.stroke();
             let sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); sp.renderOrder = 5; sp.visible = false; scene.add(sp); return sp;
         }
         function egLab(dt) {
