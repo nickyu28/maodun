@@ -17959,6 +17959,27 @@ async function enterExit(tab, key) {
             await N.close();
             report('AC5 推推乐、监狱、躲避球成就：计数、成就页分组', bad.length === 0, bad.join(' / '));
         }
+        if (want('AC6')) {
+            // AC6 密室、松饼、拍卖行、爬塔成就：改名、新条目、时间显示到百分位、成就页分组
+            const bad = [];
+            const N = await openTab(chrome, url);
+            const r = JSON.parse(await N.eval(`(function () {
+                let o = {}; gState.ach = null; gState.tutorial = false;
+                let nm = function (id) { let a = ACH_LIST.filter(function (x) { return x.id === id; })[0]; return a ? a.name : ''; };
+                o.ren = nm('auG') === '金色传说！' && nm('auR') === '金色2.0' && nm('auD') === '闪耀钻石！' && nm('auS') === '钻石2.0' && nm('auCG') === '我是金库' && nm('auCR') === '我是红库' && nm('dl7') === '固定打卡' && nm('tw30') === '进度条1/2' && nm('tw60') === '进度条100%' && nm('auK0') === '干饭王' && nm('auAll') === '资深收藏家';
+                o.fmt = escFmtTimeP(23.678) === '0:23.67' && escFmtTimeP(101.5) === '1:41.50';
+                ['cakeHit', 'cakeWin', 'cakeGames', 'cakeSurv', 'towerFall', 'escFull', 'auWin'].forEach(function (k) { achBump(k, 1); });
+                achMax('cakeBest', 4);
+                let A = achState(); o.ck = !!A.done.ck1 && !!A.done.ck3 && !!A.done.ck5 && !!A.done.ck6; o.es = !!A.done.esF; o.au = !!A.done.auW;
+                o.egg = ['摊成饼了', '67好吃', '别催', '67', '这个数好', '运气！！！', '完美', '从头再来', '崩溃了！'].every(function (n) { return EGG_ACH.some(function (e) { return e.n === n; }); });
+                o.stat = typeof auAchStat === 'function' && auAchStat('au_all') === 0 && auAchStat('au_k0') === 0;
+                openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; o.grp = ['松饼大作战', '合作密室', '拍卖行', '爬塔'].every(function (g) { return h.indexOf(g) >= 0; });
+                return JSON.stringify(o);
+            })()`));
+            Object.keys(r).forEach(function (k) { if (!r[k]) bad.push('成就 ' + k + ' 不对'); });
+            await N.close();
+            report('AC6 密室、松饼、拍卖行、爬塔成就：改名、新条目、百分位时间、分组', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

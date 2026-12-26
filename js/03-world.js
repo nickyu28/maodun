@@ -1692,8 +1692,8 @@
         (function () { let v = document.getElementById('lobby-version'); if (v) v.innerText = '版本 ' + GAME_VERSION; })();
         const CHANGELOG = [
             {
-                id: '2026.11.5-328', date: '12 月 26 日', title: '最近更新', items: [
-                    '成就页加了追逃、竞技、竞速、推推乐、监狱、躲避球分组',
+                id: '2026.11.5-329', date: '12 月 26 日', title: '最近更新', items: [
+                    '成就页每个模式一组，拍卖行成就改了名',
                     '乐园多了睡觉的猫积木，走近会被挠开'
                 ]
             },

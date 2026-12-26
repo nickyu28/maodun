@@ -1333,6 +1333,11 @@ function towerBoardClose() { document.getElementById('tower-board').classList.ad
             fallCheck: function (g, a) { return a.p.y < g.lavaY + 1 ? '掉进岩浆了' : null; },
             onFall: function (g, a, why) {
                 a.falls = (a.falls || 0) + 1;
+                if (a.isPlayer && !a.isAI) {
+                    achBump('towerFall', 1);
+                    if ((a.best || 0) >= 30 && !a.cp) achEgg('从头再来');
+                    if ((a.si || 0) >= 50 && (a.si || 0) <= 60) achEgg('崩溃了！');
+                }
                 let cs = g.steps[a.cp || 0];
                 // 岩浆还没淹到存档点台面：回存档点接着爬，不算失败
                 if (g.lavaY < cs.y) {

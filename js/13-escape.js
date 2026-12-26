@@ -332,6 +332,7 @@
         }
         function escUnlocked(n) { return TEST_INFINITE_COINS || n <= escProg().unlocked; }
         function escStarsFor(lv, t) { return t <= lv.stars[0] ? 3 : t <= lv.stars[1] ? 2 : 1; }
+        function escFmtTimeP(t) { t = Math.max(0, Math.floor(t * 100) / 100); let s = t % 60; return Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }
         function escFmtTime(t) { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
         function escSelectLevel(n) {
             if (!escUnlocked(n)) return;
@@ -1299,7 +1300,10 @@
             } else R.clock += dt;
             R.actors.forEach(function (a) {
                 if (!R.started) { a.mvx = 0; a.mvz = 0; return; }
-                if (a.isPlayer) escPlayerMove(a, dt);
+                if (a.isPlayer) {
+                    let px = a.p.x, pz = a.p.z; escPlayerMove(a, dt);
+                    if (Math.hypot(a.p.x - px, a.p.z - pz) < 0.02) { R.stillT = (R.stillT || 0) + dt; if (R.stillT >= 67 && !R.stillDone) { R.stillDone = true; achEgg('别催'); } } else R.stillT = 0;
+                }
                 else if (a.ai && host) escAiMove(a, dt);
                 if (a.isPlayer || (a.ai && host)) { escHazards(a); escUpdateCheckpoint(a); }
             });
@@ -1481,6 +1485,8 @@
                     if (!D || D.day !== day) { reward = 10; gState.escDaily = { day: day, t: tr }; achCheck('escDaily'); }
                     else { rec = tr < D.t; prev = { t: D.t }; if (rec) D.t = tr; }
                 }
+                if (Math.floor(t * 100 + 1e-6) % 100 === 67) achEgg('67');
+                if (stars >= 3 && !special) achBump('escFull', 1);
                 if (!special) {
                     P.best[n] = { t: prev ? Math.min(prev.t, tr) : tr, s: Math.max(prevS, stars) };
                     if (n < ESC_LEVELS.length && P.unlocked < n + 1) P.unlocked = n + 1;
@@ -1490,7 +1496,7 @@
                 let a = R.actors.filter(function (o) { return o.ai; })[0];
                 if (a) aiSay(a, a.name, 'win', ESC_LINES.win);
                 body = '<div style="font-size:30px; letter-spacing:4px; margin:4px 0;"><span style="color:#f9a825;">' + '★'.repeat(stars) + '</span><span style="color:#ccc;">' + '★'.repeat(3 - stars) + '</span></div>' +
-                    '<div>' + escLvlTitle(n, lv) + ' 用时 <b>' + escFmtTime(t) + '</b>' + (rec && prev ? ' · 新纪录！' : '') + '</div>' +
+                    '<div>' + escLvlTitle(n, lv) + ' 用时 <b>' + escFmtTimeP(t) + '</b>' + (rec && prev ? ' · 新纪录！' : '') + '</div>' +
                     '<div style="color:#888; font-size:12px; margin-top:4px;">三星 ≤ ' + escFmtTime(lv.stars[0]) + '　两星 ≤ ' + escFmtTime(lv.stars[1]) + '</div>' +
                     (reward ? '<div style="margin-top:8px;">获得 ' + coinBadgeHtml(reward, 18) + '</div>' : '');
                 if (host && !special && n < ESC_LEVELS.length) btns.push({ label: '下一关', color: '#43a047', onClick: function () { escapeRestart(n + 1); } });
