@@ -17787,6 +17787,35 @@ async function enterExit(tab, key) {
             await N.close();
             report('SC3 大厅盾牌：捡起来、正对举盾挡住不被推并给无效！、背对或没举照常被推', bad.length === 0, bad.join(' / '));
         }
+        if (want('EG1')) {
+            // EG1 大厅彩蛋：6:07 全场猫喵、原地转 67 圈出 67 颗星、点版本号 7 下、对着窗户站一分钟小猫飞过、站着不动 2 分钟猫来一起睡；成就页都认
+            const bad = [];
+            const N = await openTab(chrome, url);
+            await N.eval(`nav('screen-lobby'); hubBegin(); true;`);
+            if (!(await until(N, `typeof hub !== 'undefined' && hub && SLEEPCAT.run && SLEEPCAT.run.eggs`, 30000))) bad.push('大厅彩蛋没起来');
+            await N.eval(`gState.ach = null; EGGX.nowFn = function () { return new Date(2026, 11, 26, 18, 7, 30); }; true;`);
+            if (!(await until(N, `achState().eggs['六点零七'] === 1 && SLEEPCAT.run.cats.every(function (c) { return c.meowT > 0 || c.meowT === 0; }) && SLEEPCAT.run.cats[0].meowT !== undefined`, 4000))) bad.push('6:07 猫没喵或没成就');
+            await N.eval(`EGGX.nowFn = null; true;`);
+            await N.eval(`(function () { let E = SLEEPCAT.run.eggs; E.spinAcc = 67 * 2 * Math.PI - 0.1; camera.rotation.y += 0.5; return true; })()`);
+            if (!(await until(N, `EGGX.dizzy && EGGX.dizzy.stars.length === 67 && achState().eggs['晕了'] === 1`, 4000))) bad.push('转 67 圈没出 67 颗星或没成就');
+            await N.eval(`(function () { let v = document.getElementById('lobby-version'); window.__v0 = v.innerText; for (let i = 0; i < 7; i++) v.click(); return true; })()`);
+            if (!(await N.eval(`document.getElementById('lobby-version').innerText.indexOf('6.7.67') >= 0 && achState().eggs['6.7.67'] === 1`))) bad.push('点版本号 7 下没变 6.7.67');
+            await N.eval(`(function () { let W = SLEEPCAT.run.eggs.win; hub.p.set(W.x + W.fx * 8, 0, W.z + W.fz * 8); camera.rotation.set(0, Math.atan2(W.fx, W.fz), 0); return true; })()`);
+            await until(N, `SLEEPCAT.run.still > 0.6`, 5000);
+            await N.eval(`SLEEPCAT.run.eggs.winT = 59.9; true;`);
+            if (!(await until(N, `SLEEPCAT.run.eggs.fly`, 8000))) bad.push('对着窗户站一分钟没有小猫飞过');
+            await N.eval(`if (SLEEPCAT.run.eggs.fly) SLEEPCAT.run.eggs.fly.t = 4.4; true;`);
+            if (!(await until(N, `achState().eggs['看风景'] === 1`, 5000))) bad.push('小猫飞过去没给成就');
+            await N.eval(`(function () { hub.p.set(-20, 0, 60); SLEEPCAT.run.cats[0].g.position.set(-14, 0, 62); return true; })()`);
+            await until(N, `SLEEPCAT.run.still > 0.6`, 5000);
+            await N.eval(`SLEEPCAT.run.eggs.sleepT = 121; true;`);
+            if (!(await until(N, `EGGX.bud && EGGX.bud.done && achState().eggs['一起睡'] === 1`, 20000))) bad.push('站着不动 2 分钟猫没来一起睡');
+            const g = JSON.parse(await N.eval(`(function () { openAchievements('ach'); let h = document.getElementById('sys-modal-text').innerText; return JSON.stringify({ a: h.indexOf('六点零七') >= 0, b: h.indexOf('一起睡') >= 0 }); })()`));
+            if (!g.a || !g.b) bad.push('成就页没显示彩蛋 ' + JSON.stringify(g));
+            if (N.errors && N.errors.length) bad.push(N.errors.slice(0, 2).join(' / '));
+            await N.close();
+            report('EG1 大厅彩蛋：钟 6:07 猫喵、转 67 圈、点版本号、窗外小猫、一起睡，成就页都认', bad.length === 0, bad.join(' / '));
+        }
         if (want('BW1')) {
             // BW1 对战：大厅有入口，开始游戏进全屏壳，里面的页面跑起来、没报错，退出回大厅；第一次练习记进 tutSeen
             const bad = [];

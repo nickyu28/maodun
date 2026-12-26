@@ -512,9 +512,23 @@
             if (got && kind === 'catch') setTimeout(function () { nightFlash('解锁：' + got); sfxChime(2); }, 400);
             return got;
         }
+        // 彩蛋成就：名字和说明在这里登记，没拿到成就页显示 ???。achEgg(名字) 拿到、只有真人拿
+        const EGG_ACH = [
+            { n: '六点零七', d: '大厅的钟走到 6:07' }, { n: '晕了', d: '大厅原地转 67 圈' }, { n: '看风景', d: '对着大厅的窗户站一分钟' },
+            { n: '6.7.67', d: '连着点大厅的版本号 7 下' }, { n: '一起睡', d: '在大厅站着不动 2 分钟' }, { n: '赔我 10 元', d: '把拍卖厅的木槌扔出窗外' },
+            { n: '换口味了', d: '连着打开同一个小游戏 6 次再换第 7 个' }
+        ];
+        function achEgg(name) {
+            if (typeof CRAZY !== 'undefined' && CRAZY.on) return false;
+            let A = achState(); if (A.eggs[name]) return false;
+            A.eggs[name] = 1;
+            setTimeout(function () { try { blazeFlash('彩蛋成就：' + name); sfxChime(2); } catch (e) { } }, 600);
+            saveProgress(); return true;
+        }
         function achState() {
             if (!gState.ach || typeof gState.ach !== 'object') gState.ach = { c: {}, done: {}, got: {}, modes: {} };
-            ['c', 'done', 'got', 'modes'].forEach(function (k) { if (!gState.ach[k]) gState.ach[k] = {}; });
+            ['c', 'done', 'got', 'modes', 'eggs'].forEach(function (k) { if (!gState.ach[k]) gState.ach[k] = {}; });
+            try { if (localStorage.getItem('TH_egg_mini') && !gState.ach.eggs['换口味了']) gState.ach.eggs['换口味了'] = 1; } catch (e) { }
             return gState.ach;
         }
         function achStat(key) {
@@ -613,7 +627,11 @@
                         '<div style="white-space:nowrap;">' + right + '</div></div>';
                 };
                 html += '<div style="max-height:52vh; overflow-y:auto; text-align:left;">' + ACH_LIST.filter(function (a) { return !a.egg; }).map(achRow).join('') +
-                    '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#6a1b9a;">彩蛋</div>' + ACH_LIST.filter(function (a) { return a.egg; }).map(achRow).join('') + '</div>';
+                    '<div style="margin-top:10px; padding:4px; font-size:13px; font-weight:bold; color:#6a1b9a;">彩蛋</div>' + ACH_LIST.filter(function (a) { return a.egg; }).map(achRow).join('') +
+                    EGG_ACH.map(function (e) {
+                        return A.eggs[e.n] ? '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">' + e.n + '</b><div style="font-size:12px; color:#777;">' + e.d + '</div></div><span style="color:#66bb6a; font-size:12px;">拿到了</span></div>'
+                            : '<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-top:1px solid #eee;"><div style="flex:1;"><b style="font-size:13px;">???</b><div style="font-size:12px; color:#777;">???</div></div><span style="color:#9e9e9e; font-size:12px;">???</span></div>';
+                    }).join('') + '</div>';
             } else {
                 let cur = myTitle();
                 html += '<div style="font-size:12px; color:#777; margin-bottom:6px;">戴上以后名字上面会显示。现在有 ' + coinBadgeHtml(coinsShow(), 14) + '</div>';

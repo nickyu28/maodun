@@ -117,6 +117,7 @@
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
             if (R.o.feed) sleepCatFeedTick(R, dt, now / 1000, p, busy);
             if (R.sh) sleepCatShieldTick(R, dt, now / 1000, p);
+            if (R.o.clockPos && typeof eggsLobbyTick === 'function') eggsLobbyTick(R, dt, now / 1000, p);
             if (p && R.o.swat !== false) sleepCatSwatTick(R, dt, p);
         }
         function sleepCatAnim(c, dt, t) {
