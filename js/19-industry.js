@@ -1619,7 +1619,18 @@
             return true;
         }
         function indTick(dt) {
-            slcTick(dt, ind.p, !!(ind.panel || ind.paused || ind.dead));   // 睡觉的猫（19-industry-sleepcat.js）
+            slcTick(dt, ind.p, !!(ind.panel || ind.paused || ind.dead), {   // 睡觉的猫（19-industry-sleepcat.js）
+                calm: !(ind.redT > 0.05) && !(ind.mobs || []).some(function (m) { return !m.child && !m.dead && Math.hypot(m.x - ind.p.x, m.z - ind.p.z) < 14; }),   // 被打、旁边有怪的时候不出
+                scratch: true,
+                push: function (x, z) { ind.p.x = x; ind.p.z = z; },
+                ok: function (x, z, pp) {   // 推出去的地方得是平地：不是水、岩浆、墙、家具
+                    try {
+                        if (lvDist(x, z) < 2) return false;
+                        if (ind.where === 'base') return indMeFree(x, z) && !indWallBlocked(pp.x, pp.z, x, z);
+                        let h = indHeight(ind.map, x, z); return h > IND_WATER_Y + 0.3 && Math.abs(h - pp.y) < 1.2 && !indWallBlocked(pp.x, pp.z, x, z);
+                    } catch (e) { return false; }
+                }
+            });
             if (ind.paused) return;
             if (ind.dead) return;   // 死亡画面：游戏暂停，点"回基地"才继续
             ind.t += dt;

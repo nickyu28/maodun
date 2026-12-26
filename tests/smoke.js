@@ -16924,6 +16924,40 @@ async function enterExit(tab, key) {
             report('IND218 触屏按钮齐全：键盘每个动作都有按钮，真实触屏点得动，跑点一下开关，右键能按住，对着东西左键动作亮', bad.length === 0, bad.slice(0, 8).join(' / '));
         }
 
+        if (want('IND230')) {
+            // IND230 睡觉的猫（作者 12-26）：站在猫旁边停半秒才出摸摸按钮，一动就收；按钮不跟任何按钮、HUD 叠；离猫远的时候 E 还是开背包；跳到猫身上被往外推、不扣血
+            const bad = [];
+            for (const mobile of [false, true]) {
+                const M = await openTab(chrome, url, mobile ? { mobile: true, query: 'hcdebug=1' } : { query: 'hcdebug=1' });
+                try {
+                    if (!(await indTouchEnter(M))) { bad.push((mobile ? '触屏' : '电脑') + '进不去'); continue; }
+                    const J = async (e) => JSON.parse(await M.eval(`JSON.stringify(${e})`));
+                    await M.eval(`indTeleport(-25.4, 20.4); camera.rotation.y = Math.PI / 2; true;`);
+                    await W(150);
+                    const early = await J(`(function(){ let h = document.getElementById('slc-hint'); return !h || h.style.display === 'none'; })()`);
+                    if (!early) bad.push((mobile ? '触屏' : '电脑') + '刚站住就出了按钮，应该停半秒才出');
+                    if (!(await until(M, `(function(){ let h = document.getElementById('slc-hint'); return !!h && h.style.display === 'block'; })()`, 4000))) { bad.push((mobile ? '触屏' : '电脑') + '站着不动半秒后没出摸摸按钮'); continue; }
+                    const ov = await J(`(function(){ let h = document.getElementById('slc-hint'), r = h.getBoundingClientRect(), hit = [];
+                        document.querySelectorAll('button, #ind-hud > div, #ind-hud > span, #ind-hud input').forEach(function (e) { if (e === h || !e.offsetParent) return; let q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return; if (r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top) hit.push((e.id || e.textContent || e.tagName).slice(0, 14)); });
+                        return { hit: hit, r: [r.left, r.top, r.width, r.height].map(Math.round), vw: innerWidth, vh: innerHeight }; })()`);
+                    if (ov.hit.length) bad.push((mobile ? '触屏' : '电脑') + '摸摸按钮压在别的按钮上 ' + JSON.stringify(ov));
+                    if (ov.r[0] < 0 || ov.r[1] < 0 || ov.r[0] + ov.r[2] > ov.vw || ov.r[1] + ov.r[3] > ov.vh) bad.push((mobile ? '触屏' : '电脑') + '摸摸按钮跑出屏幕 ' + JSON.stringify(ov));
+                    await M.eval(`ind.p.x += 0.5; true;`); await W(200);
+                    if (await J(`document.getElementById('slc-hint').style.display !== 'none'`)) bad.push((mobile ? '触屏' : '电脑') + '一动按钮没收起');
+                    if (!mobile) {
+                        await M.eval(`indTeleport(5, 5); true;`); await W(1000);
+                        await M.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'e', code: 'KeyE', text: 'e' }); await M.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'e', code: 'KeyE' }); await W(200);
+                        if ((await M.eval(`ind.panel`)) !== 'bag') bad.push('离猫远的时候 E 应该开背包 ' + (await M.eval(`ind.panel`)));
+                        await M.eval(`indPanelClose(); indTeleport(-26.8, 19.3); ind.p.y = 0.6; ind.p.vy = -1; true;`); await W(700);
+                        const pu = await J(`({ x: ind.p.x, z: ind.p.z, hp: ind.base.surv.hp })`);
+                        if (Math.hypot(pu.x + 26.8, pu.z - 19.3) < 0.8) bad.push('跳到猫身上没被推开 ' + JSON.stringify(pu));
+                        if (pu.hp < 100) bad.push('被挠不该扣血 ' + pu.hp);
+                    }
+                } finally { await M.close(); }
+            }
+            report('IND230 睡觉的猫：停半秒才出摸摸按钮、不叠别的按钮、一动就收、离猫远时 E 开背包、跳上去被往外推不扣血', bad.length === 0, bad.join('；'));
+        }
+
         if (want('IND216')) {
             // IND216 触屏猫盾工业（作者 11-20 严重 bug）：用真实触屏事件，进工业后拖右半屏转视角、点跳（短点也跳）、按住跑、点左键动作都有反应；新手教程有"退出教程"按钮，点一下关掉并记成看过，Esc 也能关
             const bad = [];

@@ -49,6 +49,7 @@
             c.petT = 1.7; c.petAge = 0;
             if (c.var === 3 && c.flipT <= 0) { c.flipT = 0.9; c.flipFrom = c.g.rotation.y; }
             c.hs.forEach(function (h, i) { if (i < 2 + c.var) { h.t = 1.1 + i * 0.12; h.vx = (Math.random() - 0.5) * 0.5; h.s.position.set((Math.random() - 0.5) * 0.5, 0.9 + i * 0.12, 0.5 + Math.random() * 0.3); } });
+            if (typeof sleepCatPet === 'function') { try { sleepCatPet(c); } catch (e) { } }   // 连摸 10 下给成就，计数在 Code1 那边
             try { if (typeof sfxPlay === 'function') sfxPlay(c.var === 1 ? [520, 540, 520] : [700, 900, 620], 0.3, 0.05, 'triangle'); } catch (e) { }
         }
         function slcNearest(px, py, pz) {
@@ -59,17 +60,31 @@
         function slcHintEl() {
             if (SLC.hint && document.body.contains(SLC.hint)) return SLC.hint;
             let h = document.createElement('div'); h.id = 'slc-hint';
-            h.style.cssText = 'position:fixed;left:50%;top:64%;transform:translateX(-50%);padding:7px 16px;border-radius:18px;background:rgba(30,30,50,.78);color:#fff;font:600 15px system-ui,sans-serif;z-index:60;display:none;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation';
+            h.style.cssText = 'position:fixed;padding:5px 11px;border-radius:15px;background:rgba(30,30,50,.82);color:#fff;font:600 13px system-ui,sans-serif;z-index:60;display:none;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;white-space:nowrap';
             let go = function (e) { e.preventDefault(); e.stopPropagation(); if (SLC.near) slcPet(SLC.near); };
             h.addEventListener('click', go); h.addEventListener('touchstart', go, { passive: false });
             document.body.appendChild(h); SLC.hint = h; return h;
+        }
+        // 找一块空着的屏幕位置放小按钮：四个角落之外的侧边，几个点都落在画面上（画布、body）才算空，不跟按钮、血条、提示叠
+        function slcFreeSpot(h) {
+            let w = h.offsetWidth || 90, ht = h.offsetHeight || 28, vw = innerWidth, vh = innerHeight;
+            let cands = [[12, 0.42], [vw - w - 12, 0.42], [12, 0.34], [vw - w - 12, 0.34], [12, 0.5], [vw - w - 12, 0.5], [12, 0.27], [vw - w - 12, 0.27]];
+            for (let i = 0; i < cands.length; i++) {
+                let x = cands[i][0], y = Math.round(vh * cands[i][1]), ok = true;
+                for (let dx = 0; dx <= 1 && ok; dx += 0.5) for (let dy = 0; dy <= 1 && ok; dy += 0.5) {
+                    let el = document.elementFromPoint(x + dx * w, y + dy * ht);
+                    if (el && el !== h && el.tagName !== 'CANVAS' && el.tagName !== 'BODY' && el.tagName !== 'HTML') ok = false;
+                }
+                if (ok) return [x, y];
+            }
+            return null;
         }
         window.addEventListener('keydown', function (e) {   // 捕获阶段先接：靠近睡觉的猫时 E 是摸摸，背包还能按 B 或点按钮
             if ((e.key || '').toLowerCase() !== 'e' || e.repeat || e.ctrlKey || e.metaKey || !SLC.near || performance.now() - SLC.last > 250) return;
             e.preventDefault(); e.stopImmediatePropagation(); slcPet(SLC.near);
         }, true);
         function slcClear() { SLC.list = SLC.list.filter(function (c) { return c.g.parent; }); SLC.near = null; let h = SLC.hint; if (h) h.style.display = 'none'; }
-        function slcTick(dt, pp, hide) {
+        function slcTick(dt, pp, hide, ctx) {
             SLC.last = performance.now(); SLC.list = SLC.list.filter(function (c) { return c.g.parent; });
             let t = SLC.last / 1000;
             SLC.list.forEach(function (c) {
@@ -92,10 +107,35 @@
                     c.hand.position.set(c.side * (1.15 - e * 0.55) / 1, 0.95 - e * 0.35, sw); c.hand.rotation.z = -c.side * 0.4 * e;
                 } else c.hand.visible = false;
             });
-            let n = hide || !pp ? null : slcNearest(pp.x, pp.y, pp.z);
+            let n = hide || !pp || (ctx && ctx.calm === false) ? null : slcNearest(pp.x, pp.y, pp.z);
+            // 停下来半秒才出，一动就收
+            let mv = pp && SLC.lx !== undefined ? Math.hypot(pp.x - SLC.lx, pp.z - SLC.lz) / Math.max(dt, 0.001) : 9;
+            if (pp) { SLC.lx = pp.x; SLC.lz = pp.z; }
+            if (!n || mv > 0.4 || (pp && Math.abs(pp.y - (SLC.ly === undefined ? pp.y : SLC.ly)) > 0.05 * 60 * dt)) SLC.dwell = 0; else SLC.dwell = (SLC.dwell || 0) + dt;
+            if (pp) SLC.ly = pp.y;
             if (n) { let dx = pp.x - n.x, dz = pp.z - n.z, a = n.g.rotation.y, lx = dx * Math.cos(a) - dz * Math.sin(a); n.side = lx >= 0 ? 1 : -1; }
-            SLC.near = n;
-            let h = slcHintEl(), show = !!n && !(n.petT > 0.9);
-            let want = show ? ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches) ? '点这里摸摸猫' : '按 E 摸摸猫') : null;
-            if (want) { if (h.textContent !== want) h.textContent = want; h.style.display = 'block'; } else h.style.display = 'none';
+            SLC.near = n && SLC.dwell > 0.5 ? n : null;
+            // 跳到猫身上：猫惊醒挠一爪，把人往外推一小下，不扣血（只在休闲的地方，ctx.scratch 给了才挠）
+            if (ctx && ctx.scratch && pp) SLC.list.forEach(function (c) {
+                if (c.cool > 0) c.cool -= dt;
+                if (c.pushT > 0) { c.pushT -= dt; let f = 1 - Math.max(0, c.pushT) / 0.28; ctx.push(c.px0 + (c.px1 - c.px0) * f, c.pz0 + (c.pz1 - c.pz0) * f); }
+                if (!(c.cool > 0) && c.g.parent && Math.hypot(pp.x - c.x, pp.z - c.z) < 0.8 * c.sc && pp.y > c.y + 0.2 && pp.y < c.y + 1.1 && (pp.vy || 0) <= 0.5) {
+                    let a = Math.atan2(pp.z - c.z, pp.x - c.x), tx = pp.x + Math.cos(a) * 1.5, tz = pp.z + Math.sin(a) * 1.5;
+                    if (!ctx.ok || ctx.ok(tx, tz, pp)) { c.px0 = pp.x; c.pz0 = pp.z; c.px1 = tx; c.pz1 = tz; c.pushT = 0.28; }
+                    c.cool = 3; c.scratchT = 0.9;
+                    try { if (typeof sfxPlay === 'function') sfxPlay([900, 420], 0.25, 0.06, 'sawtooth'); } catch (e) { }
+                }
+            });
+            SLC.list.forEach(function (c) {   // 惊醒炸毛挠一爪的样子
+                if (!(c.scratchT > 0)) return; c.scratchT -= dt; let f = Math.sin(Math.min(1, (0.9 - c.scratchT) / 0.9) * Math.PI);
+                c.body.scale.set(1 + 0.25 * f, 1 + 0.5 * f, 1 + 0.25 * f); c.head.position.y = 0.36 + 0.3 * f; c.eyes.forEach(function (e) { e.scale.y = 1 + 4 * f; e.rotation.z = 0; });
+                c.hand.visible = true; c.hand.position.set(c.side * (0.8 + 0.5 * Math.sin(t * 30) * f), 0.7, 0.9); c.hand.rotation.z = 0;
+            });
+            let h = slcHintEl(), want = SLC.near && !(SLC.near.petT > 0.9) ? ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches) ? '摸摸猫' : 'E 摸摸猫') : null;
+            if (want) {
+                if (h.textContent !== want) h.textContent = want;
+                if (h.style.display !== 'block') { h.style.visibility = 'hidden'; h.style.display = 'block'; SLC.spot = null; }
+                if (!SLC.spot) { h.style.display = 'none'; SLC.spot = slcFreeSpot(h) || false; h.style.display = 'block'; }
+                if (SLC.spot) { h.style.left = SLC.spot[0] + 'px'; h.style.top = SLC.spot[1] + 'px'; h.style.visibility = 'visible'; } else { h.style.display = 'none'; SLC.near = null; }
+            } else { h.style.display = 'none'; SLC.spot = null; }
         }

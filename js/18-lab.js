@@ -646,7 +646,10 @@
             labHoldTick(dt); labSyncSel();
             labGasTick(dt);
             labDecayTick(dt, Math.random);
-            if (typeof slcTick === 'function') slcTick(dt, lab.p, !!(lab.panel || lab.paused || document.getElementById('lab-panel')));
+            if (typeof slcTick === 'function') slcTick(dt, lab.p, !!(lab.panel || lab.paused || document.getElementById('lab-panel')), {
+                calm: true, scratch: true, push: function (x, z) { lab.p.x = x; lab.p.z = z; },
+                ok: function (x, z) { return Math.abs(x) < LAB_ROOM.x - 0.8 && Math.abs(z) < LAB_ROOM.z - 0.8 && Math.hypot(x - LAB_POOL.x, z - LAB_POOL.z) > 2.5; }
+            });
             // 任务 166：粒子不再散在地上自动拼，labAssemble 不再调用，改成原子拼合台手动拼
             labReact(dt);
             labFill();
