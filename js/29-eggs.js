@@ -21,11 +21,10 @@
         // 钟：立在广场一角的钟柱，圆盘上画着真的本地时间
         function eggsClockBuild(scene, x, z) {
             let g = new THREE.Group();
-            let post = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 10, 8), new THREE.MeshLambertMaterial({ color: 0x6d4c41 })); post.position.y = 5; g.add(post);
+            let post = sleepCatMerge([{ geo: new THREE.CylinderGeometry(0.6, 0.8, 10, 8), col: 0x6d4c41, y: 5 }, { geo: new THREE.CylinderGeometry(3.4, 3.4, 0.8, 24), col: 0xf2b632, y: 12 }].map(function (q, k) { if (k === 1) { q.geo = q.geo.clone(); q.geo.rotateX(Math.PI / 2); } return q; })); g.add(post);
             let cv = document.createElement('canvas'); cv.width = cv.height = 128; EGGX.clockCv = cv; EGGX.clockTex = new THREE.CanvasTexture(cv);
-            let face = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.8, 24), [new THREE.MeshLambertMaterial({ color: 0xf2b632 }), new THREE.MeshBasicMaterial({ map: EGGX.clockTex }), new THREE.MeshLambertMaterial({ color: 0xf2b632 })]);
-            face.rotation.x = Math.PI / 2; face.position.set(0, 12, 0); g.add(face);
-            let back = face.clone(); back.rotation.x = -Math.PI / 2; g.add(back);
+            let face = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 6.6), new THREE.MeshBasicMaterial({ map: EGGX.clockTex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.1 }));
+            face.position.set(0, 12, 0.45); g.add(face);
             g.position.set(x, 0, z); g.rotation.y = 0.4; scene.add(g); EGGX.clockMin = -1; eggsClockDraw(new Date());
             return g;
         }
@@ -47,9 +46,8 @@
             let part = function (w, h, px, py, col) { pts.push({ geo: new THREE.BoxGeometry(w, h, 1.4), col: col, x: px, y: py }); };
             part(7, 12, -6.5, 6, 0xe8d5b5); part(7, 12, 6.5, 6, 0xe8d5b5); part(6, 3, 0, 1.5, 0xe8d5b5); part(6, 3, 0, 10.5, 0xe8d5b5);
             part(6.4, 0.5, 0, 3.1, 0x8d5a2b); part(6.4, 0.5, 0, 8.9, 0x8d5a2b); part(0.5, 6, -3.1, 6, 0x8d5a2b); part(0.5, 6, 3.1, 6, 0x8d5a2b); part(0.3, 6, 0, 6, 0x8d5a2b); part(6, 0.3, 0, 6, 0x8d5a2b);
-            g.add(sleepCatMerge(pts));
-            let sky = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ color: 0xbfe6ff })); sky.position.set(0, 6, -3); g.add(sky);
-            let sun = new THREE.Mesh(new THREE.CircleGeometry(0.9, 14), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })); sun.position.set(-1.6, 7.6, -2.95); g.add(sun);
+            pts.push({ geo: new THREE.PlaneGeometry(6, 6), col: 0xbfe6ff, y: 6, z: -3 }, { geo: new THREE.CircleGeometry(0.9, 14), col: 0xfff3a0, x: -1.6, y: 7.6, z: -2.95 });
+            let sky = sleepCatMerge(pts); g.add(sky);
             g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(1.8); scene.add(g);
             let fx = Math.sin(rot), fz = Math.cos(rot);
             return { g: g, x: x, z: z, fx: fx, fz: fz, sky: sky };

@@ -136,7 +136,7 @@
             R.cats.forEach(function (c) { sleepCatAnim(c, dt, now / 1000); });
             if (p) R.cats.forEach(function (c) { let dd = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); c.g.visible = dd < 90; c.far = dd > 35; c.sh.visible = !c.far; });
             if (p) {
-                (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 70; });
+                (R.fish || []).forEach(function (f) { f.m.visible = Math.hypot(f.x - p.x, f.z - p.z) < 45; });
                 if (R.eggs) { if (R.eggs.win) R.eggs.win.g.visible = Math.hypot(R.eggs.win.g.position.x - p.x, R.eggs.win.g.position.z - p.z) < 110; if (R.eggs.clock) R.eggs.clock.visible = Math.hypot(R.eggs.clock.position.x - p.x, R.eggs.clock.position.z - p.z) < 110; }
             }
             if (R.o.feed) sleepCatFeedTick(R, dt, now / 1000, p, busy);
